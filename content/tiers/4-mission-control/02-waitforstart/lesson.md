@@ -41,16 +41,16 @@ Wrapping your moves in that means pressing STOP ends them. Without it, a robot t
 Setting up goes before `waitForStart`. Moving goes after, inside the guard.
 
 :::why
-There is a third one, `isStopRequested()`, and it is the opposite of `opModeIsActive()` in the one case that matters: during INIT, before PLAY, `opModeIsActive()` is already false. So a setup loop written as `while (opModeIsActive())` never runs at all, and the right guard for anything before PLAY is `while (!isStopRequested())`.
+There is a third one, `opModeInInit()`, and it covers the one case `opModeIsActive()` gets wrong: during INIT, before PLAY, `opModeIsActive()` is already false. So a setup loop written as `while (opModeIsActive())` never runs at all. The right guard for anything before PLAY is `while (opModeInInit())`, which is true from INIT until the driver presses PLAY or STOP. (`while (!isStopRequested())` would run, but it would keep running straight through PLAY.)
 
 Teams meet this when they try to aim a camera during INIT and find their loop does nothing.
 
-The real reason `opModeIsActive()` matters is the one from last lesson: a `sleep(1500)` cannot be interrupted. Pressing STOP sets a flag, and your code only notices the next time it asks. An autonomous made of five one-second sleeps takes up to a second to respond, and that is with the guard in place. The fix, which Tier 5 builds, is to break long waits into a loop that checks every pass.
+The real reason `opModeIsActive()` matters is the one from last lesson: pressing STOP sets a flag, and your code only notices when it asks. A `sleep` ends early on STOP, but the line after it still runs, so an unguarded autonomous rushes through every move it has left. A `while` loop that never asks keeps going until the robot restarts its software. So ask in every loop condition, and before every move.
 :::
 
 ## Try
 
-Two TODOs. Add `waitForStart()`, then show `Started` as the `status` on telemetry and wrap the driving in `if (opModeIsActive())`.
+Two TODOs. Add `waitForStart()`, then show `Started` as the `status` on telemetry and write last lesson's driving inside `if (opModeIsActive())`: `0.5` for 1500 milliseconds, then stop.
 
 ## Check
 

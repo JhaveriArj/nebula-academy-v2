@@ -28,9 +28,9 @@ Five commands do almost everything:
 
 `git status` tells you what you have changed. Run it constantly; it is the cheapest way to know where you are.
 
-`git add` picks which changes to save.
+`git add .` picks the changes to save. The dot means all of them.
 
-`git commit` saves them as one version with a message. The message is for the teammate reading it at a competition, so "fix arm limit" beats "stuff".
+`git commit -m "fix arm limit"` saves them as one version with a message. The message is for the teammate reading it at a competition, so "fix arm limit" beats "stuff".
 
 `git push` sends your saved versions to GitHub.
 
@@ -50,7 +50,7 @@ Nebula itself lives in a git repository, and every lesson you have done was save
 
 Show the five commands on the Driver Station, one `telemetry.addLine` each, in the order you would use them for a first push.
 
-Then do the real thing. Ask your mentor for your team's repository address, and try `git clone`, `git status`, `git add`, `git commit` and `git push` on your own computer. This lesson's checks only look at the order, because the real work happens off this website.
+Then do the real thing. Ask your mentor for your team's repository address, and try `git clone`, `git status`, `git add`, `git commit` and `git push` on your own computer. The first time you commit, git asks who you are, and the first time you push, GitHub asks you to sign in. Your mentor can help with both, and each happens once. This lesson's checks only look at the order, because the real work happens off this website.
 
 ## Check
 

@@ -16,7 +16,7 @@
       "say": "Trigger held, arm rising"
     },
     {
-      "atMs": 1400,
+      "atMs": 1240,
       "motors": {
         "armMotor": 0
       },

@@ -19,7 +19,8 @@ guard.
 
 **`while (opModeIsActive())` during INIT.** Lesson 02's Builder panel. It never runs,
 because the OpMode is not active until PLAY. Anything before PLAY needs
-`while (!isStopRequested())`. Teams meet this when aiming a camera.
+`while (opModeInInit())`, which ends at PLAY or STOP. (`while (!isStopRequested())` runs
+too, but carries on straight through PLAY.) Teams meet this when aiming a camera.
 
 **`timer.reset()` in the wrong place.** Lesson 03. Before `waitForStart` means the clock
 started when the robot was switched on, so the first step is already over.

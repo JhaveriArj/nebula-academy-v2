@@ -18,7 +18,7 @@ The robot drives for two seconds. Watch the telemetry count up while it goes.
 
 ## Learn
 
-`sleep(2000)` waits two seconds with its eyes shut. Nothing is read, nothing is decided, nothing can stop it early.
+`sleep(2000)` waits two seconds with its eyes shut. Nothing is read, nothing is decided, and your code cannot stop it early.
 
 An `ElapsedTime` is a stopwatch:
 

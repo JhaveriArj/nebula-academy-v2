@@ -41,7 +41,7 @@ Because it runs top to bottom, `sleep` is welcome here. In a TeleOp it would fre
 :::why
 Both classes are OpModes and the robot treats them the same way. `LinearOpMode` is written as a `loop()` that starts your `runOpMode` on its own thread, which is why `sleep` inside it blocks your code without freezing the robot.
 
-That detail leaks in one place that matters: `isStopRequested()`. When the driver presses STOP, the robot cannot yank your method out mid-line, so a `sleep(5000)` keeps sleeping. An autonomous written as one long chain of sleeps can keep running for seconds after STOP, which is both a rules problem and a safety one. Next lesson is about the loop guard that fixes it.
+That detail leaks in one place that matters: STOP. When the driver presses it, the robot cannot yank your method out mid-line. It sets a flag, wakes any `sleep` early, and waits for your code to finish by itself. A chain of sleeps then rushes through every move left in it, and a `while` loop that never checks the flag keeps going until the robot gives up and restarts its software. That is both a rules problem and a safety one. Next lesson is about the guard that fixes it.
 
 Which to use is a real choice and not only a convention. A TeleOp that needs a timed sequence can be a `LinearOpMode`, and an autonomous that is really a state machine can be an `OpMode`. The question is whether your code is a list or a reaction.
 :::

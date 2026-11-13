@@ -29,7 +29,12 @@
     },
     {
       "atMs": 2100,
-      "motors": {},
+      "motors": {
+        "frontLeft": 0,
+        "frontRight": 0,
+        "backLeft": 0,
+        "backRight": 0
+      },
       "say": "Stop"
     }
   ]

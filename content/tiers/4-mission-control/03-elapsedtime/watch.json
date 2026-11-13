@@ -24,7 +24,12 @@
     },
     {
       "atMs": 2000,
-      "motors": {},
+      "motors": {
+        "frontLeft": 0,
+        "frontRight": 0,
+        "backLeft": 0,
+        "backRight": 0
+      },
       "say": "Two seconds, eyes open"
     }
   ]

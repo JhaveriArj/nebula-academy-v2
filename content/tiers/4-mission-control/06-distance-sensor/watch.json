@@ -23,8 +23,13 @@
       "say": "Driving at the wall"
     },
     {
-      "atMs": 4800,
-      "motors": {},
+      "atMs": 4820,
+      "motors": {
+        "frontLeft": 0,
+        "frontRight": 0,
+        "backLeft": 0,
+        "backRight": 0
+      },
       "say": "20 cm short"
     }
   ]

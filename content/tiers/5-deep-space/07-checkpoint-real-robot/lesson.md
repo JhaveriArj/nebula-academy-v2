@@ -14,13 +14,13 @@ The autonomous drives to the wall, turns square, closes the claw and shows the c
 
 ## Watch
 
-To the wall, a measured turn, the claw. Then the checklist appears on the Driver Station.
+To the wall, a measured turn, the claw. Run your own code and the checklist goes up on the Driver Station too.
 
 ## Learn
 
 This is the last one, and it is the shape of a real team's code.
 
-One `Hardware` class holds the wiring. It is written for you at the bottom of the file, because you built it in lesson 04. Both OpModes use it, so both get the same reversals, the same sensors and the same helper methods.
+One `Hardware` class holds the wiring. It is written for you at the top of the file, because you built it in lesson 04. Both OpModes use it, so both get the same reversals, the same sensors and the same helper methods.
 
 The autonomous is two steps and a finish. Step one uses the distance sensor. Step two uses the **proportional control** turn from lesson 03. Then the claw closes and the checklist goes up on the Driver Station.
 
@@ -42,9 +42,14 @@ Go and tune them.
 
 Three TODOs: the wall approach, the proportional turn, and the claw plus the checklist.
 
-Then copy this into `NebulaTeleOp.java` in your Android Studio project, beside this autonomous. It uses the same `Hardware` class, which in a real project lives in `Hardware.java`:
+Then copy this into `NebulaTeleOp.java` in your Android Studio project, beside this autonomous. It uses the same `Hardware` class, which in a real project lives in its own file. Move it out of `NebulaAuto` into `Hardware.java` as `public class Hardware`, with the imports it needs, so both OpModes can reach it:
 
 ```java
+package org.firstinspires.ftc.teamcode;
+
+import com.qualcomm.robotcore.eventloop.opmode.OpMode;
+import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+
 @TeleOp(name = "Nebula TeleOp", group = "Nebula")
 public class NebulaTeleOp extends OpMode {
     private Hardware robot = new Hardware();

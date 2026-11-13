@@ -22,8 +22,13 @@
       "say": "To the wall"
     },
     {
-      "atMs": 4600,
-      "motors": {},
+      "atMs": 4720,
+      "motors": {
+        "frontLeft": 0,
+        "frontRight": 0,
+        "backLeft": 0,
+        "backRight": 0
+      },
       "say": "25 cm"
     },
     {
@@ -34,7 +39,17 @@
         "backLeft": -0.4,
         "backRight": 0.4
       },
-      "say": "Turning, easing off"
+      "say": "Turning, big error"
+    },
+    {
+      "atMs": 6000,
+      "motors": {
+        "frontLeft": -0.15,
+        "frontRight": 0.15,
+        "backLeft": -0.15,
+        "backRight": 0.15
+      },
+      "say": "Easing off"
     },
     {
       "atMs": 6600,
@@ -47,8 +62,13 @@
       "say": "Last degree"
     },
     {
-      "atMs": 7400,
-      "motors": {},
+      "atMs": 7020,
+      "motors": {
+        "frontLeft": 0,
+        "frontRight": 0,
+        "backLeft": 0,
+        "backRight": 0
+      },
       "servos": {
         "clawServo": 1.0
       },

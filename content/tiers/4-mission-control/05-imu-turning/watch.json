@@ -23,8 +23,13 @@
       "say": "Spinning left, watching yaw"
     },
     {
-      "atMs": 1800,
-      "motors": {},
+      "atMs": 1760,
+      "motors": {
+        "frontLeft": 0,
+        "frontRight": 0,
+        "backLeft": 0,
+        "backRight": 0
+      },
       "say": "Ninety degrees"
     }
   ]

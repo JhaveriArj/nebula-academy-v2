@@ -14,7 +14,7 @@ The robot turns to ninety degrees and settles there instead of swinging past it.
 
 ## Watch
 
-The robot turns quickly at first, slows as it comes round, and stops square. Watch the error shrink on telemetry.
+The robot turns quickly at first, slows as it comes round, and stops square. Watch the heading on telemetry climb more slowly as it nears ninety.
 
 ## Learn
 
@@ -57,4 +57,4 @@ The checks want the robot facing 90 degrees within four degrees, which the fixed
 
 ## Boost
 
-Change `kP` to `0.05` and watch it overshoot and hunt. Then to `0.002` and watch it crawl. Tuning is finding the middle.
+Change `kP` to `0.002` and watch it crawl: the power starts at only `0.18`, and the `0.08` floor does most of the work. Then try `0.05`: it runs flat out at the `0.4` clamp until the last eight degrees and only eases off at the very end. On a real robot, with real weight, that late ease-off is where overshoot comes from. Tuning is finding the middle.

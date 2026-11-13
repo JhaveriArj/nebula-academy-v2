@@ -34,7 +34,8 @@ last command into the next state.
 
 **kP tuned by guessing.** Lesson 03. Too high and the robot hunts, too low and it crawls.
 Have them try `0.05` and `0.002` from the Boost, because feeling both ends is how tuning
-gets learned.
+gets learned. Nebula's robot has no weight to carry it on, so in the browser `0.05` shows a
+late, sudden ease-off rather than real hunting; the hunting turns up on metal.
 
 **No minimum power.** Lesson 03. The robot stops a few degrees short and hums. Friction,
 not code. Worth saying plainly: no amount of control theory makes torque out of a power of
