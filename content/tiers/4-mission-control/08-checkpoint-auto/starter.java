@@ -46,8 +46,8 @@ public class FullAutonomous extends LinearOpMode {
         // TODO 2: step two. While active and yaw() is under 90,
         //         spinLeft(0.3) and show "step" as 2. Then park().
 
-        // TODO 3: step three. While active and blue() is not more than red(),
-        //         drive(0.3) and show "step" as 3. Then park().
+        // TODO 3: step three. While active and colorSensor.blue() is not more
+        //         than colorSensor.red(), drive(0.3) and show "step" as 3. Then park().
 
         telemetry.addData("step", "parked");
         telemetry.update();

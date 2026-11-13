@@ -23,7 +23,7 @@
       "say": "Big error, full tilt"
     },
     {
-      "atMs": 1200,
+      "atMs": 800,
       "motors": {
         "frontLeft": -0.15,
         "frontRight": 0.15,
@@ -33,7 +33,7 @@
       "say": "Easing off"
     },
     {
-      "atMs": 2200,
+      "atMs": 1800,
       "motors": {
         "frontLeft": -0.08,
         "frontRight": 0.08,
@@ -43,8 +43,13 @@
       "say": "Creeping the last degree"
     },
     {
-      "atMs": 2800,
-      "motors": {},
+      "atMs": 2480,
+      "motors": {
+        "frontLeft": 0,
+        "frontRight": 0,
+        "backLeft": 0,
+        "backRight": 0
+      },
       "say": "Square, no overshoot"
     }
   ]

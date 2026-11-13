@@ -62,4 +62,4 @@ The checks want the robot facing 90 degrees within a few degrees, and telemetry 
 
 ## Boost
 
-Change `90` to `-90` and work out why the robot now spins forever. Then fix it by swapping the four powers and the comparison.
+Change `90` to `-90`, press Run, and work out why the robot does not move at all. (The yaw starts at 0, and 0 is not under -90.) Then fix it by swapping the signs of the four powers and turning `<` into `>`, so it spins right until it reaches -90.

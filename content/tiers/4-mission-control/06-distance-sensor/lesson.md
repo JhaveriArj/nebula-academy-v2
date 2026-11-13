@@ -44,11 +44,11 @@ Sensors lie sometimes. A distance sensor reads the nearest thing in its cone, wh
 Real code pairs the sensor with a timeout, exactly as lesson 03 showed:
 
 ```
-while (opModeIsActive() && timer.seconds() < 4.0
+while (opModeIsActive() && timer.seconds() < 6.0
         && distanceSensor.getDistance(DistanceUnit.CM) > 20) {
 ```
 
-Stop when you arrive, or after four seconds, whichever comes first. One line, and a sensor failure costs you the rest of your autonomous instead of your robot.
+Stop when you arrive, or after six seconds, whichever comes first. The drive takes about five, so the limit only bites if something has gone wrong. One line, and a sensor failure costs you the rest of your autonomous instead of your robot.
 
 Note the reading is taken fresh each pass of the loop. Storing it in a variable before the loop and testing that would check the same stale number forever, which is the frozen-boolean trap from Tier 1 lesson 03 in its most expensive form.
 :::
@@ -63,4 +63,4 @@ The checks want the robot to end up about 20 cm from the wall, having driven at 
 
 ## Boost
 
-Change `20` to `60` and watch it stop earlier. Then add the four-second timeout from the panel above.
+Change `20` to `60` and watch it stop earlier. Then add the six-second timeout from the panel above. On a real robot it also needs `import com.qualcomm.robotcore.util.ElapsedTime;` at the top.

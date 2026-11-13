@@ -44,10 +44,10 @@ That is why every step in competition code carries a timeout:
 
 ```
 timer.reset();
-while (opModeIsActive() && timer.seconds() < 4.0 && cmAhead() > 20) {
+while (opModeIsActive() && timer.seconds() < 6.0 && cmAhead() > 20) {
 ```
 
-Four seconds, then move on whatever the sensor says. A partial autonomous beats a stuck one.
+Six seconds, a little more than the step needs, then move on whatever the sensor says. A partial autonomous beats a stuck one.
 
 The deeper problem with a chain is that it cannot react. Once the robot is in step two it has no opinion about the wall any more. A TeleOp-style state machine keeps every step's conditions live at once, deciding each pass which step it is in, and that is Tier 5 lesson 02.
 
@@ -66,4 +66,4 @@ The checks want the robot facing 90 degrees, parked on the blue tile, having dri
 
 ## Boost
 
-Add the timeout from the panel above to all three steps. Then make step three turn back to 0 degrees before parking, so the robot finishes square to the field.
+Add the timeout from the panel above to all three steps, resetting the timer before each one. On a real robot the timer also needs `import com.qualcomm.robotcore.util.ElapsedTime;` at the top. Then make step three turn back to 0 degrees before parking, so the robot finishes square to the field.

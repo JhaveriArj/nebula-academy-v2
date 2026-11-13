@@ -18,14 +18,15 @@ The robot drives from the sticks and works its claw. This is the program you are
 
 ## Learn
 
-Everything you have written uses the real FTC packages and the real method names. Nothing here is a Nebula invention. That means the file in front of you goes into a real project with no changes at all.
+Everything you have written uses the real FTC packages and method names, so this file goes into a real project unchanged.
 
-Four steps to get there.
+Five steps to get there.
 
 1. Install Android Studio. It is the free program teams use to write robot code, and your mentor will know which version this season needs.
 2. Get the SDK: clone `FIRST-Tech-Challenge/FtcRobotController` from GitHub, the way you learned last lesson. That **repository** is the robot's software, and your code is one folder inside it.
 3. Find the teamcode folder, at `TeamCode/src/main/java/org/firstinspires/ftc/teamcode`. That path is why every file you have written starts with `package org.firstinspires.ftc.teamcode;`.
 4. Add your file: a new Java file whose name matches the class name exactly, then paste.
+5. Plug the Control Hub into your computer and press the green Run arrow. That builds your code and puts it on the robot.
 
 The full setup guide, with the version numbers for this season, is at [ftc-docs.firstinspires.org](https://ftc-docs.firstinspires.org).
 

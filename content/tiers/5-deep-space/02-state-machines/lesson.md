@@ -14,7 +14,7 @@ One press of A sends the robot through a two-step routine while the driver keeps
 
 ## Watch
 
-A is pressed. The robot drives, then turns, then stops. Watch the state name change on telemetry.
+A is pressed. The robot drives, then turns, then stops. Watch the state name change in the caption under the field.
 
 ## Learn
 
