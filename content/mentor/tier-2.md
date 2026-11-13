@@ -32,9 +32,10 @@ and the fix is `(long)`. Remind them a cast cuts rather than rounds.
 **They use the parameter name outside the method.** `cannot find symbol`. This is scope,
 and it is worth naming properly: the parameter only exists inside.
 
-**`void` on a method that returns something.** Lesson 03. Java says `missing return
-statement` if they add the return, or complains about the return if they do not. Either way
-the fix is the word before the method name.
+**`void` on a method that returns something.** Lesson 03. With `void` and a `return` that
+hands back a number, Java says `incompatible types: unexpected return value`. With `int` and
+no `return`, it says `missing return statement`. Either way the fix is to make the word before
+the method name and the `return` line agree.
 
 **`name = name;` in the constructor.** Lesson 05, and it compiles. The field stays `null`,
 the Driver Station shows `null`, and nothing says why. This is the single best `this.` lesson

@@ -33,8 +33,10 @@ same symptom and the same fix.
 **The missing minus sign.** Lesson 06. The robot drives backwards and the kid is certain
 the code is right. Ask them what number the stick gives when pushed forward.
 
-**No `telemetry.update()`.** Lesson 07. Nothing appears and they assume `addData` is
-broken. This catches experienced people too.
+**No `telemetry.update()`.** Lesson 07. Nothing appears in the sim and they assume
+`addData` is broken. On a real robot a TeleOp (`OpMode`) sends telemetry at the end of
+every `loop()` anyway, but a `LinearOpMode` shows nothing without it, so teach the habit of
+always writing it. This catches experienced people too.
 
 **Signs wrong in the mecanum mixing.** Lesson 08. The symptom tells you which: spins when
 asked to strafe means the `turn` signs; strafes when asked to drive means `strafe`. Ask

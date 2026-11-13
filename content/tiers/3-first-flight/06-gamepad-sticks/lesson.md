@@ -58,7 +58,7 @@ The checks push the stick for you, so you do not need a controller plugged in.
 
 ## Check
 
-The checks want the robot driving at least 80 cm and still facing forwards.
+The checks want the robot driving at least 80 cm up the field and still facing forwards.
 
 ## Boost
 

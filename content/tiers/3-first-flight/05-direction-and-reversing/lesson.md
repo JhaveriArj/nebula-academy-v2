@@ -34,7 +34,7 @@ backRight.setDirection(DcMotor.Direction.REVERSE);
 This is setting up, so it belongs in `init` and happens once.
 
 :::why
-`Direction` is an enum with exactly two values, `FORWARD` and `REVERSE`, which is why you cannot misspell it: `DcMotor.Direction.REVERS` will not compile, whereas `"REVERSE"` as text would have compiled and quietly done nothing.
+`Direction` is an enum with exactly two values, `FORWARD` and `REVERSE`, which is why you cannot misspell it: `DcMotor.Direction.REVERS` will not compile. If the direction were plain text instead, a typo like `"REVERS"` would compile and quietly do nothing.
 
 Reversing also flips the encoder. A motor told to run in reverse counts its ticks in reverse too, so forward motion always gives you rising numbers on every wheel. Without that, Tier 4's encoder lesson would need different sums for the left and right sides.
 

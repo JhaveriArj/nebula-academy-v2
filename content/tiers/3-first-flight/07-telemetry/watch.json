@@ -20,12 +20,12 @@
         "backLeft": 1,
         "backRight": 1
       },
-      "say": "drive 1.0"
+      "say": "drive : 1.0"
     },
     {
       "atMs": 1500,
       "motors": {},
-      "say": "drive 0.0"
+      "say": "drive : 0.0"
     }
   ]
 }

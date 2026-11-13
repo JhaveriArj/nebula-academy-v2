@@ -58,7 +58,7 @@ The checks drive the controller for you.
 
 ## Check
 
-The checks want the robot to drive forward, slide sideways, spin, lift the arm, close the claw, and report `drive` on telemetry.
+The checks want the robot to drive forward, slide sideways, spin, lift the arm, close the claw, and report `drive` and `strafe` on telemetry.
 
 ## Boost
 
