@@ -17,10 +17,10 @@ public class ClassWithFields extends LinearOpMode {
 
         waitForStart();
 
+        MissionPlan plan = new MissionPlan();
+
         // TODO 2: show plan.name, plan.sides and plan.sideSeconds on the Driver
         //         Station, one telemetry.addData each, then telemetry.update().
-
-        MissionPlan plan = new MissionPlan();
 
         // TODO 3: drive one side of the plan: power 0.6 for plan.sideSeconds seconds.
 

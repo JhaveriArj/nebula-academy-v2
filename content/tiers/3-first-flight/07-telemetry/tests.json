@@ -28,6 +28,16 @@
       "label": "Telemetry shows a key called drive"
     },
     {
+      "type": "telemetryMatches",
+      "pattern": "^drive : ",
+      "label": "update() sent the drive line to the Driver Station"
+    },
+    {
+      "type": "telemetryContains",
+      "text": "Nebula",
+      "label": "The Nebula line is on the Driver Station"
+    },
+    {
       "type": "robotMovedAtLeastCm",
       "cm": 80,
       "label": "The robot drives while reporting"

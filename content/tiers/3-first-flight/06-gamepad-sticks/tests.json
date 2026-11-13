@@ -28,6 +28,13 @@
       "label": "The robot drives while the stick is forward"
     },
     {
+      "type": "robotWithinCmOf",
+      "x": 182.88,
+      "y": 271.44,
+      "tolerance": 25,
+      "label": "It finishes up the field, ahead of where it started"
+    },
+    {
       "type": "robotHeadingWithin",
       "degrees": 0,
       "tolerance": 12,

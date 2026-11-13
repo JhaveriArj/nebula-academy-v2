@@ -5,7 +5,7 @@ tier: 2
 minutes: 20
 concept: A class describes what a kind of thing remembers.
 robot: tank
-explorerLockedRanges: [[1, 19]]
+explorerLockedRanges: [[1, 21]]
 ---
 
 ## Mission
@@ -43,7 +43,7 @@ You have been using fields already. `leftDrive` is a field of your OpMode, which
 :::why
 A blueprint is not the thing. Drawings of a house do not keep the rain off, and `class MissionPlan` does not hold a plan until something builds one with `new`.
 
-That distinction is doing real work in FTC. `DcMotor` is a blueprint for a motor. Your robot has four actual motors, each a separate object, each remembering its own power and its own encoder count. One blueprint, four things.
+That distinction is doing real work in FTC. `DcMotor` is a blueprint for a motor. A mecanum robot has four drive motors, each a separate object, each remembering its own power and its own encoder count. One blueprint, four things.
 
 Fields also give you somewhere to put state that has to survive between method calls. A local variable inside `runOpMode` vanishes when the method ends, which is fine for an autonomous that runs once. A TeleOp is different: `loop()` runs fifty times a second and anything it needs to remember between runs has to be a field. Tier 5's state machine is built entirely on that.
 :::
