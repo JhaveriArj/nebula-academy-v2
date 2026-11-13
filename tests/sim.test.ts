@@ -343,3 +343,21 @@ describe('live TeleOp pacing', () => {
     expect(ticksDue(0, 5_000).carryMs).toBe(0);
   });
 });
+
+describe('watch.json playback', () => {
+  it('stops every motor on a step with "motors": {}', async () => {
+    const { playWatch } = await import('../src/sim/watch');
+    const frames = playWatch({
+      robot: 'tank',
+      durationMs: 1000,
+      steps: [
+        { atMs: 0, motors: { leftDrive: 1, rightDrive: 1 } },
+        { atMs: 500, motors: {} },
+      ],
+    });
+    const y = (i: number) => frames[i]!.snapshot.pose.y;
+    const n = frames.length;
+    expect(y(Math.floor(n / 2) - 2)).not.toBeCloseTo(y(0), 1);
+    expect(y(n - 1)).toBeCloseTo(y(n - 5), 5);
+  });
+});

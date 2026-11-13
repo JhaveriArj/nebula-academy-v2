@@ -8,6 +8,7 @@ import { Simulation, type RobotKind, type RobotPose, type SimSnapshot } from './
 
 export interface WatchStep {
   atMs: number;
+  /** Powers for the motors named. An empty object, `"motors": {}`, stops every motor. */
   motors?: Record<string, number>;
   servos?: Record<string, number>;
   /** A caption shown while this step runs. Keep it to a few words. */
@@ -50,7 +51,11 @@ export function playWatch(spec: WatchSpec): WatchFrame[] {
   while (sim.timeMs < spec.durationMs) {
     while (next < steps.length && steps[next]!.atMs <= sim.timeMs) {
       const step = steps[next]!;
-      for (const [name, power] of Object.entries(step.motors ?? {})) sim.setMotorPower(name, power);
+      const motors = step.motors ?? {};
+      if (step.motors && Object.keys(motors).length === 0) {
+        for (const name of sim.motors.keys()) sim.setMotorPower(name, 0);
+      }
+      for (const [name, power] of Object.entries(motors)) sim.setMotorPower(name, power);
       for (const [name, pos] of Object.entries(step.servos ?? {})) sim.setServoPosition(name, pos);
       if (step.say !== undefined) caption = step.say;
       next++;

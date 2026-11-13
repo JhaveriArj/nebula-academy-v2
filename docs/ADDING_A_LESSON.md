@@ -120,7 +120,7 @@ check output with the `telemetry*` checks, not `outputContains` / `outputMatches
 ```
 
 Each step sets motor powers (and `servos`, if you need them) at a time. `say` is the caption under
-the field.
+the field. A motor you leave out keeps its power; `"motors": {}` stops every motor.
 
 On the mecanum robot, add `"reverse": ["frontRight", "backRight"]` when the lesson's code
 reverses that side, and write the same powers the lesson's code passes to `setPower`. The
