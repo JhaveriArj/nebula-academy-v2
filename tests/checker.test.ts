@@ -139,7 +139,27 @@ describe('type mistakes', () => {
 
   it('refuses a double where an int belongs, which needs a cast in Java', () => {
     const d = errs(wrap(`        int ticks = 3.5;`));
-    expect(d[0]!.message).toBe('incompatible types: double cannot be converted to int');
+    expect(d[0]!.message).toBe('incompatible types: possible lossy conversion from double to int');
+  });
+
+  it('refuses an if whose condition is an assignment, as javac does', () => {
+    const d = errs(wrap(`        double distanceToWall = 100.0;
+        if (distanceToWall = 100) { telemetry.addLine("stop"); }`));
+    expect(d).toHaveLength(1);
+    expect(d[0]!.message).toBe('incompatible types: double cannot be converted to boolean');
+  });
+
+  it('refuses a while or for whose condition is a number', () => {
+    expect(errs(wrap(`        int count = 3;
+        while (count) { count--; }`))[0]!.message).toBe('incompatible types: int cannot be converted to boolean');
+    expect(errs(wrap(`        for (int i = 0; i; i++) { }`))[0]!.message).toBe('incompatible types: int cannot be converted to boolean');
+  });
+
+  it('accepts boolean and Boolean conditions', () => {
+    expect(errs(wrap(`        boolean b = true;
+        Boolean c = b;
+        if (c && !b) { }
+        while (b) { b = false; }`))).toEqual([]);
   });
 
   it('allows the cast that fixes it', () => {

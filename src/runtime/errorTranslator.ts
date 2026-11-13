@@ -373,8 +373,8 @@ function fixForTypes(found: string, expected: string): string {
   if ((found === 'double' || found === 'float') && expected === 'int') {
     return `Numbers with a decimal point do not fit in an int. Either change int to double, or write (int) in front to cut the decimal part off.`;
   }
-  if (found === 'int' && expected === 'boolean') {
-    return 'A boolean holds only true or false. If you meant a comparison, write something like count > 0.';
+  if (expected === 'boolean' && ['int', 'double', 'float', 'long', 'char'].includes(found)) {
+    return 'A condition has to be true or false. To compare two numbers, use == (two equals signs) or < or >. One = puts a value into a variable.';
   }
   if (found === 'boolean' && (expected === 'int' || expected === 'double')) {
     return 'true and false are not numbers. If you wanted 1 and 0, use an if to pick one.';

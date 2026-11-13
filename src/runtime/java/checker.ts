@@ -228,19 +228,19 @@ class Checker {
         this.infer(s.expr, scope, cls);
         return;
       case 'if':
-        this.infer(s.cond, scope, cls);
+        this.checkCondition(s.cond, scope, cls);
         this.checkStmt(s.then, { vars: new Map(), parent: scope }, cls);
         if (s.otherwise) this.checkStmt(s.otherwise, { vars: new Map(), parent: scope }, cls);
         return;
       case 'while':
       case 'doWhile':
-        this.infer(s.cond, scope, cls);
+        this.checkCondition(s.cond, scope, cls);
         this.checkStmt(s.body, { vars: new Map(), parent: scope }, cls);
         return;
       case 'for': {
         const inner: Scope = { vars: new Map(), parent: scope };
         for (const i of s.init) this.checkStmt(i, inner, cls);
-        if (s.cond) this.infer(s.cond, inner, cls);
+        if (s.cond) this.checkCondition(s.cond, inner, cls);
         for (const u of s.update) this.infer(u, inner, cls);
         this.checkStmt(s.body, { vars: new Map(), parent: inner }, cls);
         return;
@@ -605,6 +605,11 @@ class Checker {
 
   /* ------------------------------------------------------------ assignment */
 
+  /** javac rejects `if (x = 100)` and `while (count)`: a condition must be a boolean. */
+  private checkCondition(cond: A.Expr, scope: Scope, cls: A.TypeDecl): void {
+    this.checkAssignable(this.infer(cond, scope, cls), 'boolean', cond);
+  }
+
   private checkAssignable(rawFrom: string, rawTo: string, at: A.Span): void {
     const from = bare(rawFrom);
     const to = bare(rawTo);
@@ -617,9 +622,12 @@ class Checker {
       // Two reference types: let the class hierarchy decide, and stay quiet unless clear.
       if (this.referenceCompatible(from, to)) return;
     }
+    const lossy = WIDENS[to]?.includes(from);
     this.report(
       'incompatible.types',
-      `incompatible types: ${from} cannot be converted to ${to}`,
+      lossy
+        ? `incompatible types: possible lossy conversion from ${from} to ${to}`
+        : `incompatible types: ${from} cannot be converted to ${to}`,
       at,
       { found: from, expected: to },
     );
