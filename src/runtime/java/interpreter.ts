@@ -499,9 +499,9 @@ class Interpreter implements MockContext {
     try {
       self = this.newUserObject(cls, []);
       this.teleOpDeadlineMs = Math.min(this.simCap, this.limits.teleOpForMs);
-      if (this.findUserMethod(cls, 'init', 0)) this.invokeUser(self, cls, 'init', []);
+      if (this.findUserMethod(cls, 'init', 0)) this.invokeOpMode(self, cls, 'init');
       this.hasStarted = true;
-      if (this.findUserMethod(cls, 'start', 0)) this.invokeUser(self, cls, 'start', []);
+      if (this.findUserMethod(cls, 'start', 0)) this.invokeOpMode(self, cls, 'start');
     } catch (e) {
       // init() or start() failed, so there is nothing to drive. Hand back a session
       // that is already finished and carries the failure.
@@ -532,7 +532,7 @@ class Interpreter implements MockContext {
         this.deadline = Date.now() + 250;
         this.steps = 0;
         try {
-          this.invokeUser(self, cls, 'loop', []);
+          this.invokeOpMode(self, cls, 'loop');
           this.tick();
           return true;
         } catch (e) {
@@ -543,7 +543,7 @@ class Interpreter implements MockContext {
       finish: () => {
         if (result) return result;
         try {
-          if (this.findUserMethod(cls, 'stop', 0)) this.invokeUser(self, cls, 'stop', []);
+          if (this.findUserMethod(cls, 'stop', 0)) this.invokeOpMode(self, cls, 'stop');
         } catch {
           // A failure in stop() should not replace what already happened.
         }
@@ -567,21 +567,27 @@ class Interpreter implements MockContext {
     throw e;
   }
 
+  /** Runs one OpMode method; like the real SDK, sends any telemetry it left un-updated. */
+  private invokeOpMode(self: JValue, cls: ClassInfo, name: 'init' | 'start' | 'loop' | 'stop'): void {
+    this.invokeUser(self, cls, name, []);
+    this.sim.updateTelemetryIfDirty();
+  }
+
   private runTeleOp(self: JValue, cls: ClassInfo): void {
     const obj = self.k === 'obj' ? self.ref : null;
     if (!obj) return;
     this.teleOpDeadlineMs = Math.min(this.simCap, this.sim.timeMs + this.limits.teleOpForMs);
 
-    if (this.findUserMethod(cls, 'init', 0)) this.invokeUser(self, cls, 'init', []);
+    if (this.findUserMethod(cls, 'init', 0)) this.invokeOpMode(self, cls, 'init');
     this.hasStarted = true;
-    if (this.findUserMethod(cls, 'start', 0)) this.invokeUser(self, cls, 'start', []);
+    if (this.findUserMethod(cls, 'start', 0)) this.invokeOpMode(self, cls, 'start');
 
     const hasLoop = this.findUserMethod(cls, 'loop', 0) !== null;
     while (hasLoop && !this.teleOpOver() && !this.simExhausted() && !this.cancelled() && !this.stopRequested) {
-      this.invokeUser(self, cls, 'loop', []);
+      this.invokeOpMode(self, cls, 'loop');
       this.tick();
     }
-    if (this.findUserMethod(cls, 'stop', 0)) this.invokeUser(self, cls, 'stop', []);
+    if (this.findUserMethod(cls, 'stop', 0)) this.invokeOpMode(self, cls, 'stop');
   }
 
   private findEntry(): { kind: 'linear' | 'teleop' | 'main'; cls: ClassInfo } | null {

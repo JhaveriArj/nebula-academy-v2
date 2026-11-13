@@ -155,6 +155,23 @@ describe('type mistakes', () => {
     expect(errs(wrap(`        for (int i = 0; i; i++) { }`))[0]!.message).toBe('incompatible types: int cannot be converted to boolean');
   });
 
+  it('refuses a void method that returns a value, as javac does', () => {
+    const src = wrap(`        sleep(1);
+    }
+    private void msForCm(int cm) {
+        return cm * 1000 / 60;`);
+    const d = errs(src);
+    expect(d.map((x) => x.message)).toContain('incompatible types: unexpected return value');
+  });
+
+  it('refuses returning text from an int method', () => {
+    const d = errs(wrap(`        sleep(1);
+    }
+    private int speed() {
+        return "fast";`));
+    expect(d.map((x) => x.message)).toContain('incompatible types: String cannot be converted to int');
+  });
+
   it('accepts boolean and Boolean conditions', () => {
     expect(errs(wrap(`        boolean b = true;
         Boolean c = b;

@@ -40,6 +40,7 @@ export type DiagnosticCode =
   | 'operator.cant.be.applied'
   | 'already.defined'
   | 'missing.ret.stmt'
+  | 'unexpected.ret.val'
   | 'arg.length.mismatch'
   | 'non.static.cant.be.ref'
   | 'var.might.not.have.been.initialized'

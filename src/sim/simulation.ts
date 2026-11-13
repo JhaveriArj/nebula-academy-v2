@@ -343,6 +343,12 @@ export class Simulation {
     this.pendingTelemetry = [];
   }
 
+  /** What the real SDK does after each init()/start()/loop() of an iterative OpMode:
+      send telemetry the code added but did not update() itself. */
+  updateTelemetryIfDirty(): void {
+    if (this.pendingTelemetry.length > 0) this.updateTelemetry();
+  }
+
   clearTelemetry(): void {
     this.pendingTelemetry = [];
   }

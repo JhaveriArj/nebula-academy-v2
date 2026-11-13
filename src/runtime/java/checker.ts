@@ -150,8 +150,10 @@ class Checker {
         scope.vars.set(p.name, typeKey(p.type));
       }
       if (m.body) {
-        this.checkBlock(m.body, scope, t);
         const rt = m.returnType ? typeKey(m.returnType) : 'void';
+        this.returnType = rt;
+        this.checkBlock(m.body, scope, t);
+        this.returnType = null;
         if (rt !== 'void' && !alwaysReturns(m.body)) {
           this.report('missing.ret.stmt', 'missing return statement', {
             line: m.body.line + countLines(m.body),
@@ -162,6 +164,9 @@ class Checker {
       }
     }
   }
+
+  /** The declared return type of the method being checked, for its return statements. */
+  private returnType: string | null = null;
 
   private userChain(t: A.TypeDecl): { decl: A.TypeDecl }[] {
     const out: { decl: A.TypeDecl }[] = [];
@@ -254,7 +259,14 @@ class Checker {
         return;
       }
       case 'return':
-        if (s.value) this.infer(s.value, scope, cls);
+        if (s.value) {
+          const got = this.infer(s.value, scope, cls);
+          if (this.returnType === 'void') {
+            this.report('unexpected.ret.val', 'incompatible types: unexpected return value', s.value);
+          } else if (this.returnType) {
+            this.checkAssignable(got, this.returnType, s.value);
+          }
+        }
         return;
       case 'throw':
         this.infer(s.value, scope, cls);

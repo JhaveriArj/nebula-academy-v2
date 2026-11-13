@@ -180,6 +180,13 @@ export function translateDiagnostic(d: Diagnostic, source: string): FriendlyErro
       };
     }
 
+    case 'unexpected.ret.val':
+      return {
+        ...base,
+        headline: `Line ${at} gives an answer back, but its method says void, which means it gives nothing back.`,
+        fix: 'If the method should hand back a number, change void to the type of that number, like int or double. If not, take the value off the return.',
+      };
+
     case 'missing.ret.stmt':
       return {
         ...base,
