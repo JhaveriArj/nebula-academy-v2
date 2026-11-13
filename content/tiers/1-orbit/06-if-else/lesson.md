@@ -5,7 +5,7 @@ tier: 1
 minutes: 20
 concept: An if lets the robot pick between two sets of instructions.
 robot: tank
-explorerLockedRanges: [[1, 20]]
+explorerLockedRanges: [[1, 16]]
 ---
 
 ## Mission
@@ -14,7 +14,7 @@ The robot checks whether there is room ahead and only drives if there is.
 
 ## Watch
 
-The robot checks, decides there is room, and drives. Watch the Driver Station say so before it moves.
+The robot checks, decides there is room, and drives. The words under the field say what it decided before it moves.
 
 ## Learn
 
@@ -38,9 +38,9 @@ You can leave the `else` off. Then nothing extra happens when the condition is f
 This is where a program stops being a list and starts being a decision.
 
 :::why
-Three mistakes to watch for, all of which compile and run.
+Three mistakes to watch for. Java catches the first one for you; the other two compile and run.
 
-Using one `=` instead of `==`. In Java this usually refuses to compile, because `distance = 100` gives you a number and `if` wants a boolean, so you get `incompatible types: double cannot be converted to boolean`. In some other languages it quietly assigns and carries on, so Java is doing you a favour.
+Using one `=` instead of `==`. In Java this usually refuses to compile, because `distanceToWall = 100` gives you a number and `if` wants a boolean, so you get `incompatible types: double cannot be converted to boolean`. In some other languages it quietly assigns and carries on, so Java is doing you a favour.
 
 Forgetting the braces. `if (distanceToWall < 20) leftDrive.setPower(0); rightDrive.setPower(0);` is legal, and only the first line belongs to the `if`. The second one always runs, so the right wheel stops even with the wall far away. Always use braces, even for one line.
 

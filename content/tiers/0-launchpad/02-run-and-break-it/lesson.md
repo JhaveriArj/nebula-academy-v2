@@ -31,7 +31,7 @@ Reading errors is the one skill that smooths out every other lesson. So in this 
 :::why
 A compiler reads your file from top to bottom and builds a picture of what you meant. An error is the moment that picture stops making sense.
 
-That is why a missing semicolon often points at the next line. The compiler kept reading, looking for the end of your instruction, and only gave up once it hit something that could not possibly belong. The character it complains about is where it ran out of patience, not where you made the mistake.
+That is why a mistake is sometimes reported a line or more after the one you broke. The compiler kept reading, looking for the end of your instruction, and only gave up once it hit something that could not possibly belong. The character it complains about is where it ran out of patience, not always where you made the mistake. A missing semicolon is the kind case: Java marks the end of the line that lost it, which is what you see in experiment 1.
 
 The same goes for a missing brace. Java has no idea where you meant to close a block, so it reads the whole rest of the file as if it were still inside that block, and the real error, behind "Show the real error", complains at the very end: reached end of file while parsing. Nebula counts the braces for you and points at the `{` that never got its `}` instead.
 

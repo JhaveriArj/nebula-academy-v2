@@ -5,7 +5,7 @@ tier: 0
 minutes: 10
 concept: The code already drives the robot. Change one number and it drives further.
 robot: tank
-explorerLockedRanges: [[1, 19], [22, 26]]
+explorerLockedRanges: [[1, 16], [22, 26]]
 ---
 
 ## Mission

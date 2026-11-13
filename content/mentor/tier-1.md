@@ -7,7 +7,7 @@ which is most of what any program is made of.
 ## What they already have
 
 Tier 0: they can press Run, read an error and find the line it names. Do not assume more.
-They have seen one `int` in lesson 04 if they did the Boost.
+They have met one `int` (`int speed = 1;` in Tier 0 lesson 02, which they broke on purpose).
 
 ## Common mistakes, in the order you will see them
 
@@ -54,8 +54,8 @@ zero. This is the single most common loop bug there is, forever, so name it.
 ## What this tier does not cover
 
 Methods, classes, objects, the gamepad, and telemetry beyond `addData`, `addLine` and
-`update` at the end of a run. If a kid is annoyed at copying eleven
-lines four times in lesson 07's Boost, that is Tier 2 and you can promise it.
+`update`. If a kid is annoyed at writing the same eleven driving lines into
+every program, methods fix that in Tier 2 and you can promise it.
 
 ## Checkpoint rubric: Launch sequence
 

@@ -5,7 +5,7 @@ tier: 1
 minutes: 15
 concept: A boolean holds one of two values, and comparing two numbers makes one.
 robot: tank
-explorerLockedRanges: [[1, 18]]
+explorerLockedRanges: [[1, 16]]
 ---
 
 ## Mission
@@ -14,7 +14,7 @@ The robot works out whether it is going fast enough and says so on the Driver St
 
 ## Watch
 
-The robot drives at a good clip. The interesting part is on the Driver Station, not on the field.
+The robot drives at a good clip. The interesting part comes when you run your own code: the answer shows up on the Driver Station, not on the field.
 
 ## Learn
 
@@ -35,7 +35,7 @@ That doubled `==` matters. One `=` puts a value in a box. Two `==` asks whether 
 :::why
 A boolean looks like the least useful of the three kinds, holding only two values, and it turns out to be the one that makes a robot look clever. Everything a robot decides for itself comes down to one: is the wall closer than 20 cm, has the timer passed 3 seconds, is the tile blue, did the driver press A.
 
-Two lessons from now you will feed one into `if`, and from that point your programs stop being a fixed list of moves and start reacting to the world.
+Three lessons from now you will feed one into `if`, and from that point your programs stop being a fixed list of moves and start reacting to the world.
 
 Notice that `speed > 0.5` is worked out once, at the moment that line runs, and the answer is then frozen in `fastEnough`. If `speed` changes afterwards, `fastEnough` does not change with it. It is a stored answer, not a live question. That trips up nearly everyone once, usually inside a loop, and knowing it in advance saves an afternoon.
 :::

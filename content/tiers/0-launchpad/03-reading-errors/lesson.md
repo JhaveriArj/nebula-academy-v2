@@ -31,7 +31,7 @@ Every error message has the same shape. There is a name for what went wrong, and
 None of these mean you are bad at this. They mean the robot got confused, and it is telling you where.
 
 :::why
-Three of those five are caught before the robot runs a single line, and two of them have to be. Java checks that every name exists and every type fits while it reads your file, so `cannot find symbol` and `incompatible types` arrive before the wheels could ever turn.
+All five of those are caught before the robot runs a single line. Java checks that every name exists and every type fits while it reads your file, so even `cannot find symbol` and `incompatible types` arrive before the wheels could ever turn.
 
 That is a real difference from some other languages, where a misspelled name is only discovered at the moment the program reaches that line, possibly halfway through a match. Java trades a little writing effort for the guarantee that if it runs at all, every name in it is real.
 

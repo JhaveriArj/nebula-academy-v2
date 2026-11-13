@@ -65,4 +65,4 @@ The checks want the full square: at least 200 cm driven, four corners, finishing
 
 ## Boost
 
-Put a loop inside a loop. Make the outer one run twice, so the robot drives the square twice over. That is a nested loop, and the checkpoint needs one.
+Put a loop inside a loop. Make the outer one run twice, so the robot drives the square twice over. That is a nested loop, and the checkpoint's Boost asks for one.

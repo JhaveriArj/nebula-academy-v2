@@ -6,6 +6,6 @@
   "steps": [
     { "atMs": 0, "motors": { "leftDrive": 0, "rightDrive": 0 }, "say": "Waiting for start" },
     { "atMs": 200, "motors": { "leftDrive": 1, "rightDrive": 1 }, "say": "Full power" },
-    { "atMs": 1400, "motors": { "leftDrive": 0, "rightDrive": 0 }, "say": "Stop" }
+    { "atMs": 1200, "motors": { "leftDrive": 0, "rightDrive": 0 }, "say": "Stop" }
   ]
 }

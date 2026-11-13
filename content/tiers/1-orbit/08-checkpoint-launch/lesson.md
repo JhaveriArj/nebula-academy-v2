@@ -5,7 +5,7 @@ tier: 1
 minutes: 25
 concept: Put the whole tier together. A variable, a choice, and a loop in one program.
 robot: tank
-explorerLockedRanges: [[1, 19]]
+explorerLockedRanges: [[1, 16]]
 ---
 
 ## Mission
@@ -14,7 +14,7 @@ The robot counts down from ten and launches, unless the fuel is too low to go.
 
 ## Watch
 
-The Driver Station counts down, says Launch, and the robot drives away. Nothing happens on the field until the count reaches one.
+The words under the field count down from ten, say Launch, and the robot drives away. Nothing happens on the field until the count reaches one. When you run your own code, the countdown shows on the Driver Station.
 
 ## Learn
 
@@ -64,4 +64,4 @@ The checks want the numbers 10 down to 1 in order on the Driver Station, the wor
 
 ## Boost
 
-Put the whole launch inside a nested loop so the robot does two launches, one after the other, with the countdown both times. Then make the abort branch count the fuel it is short by.
+Put the whole launch inside a nested loop so the robot does two launches, one after the other, with the countdown both times. Then make the abort branch also show how much fuel it is short by.

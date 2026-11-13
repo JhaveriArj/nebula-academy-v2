@@ -14,7 +14,7 @@ The robot shows one line naming its pilot and its mission number.
 
 ## Watch
 
-The robot nudges forward. Watch the Driver Station: that is where this lesson happens.
+The robot nudges forward. When you run your own code, keep an eye on the Driver Station: that is where this lesson happens.
 
 ## Learn
 

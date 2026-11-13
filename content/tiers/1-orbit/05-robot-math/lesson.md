@@ -5,7 +5,7 @@ tier: 1
 minutes: 20
 concept: The robot can work a number out instead of being told it, and int division throws the remainder away.
 robot: tank
-explorerLockedRanges: [[1, 19]]
+explorerLockedRanges: [[1, 16]]
 ---
 
 ## Mission
@@ -41,7 +41,7 @@ The classic version is converting ticks to centimetres. Write `int cm = ticks / 
 
 The habit that saves you: when you are working with amounts rather than counts, write `60.0` instead of `60`. The `.0` costs nothing and makes the whole expression a double.
 
-Note also the order. `cm * 1000 / 60` multiplies first, giving 90000, then divides, giving 1500. Written the other way round as `cm / 60 * 1000` it would do `90 / 60` first, get `1`, and tell the robot to drive for one second. Same numbers, same operators, 50 cm short.
+Note also the order. `cm * 1000 / 60` multiplies first, giving 90000, then divides, giving 1500. Written the other way round as `cm / 60 * 1000` it would do `90 / 60` first, get `1`, and tell the robot to drive for one second. Same numbers, same operators, 30 cm short.
 :::
 
 ## Try
