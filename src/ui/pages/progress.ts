@@ -34,6 +34,12 @@ export function progressPage(onChange: () => void): HTMLElement {
     onchange: () => {
       const chosen = file.files?.[0];
       if (!chosen) return;
+      // A saved file with every lesson's code is well under 1 MB; anything far bigger is not one.
+      if (chosen.size > 5_000_000) {
+        mount(status, el('span', { class: 'fail', text: 'That file is too big to be one Nebula saved.' }));
+        file.value = '';
+        return;
+      }
       chosen
         .text()
         .then((text) => {

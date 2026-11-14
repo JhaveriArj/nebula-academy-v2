@@ -26,8 +26,28 @@ export interface ParseResult {
   diagnostics: Diagnostic[];
 }
 
+/* The parser, checker and interpreter all recurse once per level of brackets. Real robot code
+   never nests more than a dozen deep; a paste of thousands of ( would otherwise blow the
+   JavaScript stack and crash the run with no message. */
+const MAX_NESTING = 100;
+
 export function parse(source: string): ParseResult {
   const lexed = lex(source);
+  let depth = 0;
+  for (const t of lexed.tokens) {
+    if (t.kind !== 'op') continue;
+    if (t.text === '(' || t.text === '[' || t.text === '{') depth++;
+    else if (t.text === ')' || t.text === ']' || t.text === '}') depth = Math.max(0, depth - 1);
+    if (depth > MAX_NESTING) {
+      const empty = new Parser([lexed.tokens[lexed.tokens.length - 1]!], []).parseCompilationUnit();
+      return {
+        unit: empty,
+        diagnostics: [diag('unsupported.feature',
+          `Line ${t.line} is inside more than ${MAX_NESTING} brackets at once, which is too deep for the robot to follow. Split it into smaller steps.`,
+          { line: t.line, column: t.column, length: t.length })],
+      };
+    }
+  }
   const p = new Parser(lexed.tokens, lexed.diagnostics);
   const unit = p.parseCompilationUnit();
   return { unit, diagnostics: p.diagnostics };

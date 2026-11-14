@@ -67,3 +67,21 @@ describe('loading a progress file', () => {
     expect(mergeProgress(here, file).lessons[a!]?.passed).toBe(true);
   });
 });
+
+describe('a loaded file cannot do harm', () => {
+  it('ignores __proto__ and constructor keys, so nothing is polluted', () => {
+    const evil = JSON.parse(`{"version":1,"__proto__":{"polluted":true},"lessons":{"__proto__":{"passed":true},"constructor":{"passed":true},"${firstLesson}":{"passed":true,"passedAt":"2026-01-02T03:04:05.000Z","__proto__":{"x":1}}},"drafts":{"__proto__":"code"}}`);
+    const file = normalise(evil);
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+    expect(Object.keys(file.lessons)).toEqual([firstLesson]);
+    expect(Object.keys(file.lessons[firstLesson]!)).toEqual(['passed', 'passedAt', 'mode']);
+    expect(Object.keys(file.drafts)).toEqual([]);
+    const merged = mergeProgress(normalise({}), file);
+    expect(Object.getPrototypeOf(merged.lessons)).toBe(Object.prototype);
+  });
+
+  it('keeps only a real timestamp as the pass date', () => {
+    const file = normalise({ lessons: { [firstLesson]: { passed: true, passedAt: '<img src=x onerror=alert(1)>' } } });
+    expect(file.lessons[firstLesson]!.passedAt).toBeNull();
+  });
+});

@@ -143,6 +143,32 @@ export function startTeleOp(
   source: string,
   options: RunOptions = {},
 ): TeleOpSession | RunResult | null {
+  try {
+    return startTeleOpUnguarded(source, options);
+  } catch (e) {
+    return tooDeep(e, options);
+  }
+}
+
+/* Anything that recurses once per piece of syntax (one + in a chain of 5,000) can run out
+   of JavaScript stack. A kid's own runaway recursion is caught earlier, as Java's
+   StackOverflowError; this is the last guard, so a hostile or accidental paste gets a
+   message instead of a dead Run button. */
+function tooDeep(e: unknown, options: RunOptions): RunResult {
+  if (!(e instanceof RangeError)) throw e;
+  const d = diag('unsupported.feature',
+    'This program is too long or too tangled for the robot to follow in one piece. Break the longest line into shorter steps.',
+    { line: 1, column: 1, length: 1 });
+  return {
+    ok: false, diagnostics: [d], thrown: null, stopReason: 'finished',
+    sim: options.sim ?? new Simulation(), entry: null, steps: 0, stopLine: 1,
+  };
+}
+
+function startTeleOpUnguarded(
+  source: string,
+  options: RunOptions,
+): TeleOpSession | RunResult | null {
   const sim = options.sim ?? new Simulation();
   const { unit, diagnostics } = parse(source);
   const fail = (ds: Diagnostic[]): RunResult => ({
@@ -159,13 +185,28 @@ export function startTeleOp(
 
 /** What kind of program this is, without running any of it. */
 export function entryKindOf(source: string): 'teleop' | 'linear' | 'main' | null {
-  const { unit, diagnostics } = parse(source);
+  let parsed: ReturnType<typeof parse>;
+  try {
+    parsed = parse(source);
+  } catch (e) {
+    if (e instanceof RangeError) return null;
+    throw e;
+  }
+  const { unit, diagnostics } = parsed;
   if (diagnostics.some((d) => d.severity === 'error')) return null;
   const probe = new Interpreter(unit, new Simulation(), {});
   return probe.entryKind();
 }
 
 export function runJava(source: string, options: RunOptions = {}): RunResult {
+  try {
+    return runJavaUnguarded(source, options);
+  } catch (e) {
+    return tooDeep(e, options);
+  }
+}
+
+function runJavaUnguarded(source: string, options: RunOptions): RunResult {
   const sim = options.sim ?? new Simulation();
   const { unit, diagnostics } = parse(source);
   const bail = (ds: Diagnostic[]): RunResult => ({

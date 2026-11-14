@@ -44,6 +44,15 @@ The mentor password stops anyone who opens the Mentor page from making classes. 
 this repo or the built site, and the browser does not keep it after a class is made. Until it
 is set, nobody can make a class.
 
+Guessing is throttled (`supabase/migrations/0002_harden.sql`). After 10 wrong mentor passwords
+in 10 minutes, or 100 unknown class codes, the server refuses every try for the rest of that
+window. The count is one shared number, not per address, so the attempts table holds only a
+kind and a time (cleared after an hour) and faking an IP header gets nowhere. Nicknames are
+plain letters, numbers, spaces, dots, dashes, underscores and apostrophes, and two that look
+the same to a mentor (`Sam`, `sam`, `S.am`, `5am`) count as one, so nobody can pose as another
+kid with a look-alike or invisible character. Pick a mentor password of at least four random
+words: the throttle slows guessing, it does not make a short password safe.
+
 Known limits: anyone who has the mentor password can make classes, and anyone with a class code can join it (as anyone
 with a club's room number can walk in). A class holds at most 80 members. A mentor who loses
 the mentor key can no longer open the class; it can only be deleted from the Supabase
@@ -52,7 +61,8 @@ dashboard.
 ## Setting it up
 
 1. Make a free project at supabase.com.
-2. In the project's SQL editor, paste and run `supabase/migrations/0001_classes.sql`.
+2. In the project's SQL editor, paste and run `supabase/migrations/0001_classes.sql`, then
+   `supabase/migrations/0002_harden.sql`.
 3. Set the mentor password, in the same SQL editor (pick your own; never commit it):
 
    ```sql

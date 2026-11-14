@@ -11,6 +11,10 @@
 const URL_ = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.replace(/\/+$/, '') ?? '';
 const KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) ?? '';
 
+/** The nicknames the server accepts (0002_harden.sql): plain characters, so nobody can pose as
+    another kid with a look-alike letter or an invisible one. */
+export const NICKNAME = /^[A-Za-z0-9][A-Za-z0-9 ._'-]{0,23}$/;
+
 export const classesEnabled = (): boolean => URL_ !== '' && KEY !== '';
 
 export interface ClassReport {
@@ -27,16 +31,17 @@ export class ClassError extends Error {
   constructor(readonly reason: string, message: string) { super(message); }
 }
 
-const MESSAGES: Record<string, string> = {
+export const CLASS_MESSAGES: Record<string, string> = {
   no_such_class: 'There is no class with that code. Check the letters with your mentor.',
   nickname_taken: 'Someone in this class already has that nickname. Try another one.',
-  bad_nickname: 'A nickname needs 1 to 24 letters.',
+  bad_nickname: 'A nickname is 1 to 24 plain letters or numbers. Spaces, dots, dashes and underscores are fine; it has to start with a letter or number.',
   bad_name: 'A class name needs 1 to 60 letters.',
   class_full: 'This class is full. Ask your mentor about it.',
   not_your_class: 'That class code and key do not match. Check both and try again.',
   not_a_member: 'You are no longer in that class.',
   wrong_passphrase: 'That mentor password is not right. Ask your lead mentor for it.',
   classes_locked: 'Making classes is not switched on yet. Ask whoever set up Nebula for your team.',
+  too_many_tries: 'There have been a lot of wrong tries just now, so the class server is taking a 10-minute break. Try again after that.',
   network: 'Nebula could not reach the class server. Your progress is safe here; it will try again later.',
 };
 
@@ -50,14 +55,24 @@ async function rpc<T>(fn: string, args: Record<string, unknown>, fetchImpl: type
       body: JSON.stringify(args),
     });
   } catch {
-    throw new ClassError('network', MESSAGES.network!);
+    throw new ClassError('network', CLASS_MESSAGES.network!);
   }
   const text = await response.text();
-  const body: unknown = text ? JSON.parse(text) : null;
-  if (!response.ok) {
-    const reason = (body as { message?: string } | null)?.message ?? 'unknown';
-    throw new ClassError(reason, MESSAGES[reason] ?? 'Something went wrong with the class server. Try again in a minute.');
+  let body: unknown = null;
+  try {
+    body = text ? JSON.parse(text) : null;
+  } catch {
+    // A gateway error page rather than JSON.
+    throw new ClassError('network', CLASS_MESSAGES.network!);
   }
+  const fail = (reason: string): never => {
+    throw new ClassError(reason, CLASS_MESSAGES[reason] ?? 'Something went wrong with the class server. Try again in a minute.');
+  };
+  if (!response.ok) fail((body as { message?: string } | null)?.message ?? 'unknown');
+  // A wrong guess comes back as {"error": ...} rather than an HTTP error, so the server can
+  // count it towards its guessing limit (supabase/migrations/0002_harden.sql).
+  const error = (body as { error?: unknown } | null)?.error;
+  if (typeof error === 'string') fail(error);
   return body as T;
 }
 

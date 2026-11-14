@@ -81,7 +81,9 @@ function save(): void {
   }
 }
 
-/** Accepts anything and returns something usable, so an edited file cannot break the app. */
+/** Accepts anything and returns something usable, so an edited file cannot break the app.
+    It copies only known fields and known lesson ids into a fresh object, which is also why a
+    file with "__proto__" or "constructor" keys cannot pollute anything. */
 export function normalise(input: unknown): ProgressFile {
   const file = empty();
   if (typeof input !== 'object' || input === null) return file;
@@ -99,7 +101,8 @@ export function normalise(input: unknown): ProgressFile {
     const entry = value as Partial<LessonProgress>;
     file.lessons[id] = {
       passed: entry.passed === true,
-      passedAt: typeof entry.passedAt === 'string' ? entry.passedAt : null,
+      // Only a real timestamp; this is shown on the chart and sent to a class.
+      passedAt: typeof entry.passedAt === 'string' && /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(entry.passedAt) ? entry.passedAt : null,
       mode: entry.mode === 'explorer' ? 'explorer' : 'builder',
     };
   }

@@ -69,6 +69,32 @@ describe('classes switched on', () => {
     await expect(joinClass('abc234', 'Ada')).rejects.toThrow(/already has that nickname/);
   });
 
+  it('treats a wrong guess the server counts ({"error": ...} with 200) as a failure, not a class', async () => {
+    const { fetchFn } = fakeServer({
+      nebula_create_class: () => ({ json: { error: 'wrong_passphrase' } }),
+      nebula_join_class: () => ({ json: { error: 'too_many_tries' } }),
+    });
+    vi.stubGlobal('fetch', fetchFn);
+    const { createClass, joinClass, mentorClasses } = await import('../src/classes/membership');
+    await expect(createClass('Robotics', 'guess')).rejects.toThrow(/mentor password is not right/);
+    expect(mentorClasses()).toEqual([]);
+    await expect(joinClass('ABC234', 'Ada')).rejects.toThrow(/10-minute break/);
+  });
+
+  it('says the server could not be reached when it answers with a page that is not JSON', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('<html>502</html>', { status: 502 })));
+    const { joinClass } = await import('../src/classes/membership');
+    await expect(joinClass('ABC234', 'Ada')).rejects.toThrow(/could not reach the class server/);
+  });
+
+  it('accepts plain nicknames and refuses look-alike or invisible characters', async () => {
+    const { NICKNAME } = await import('../src/classes/api');
+    for (const ok of ['Ada', 'sam_2', "O'Neil", 'Robo Kid', 'x.y-z']) expect(NICKNAME.test(ok), ok).toBe(true);
+    for (const bad of ['Sаm', 'Ｓａｍ', 'Sam\u200b', '\u202eSam', ' Sam', '_Sam', '', 'a'.repeat(25)]) {
+      expect(NICKNAME.test(bad), JSON.stringify(bad)).toBe(false);
+    }
+  });
+
   it('says the server could not be reached when fetch fails, and keeps the passes queued', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('offline'); }));
     const { joinClass } = await import('../src/classes/membership');

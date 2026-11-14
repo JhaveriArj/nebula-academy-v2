@@ -1,5 +1,5 @@
 import { el, mount } from './dom';
-import { classesEnabled, ClassError } from '../classes/api';
+import { classesEnabled, ClassError, CLASS_MESSAGES, NICKNAME } from '../classes/api';
 import {
   addExistingClass, createClass, joinClass, leaveClass, membership, mentorClasses, refreshMembership,
 } from '../classes/membership';
@@ -64,7 +64,7 @@ export function kidClassPanel(): HTMLElement | null {
     }
 
     const code = field('class-code', 'Class code', 'Six letters and numbers, from your mentor.', { maxlength: '6', autocapitalize: 'characters', inputmode: 'text', class: 'class-input is-code' });
-    const nick = field('class-nick', 'Nickname', 'Use a first name or a made-up name, never your full name.', { maxlength: '24' });
+    const nick = field('class-nick', 'Nickname', 'A first name or a made-up name, never your full name. Plain letters and numbers.', { maxlength: '24' });
     const join = el('button', { type: 'submit', class: 'btn btn-quiet' }, el('span', { text: 'Join the class' }));
     const form = el('form', {
       class: 'class-form',
@@ -72,6 +72,10 @@ export function kidClassPanel(): HTMLElement | null {
         event.preventDefault();
         if (!code.input.value.trim() || !nick.input.value.trim()) {
           mount(status, el('span', { class: 'fail', text: 'Fill in both the class code and a nickname.' }));
+          return;
+        }
+        if (!NICKNAME.test(nick.input.value.trim().replace(/\s+/g, ' '))) {
+          mount(status, el('span', { class: 'fail', text: CLASS_MESSAGES.bad_nickname! }));
           return;
         }
         join.setAttribute('disabled', '');

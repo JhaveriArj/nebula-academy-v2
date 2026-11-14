@@ -652,3 +652,17 @@ public class Oops extends LinearOpMode {
     expect(run(src).sim.outputText()).toBe(run(src).sim.outputText());
   });
 });
+
+describe('hostile or accidental pastes', () => {
+  it('reports a line inside thousands of brackets instead of crashing', () => {
+    const r = runJava(`public class A { public static void main(String[] a) { int x = ${'('.repeat(5000)}1${')'.repeat(5000)}; } }`);
+    expect(r.ok).toBe(false);
+    expect(r.diagnostics[0]!.message).toMatch(/too deep for the robot/);
+  });
+
+  it('reports a 50,000-term sum instead of crashing', () => {
+    const r = runJava(`public class A { public static void main(String[] a) { int x = ${Array(50_000).fill('1').join(' + ')}; } }`);
+    expect(r.ok).toBe(false);
+    expect(r.diagnostics[0]!.message).toMatch(/too long or too tangled/);
+  });
+});
