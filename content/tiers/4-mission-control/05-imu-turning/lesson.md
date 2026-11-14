@@ -45,7 +45,7 @@ Yaw is reported between -180 and 180, which means it wraps. Turning left past 18
 
 Teams handle it by working with the difference between where they are and where they want to be, folded back into that range, rather than with the raw reading.
 
-The other thing to notice is overshoot. At power `0.3` the robot turns about 50 degrees a second, and the loop checks 50 times a second, so it stops within about a degree. At `0.9` it would be nearer three degrees past, and then the robot's own weight carries it further. That is what the next tier's proportional control is for: ease off as you get close rather than running full tilt into the target and hoping.
+The other thing to notice is overshoot. At power `0.3` the robot turns about 50 degrees a second, and the loop checks well over a hundred times a second, so it notices 90 almost at once. It still ends two or three degrees past, because the robot's own weight carries it on after the wheels are told to stop. Try `0.9` and it ends nearly ten degrees past. That is what the next tier's proportional control is for: ease off as you get close rather than running full tilt into the target and hoping.
 
 `imu.initialize` with the hub orientation is in the locked part above. It tells the IMU which way the Control Hub is bolted on, because otherwise it cannot know which axis is yaw.
 :::

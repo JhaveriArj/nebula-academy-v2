@@ -69,14 +69,14 @@ export const SYSTEM: NativeClass = {
       params: [],
       returns: 'long',
       isStatic: true,
-      call: (ctx) => jlong(ctx.sim.timeMs),
+      call: (ctx) => jlong(ctx.sim.clockMs),
     },
     {
       name: 'nanoTime',
       params: [],
       returns: 'long',
       isStatic: true,
-      call: (ctx) => jlong(ctx.sim.timeMs * 1e6),
+      call: (ctx) => jlong(ctx.sim.clockMs * 1e6),
     },
   ],
 };

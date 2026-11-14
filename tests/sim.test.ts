@@ -3,6 +3,13 @@ import { Simulation, TICKS_PER_CM, normalizeDeg, MAX_LINES, MAX_LINE, ticksDue }
 import { FIELD_CM, ROBOT_HALF, TILE_CM } from '../src/sim/field';
 import { playWatch } from '../src/sim/watch';
 
+/* The robot has weight (RESPONSE_MS), so it rolls on briefly after the power is cut.
+   Distances are exact once it has come to rest, which is what every check measures. */
+const rest = (s: Simulation) => {
+  for (const m of s.motors.values()) m.power = 0;
+  s.advance(600);
+};
+
 const tank = () => new Simulation({ robot: 'tank', start: { x: 182.88, y: 30.48, headingDeg: 0 } });
 /* The mecanum robot's right-hand motors are mounted mirrored, exactly as on a real
    robot, so every test that drives it reverses that side first — which is precisely
@@ -20,6 +27,7 @@ describe('tank drivetrain', () => {
     s.setMotorPower('leftDrive', 1);
     s.setMotorPower('rightDrive', 1);
     s.advance(1000);
+    rest(s);
     expect(s.pose.y).toBeCloseTo(130.48, 1);
     expect(s.pose.x).toBeCloseTo(182.88, 6);
     expect(s.distanceTravelledCm).toBeCloseTo(100, 1);
@@ -31,6 +39,7 @@ describe('tank drivetrain', () => {
     s.setMotorPower('leftDrive', 0.5);
     s.setMotorPower('rightDrive', 0.5);
     s.advance(1000);
+    rest(s);
     expect(s.distanceTravelledCm).toBeCloseTo(50, 1);
   });
 
@@ -70,6 +79,7 @@ describe('mecanum drivetrain', () => {
     const s = mec();
     for (const m of ['frontLeft', 'frontRight', 'backLeft', 'backRight']) s.setMotorPower(m, 1);
     s.advance(1000);
+    rest(s);
     expect(s.pose.y).toBeCloseTo(182.88 + 120, 1);
     expect(s.pose.x).toBeCloseTo(182.88, 6);
   });
@@ -82,6 +92,7 @@ describe('mecanum drivetrain', () => {
     s.setMotorPower('backLeft', -1);
     s.setMotorPower('backRight', 1);
     s.advance(1000);
+    rest(s);
     expect(s.pose.x).toBeCloseTo(182.88 + 102, 1); // 120 * 0.85 strafe efficiency
     expect(s.pose.y).toBeCloseTo(182.88, 1);
     expect(Math.abs(s.pose.headingDeg)).toBeLessThan(0.001);
@@ -106,6 +117,7 @@ describe('encoders', () => {
     s.setMotorPower('leftDrive', 1);
     s.setMotorPower('rightDrive', 1);
     s.advance(1000);
+    rest(s);
     const expected = 100 * TICKS_PER_CM;
     expect(s.motor('leftDrive')!.ticks).toBeCloseTo(expected, 0);
   });
@@ -129,7 +141,8 @@ describe('encoders', () => {
     expect(s.isBusy('leftDrive')).toBe(true);
     s.advance(5000);
     expect(s.isBusy('leftDrive')).toBe(false);
-    expect(s.motor('leftDrive')!.ticks).toBeCloseTo(1000, -1);
+    // The hub eases off near the target, so the robot's weight carries it at most a few ticks past.
+    expect(Math.abs(s.motor('leftDrive')!.ticks - 1000)).toBeLessThan(15);
   });
 
   it('clamps the arm between its encoder limits', () => {
@@ -208,6 +221,7 @@ describe('the field holds the robot', () => {
     s.setMotorPower('leftDrive', -0.5);
     s.setMotorPower('rightDrive', -0.5);
     s.advance(1000);
+    rest(s);
     expect(s.snapshot().hitWall).toBe(false);
     expect(s.motor('leftDrive')!.ticks).toBeCloseTo((travelled - 50) * TICKS_PER_CM, 0);
     expect(s.distanceCm()).toBeCloseTo(50, 1);
@@ -358,6 +372,52 @@ describe('watch.json playback', () => {
     const y = (i: number) => frames[i]!.snapshot.pose.y;
     const n = frames.length;
     expect(y(Math.floor(n / 2) - 2)).not.toBeCloseTo(y(0), 1);
-    expect(y(n - 1)).toBeCloseTo(y(n - 5), 5);
+    expect(y(n - 1)).toBeCloseTo(y(n - 5), 2);
+  });
+});
+
+describe('the robot has weight', () => {
+  it('takes a moment to get up to speed, and rolls a little after the power is cut', () => {
+    const s = tank();
+    s.setMotorPower('leftDrive', 1);
+    s.setMotorPower('rightDrive', 1);
+    s.step();
+    expect(s.distanceTravelledCm).toBeLessThan(2 * 0.5); // well under a full-speed 2 cm tick
+    s.advance(1000);
+    s.setMotorPower('leftDrive', 0);
+    s.setMotorPower('rightDrive', 0);
+    const cut = s.distanceTravelledCm;
+    s.advance(600);
+    expect(s.distanceTravelledCm - cut).toBeGreaterThan(3);
+    expect(s.distanceTravelledCm - cut).toBeLessThan(10);
+    expect(s.isMoving()).toBe(false);
+  });
+
+  it('coasts further on FLOAT than on BRAKE', () => {
+    const roll = (zp: 'BRAKE' | 'FLOAT') => {
+      const s = tank();
+      for (const m of ['leftDrive', 'rightDrive']) {
+        s.motor(m)!.zeroPower = zp;
+        s.setMotorPower(m, 1);
+      }
+      s.advance(1000);
+      for (const m of ['leftDrive', 'rightDrive']) s.setMotorPower(m, 0);
+      const cut = s.distanceTravelledCm;
+      s.advance(2000);
+      return s.distanceTravelledCm - cut;
+    };
+    expect(roll('FLOAT')).toBeGreaterThan(roll('BRAKE') * 3);
+  });
+
+  it('does not move at all below the stall power, as a real drive motor hums and sits', () => {
+    const s = tank();
+    s.setMotorPower('leftDrive', 0.04);
+    s.setMotorPower('rightDrive', 0.04);
+    s.advance(2000);
+    expect(s.distanceTravelledCm).toBe(0);
+    s.setMotorPower('leftDrive', 0.1);
+    s.setMotorPower('rightDrive', 0.1);
+    s.advance(1000);
+    expect(s.distanceTravelledCm).toBeGreaterThan(5);
   });
 });

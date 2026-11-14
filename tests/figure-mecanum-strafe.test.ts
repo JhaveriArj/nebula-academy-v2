@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   motionOf, stepPose, drive, wheelCmS, readoutOf, turnDegS, nextPower,
-  PRESETS, POWER, MOUNT_INVERTED, type Powers, type Pose,
+  PRESETS, POWER, MOUNT_INVERTED, type Powers,
 } from '../src/figures/mecanum-strafe.figure';
 import { Simulation, MECANUM_MOTORS, TICK_MS } from '../src/sim/simulation';
 import { FIELD_CM } from '../src/sim/field';
@@ -11,12 +11,16 @@ import { FIELD_CM } from '../src/sim/field';
 
 const MIDDLE = { x: FIELD_CM / 2, y: FIELD_CM / 2, headingDeg: 0 };
 
-/** Runs the real simulator for some ticks from the middle of the field. */
+/** Runs the real simulator for some ticks from the middle of the field, once its wheels are
+    up to speed. The figure shows steady motion; the simulator's robot has weight and takes a
+    moment to get there (RESPONSE_MS), so the first second is spent spinning up. */
 function simRun(p: Powers, ticks: number) {
   const sim = new Simulation({ robot: 'mecanum', start: MIDDLE, withElements: false });
   for (const m of MECANUM_MOTORS) sim.setMotorPower(m, p[m]);
+  for (let i = 0; i < 50; i++) sim.step();
+  const from = { ...sim.pose };
   for (let i = 0; i < ticks; i++) sim.step();
-  return { x: sim.pose.x - MIDDLE.x, y: sim.pose.y - MIDDLE.y, headingDeg: sim.pose.headingDeg };
+  return { from, x: sim.pose.x, y: sim.pose.y, headingDeg: sim.pose.headingDeg };
 }
 
 function expectMotion(m: { forward: number; strafe: number; omega: number }, forward: number, strafe: number, omega: number) {
@@ -25,7 +29,6 @@ function expectMotion(m: { forward: number; strafe: number; omega: number }, for
   expect(m.omega).toBeCloseTo(omega, 9);
 }
 
-const figRun = (p: Powers, ticks: number): Pose => drive({ x: 0, y: 0, headingDeg: 0 }, p, (ticks * TICK_MS) / 1000);
 
 const cases: Record<string, Powers> = {
   ...PRESETS,
@@ -38,9 +41,9 @@ const cases: Record<string, Powers> = {
 describe('mecanum strafe figure', () => {
   it('moves the robot exactly as the simulator does, for every button and more', () => {
     for (const [name, p] of Object.entries(cases)) {
-      const ticks = 25; // half a second: never reaches a wall on the field or on the figure's square
+      const ticks = 10; // with the spin-up, still never reaches a wall
       const sim = simRun(p, ticks);
-      const fig = figRun(p, ticks);
+      const fig = drive(sim.from, p, (ticks * TICK_MS) / 1000);
       expect(fig.x, `${name} x`).toBeCloseTo(sim.x, 6);
       expect(fig.y, `${name} y`).toBeCloseTo(sim.y, 6);
       expect(fig.headingDeg, `${name} heading`).toBeCloseTo(sim.headingDeg, 6);

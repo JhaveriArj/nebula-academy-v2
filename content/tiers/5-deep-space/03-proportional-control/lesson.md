@@ -57,4 +57,4 @@ The checks want the robot facing 90 degrees within four degrees, which the fixed
 
 ## Boost
 
-Change `kP` to `0.002` and watch it crawl: the power starts at only `0.18`, and the `0.08` floor does most of the work. Then try `0.05`: it runs flat out at the `0.4` clamp until the last eight degrees and only eases off at the very end. On a real robot, with real weight, that late ease-off is where overshoot comes from. Tuning is finding the middle.
+Change `kP` to `0.002` and watch it crawl: the power starts at only `0.18`, and the `0.08` floor does most of the work. Then try `0.2` and raise both clamps to `1.0`: the robot charges at the target and its weight carries it about eight degrees past. Tuning is finding the middle. Last, delete the two minimum-power `if`s: the robot stops near 86 degrees and sits there, humming, until the match ends.

@@ -63,8 +63,8 @@ export const OP_MODE: NativeClass = {
       name: 'getRuntime',
       params: [],
       returns: 'double',
-      tick: true,
-      call: (ctx) => jdouble(ctx.sim.timeMs / 1000),
+      tick: 1,
+      call: (ctx) => jdouble(ctx.sim.clockMs / 1000),
     },
     { name: 'resetRuntime', params: [], returns: 'void', call: () => JVOID },
     // Declared so a subclass can call super.init() and so javac sees them.
@@ -94,9 +94,9 @@ export const LINEAR_OP_MODE: NativeClass = {
         return JVOID;
       },
     },
-    { name: 'opModeIsActive', params: [], returns: 'boolean', tick: true, call: (ctx) => jbool(ctx.opModeIsActive()) },
-    { name: 'isStopRequested', params: [], returns: 'boolean', tick: true, call: (ctx) => jbool(ctx.isStopRequested()) },
-    { name: 'opModeInInit', params: [], returns: 'boolean', tick: true, call: (ctx) => jbool(ctx.opModeInInit()) },
+    { name: 'opModeIsActive', params: [], returns: 'boolean', tick: 2, call: (ctx) => jbool(ctx.opModeIsActive()) },
+    { name: 'isStopRequested', params: [], returns: 'boolean', tick: 2, call: (ctx) => jbool(ctx.isStopRequested()) },
+    { name: 'opModeInInit', params: [], returns: 'boolean', tick: 2, call: (ctx) => jbool(ctx.opModeInInit()) },
     {
       name: 'sleep',
       params: ['long'],
@@ -221,36 +221,36 @@ export const ELAPSED_TIME: NativeClass = {
   kind: 'class',
   doc: 'A stopwatch. Backed by the sim clock, so a timed loop is reproducible.',
   constructors: [
-    { params: [], build: (ctx) => ({ startMs: ctx.sim.timeMs }) },
-    { params: ['long'], build: (ctx) => ({ startMs: ctx.sim.timeMs }) },
+    { params: [], build: (ctx) => ({ startMs: ctx.sim.clockMs }) },
+    { params: ['long'], build: (ctx) => ({ startMs: ctx.sim.clockMs }) },
   ],
   methods: [
     {
       name: 'seconds',
       params: [],
       returns: 'double',
-      tick: true,
-      call: (ctx, self) => jdouble((ctx.sim.timeMs - watch(ctx, self).startMs) / 1000),
+      tick: 1,
+      call: (ctx, self) => jdouble((ctx.sim.clockMs - watch(ctx, self).startMs) / 1000),
     },
     {
       name: 'milliseconds',
       params: [],
       returns: 'double',
-      tick: true,
-      call: (ctx, self) => jdouble(ctx.sim.timeMs - watch(ctx, self).startMs),
+      tick: 1,
+      call: (ctx, self) => jdouble(ctx.sim.clockMs - watch(ctx, self).startMs),
     },
     {
       name: 'time',
       params: [],
       returns: 'double',
-      tick: true,
-      call: (ctx, self) => jdouble((ctx.sim.timeMs - watch(ctx, self).startMs) / 1000),
+      tick: 1,
+      call: (ctx, self) => jdouble((ctx.sim.clockMs - watch(ctx, self).startMs) / 1000),
     },
     {
       name: 'nanoseconds',
       params: [],
       returns: 'long',
-      call: (ctx, self) => jlong((ctx.sim.timeMs - watch(ctx, self).startMs) * 1e6),
+      call: (ctx, self) => jlong((ctx.sim.clockMs - watch(ctx, self).startMs) * 1e6),
     },
     {
       name: 'startTime',
@@ -263,7 +263,7 @@ export const ELAPSED_TIME: NativeClass = {
       params: [],
       returns: 'void',
       call: (ctx, self) => {
-        watch(ctx, self).startMs = ctx.sim.timeMs;
+        watch(ctx, self).startMs = ctx.sim.clockMs;
         return JVOID;
       },
     },
@@ -271,7 +271,7 @@ export const ELAPSED_TIME: NativeClass = {
       name: 'toString',
       params: [],
       returns: 'String',
-      call: (ctx, self) => jstring(((ctx.sim.timeMs - watch(ctx, self).startMs) / 1000).toFixed(3)),
+      call: (ctx, self) => jstring(((ctx.sim.clockMs - watch(ctx, self).startMs) / 1000).toFixed(3)),
     },
   ],
 };

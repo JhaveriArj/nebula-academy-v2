@@ -109,6 +109,9 @@ export interface RunResult {
   stopLine: number;
 }
 
+/** What one hardware read costs, roughly one command to a REV hub. See NativeMethod.tick. */
+const HARDWARE_READ_MS = 3;
+
 const DEFAULTS = {
   timeLimitMs: 10_000,
   maxSteps: 4_000_000,
@@ -356,6 +359,25 @@ class Interpreter implements MockContext {
     return this.teleOpDeadlineMs !== null && this.sim.timeMs >= this.teleOpDeadlineMs;
   }
 
+  /** A call that costs robot time; every TICK_MS of it is one sim step. */
+  private spendRobotTime(ms: number): void {
+    this.sim.subTickMs += ms;
+    while (this.sim.subTickMs >= TICK_MS) {
+      this.sim.subTickMs -= TICK_MS;
+      this.tick();
+    }
+  }
+
+  /** When an OpMode ends the real robot cuts every motor and the robot rolls to a stop.
+      Without this a run that ends right after setPower(0) would freeze mid-brake. */
+  private comeToRest(): void {
+    for (const m of this.sim.motors.values()) m.power = 0;
+    for (let i = 0; i < 40 && this.sim.isMoving(); i++) {
+      this.options.onTick?.(this.sim);
+      this.sim.step();
+    }
+  }
+
   /** One sim step. Driven by the native methods marked `tick` and by loop() boundaries. */
   private tick(): void {
     if (this.simExhausted() || this.teleOpOver()) return;
@@ -452,6 +474,7 @@ class Interpreter implements MockContext {
       stopReason = 'simTime';
       this.stopLine = this.simExhaustedLine ?? this.line;
     }
+    if (entry && !entry.endsWith('.main')) this.comeToRest();
 
     return {
       ...base,
@@ -547,6 +570,7 @@ class Interpreter implements MockContext {
         } catch {
           // A failure in stop() should not replace what already happened.
         }
+        this.comeToRest();
         return settle('finished', null);
       },
     };
@@ -1580,7 +1604,7 @@ class Interpreter implements MockContext {
 
   private callNative(m: NativeMethod, self: JObject | null, args: JValue[]): JValue {
     const result = m.call(this, self, args);
-    if (m.tick) this.tick();
+    if (m.tick) this.spendRobotTime(m.tick === true ? HARDWARE_READ_MS : m.tick);
     return result;
   }
 

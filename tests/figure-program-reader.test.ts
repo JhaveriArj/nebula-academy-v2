@@ -32,6 +32,10 @@ describe('program reader: same program as the lesson', () => {
     sim.setMotorPower('leftDrive', 1);
     sim.setMotorPower('rightDrive', 1);
     sim.advance(1000);
+    // Cut the power and let it come to rest, as the end of a real run does.
+    sim.setMotorPower('leftDrive', 0);
+    sim.setMotorPower('rightDrive', 0);
+    sim.advance(600);
     expect(sim.distanceTravelledCm).toBeCloseTo(FULL_POWER_CM_S, 1);
   });
 });

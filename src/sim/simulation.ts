@@ -41,6 +41,23 @@ const TUNING = {
 export const TANK_MOTORS = ['leftDrive', 'rightDrive'] as const;
 export const MECANUM_MOTORS = ['frontLeft', 'frontRight', 'backLeft', 'backRight'] as const;
 
+/* The robot has weight. A wheel does not jump to the speed you ask for: it gets there
+   over about RESPONSE_MS, and slows to a stop over the same time when the motor brakes,
+   or over COAST_MS when it is set to FLOAT. That is what makes a robot carry a few
+   degrees past the heading where your loop said stop, and why too high a kP makes a
+   turn swing past its target and back (Tier 5 lesson 03).
+
+   Speeding up and braking take the same time on purpose: the distance lost getting
+   going is exactly the distance gained coming to a stop, so "half power for two
+   seconds is about a metre" still holds once the robot has settled.
+
+   Below STALL_POWER a drive motor cannot overcome friction and the wheel does not turn.
+   A real robot hums and sits still there; it is why a proportional turn needs a
+   minimum power to finish. */
+export const RESPONSE_MS = 60;
+export const COAST_MS = 300;
+export const STALL_POWER = 0.06;
+
 export const ARM_MIN_TICKS = 0;
 export const ARM_MAX_TICKS = 1200;
 export const ARM_TICKS_PER_S = 900;
@@ -73,6 +90,9 @@ export interface MotorState {
   velocity: number | null;
   /** Highest |power| ever commanded, for the motorPowerEverExceeded check. */
   peakAbsPower: number;
+  /** How fast this wheel's rim is actually moving, cm/s in the robot's frame. It chases
+      the commanded speed; see RESPONSE_MS. */
+  wheelCmS: number;
 }
 
 export interface ServoState {
@@ -141,8 +161,15 @@ export class Simulation {
   elements: FieldElement[];
 
   pose: RobotPose;
-  /** Sim time in ms. Backs ElapsedTime and sleep(); never Date.now(). */
+  /** Sim time in ms, in whole 20 ms ticks. Backs sleep(); never Date.now(). */
   timeMs = 0;
+  /** Robot time spent inside the current tick by hardware reads and loop checks, which
+      cost a few ms each (see NativeMethod.tick). Always under TICK_MS. */
+  subTickMs = 0;
+  /** The clock the code reads: ElapsedTime, getRuntime(), System.currentTimeMillis(). */
+  get clockMs(): number {
+    return this.timeMs + this.subTickMs;
+  }
   /** Path length travelled, for robotMovedAtLeastCm. */
   distanceTravelledCm = 0;
   /** Net heading change, signed, for robotHeadingWithin on a turn. */
@@ -364,13 +391,22 @@ export class Simulation {
       const m = this.motors.get(name);
       if (!m) return 0;
       let p = m.power;
-      if (m.mode === 'RUN_TO_POSITION') {
+      const toPosition = m.mode === 'RUN_TO_POSITION';
+      if (toPosition) {
+        // The hub's own position controller: full requested power far away, easing off
+        // over the last few hundred ticks so the weight of the robot does not carry it past.
         const error = m.targetTicks - m.ticks;
-        p = Math.abs(error) < 10 ? 0 : Math.sign(error) * Math.abs(m.power);
+        p = Math.abs(error) < 10 ? 0 : Math.sign(error) * Math.min(Math.abs(m.power), 0.05 + Math.abs(error) * 0.004);
       }
       if (m.reversed) p = -p;
       if (m.mountInverted) p = -p;
-      return p * maxWheelCmS;
+      // The hub's controller pushes through friction near its target; a bare setPower cannot.
+      if (!toPosition && Math.abs(p) < STALL_POWER) p = 0;
+      const wanted = p * maxWheelCmS;
+      const ms = wanted === 0 && m.zeroPower === 'FLOAT' ? COAST_MS : RESPONSE_MS;
+      m.wheelCmS += (wanted - m.wheelCmS) * (1 - Math.exp(-TICK_MS / ms));
+      if (wanted === 0 && Math.abs(m.wheelCmS) < 0.05) m.wheelCmS = 0;
+      return m.wheelCmS;
     };
 
     let vForward = 0;
@@ -444,6 +480,9 @@ export class Simulation {
       const strafeSign: Record<string, number> = { frontLeft: 1, frontRight: -1, backLeft: -1, backRight: 1 };
       for (const n of drive) {
         wheels[n] = wheels[n]! - lostForward - (strafeSign[n] ?? 0) * lostStrafe;
+        // The wall holds the wheel back, so it has to build up speed again from there.
+        const m = this.motors.get(n);
+        if (m) m.wheelCmS = wheels[n]!;
       }
     }
     for (const n of drive) this.accumulateTicks(n, wheels[n]!, dt);
@@ -457,6 +496,12 @@ export class Simulation {
       this.trail.push({ x: this.pose.x, y: this.pose.y });
       if (this.trail.length > 2000) this.trail.shift();
     }
+  }
+
+  /** True while any drive wheel is still turning, so a run can let the robot come to rest. */
+  isMoving(): boolean {
+    const drive = this.kind === 'tank' ? TANK_MOTORS : MECANUM_MOTORS;
+    return drive.some((n) => Math.abs(this.motors.get(n)?.wheelCmS ?? 0) > 0.2);
   }
 
   /** Advance by a duration, rounded up to whole ticks. */
@@ -551,6 +596,7 @@ function newMotor(mountInverted = false): MotorState {
     targetTicks: 0,
     velocity: null,
     peakAbsPower: 0,
+    wheelCmS: 0,
   };
 }
 

@@ -13,7 +13,7 @@ export interface TelemetryPanel {
 export function createTelemetryPanel(): TelemetryPanel {
   const list = el('dl', { class: 'telemetry-list' });
   // A <dl> may only hold dt/dd groups, so the empty message sits beside it, not in it.
-  const empty = el('p', { class: 'telemetry-empty', text: 'Nothing sent yet. Telemetry appears when your code calls update().' });
+  const empty = el('p', { class: 'telemetry-empty', text: 'Nothing sent yet. Your code sends telemetry with telemetry.update().' });
   const robot = el('div', { class: 'telemetry-robot' });
   const body = el('div', { class: 'telemetry-body', id: 'telemetry-body' }, empty, list, el('div', { class: 'telemetry-divider' }), robot);
   // On a stacked lesson page (900px and narrower) the panel starts folded so the field and the

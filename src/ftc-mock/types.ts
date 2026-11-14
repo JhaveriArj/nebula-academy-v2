@@ -49,15 +49,20 @@ export interface NativeMethod {
       real declaration needs generics that the interpreter does not model —
       HardwareMap.get being the one that matters. Body excluded. */
   stub?: string;
-  /** Calling this advances the sim one 20 ms tick.
+  /** Calling this costs robot time: `true` is a hardware read (3 ms, about what one
+      command to a REV hub takes), a number is that many milliseconds. Every 20 ms of
+      cost advances the sim one tick.
 
       Set on the methods real FTC code polls in a loop condition — opModeIsActive(),
       isBusy(), a sensor read, ElapsedTime.seconds(). Tying the clock to these calls
       rather than to every loop iteration is what makes
       `while (opModeIsActive()) { ... }` run at the right rate while a Tier 1
       counting loop costs no robot time at all. A loop that polls nothing cannot
-      advance the clock, so it is caught by the step budget instead. */
-  tick?: boolean;
+      advance the clock, so it is caught by the step budget instead.
+
+      Before this was a cost, every call cost a whole 20 ms tick, so a loop reading
+      three sensors ran at 16 passes a second instead of a real robot's 100 or more. */
+  tick?: boolean | number;
   call: NativeCall;
 }
 

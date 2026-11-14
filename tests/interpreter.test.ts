@@ -415,6 +415,38 @@ public class Turn extends LinearOpMode {
     expect(r.sim.yawDeg()).toBeLessThan(105);
   });
 
+  it('runs a sensor loop at a real robot\'s rate, not one pass per 20 ms tick', () => {
+    const sim = mecSim();
+    const r = runJava(`
+import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
+import com.qualcomm.robotcore.hardware.IMU;
+import com.qualcomm.robotcore.util.ElapsedTime;
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+
+@Autonomous(name = "Rate")
+public class Rate extends LinearOpMode {
+    @Override
+    public void runOpMode() {
+        IMU imu = hardwareMap.get(IMU.class, "imu");
+        waitForStart();
+        ElapsedTime timer = new ElapsedTime();
+        int passes = 0;
+        while (opModeIsActive() && timer.seconds() < 1.0) {
+            imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
+            passes++;
+        }
+        telemetry.addData("passes", passes);
+        telemetry.update();
+    }
+}`, { sim });
+    expect(r.thrown).toBeNull();
+    // opModeIsActive 2 ms + timer 1 ms + IMU read 3 ms: about 166 passes a second.
+    const passes = Number(/passes : (\d+)/.exec(sim.telemetryLog.join('\n'))![1]);
+    expect(passes).toBeGreaterThan(120);
+    expect(passes).toBeLessThan(220);
+  });
+
   it('drives to a target with RUN_TO_POSITION encoders', () => {
     const sim = mecSim();
     const r = runJava(`

@@ -55,9 +55,13 @@ describe('a TeleOp driven one loop at a time', () => {
     for (let i = 0; i < 50; i++) session.step();
     expect(sim.pose.y).toBeGreaterThan(150);
 
-    // Release it and the robot stops where it is.
+    // Release it and the robot stops, after rolling a few centimetres on its own weight.
     sim.gamepad1.left_stick_y = 0;
+    const releasedY = sim.pose.y;
+    for (let i = 0; i < 25; i++) session.step();
     const restingY = sim.pose.y;
+    expect(restingY - releasedY).toBeGreaterThan(0);
+    expect(restingY - releasedY).toBeLessThan(10);
     for (let i = 0; i < 25; i++) session.step();
     expect(sim.pose.y).toBeCloseTo(restingY, 1);
 

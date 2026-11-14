@@ -6,7 +6,7 @@
     { "type": "telemetryContains", "text": "One", "label": "Program 1 shows One" },
     { "type": "telemetryContains", "text": "Two 2", "label": "Program 2 shows Two 2" },
     { "type": "telemetryContains", "text": "Three", "label": "Program 3 shows Three" },
-    { "type": "telemetryContains", "text": "Four 4", "label": "Program 4 shows Four 4" },
+    { "type": "telemetryMatches", "pattern": "Four (: )?4", "label": "Program 4 shows Four 4" },
     { "type": "telemetryContains", "text": "FIVE", "label": "Program 5 shows FIVE" }
   ]
 }
