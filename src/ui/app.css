@@ -494,7 +494,7 @@ html { scrollbar-gutter: stable; }
   background: var(--nb-raised);
   border-right: var(--seam-w) solid var(--nb-line);
 }
-.nb-demo-code { --pad: 16px; position: relative; flex: 1 1 0; min-height: 0; padding: var(--pad) 0; font-size: 0.875rem; overflow: auto; scrollbar-width: thin; }
+.nb-demo-code { --pad: 16px; position: relative; flex: 1 1 0; min-height: 0; padding: var(--pad) 0; font-size: 0.875rem; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--nb-line) transparent; }
 /* Scrolled lines would show through the padding (half of line 14 above the loop): keep it empty. */
 .nb-demo-code { mask-image: linear-gradient(transparent var(--pad), currentColor var(--pad), currentColor calc(100% - var(--pad)), transparent calc(100% - var(--pad))); }
 /* Lines outside the loop: one muted colour that still passes 4.5:1, instead of opacity. */
@@ -1680,7 +1680,6 @@ a.chart-index-row:focus-visible { outline: 3px solid var(--focus, var(--star)); 
   flex-direction: column;
   flex: 0 0 auto;
   min-height: 120px;
-  transition: min-height 200ms var(--ease-out);
   max-height: 38%;
   padding: var(--s3) var(--s4);
   gap: var(--s2);
@@ -1715,6 +1714,8 @@ a.chart-index-row:focus-visible { outline: 3px solid var(--focus, var(--star)); 
 
 /* -------------------------------------------------------------- telemetry */
 
+/* Dark panels scroll with a dark scrollbar, whatever the page's own light or dark scheme. */
+.telemetry, .console, .console-output { scrollbar-width: thin; scrollbar-color: var(--space-wall) transparent; }
 .telemetry { flex: 1 1 0; min-height: 140px; overflow: auto; padding: var(--s3) var(--s4); border-radius: var(--radius); font-size: var(--size-label); box-shadow: var(--shadow); }
 .telemetry-head { display: flex; justify-content: space-between; align-items: baseline; }
 .telemetry-toggle { display: none; }
@@ -1727,6 +1728,8 @@ a.chart-index-row:focus-visible { outline: 3px solid var(--focus, var(--star)); 
 .telemetry-bare { grid-column: 1 / -1; color: var(--space-ink); }
 .telemetry-empty { margin: var(--s2) 0 0; color: var(--space-mute); max-width: none; }
 .telemetry-divider { border-top: var(--seam-w) solid var(--space-line); margin-top: var(--s3); }
+/* No robot readout yet (before the first run or demo): no rule hanging over nothing. */
+.telemetry-divider:has(+ .telemetry-robot:empty) { display: none; }
 
 /* ---------------------------------------------------------------- gamepad */
 
@@ -1901,7 +1904,6 @@ hr { border: 0; border-top: var(--seam-w) solid var(--line); margin: var(--s5) 0
 .about-lede { font-size: 1.1875rem; color: var(--ink); }
 .about-section { padding-top: var(--s6); }
 .about-h { display: flex; align-items: baseline; gap: var(--s3); margin: 0 0 var(--s3); padding-top: var(--s3); border-top: var(--seam-w) solid var(--line); font-size: 1.375rem; }
-.about-num { font-family: var(--face-code); font-size: 14px; font-weight: 400; color: var(--ink-mid); font-variant-numeric: tabular-nums; }
 .about-start { margin-top: var(--s7); }
 
 .about-side { position: sticky; top: 104px; align-self: start; display: flex; flex-direction: column; align-items: center; gap: var(--s5); }

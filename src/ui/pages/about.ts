@@ -7,7 +7,7 @@ import { HERO_SPEC } from '../heroDemo';
 import { playWatch } from '../../sim/watch';
 import { FIELD_CM } from '../../sim/field';
 
-/* About: the text on the left in numbered sections, read in order; on the right, a sticky
+/* About: the text on the left in plain sections (not numbered: they are not steps); on the right, a sticky
    column with the mascot standing on the ground and a small field driving the Tier 0 square
    slowly, round and round, with a hand-written note that the field is not to scale. */
 
@@ -16,7 +16,6 @@ export function aboutPage(): HTMLElement {
   const section = (n: number, title: string, ...body: (Node | string | null)[]) =>
     el('section', { class: 'about-section', 'aria-labelledby': `about-${n}` },
       el('h2', { id: `about-${n}`, class: 'about-h' },
-        el('span', { class: 'about-num', 'aria-hidden': 'true', text: String(n).padStart(2, '0') }),
         el('span', { class: 'display', text: title }),
       ),
       ...body);
@@ -39,7 +38,7 @@ export function aboutPage(): HTMLElement {
       ),
 
       section(3, 'What the robot is not',
-        el('p', { text: 'The virtual robot is a teaching tool, not a physics engine. Distances and turn rates are chosen to be round numbers a kid can predict, and the field has no season-specific game elements. Your real robot will behave differently, which is exactly why Tier 4 teaches encoders and the IMU instead of stopwatches.' }),
+        el('p', { text: 'The virtual robot is a teaching tool, not a full physics engine. It has some weight, so it rolls a little after you stop it and carries a few degrees past a turn, and it will not move at very low power, as a real one does. Speeds are round numbers a kid can predict, and the field has no season-specific game elements. Your real robot will still behave differently, which is exactly why Tier 4 teaches encoders and the IMU instead of stopwatches.' }),
       ),
 
       section(4, 'For mentors',
