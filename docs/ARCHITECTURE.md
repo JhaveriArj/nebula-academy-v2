@@ -231,9 +231,11 @@ IMU, distance, colour) costs 3 ms, `opModeIsActive()` and friends 2 ms, a timer 
 every 20 ms of that is one sim step. A loop that reads the IMU therefore runs about 160 times a
 second, close to a real Control Hub, and a Tier 1 counting loop that reads nothing costs nothing.
 
-The robot has weight: each wheel chases its commanded speed with a 60 ms time constant (300 ms
-when coasting on `FLOAT`), and below 0.06 power a drive motor stalls. Speeding up and braking
-take the same time, so distances are exact once the robot has rolled to a stop; when an OpMode
+The robot has weight: each wheel chases its commanded speed with a 60 ms time constant (120 ms
+when coasting on `FLOAT`), and below 0.06 power a drive motor stalls. Motors start on `FLOAT`,
+as a REV hub sets them on start-up (in the SDK source, `LynxDcMotorController.initializeHardware`
+calls `floatHardware()`), so a stop rolls on a few centimetres; on `BRAKE`, speeding up and braking
+take the same time, so distances are exact once the robot has rolled to a stop. When an OpMode
 ends the sim cuts every motor, as the real robot does, and lets it come to rest. This is what
 makes a turn carry a few degrees past its target and a proportional turn without a minimum power
 stop short, so the Tier 4 and 5 lessons can show those effects instead of only describing them.

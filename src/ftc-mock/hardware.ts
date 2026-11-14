@@ -133,7 +133,7 @@ export const DC_MOTOR: NativeClass = {
       params: [],
       returns: 'DcMotor.ZeroPowerBehavior',
       call: (ctx, self) =>
-        ctx.enumValue('DcMotor.ZeroPowerBehavior', ctx.sim.motor(dev(self, ctx))?.zeroPower ?? 'BRAKE'),
+        ctx.enumValue('DcMotor.ZeroPowerBehavior', ctx.sim.motor(dev(self, ctx))?.zeroPower ?? 'FLOAT'),
     },
     {
       name: 'getCurrentPosition',

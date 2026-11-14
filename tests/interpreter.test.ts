@@ -44,13 +44,15 @@ describe('Tier 0: the robot moves and prints', () => {
         sleep(1000);
         leftDrive.setPower(0);
         rightDrive.setPower(0);`)));
-    expect(r.sim.distanceTravelledCm).toBeCloseTo(50, 0);
-    expect(r.sim.pose.y).toBeCloseTo(80.48, 0);
+    // 50 cm of driving, plus the 3 cm or so a FLOAT motor (the REV hub default) rolls on.
+    expect(r.sim.distanceTravelledCm).toBeGreaterThan(50);
+    expect(r.sim.distanceTravelledCm).toBeLessThan(55);
   });
 
   it('changing the number changes how far it goes, which is lesson 01', () => {
     const far = run(tier0(`leftDrive.setPower(0.5); rightDrive.setPower(0.5); sleep(2000);`));
-    expect(far.sim.distanceTravelledCm).toBeCloseTo(100, 0);
+    expect(far.sim.distanceTravelledCm).toBeGreaterThan(100);
+    expect(far.sim.distanceTravelledCm).toBeLessThan(105);
   });
 
   it('prints with System.out.println', () => {
@@ -368,7 +370,7 @@ public class Wall extends LinearOpMode {
     }
 }`, { sim });
     expect(r.thrown).toBeNull();
-    expect(r.sim.distanceCm()).toBeGreaterThan(14);
+    expect(r.sim.distanceCm()).toBeGreaterThan(12);
     expect(r.sim.distanceCm()).toBeLessThan(26);
     expect(r.sim.pose.y).toBeLessThan(FIELD_CM - ROBOT_HALF);
   });

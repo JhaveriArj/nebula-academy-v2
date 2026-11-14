@@ -32,7 +32,9 @@ describe('program reader: same program as the lesson', () => {
     sim.setMotorPower('leftDrive', 1);
     sim.setMotorPower('rightDrive', 1);
     sim.advance(1000);
-    // Cut the power and let it come to rest, as the end of a real run does.
+    // Cut the power on BRAKE and let it come to rest: speeding up and braking cancel out.
+    sim.motor('leftDrive')!.zeroPower = 'BRAKE';
+    sim.motor('rightDrive')!.zeroPower = 'BRAKE';
     sim.setMotorPower('leftDrive', 0);
     sim.setMotorPower('rightDrive', 0);
     sim.advance(600);

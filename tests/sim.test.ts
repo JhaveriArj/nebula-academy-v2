@@ -3,10 +3,14 @@ import { Simulation, TICKS_PER_CM, normalizeDeg, MAX_LINES, MAX_LINE, ticksDue }
 import { FIELD_CM, ROBOT_HALF, TILE_CM } from '../src/sim/field';
 import { playWatch } from '../src/sim/watch';
 
-/* The robot has weight (RESPONSE_MS), so it rolls on briefly after the power is cut.
-   Distances are exact once it has come to rest, which is what every check measures. */
+/* The robot has weight (RESPONSE_MS), so it rolls on briefly after the power is cut. On BRAKE,
+   speeding up and slowing down take the same time, so distances are exact once it has come to
+   rest. (Motors start on FLOAT, as on a real REV hub, and FLOAT rolls a little further.) */
 const rest = (s: Simulation) => {
-  for (const m of s.motors.values()) m.power = 0;
+  for (const m of s.motors.values()) {
+    m.zeroPower = 'BRAKE';
+    m.power = 0;
+  }
   s.advance(600);
 };
 
@@ -363,7 +367,7 @@ describe('watch.json playback', () => {
     const { playWatch } = await import('../src/sim/watch');
     const frames = playWatch({
       robot: 'tank',
-      durationMs: 1000,
+      durationMs: 2500,
       steps: [
         { atMs: 0, motors: { leftDrive: 1, rightDrive: 1 } },
         { atMs: 500, motors: {} },
@@ -371,14 +375,16 @@ describe('watch.json playback', () => {
     });
     const y = (i: number) => frames[i]!.snapshot.pose.y;
     const n = frames.length;
-    expect(y(Math.floor(n / 2) - 2)).not.toBeCloseTo(y(0), 1);
-    expect(y(n - 1)).toBeCloseTo(y(n - 5), 2);
+    expect(y(20)).not.toBeCloseTo(y(0), 1);
+    expect(y(n - 1)).toBeCloseTo(y(n - 5), 1);
   });
 });
 
 describe('the robot has weight', () => {
   it('takes a moment to get up to speed, and rolls a little after the power is cut', () => {
     const s = tank();
+    s.motor('leftDrive')!.zeroPower = 'BRAKE';
+    s.motor('rightDrive')!.zeroPower = 'BRAKE';
     s.setMotorPower('leftDrive', 1);
     s.setMotorPower('rightDrive', 1);
     s.step();
@@ -406,7 +412,11 @@ describe('the robot has weight', () => {
       s.advance(2000);
       return s.distanceTravelledCm - cut;
     };
-    expect(roll('FLOAT')).toBeGreaterThan(roll('BRAKE') * 3);
+    expect(roll('FLOAT')).toBeGreaterThan(roll('BRAKE') * 1.5);
+  });
+
+  it('starts every motor on FLOAT, as a REV hub does until the code asks for BRAKE', () => {
+    expect(tank().motor('leftDrive')!.zeroPower).toBe('FLOAT');
   });
 
   it('does not move at all below the stall power, as a real drive motor hums and sits', () => {

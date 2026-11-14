@@ -47,15 +47,17 @@ export const MECANUM_MOTORS = ['frontLeft', 'frontRight', 'backLeft', 'backRight
    degrees past the heading where your loop said stop, and why too high a kP makes a
    turn swing past its target and back (Tier 5 lesson 03).
 
-   Speeding up and braking take the same time on purpose: the distance lost getting
-   going is exactly the distance gained coming to a stop, so "half power for two
-   seconds is about a metre" still holds once the robot has settled.
+   Speeding up and braking take the same time on purpose: on BRAKE the distance lost
+   getting going is exactly the distance gained coming to a stop. Motors start on FLOAT,
+   as a REV hub sets them (LynxDcMotorController.initializeHardware calls floatHardware),
+   so by default the robot rolls on about 3 cm more per half-power stop: "half power for
+   two seconds" is about 103 cm, still about a metre.
 
    Below STALL_POWER a drive motor cannot overcome friction and the wheel does not turn.
    A real robot hums and sits still there; it is why a proportional turn needs a
    minimum power to finish. */
 export const RESPONSE_MS = 60;
-export const COAST_MS = 300;
+export const COAST_MS = 120;
 export const STALL_POWER = 0.06;
 
 export const ARM_MIN_TICKS = 0;
@@ -591,7 +593,7 @@ function newMotor(mountInverted = false): MotorState {
     reversed: false,
     mountInverted,
     mode: 'RUN_WITHOUT_ENCODER',
-    zeroPower: 'BRAKE',
+    zeroPower: 'FLOAT',
     ticks: 0,
     targetTicks: 0,
     velocity: null,
