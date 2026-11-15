@@ -65,8 +65,3 @@ asking parents first.
   browser's settings also works.
 - **To leave a class,** open the Progress page and press "Leave the class" first, so the nickname
   and passes are deleted from the server too.
-
-## Who to contact
-
-[To be filled in before this page is used: the name of the person or team who runs this copy of
-Nebula Academy, and how to reach them.]
