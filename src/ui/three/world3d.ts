@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { createPainter, dispose, fit, makeRenderer, model, shadows, studio, sun } from './base';
-import { dress, loadGrain } from './materials';
+import { dress, loadGrain, loadPicture } from './materials';
+import { makePlanet, makeStars, visorGlass, weather, type Surface } from './weather';
 
 /* The flight behind the home page: one camera moving through one place, from the hangar (0) past
    ten lessons to the station (10). Scrolling is the throttle. */
@@ -15,15 +16,41 @@ export interface World {
 export async function createWorld(host: HTMLElement, onGiveUp: () => void): Promise<World> {
   const renderer = makeRenderer(host);
   const grain = await loadGrain(renderer);
-  const [place, mascot, robot, light] = await Promise.all([
-    model('path-world'), model('mascot'), model('robot-hero').then((g) => dress(g, 'robot-hero', renderer, grain)), studio(renderer)]);
-  renderer.toneMappingExposure = 1.1;
+  const [place, mascot, robot, light, ground, worn, cloth, sky, planetMap] = await Promise.all([
+    model('path-world'), model('mascot'), model('robot-hero').then((g) => dress(g, 'robot-hero', renderer, grain)), studio(renderer),
+    loadPicture('ground'), loadPicture('worn'), loadPicture('cloth'), loadPicture('sky'), loadPicture('planet')]);
+  renderer.toneMappingExposure = 1.12;
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--sky').trim());
+  sky.colorSpace = planetMap.colorSpace = THREE.SRGBColorSpace;
+  sky.mapping = THREE.EquirectangularReflectionMapping;
+  scene.background = sky;
+  scene.backgroundIntensity = 1.7;
+  scene.add(makeStars(4200, Math.min(2, window.devicePixelRatio || 1)));
+  scene.fog = new THREE.FogExp2(0x141a26, 0.0052);
   scene.environment = light;
-  scene.environmentIntensity = 0.45;
+  scene.environmentIntensity = 0.30;
   scene.add(place.scene);
   shadows(place.scene);
+
+  /* Real surfaces instead of flat colour. */
+  for (const t of [ground, worn, cloth]) {
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  }
+  const dust: Surface = { map: ground, size: 5.5, bump: 1.0, tone: 0.9, rough: 0 };
+  const stone: Surface = { map: ground, size: 1.7, bump: 0.75, tone: 0.8, rough: 0 };
+  const metal: Surface = { map: worn, size: 1.3, bump: 0.26, tone: 0.34, rough: 0.34 };
+  const suit: Surface = { map: cloth, size: 0.075, bump: 0.42, tone: 0.5, rough: 0.2 };
+  const done = new Set<THREE.Material>();
+  place.scene.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    const m = o.material as THREE.MeshStandardMaterial;
+    if (done.has(m) || m.transparent || m.emissiveIntensity > 1) return;
+    done.add(m);
+    if (m.name === 'dust') m.color.set(0x8b8278);
+    if (m.name === 'rock') m.color.set(0x6d6258);
+    weather(m, m.name === 'dust' ? dust : m.name === 'rock' ? stone : metal);
+  });
 
   const spot = (name: string) => {
     const o = place.scene.getObjectByName(name);
@@ -39,14 +66,39 @@ export async function createWorld(host: HTMLElement, onGiveUp: () => void): Prom
   shadows(mascot.scene);
   put(mascot.scene, 'mascot_spot');
   put(robot.scene, 'robot_spot');
+  mascot.scene.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    const m = o.material as THREE.MeshStandardMaterial;
+    if (m.name === 'glass') o.material = visorGlass();
+    if (['violet', 'navy', 'joint', 'pink'].includes(m.name)) weather(m, suit, true);
+  });
+  const launcher = robot.scene.clone();
+  put(launcher, 'launch_spot');
 
   /* Light travels with the camera, so shadows stay sharp wherever the flight is. */
-  const key = sun(7, 3.4);
+  const key = sun(7, 4.3, 0xffdfba);
   const offset = key.position.clone();
   scene.add(key, key.target);
-  const fill = new THREE.DirectionalLight(0x8fb0e8, 0.35);
-  fill.position.set(6, 2, -5);
-  scene.add(fill);
+  const fill = new THREE.DirectionalLight(0x6c9cff, 0.55);
+  fill.position.set(6, 2, 5);
+  const rim = new THREE.DirectionalLight(0xffa070, 0.18);
+  rim.position.set(5, 2.5, -6);
+  scene.add(fill, rim, new THREE.HemisphereLight(0x5f7fb8, 0x3a2f28, 0.42));
+
+  const planet = makePlanet(planetMap, 112, offset);
+  planet.position.set(455, 165, -640);
+  planet.rotation.set(0.25, 0.6, 0.32);
+  scene.add(planet);
+
+  // Workshop light: a warm pool on the wall by the words, and one on the robot.
+  const wall = new THREE.PointLight(0xffc48a, 1.6, 3.2, 1.8);
+  wall.position.set(-0.7, 1.66, 0.75);
+  const show = new THREE.SpotLight(0xffe6cc, 22, 7, 0.42, 0.7, 1.6);
+  show.position.set(-0.2, 2.6, 2.4);
+  show.target = robot.scene;
+  const edge = new THREE.PointLight(0xff7a35, 3.2, 3, 1.8);
+  edge.position.set(1.75, 1.15, -0.1);
+  scene.add(wall, show, edge);
 
   // The suit is navy on a dark ground, so the mascot gets a lamp of its own, up and to camera left.
   const lamp = new THREE.PointLight(0xfff1e0, 14, 6, 1.6);
@@ -121,6 +173,21 @@ export async function createWorld(host: HTMLElement, onGiveUp: () => void): Prom
   renderer.render(scene, camera);
   for (const o of culled) o.frustumCulled = true;
   wake();
+
+  /* The rest of the models come after the first view is up: nobody sees them until they scroll. */
+  void Promise.all([
+    model('robot-tank').then((g) => dress(g, 'robot-tank', renderer, grain)),
+    model('field-biobuzz').then((g) => dress(g, 'field-biobuzz', renderer, grain, 'floor-biobuzz')),
+  ]).then(([tank, field]) => {
+    if (gone) return;
+    put(tank.scene, 'tank_spot');
+    const target = field.scene.getObjectByName('hive_red')!.clone();
+    put(field.scene, 'deck_spot');
+    for (const [name, tilt] of [['hive_red', -30], ['hive_blue', 30]] as const) field.scene.getObjectByName(name)!.rotation.x = THREE.MathUtils.degToRad(tilt);
+    put(target, 'hive_spot');
+    target.rotateX(THREE.MathUtils.degToRad(-30));
+    wake();
+  }).catch(() => undefined); // Those stops are still there without them.
 
   return {
     goTo(n) { want = Math.max(0, Math.min(10, n)); wake(); },

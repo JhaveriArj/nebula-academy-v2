@@ -37,6 +37,7 @@ MATERIALS = {
     "glass": ("#DCD0F7", 0.0, 0.04, 0, 0.05),
     "eye": ("#7A4CC6", 0.0, 0.16, 0, 1),
     "eyeline": ("#0A0C30", 0.0, 0.4, 0, 1),
+    "iris": ("#C79BFF", 0.0, 0.25, 0, 1),
     "glint": ("#F3EDFF", 0.0, 0.3, 0, 1),
     "yellow": ("#FFC91E", 0.0, 0.32, 0.6, 1),
     "amber": ("#A56A00", 0.0, 0.45, 0, 1),
@@ -68,6 +69,43 @@ def make_materials():
         m.diffuse_color = srgb(colour)
         out[name] = m
     return out
+
+
+def visor(obj):
+    """For the stills only: clear glass that keeps its reflections, and a woven grain on the suit."""
+    for m in obj.data.materials:
+        t = m.node_tree
+        out = next(n for n in t.nodes if n.type == "OUTPUT_MATERIAL")
+        if m.name.startswith("glass"):
+            mix, clear, shine, fresnel = (t.nodes.new(k) for k in ("ShaderNodeMixShader", "ShaderNodeBsdfTransparent", "ShaderNodeBsdfGlossy", "ShaderNodeFresnel"))
+            shine.inputs["Roughness"].default_value = 0.03
+            fresnel.inputs["IOR"].default_value = 1.6
+            # Only what the camera sees directly reflects: light on its way to the face passes through.
+            ray, both = t.nodes.new("ShaderNodeLightPath"), t.nodes.new("ShaderNodeMath")
+            both.operation = "MULTIPLY"
+            t.links.new(fresnel.outputs[0], both.inputs[0])
+            t.links.new(ray.outputs["Is Camera Ray"], both.inputs[1])
+            t.links.new(both.outputs[0], mix.inputs[0])
+            t.links.new(clear.outputs[0], mix.inputs[1])
+            t.links.new(shine.outputs[0], mix.inputs[2])
+            t.links.new(mix.outputs[0], out.inputs["Surface"])
+        elif m.name.split(".")[0] in ("violet", "navy", "joint"):
+            p = next(n for n in t.nodes if n.type == "BSDF_PRINCIPLED")
+            at, bump = t.nodes.new("ShaderNodeTexCoord"), t.nodes.new("ShaderNodeBump")
+            bump.inputs["Strength"].default_value, bump.inputs["Distance"].default_value = 0.35, 0.0012
+            waves = []
+            for axis in ("X", "Z"):
+                w = t.nodes.new("ShaderNodeTexWave")
+                w.bands_direction = axis
+                w.inputs["Scale"].default_value = 95
+                w.inputs["Distortion"].default_value = 0.6
+                t.links.new(at.outputs["Object"], w.inputs["Vector"])
+                waves.append(w)
+            add = t.nodes.new("ShaderNodeMath")
+            t.links.new(waves[0].outputs["Factor"] if "Factor" in waves[0].outputs else waves[0].outputs[1], add.inputs[0])
+            t.links.new(waves[1].outputs["Factor"] if "Factor" in waves[1].outputs else waves[1].outputs[1], add.inputs[1])
+            t.links.new(add.outputs[0], bump.inputs["Height"])
+            t.links.new(bump.outputs[0], p.inputs["Normal"])
 
 
 class Builder:

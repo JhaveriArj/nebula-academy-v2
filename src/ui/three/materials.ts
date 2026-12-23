@@ -6,7 +6,7 @@ import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
    loading them from inside it would need a looser security policy. */
 
 const files = new THREE.TextureLoader();
-const load = (name: string): Promise<THREE.Texture> => files.loadAsync(`${import.meta.env.BASE_URL}3d/${name}.webp`);
+export const loadPicture = (name: string): Promise<THREE.Texture> => files.loadAsync(`${import.meta.env.BASE_URL}3d/${name}.webp`);
 
 const GRAINS = ['brushed', 'plastic', 'rubber'] as const;
 /** The models store 64 tiles of grain across 0 to 1, 40 mm each. */
@@ -16,7 +16,7 @@ const GRAIN_DEPTH = { brushed: 0.35, plastic: 0.45, rubber: 0.8 } as const;
 export type Grain = Record<(typeof GRAINS)[number], THREE.Texture>;
 
 export async function loadGrain(renderer: THREE.WebGLRenderer): Promise<Grain> {
-  const maps = await Promise.all(GRAINS.map((g) => load(`grain-${g}`)));
+  const maps = await Promise.all(GRAINS.map((g) => loadPicture(`grain-${g}`)));
   for (const t of maps) {
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.repeat.set(GRAIN_TILES, GRAIN_TILES);
@@ -26,7 +26,7 @@ export async function loadGrain(renderer: THREE.WebGLRenderer): Promise<Grain> {
 }
 
 async function sheet(name: string, renderer: THREE.WebGLRenderer): Promise<{ color: THREE.Texture; orm: THREE.Texture }> {
-  const [color, orm] = await Promise.all([load(`${name}-color`), load(`${name}-orm`)]);
+  const [color, orm] = await Promise.all([loadPicture(`${name}-color`), loadPicture(`${name}-orm`)]);
   color.colorSpace = THREE.SRGBColorSpace;
   for (const t of [color, orm]) {
     t.flipY = false;
@@ -45,7 +45,7 @@ const GLOW: Record<string, [color: number, strength: number]> = {
 
 /** Replaces the plain materials in a model with the baked ones. `name` is the texture sheet's. */
 export async function dress(gltf: GLTF, name: string, renderer: THREE.WebGLRenderer, grain: Grain, floorName?: string): Promise<GLTF> {
-  const [{ color, orm }, floorMap] = await Promise.all([sheet(name, renderer), floorName ? load(floorName) : null]);
+  const [{ color, orm }, floorMap] = await Promise.all([sheet(name, renderer), floorName ? loadPicture(floorName) : null]);
   const made = new Map<string, THREE.Material>();
   const material = (kind: string): THREE.Material => {
     const glass = GLASS[kind];

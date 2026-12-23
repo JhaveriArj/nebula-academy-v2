@@ -21,7 +21,8 @@ doc.setLogger({ debug() {}, info() {}, warn() {}, error: console.error });
 const shared = new Map();
 for (const m of doc.getRoot().listMaterials()) {
   const name = groups[m.getName()] ?? m.getName();
-  if (!shared.has(name)) shared.set(name, doc.createMaterial(name));
+  // With no table there is no baked sheet, so each material keeps its own colour.
+  if (!shared.has(name)) shared.set(name, table ? doc.createMaterial(name) : m);
 }
 for (const mesh of doc.getRoot().listMeshes()) {
   const byGroup = new Map();

@@ -54,7 +54,7 @@ PALETTE = {
     'solar': ('#16233F', 0.5, 0.25, 1, 0), 'paint': ('#E9EBEC', 0, 0.6, 1, 0),
     'lamp': ('#FFF1DC', 0, 0.5, 1, 7), 'lamp_warm': ('#FFB36B', 0, 0.5, 1, 6),
     'lamp_cool': ('#CFE4FF', 0, 0.5, 1, 5), 'lamp_flare': ('#FF7A3C', 0, 0.5, 1, 6),
-    'screen': ('#8FC7E8', 0, 0.4, 1, 1.6), 'star': ('#FFFFFF', 0, 1, 1, 2.2),
+    'screen': ('#8FC7E8', 0, 0.4, 1, 1.6), 'screen_dim': ('#4E86A8', 0, 0.5, 1, 0.5), 'lamp_go': ('#49F08B', 0, 0.5, 1, 4), 'star': ('#FFFFFF', 0, 1, 1, 2.2),
     'planet': ('#6F8791', 0, 1, 1, 0),
 }
 MATS = {}
@@ -515,6 +515,9 @@ def film(sun=4.2, fill=0.35, sky=(0.0012, 0.0015, 0.002), sun_dir=None, angle=0.
     sc.view_settings.exposure = exposure
 
 
+LENS_FOCUS = 0
+
+
 def shoot(png, size, cam, look=None, vfov=None, ortho=None, samples=128, transparent=False, up='Y'):
     sc = bpy.context.scene
     c = bpy.data.cameras.new('cam')
@@ -530,6 +533,8 @@ def shoot(png, size, cam, look=None, vfov=None, ortho=None, samples=128, transpa
         c.angle = math.radians(vfov)
         o.rotation_euler = (Vector(look) - Vector(cam)).to_track_quat('-Z', 'Y').to_euler()
     sc.camera = o
+    if LENS_FOCUS:      # a slight softness away from the subject
+        c.dof.use_dof, c.dof.focus_distance, c.dof.aperture_fstop = True, LENS_FOCUS, 7.0
     sc.render.engine = 'CYCLES'
     gpu()
     sc.cycles.samples = 24 if DRAFT else samples

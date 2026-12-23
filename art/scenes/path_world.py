@@ -5,12 +5,26 @@ Metres, Z up."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
-import fields
+import kit
+
+# Round things here were drawn with few sides when every byte counted. The packer halves that cost,
+# so give them twice as many.
+for _name, _at in (('lathe', 4), ('cyl', 4), ('disc', 4)):
+    def _finer(old, at):
+        def f(self, *a, **k):
+            a = list(a)
+            if len(a) > at:
+                a[at] = int(a[at] * 1.8) if a[at] > 8 else a[at] + 4
+            elif 'seg' in k:
+                k['seg'] = int(k['seg'] * 1.8)
+            return old(self, *a, **k)
+        return f
+    setattr(Part, _name, _finer(getattr(Part, _name), _at))
 
 SUN = Vector((0.66, -0.26, -0.70)).normalized()
 VFOV = 40
 S = Vector((20, 106, 27))          # the near end of the station's promenade, on the flight line
-PLACES, CLEAR, EMPTIES = {}, {}, {}
+PLACES, CLEAR, PLACED = {}, {}, {}
 
 
 def rise(y):
@@ -32,7 +46,7 @@ STOPS = {
     10: ((S.x + 25, S.y + 45.5, S.z + 7.5), (-5.4, -4.4, 2.9), (-0.75, 1.0, 0.55)),
 }
 CAM0, LOOK0 = Vector((0, -2.6, 0.95)), Vector((0.0, 6, 1.20))
-ROBOT, MASCOT = Vector((1.62, 0.95, 0.0)), Vector((0.72, 1.15, 0.0))
+ROBOT, MASCOT = Vector((1.12, 0.02, 0.44)), Vector((0.40, 1.15, 0.0))
 
 
 def base(n):
@@ -161,11 +175,11 @@ def axis_steps(lo, mid0, mid1, hi, near, grow):
 
 def rock(p, c, r, seed):
     bm = bmesh.new()
-    bmesh.ops.create_icosphere(bm, subdivisions=2 if r > 0.14 else 1, radius=1)
+    bmesh.ops.create_icosphere(bm, subdivisions=4 if r > 0.9 else 3 if r > 0.14 else 2, radius=1)
     o = Vector((seed * 1.7, seed * 0.9, 0))
     v = []
     for q in bm.verts:
-        k = 1 + 0.55 * noise.noise(q.co * 1.1 + o) + 0.42 * noise.noise(q.co * 2.4 + o)
+        k = 1 + 0.55 * noise.noise(q.co * 1.1 + o) + 0.42 * noise.noise(q.co * 2.4 + o) + 0.16 * noise.noise(q.co * 6 + o)
         v.append(Vector(c) + Vector((q.co.x * k, q.co.y * k * 0.85, q.co.z * k * 0.62)) * r)
     f = [tuple(q.index for q in fc.verts) for fc in bm.faces]
     bm.free()
@@ -174,8 +188,8 @@ def rock(p, c, r, seed):
 
 def moon():
     p, stones = Part('moon'), Part('rocks')
-    xs = axis_steps(-190, -9, 15, 200, 1.4, 1.17)
-    ys = axis_steps(-40, 0, 96, 260, 1.7, 1.18)
+    xs = axis_steps(-190, -11, 17, 200, 0.75, 1.13)
+    ys = axis_steps(-40, 0, 98, 260, 0.75, 1.13)
     n = len(xs)
     v = [(x, y, height(x, y)) for y in ys for x in xs]
     f = []
@@ -213,6 +227,18 @@ def moon():
             for e in (-0.06, 0.06):
                 v.append((x + e, y, max(height(x + e, y), -0.05) + (0.05 if y < 8 else 0.03)))
         _, fs = p.mesh(v, [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(N)], 'rock')
+    for i in range(26):
+        y = 2.3 + i * 0.62
+        side = 1 if i % 2 else -1
+        x = 2.75 + 0.35 * math.sin(y * 0.3) + side * 0.12
+        z = height(x, y) + (0.045 if y < 8 else 0.012)
+        m_ = Matrix.Translation((x, y, z)) @ Matrix.Rotation(-0.1 * side + 0.1 * math.cos(y * 0.3), 4, 'Z')
+        for (cx, cy, w, l) in ((0, 0.055, 0.052, 0.085), (0, -0.075, 0.042, 0.050)):
+            n_ = 14
+            rim = [((cx + w * k * math.cos(math.tau * j / n_)), (cy + l * k * math.sin(math.tau * j / n_)), h) for k, h in ((1.35, -0.015), (1.12, 0.016), (0.92, 0.004), (0.86, -0.004)) for j in range(n_)]
+            f_ = [(a * n_ + j, a * n_ + (j + 1) % n_, (a + 1) * n_ + (j + 1) % n_, (a + 1) * n_ + j) for a in range(3) for j in range(n_)]
+            p.mesh(rim, f_, 'dust', m_)
+            p.mesh(rim[3 * n_:], [tuple(range(n_))], 'rock', m_)
     r = RNG
     for i in range(46):                       # pebbles by the apron
         x, y = r.uniform(-0.6, 6.2), r.uniform(2.5, 9)
@@ -238,6 +264,103 @@ def dusty(q):
 
 
 # ----------------------------------------------------------------- hangar
+def wall_detail(p):
+    """The inside of the closed door, right beside the camera: everything a workshop hangs on a wall.
+    x runs from -1.8 (behind the words) to -0.2, facing -Y."""
+    y = -0.27
+    f = lambda x, z: frame((x, y, z), X, Z)
+    # panels with a lit edge between them
+    for x0, x1, z0, z1 in ((-1.92, -1.10, 0.62, 1.72), (-1.06, -0.27, 1.02, 1.72), (-1.06, -0.27, 0.62, 0.98), (-1.92, -0.27, 0.10, 0.58)):
+        p.box(((x0 + x1) / 2, y + 0.02, (z0 + z1) / 2), (x1 - x0, 0.03, z1 - z0), 'hull_dark', 0.012)
+        for sx in (x0 + 0.035, x1 - 0.035):
+            for sz in (z0 + 0.035, z1 - 0.035):
+                p.cyl((sx, y + 0.004, sz), (sx, y - 0.006, sz), 0.010, 'steel', 6)
+    p.box((-1.08, y + 0.028, 0.9), (0.03, 0.01, 1.6), 'lamp_cool', 0)
+    p.box((-1.1, y + 0.028, 0.60), (1.64, 0.01, 0.03), 'lamp_warm', 0)
+    # pegboard with tools
+    p.box((-0.665, y - 0.004, 1.37), (0.70, 0.012, 0.62), 'shadow', 0.004)
+    for i in range(11):
+        for j in range(9):
+            p.disc((-0.965 + i * 0.06, y - 0.0105, 1.13 + j * 0.06), -Y, 0.007, 'hole', 6)
+    for i, l in enumerate((0.30, 0.26, 0.225, 0.195, 0.165)):      # spanners, long to short
+        x, z = -0.93 + i * 0.062, 1.60
+        p.box((x, y - 0.022, z - l / 2), (0.014, 0.007, l), 'steel', 0.002)
+        for e in (0, -l):
+            p.lathe((x, y - 0.0185, z + e), -Y, [(0.009, 0), (0.019, 0), (0.019, 0.008), (0.009, 0.008)], 'steel', 14, False)
+        p.cyl((x, y, z), (x, y - 0.035, z), 0.004, 'alu', 6)
+    for i, m in enumerate(('flare', 'flare', 'wire_blue', 'pollen')):   # screwdrivers
+        x = -0.58 + i * 0.05
+        p.cyl((x, y - 0.026, 1.60), (x, y - 0.026, 1.50), 0.012, m, 8, 0.004)
+        p.cyl((x, y - 0.026, 1.50), (x, y - 0.026, 1.37), 0.0035, 'steel', 6)
+    p.lathe((-0.42, y - 0.012, 1.50), -Y, [(0.055, 0), (0.075, 0), (0.075, 0.014), (0.055, 0.014)], 'flare', 26, False)      # tape
+    p.lathe((-0.42, y - 0.012, 1.30), -Y, [(0.03, 0), (0.062, 0), (0.062, 0.02), (0.03, 0.02)], 'compliant', 18, False)
+    p.lathe((-0.56, y - 0.012, 1.20), -Y, [(0.022, 0), (0.05, 0), (0.05, 0.02), (0.022, 0.02)], 'rubber', 18, False)
+    # a shelf of balls and bins
+    p.box((-0.665, y - 0.09, 1.045), (0.74, 0.20, 0.014), 'alu', 0.003)
+    for i, m in enumerate(('flare', 'wire_blue', 'compliant')):
+        x = -0.93 + i * 0.165
+        p.box((x, y - 0.09, 1.095), (0.135, 0.15, 0.085), m, 0.01)
+        p.box((x, y - 0.09, 1.139), (0.115, 0.13, 0.004), 'hole', 0)
+        p.box((x, y - 0.167, 1.095), (0.06, 0.004, 0.028), 'paint', 0)
+    for x, q in ((-0.45, 0), (-0.375, 0), (-0.412, 0.063)):
+        p.ball((x, y - 0.09, 1.088 + q), 0.0355, 'pollen', 18, 12)
+    # battery chargers with lights
+    p.box((-0.665, y - 0.03, 0.80), (0.72, 0.05, 0.28), 'hull', 0.012)
+    for i in range(4):
+        x = -0.93 + i * 0.178
+        p.box((x, y - 0.075, 0.785), (0.135, 0.06, 0.20), 'wire_black', 0.010)
+        p.box((x, y - 0.107, 0.785), (0.10, 0.004, 0.10), 'shadow', 0.002)
+        p.box((x, y - 0.110, 0.852), (0.05, 0.004, 0.010), 'lamp_go' if i != 2 else 'lamp_flare', 0)
+        p.wire((x - 0.03, y - 0.08, 0.885), (x + 0.02, y - 0.02, 0.935), -0.02, 0.005, 'wire_red', 8)
+        p.wire((x - 0.01, y - 0.08, 0.885), (x + 0.04, y - 0.02, 0.935), -0.02, 0.005, 'wire_black', 8)
+    # a big quiet screen behind the words: the season's field, drawn in thin lines
+    p.box((-1.50, y - 0.012, 1.20), (0.70, 0.03, 0.86), 'shadow', 0.012)
+    def line(x0, z0, x1, z1, w=0.004, m='screen_dim'):
+        a, b = Vector((x0, y - 0.029, z0)), Vector((x1, y - 0.029, z1))
+        d = b - a
+        p.box((a + b) / 2, (d.length, 0.002, w), m, 0, Matrix.Rotation(-math.atan2(d.z, d.x), 3, 'Y'))
+    cx, cz, h = -1.50, 1.20, 0.29
+    for k in range(7):
+        q = -h + k * h / 3
+        line(cx - h, cz + q, cx + h, cz + q, 0.0022 if 0 < k < 6 else 0.006)
+        line(cx + q, cz - h, cx + q, cz + h, 0.0022 if 0 < k < 6 else 0.006)
+    line(cx + 0.07, cz - 0.27, cx + 0.07, cz - 0.10, 0.008, 'lamp_flare')
+    line(cx + 0.07, cz - 0.10, cx - 0.23, cz - 0.10, 0.008, 'lamp_flare')
+    line(cx - 0.23, cz - 0.10, cx - 0.23, cz + 0.10, 0.008, 'lamp_flare')
+    # pipes and cables along the bottom and up the edge
+    for k, (z, m) in enumerate(((0.50, 'alu'), (0.44, 'flare'), (0.385, 'alu_dark'))):
+        p.cyl((-1.95, y - 0.035, z), (-0.27, y - 0.035, z), 0.021, m, 12)
+        for x in (-1.6, -1.0, -0.42):
+            p.box((x, y - 0.03, z), (0.035, 0.065, 0.052), 'shadow', 0.004)
+    for i, m in enumerate(('wire_red', 'wire_black', 'wire_blue')):
+        p.wire((-0.22 - i * 0.012, y - 0.03, 1.75), (-0.22 - i * 0.012, y - 0.03, 0.42), 0.0, 0.006, m, 6)
+    p.lathe((-1.45, y - 0.03, 0.24), -Y, [(0.085, 0), (0.115, 0), (0.125, 0.012), (0.125, 0.045), (0.115, 0.055), (0.085, 0.055)], 'flare', 32, False)  # hose reel
+    for i in range(3):
+        p.lathe((-1.45, y - 0.036 - i * 0.016, 0.24), -Y, [(0.10, 0), (0.108, 0.006), (0.10, 0.012)], 'rubber', 30, False)
+    # hazard corner
+    for i in range(5):
+        p.box((-0.95 + i * 0.15, y - 0.001, 0.17), (0.07, 0.006, 0.05), 'flare', 0, Matrix.Rotation(0.6, 3, 'Y'))
+    # the lamp that lights it
+    p.box((-0.66, y - 0.12, 1.80), (0.62, 0.10, 0.05), 'shadow', 0.01)
+    p.box((-0.66, y - 0.12, 1.772), (0.56, 0.06, 0.008), 'lamp_warm', 0)
+
+
+def stand(p):
+    """A rolling cart that holds the club robot up at eye level."""
+    c = ROBOT
+    h = c.z
+    p.box((c.x, c.y, h - 0.02), (0.60, 0.60, 0.04), 'hull', 0.012)
+    p.box((c.x, c.y, h - 0.002), (0.56, 0.56, 0.006), 'rubber', 0.002)
+    p.box((c.x, c.y - 0.302, h - 0.02), (0.56, 0.006, 0.018), 'flare', 0)
+    p.box((c.x - 0.302, c.y, h - 0.02), (0.006, 0.56, 0.018), 'flare', 0)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            q = Vector((c.x + sx * 0.25, c.y + sy * 0.25, 0))
+            p.box(q + Z * (h / 2), (0.035, 0.035, h - 0.08), 'alu', 0.004)
+            p.cyl(q + Vector((-0.012, 0, 0.035)), q + Vector((0.012, 0, 0.035)), 0.035, 'rubber', 14, 0.004)
+    p.box((c.x, c.y, 0.17), (0.52, 0.52, 0.02), 'hull_dark', 0.004)
+
+
 def hangar():
     p, c = place('hangar')
     plates(p, -7, 7, -8.6, 0.0, 0, 7, 5, 'grate', 0.02)
@@ -271,6 +394,8 @@ def hangar():
         truss(p, (-7.2, y, 4.62), (7.4, y, 4.62), 0.34, 8, 0.025, 'hull_dark')
     lamp_bar(p, (3.2, -2.2, 4.3), (0.22, 2.6, 0.10), 'lamp_warm')
     lamp_bar(p, (3.2, -5.6, 4.3), (0.22, 2.6, 0.10), 'lamp_warm')
+    wall_detail(p)
+    stand(p)
     # stores along the right side
     crate(p, (3.6, -0.75, 0), (0.7, 0.7, 0.5))
     crate(p, (3.55, -0.80, 0.5), (0.5, 0.5, 0.34), 'hull_dark')
@@ -392,29 +517,10 @@ def stop3():
     for z in (0.42, 0.58, 0.74):
         p.box((-0.005, 0.75, z), (0.02, 0.80, 0.13), 'flare', 0.008)
         p.box((-0.03, 0.75, z + 0.03), (0.02, 0.28, 0.018), 'steel', 0)
-    # the robot, side on, held on a stand
-    keep, k0 = p.m.copy(), 1.4
-    p.m = keep @ Matrix.Translation((0.28, -0.05, 0.915)) @ Matrix.Scale(k0, 4)
-    o = Vector((0, 0, 0.19))
-    for s in (-1, 1):
-        p.box(o + Vector((0.0, s * 0.16, -0.13)), (0.32, 0.05, 0.12), 'hull_dark', 0.01)
-    p.box(o + Vector((0.20, 0, 0.10)), (0.03, 0.72, 0.34), 'alu', 0.006)
-    p.box(o + Vector((0, 0, -0.055)), (0.42, 0.72, 0.03), 'alu', 0.005)
-    p.box(o + Vector((0, 0, 0.275)), (0.42, 0.72, 0.03), 'hull_white', 0.008)
-    for s in (-1, 1):
-        p.box(o + Vector((0, s * 0.35, 0.11)), (0.42, 0.03, 0.34), 'hull_white' if s > 0 else 'flare', 0.008)
-        p.cyl(o + Vector((-0.27, s * 0.24, -0.02)), o + Vector((-0.21, s * 0.24, -0.02)), 0.095, 'rubber', 18, 0.012)
-        p.cyl(o + Vector((-0.28, s * 0.24, -0.02)), o + Vector((-0.27, s * 0.24, -0.02)), 0.05, 'alu', 12)
-    p.box(o + Vector((-0.02, 0.17, 0.15)), (0.10, 0.20, 0.16), 'shadow', 0.01)      # hub
-    p.box(o + Vector((-0.075, 0.17, 0.15)), (0.01, 0.14, 0.10), 'screen', 0)
-    p.box(o + Vector((-0.02, -0.15, 0.09)), (0.12, 0.22, 0.10), 'wire_black', 0.012)  # battery
-    p.box(o + Vector((-0.02, -0.15, 0.09)), (0.124, 0.10, 0.104), 'motor', 0.012)
-    for k, m in enumerate(('wire_red', 'wire_black', 'wire_blue', 'motor', 'wire_red')):
-        y = 0.24 - k * 0.035
-        p.wire(o + Vector((-0.08, y, 0.09)), o + Vector((-0.10 - 0.02 * k, -0.06 - 0.05 * k, 0.13 - 0.01 * k)), 0.07 + 0.02 * k, 0.0085, m, 9)
-    p.wire(o + Vector((-0.08, 0.06, 0.20)), o + Vector((-0.40, 0.02, -0.17)), -0.06, 0.009, 'wire_red', 9)   # the loose one
-    p.box(o + Vector((-0.42, 0.02, -0.172)), (0.05, 0.035, 0.03), 'white', 0.004)
-    p.m = keep
+    # the tank robot stands here (tank_spot): world3d.ts puts the real model on this mat
+    p.box((0.30, -0.05, 0.925), (0.86, 1.30, 0.012), 'rubber', 0.004)
+    p.wire((-0.02, 0.62, 0.94), (0.10, 0.18, 1.10), -0.05, 0.010, 'wire_red', 10)      # the loose one
+    p.box((-0.03, 0.64, 0.945), (0.05, 0.035, 0.03), 'white', 0.004)
     # the panel that came off leans at the end of the bench
     p.box((0.30, -0.98, 1.16), (0.03, 0.56, 0.50), 'hull_white', 0.01, rot(Y, 14) @ rot(X, 0))
     p.box((0.283, -0.98, 1.16), (0.03, 0.46, 0.08), 'flare', 0, rot(Y, 14))
@@ -555,41 +661,26 @@ def stop6():
     plates(p, -0.7, L + 1.2, -1.05, 1.05, 0.05, 5, 2, 'deck')
     for i in range(1, 6):
         p.box((i * 0.95, 0, 0.056), (0.05, 1.9, 0.012), 'paint' if i != 5 else 'flare', 0)
-    # launcher
-    for k in (-1, 1):
-        p.box((0, k * 0.24, 0.52), (0.50, 0.03, 0.62), 'shadow', 0.01)
-        p.box((0, k * 0.24, 0.12), (0.62, 0.09, 0.12), 'alu', 0.01)
-        p.cyl((0.12, k * 0.02 - 0.20, 0.72), (0.12, k * 0.02 + 0.20, 0.72), 0.012, 'steel', 6)
-        p.lathe((0.12, k * 0.095 - 0.055, 0.72), Y, [(0.05, 0), (0.12, 0), (0.13, 0.01), (0.13, 0.10), (0.12, 0.11), (0.05, 0.11)], 'rubber', 20, False)
-        p.lathe((0.12, k * 0.095 - 0.045, 0.72), Y, [(0.01, 0), (0.085, 0), (0.085, 0.09), (0.01, 0.09)], 'alu', 16, False)
-    p.cyl((0.12, -0.42, 0.72), (0.12, -0.26, 0.72), 0.055, 'motor', 12, 0.008)
-    p.box((0.02, 0, 0.90), (0.46, 0.44, 0.02), 'flare', 0.004, rot(Y, -24))
-    p.box((-0.32, 0, 0.62), (0.36, 0.36, 0.02), 'alu', 0.004, rot(Y, 18))
-    pollen(p, (-0.34, 0.07, 0.72)), pollen(p, (-0.22, -0.08, 0.68))
+    # the club robot (launch_spot) and one real HIVE (hive_spot) go here
+    p.box((0, 0, 0.10), (1.25, 1.25, 0.10), 'hull_dark', 0.02)
+    p.box((-0.64, 0, 0.10), (0.02, 1.2, 0.05), 'flare', 0)
     for k in range(3):
-        pollen(p, (-0.45 + 0.16 * k, 0.62 + 0.03 * (k % 2), 0.125))
-    # target
-    w, h, z0 = 0.62, 1.05, 1.15
-    pent = [(-w, z0), (w, z0), (w, z0 + h * 0.6), (0, z0 + h), (-w, z0 + h * 0.6)]
-    for a, b in zip(pent, pent[1:] + pent[:1]):
-        u, v = Vector((L, a[0], a[1])), Vector((L, b[0], b[1]))
-        p.cyl(u, v, 0.045, 'red', 8)
-        p.cyl(u + X * 0.55, v + X * 0.55, 0.035, 'red', 8)
-        p.cyl(u, u + X * 0.55, 0.022, 'alu', 6)
-        c.quad([u, v, v + X * 0.55, u + X * 0.55], 'smoke')
-    c.quad([Vector((L + 0.55, a, b)) for a, b in pent], 'smoke')
+        pollen(p, (-0.45 + 0.16 * k, 0.82 + 0.03 * (k % 2), 0.125))
+    PLACED['launch_spot'] = p.m @ Matrix.Translation((0, 0, 0.15)) @ Matrix.Rotation(math.radians(-90), 4, 'Z') @ Matrix.Scale(2.0, 4)
+    PLACED['hive_spot'] = p.m @ Matrix.Translation((L + 0.30, 0, 2.05)) @ Matrix.Rotation(math.radians(-90), 4, 'Z') @ Matrix.Scale(1.7, 4)
     for k in (-1, 1):
-        p.cyl((L + 0.28, k * 0.5, z0), (L + 0.28, k * 0.85, 0.05), 0.035, 'alu', 8)
-    p.box((L + 0.28, 0, z0 - 0.03), (0.60, 1.3, 0.05), 'alu', 0.008)
-    pollen(p, (L + 0.22, 0.15, z0 + 0.10)), pollen(p, (L + 0.35, -0.12, z0 + 0.10))
+        p.cyl((L + 0.30, k * 0.16, 2.05), (L + 0.30, k * 0.95, 2.05), 0.03, 'steel', 8)
+        p.box((L + 0.30, k * 0.95, 2.05), (0.16, 0.10, 0.20), 'shadow', 0.02)
+        for e in (-1, 1):
+            p.cyl((L + 0.30, k * 0.95, 2.05), (L + 0.30 + e * 0.62, k * 0.98, 0.08), 0.038, 'alu', 8)
     # three balls caught along one shot
     for t in (0.22, 0.48, 0.74):
         x = 0.3 + (L - 0.1) * t
-        pollen(p, (x, 0, 0.95 + 3.0 * t - 2.30 * t * t))
+        pollen(p, (x, 0, 1.05 + 5.6 * t - 4.0 * t * t), 0.06)
     for k in range(2):
-        truss(p, (L + 1.0, -1.0 + 2 * k, 0), (L + 1.0, -1.0 + 2 * k, 3.0), 0.18, 6, 0.016, 'alu_dark')
-    p.box((L + 0.98, 0, 3.04), (0.20, 2.3, 0.10), 'hull_dark', 0.01)
-    p.box((L + 0.86, 0, 2.98), (0.05, 1.9, 0.06), 'lamp', 0)
+        truss(p, (L + 1.5, -1.3 + 2.6 * k, 0), (L + 1.5, -1.3 + 2.6 * k, 3.6), 0.18, 7, 0.016, 'alu_dark')
+    p.box((L + 1.48, 0, 3.64), (0.20, 2.9, 0.10), 'hull_dark', 0.01)
+    p.box((L + 1.36, 0, 3.58), (0.05, 2.4, 0.06), 'lamp', 0)
     p.m = c.m = keep
 
 
@@ -798,39 +889,18 @@ def field_deck():
     p, c = place(10)
     plates(p, -3.4, 5.4, -3.4, 4.8, -0.06, 4, 4, 'deck', 0.03, 0.12)
     p.box((1.0, 0.7, -0.40), (8.9, 8.3, 0.5), 'hull_dark', 0.05)
-    fields.tiles(p, {}, lite=True)
-    fields.perimeter(p, c, lite=True)
-    for side in ('red', 'blue'):
-        fields.tape(p, fields.F['loadingZones'][side], 'tape_' + side)
-        fields.tape(p, fields.F['gardens'][side], 'tape_' + side)
-    for f in fields.F['flowers']:
-        fields.flower(p, f['x'], f['y'])
-    fields.hive_frame(p)
     for x, y in ((3.6, 3.3), (3.6, -2.5), (-2.7, 3.3)):
         truss(p, (x, y, 0), (x, y, 4.6), 0.24, 7, 0.022, 'alu_dark')
         for k in (-1, 0, 1):
             d = (Vector((0, 0, 0.4)) - Vector((x, y, 4.7))).normalized()
             s = d.cross(Z).normalized()
             m = frame(Vector((x, y, 4.75)) + s * k * 0.46, s, d.cross(s))
-            v, f = fields.beam(0.34, 0.40)
-            p.mesh([(a, b, q * 0.4) for a, b, q in v], f, 'shadow', m)
+            p.box(m @ Vector((0, 0, 0)), (0.34, 0.40, 0.14), 'shadow', 0.01, m.to_3x3())
             sign = 1 if (m.to_3x3() @ Z).dot(d) > 0 else -1
             q = [(-0.17, -0.14, sign * 0.085), (0.17, -0.14, sign * 0.085), (0.17, 0.14, sign * 0.085), (-0.17, 0.14, sign * 0.085)]
             p.mesh(q if sign > 0 else list(reversed(q)), [(0, 1, 2, 3)], 'lamp', m)
     rail(p, (5.3, -3.3, 0), (5.3, 4.7, 0), 1.0, 2.0)
     rail(p, (-3.3, 4.7, 0), (5.3, 4.7, 0), 1.0, 2.15)
-    for q, m in (((-0.62, -1.18), 'pollen'), ((0.55, -1.32), 'pollen'), ((-1.1, 0.95), 'pollen'), ((1.15, 0.7), 'pollen'), ((-1.35, -0.45), 'pollen')):
-        p.ball((*q, 0.075), 0.075, m, 12, 7)
-    b = base(10)
-    out = []
-    off = fields.HV['betweenHivesCm'] / 200
-    for side, s in (('red', -1), ('blue', 1)):
-        for ob in [q.finish() for q in fields.hive('hive_' + side, side, s * off)]:
-            fields.raise_cell(ob, fields.HV['raisedAtStart'][side])
-            ob.location = ob.location + b
-            ob.name = 'deck_' + ob.name
-            out.append(ob)
-    return out
 
 
 def station():
@@ -896,13 +966,6 @@ def station():
         p.box((a + b) / 2 + Y * s * 0.78, (d.length, 0.05, 0.20), 'flare', 0, tip)
 
 
-def planet():
-    p = Part('planet')
-    c = Vector((560, 520, 150))
-    p.lathe(c - Z * 95, Z, [(95 * math.sin(math.pi * i / 24) + 0.01, 95 - 95 * math.cos(math.pi * i / 24)) for i in range(25)], 'planet', 32)
-    return p.finish(180)
-
-
 # ----------------------------------------------------------------- assemble
 def flight(ts=None, kind='centripetal'):
     """The same curve three.js draws through the cameras, to check it stays clear of the ground."""
@@ -921,6 +984,18 @@ def flight(ts=None, kind='centripetal'):
     return out
 
 
+def export(name, objs):
+    raw = path('art/renders', name + '.raw.glb')
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in objs:
+        o.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=raw, export_format='GLB', use_selection=True, export_yup=True, export_texcoords=False, export_normals=True,
+                              export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_animations=False)
+    out = path('public/3d', name + '.glb')
+    subprocess.run(['node', path('scripts/pack-glb.mjs'), raw, out], check=True, cwd=ROOT)
+    print(f'GLB {name}: {os.path.getsize(out) // 1024} KB, {sum(sum(len(f.vertices) - 2 for f in o.data.polygons) for o in objs if o.type == "MESH")} triangles')
+
+
 def join(objs, name):
     bpy.ops.object.select_all(action='DESELECT')
     for o in objs:
@@ -937,20 +1012,24 @@ def join(objs, name):
 def build():
     ground, stones = moon()
     hangar(), stop1(), stop2(), stop3(), stop4(), stop5(), stop6(), stop7(), stop8(), stop9()
-    hives = field_deck()
+    field_deck()
     station()
     objs = [ground.finish(60), stones.finish(42)]
     for name, p in PLACES.items():
-        mine = hives if name == 'place_10' else []
-        cl = [h for h in mine if '_clear' in h.name]
-        objs.append(join([p.finish(75)] + [h for h in mine if '_clear' not in h.name], name))
+        objs.append(join([p.finish(75)], name))
         if len(CLEAR[name].bm.verts):
-            objs.append(join([CLEAR[name].finish()] + cl, name + '_clear'))
+            objs.append(join([CLEAR[name].finish()], name + '_clear'))
         else:
             CLEAR[name].bm.free()
     bake_ao(objs, distance=0.9, floor=0.34, samples=40, vary=lambda q: dusty(q) if q.z < rise(q.y) + 3 and q.z < 12 else 1)
-    objs.append(planet())
     e = [empty('cam_00', CAM0), empty('look_00', LOOK0), empty('robot_spot', ROBOT), empty('mascot_spot', MASCOT)]
+    e[2].rotation_euler = (0, 0, math.radians(152))
+    PLACED['tank_spot'] = Matrix.Translation(base(3) + Vector((0.32, -0.05, 0.932))) @ Matrix.Rotation(math.radians(70), 4, 'Z') @ Matrix.Scale(1.75, 4)
+    PLACED['deck_spot'] = Matrix.Translation(base(10))
+    for name, m in PLACED.items():
+        o = empty(name, (0, 0, 0))
+        o.matrix_world = m
+        e.append(o)
     for n, (_, cam, look) in STOPS.items():
         b = base(n)
         e += [empty(f'stop_{n:02d}', b), empty(f'cam_{n:02d}', b + Vector(cam)), empty(f'look_{n:02d}', b + Vector(look))]
@@ -979,44 +1058,5 @@ if __name__ == '__main__':
     clearance()
     for o in objs:
         print('PART', o.name, sum(len(f.vertices) - 2 for f in o.data.polygons))
-    export_glb('path-world', objs + empties, [o.name for o in objs])
+    export('path-world', objs + empties)
     save_blend('path-world')
-    film(sun=5.0, fill=0.22, sky=(0.0028, 0.0036, 0.0050), sun_dir=SUN, angle=0.5, exposure=0.25)
-    # a soft work light inside the hangar, so the near side of things reads
-    l = bpy.data.lights.new('work', 'AREA')
-    l.energy, l.size, l.color = 70, 2.5, (1, 0.80, 0.62)
-    o = bpy.data.objects.new('work', l)
-    o.location = (2.6, -2.6, 3.2)
-    o.rotation_euler = (Vector((0.9, 0.6, 0.4)) - o.location).to_track_quat('-Z', 'Y').to_euler()
-    bpy.context.scene.collection.objects.link(o)
-    b2 = l.copy()
-    b2.energy, b2.size, b2.color = 9, 3, (0.7, 0.82, 1)
-    o = bpy.data.objects.new('door', b2)
-    o.location = (-1.0, -4.6, 3.4)
-    o.rotation_euler = (Vector((-2.6, 0, 1.2)) - o.location).to_track_quat('-Z', 'Y').to_euler()
-    bpy.context.scene.collection.objects.link(o)
-    want = [int(a) for a in ONLY] or list(range(11))
-    if 0 in want:
-        before = set(bpy.data.objects)
-        bpy.ops.import_scene.gltf(filepath=path('public/3d/robot-club.glb'))
-        root = empty('robot_root', ROBOT)
-        root.rotation_mode = 'XYZ'
-        for ob in set(bpy.data.objects) - before - {root}:
-            if ob.parent is None:
-                ob.parent = root
-        root.rotation_euler = (0, 0, math.radians(152))
-        shoot('home-hero', (1920, 1080), CAM0, LOOK0, VFOV, samples=220)
-        if not DRAFT:
-            webp('home-hero', q=80)
-            webp('home-hero', 'home-hero-1000', q=78, width=1000)
-    for n in want:
-        if n:
-            b = base(n)
-            name = f'stop-{n:02d}'
-            shoot(name, (1200, 750), b + Vector(STOPS[n][1]), b + Vector(STOPS[n][2]), VFOV, samples=140)
-            if not DRAFT:
-                q = 80
-                webp(name, q=q)
-                while os.path.getsize(path('public/art', name + '.webp')) > 88 * 1024 and q > 40:
-                    q -= 8
-                    webp(name, q=q)

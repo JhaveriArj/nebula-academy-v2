@@ -87,6 +87,15 @@ def build_head(b):
         gx, gz = cx - 0.013, EYE_Z + 0.036
         b.patch(oval(gx, gz, 0.0175, 0.0175, 20), lambda x, z, t: put(x, z, 0.0080 + 0.0016 * t),
                 "glint", bone, 2, (gx, gz))
+        # A dark pupil, a lit crescent low in the iris, and a second small highlight.
+        b.patch(oval(cx, EYE_Z - 0.002, 0.0245, 0.0340, 24), lambda x, z, t: put(x, z, 0.0078 + 0.0008 * t),
+                "eyeline", bone, 2, (cx, EYE_Z - 0.002))
+        n = 14
+        low = [(cx + 0.0335 * math.cos(math.radians(205 + 130 * k / n)), EYE_Z + 0.0455 * math.sin(math.radians(205 + 130 * k / n))) for k in range(n + 1)]
+        b.strip(low, [0.0062 * math.sin(math.pi * (0.06 + 0.88 * k / n)) + 0.0008 for k in range(n + 1)],
+                lambda x, z, lift: put(x, z, 0.0078 + 0.0006 * lift), "iris", bone)
+        hx, hz = cx + 0.017, EYE_Z - 0.021
+        b.patch(oval(hx, hz, 0.0066, 0.0066, 14), lambda x, z, t: put(x, z, 0.0092 + 0.0008 * t), "glint", bone, 2, (hx, hz))
 
     # Helmet shell: a round cap turned about an axis that points down and forward out of the face.
     tilt, opening = math.radians(23), math.radians(71)
@@ -225,6 +234,13 @@ def build_head(b):
         b.add(blade, faces, "fin", "head")
 
 
+def band(b, at, axis, radius, mat, bone, wide):
+    """A thin raised ring around a limb: a seam, a stripe or a cuff."""
+    h = wide / 2
+    b.lathe([(radius - 0.003, -h - 0.001), (radius + 0.0010, -h), (radius + 0.0018, 0), (radius + 0.0010, h), (radius - 0.003, h + 0.001)],
+            26, mat, bone, Matrix.Translation(at) @ Vector(axis).to_track_quat("Z", "Y").to_matrix().to_4x4())
+
+
 def build_body(b):
     # One soft mitten: palm, three finger lobes and a thumb, melted together
     hand = kit.melted([((0, 0, 0.026), (0.031, 0.027, 0.034)), ((0, 0, 0.004), (0.026, 0.026, 0.016)),
@@ -239,6 +255,30 @@ def build_body(b):
     prof = [(0, 0.298), (0.024, 0.300), (0.043, 0.310), (0.058, 0.327), (0.071, 0.350), (0.082, 0.382), (0.090, 0.425),
             (0.096, 0.475), (0.100, 0.525), (0.099, 0.562), (0.092, 0.590), (0.080, 0.608), (0, 0.612)]
     b.lathe(prof, 36, "navy", "chest", sx=1.0, sy=0.82)
+
+    def round_torso(z, a, lift=0.0):
+        for (r0, z0), (r1, z1) in zip(prof, prof[1:]):
+            if z0 <= z <= z1:
+                q = r0 + (r1 - r0) * (z - z0) / (z1 - z0) + lift
+                return Vector((q * math.sin(a), -0.82 * q * math.cos(a), z))
+    # Stitched panels: a yoke, two side seams and a belt with a buckle
+    for zs, w in ((0.455, 0.0032), (0.576, 0.0028)):
+        pts = [(math.tau * k / 44, zs + (0.012 * math.cos(2 * math.tau * k / 44) if zs < 0.5 else 0)) for k in range(45)]
+        b.strip(pts, [w] * 45, lambda a, z, lift: round_torso(z, a, 0.0006 + 0.0008 * lift), "groove", "chest")
+    for a0 in (-0.86, 0.86, 2.4, -2.4):
+        pts = [(a0, 0.40 + 0.17 * k / 12) for k in range(13)]
+        b.strip(pts, [0.0026] * 13, lambda a, z, lift: round_torso(z, a, 0.0006 + 0.0008 * lift), "groove", "chest")
+    b.lathe([(0.0845, 0.374), (0.0925, 0.376), (0.0950, 0.382), (0.0960, 0.398), (0.0945, 0.404), (0.088, 0.406)], 36, "joint", "chest", sx=1.0, sy=0.82)
+    b.ellipsoid(Vector((0, -0.0795, 0.390)), (0.019, 0.0075, 0.0145), "yellow", "chest", 20, 8)
+    b.ellipsoid(Vector((0, -0.0850, 0.390)), (0.010, 0.0040, 0.0072), "amber", "chest", 14, 6)
+    # A small life-support pack on the back
+    import bmesh
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1, matrix=Matrix.Translation((0, 0.098, 0.500)) @ Matrix.Diagonal((0.118, 0.062, 0.150, 1)))
+    bmesh.ops.bevel(bm, geom=list(bm.edges), offset=0.016, segments=3, profile=0.5, affect="EDGES")
+    b.add_bm(bm, "helmet", "chest")
+    for x in (-0.030, 0.030):
+        b.limb(Vector((x, 0.134, 0.450)), Vector((x, 0.134, 0.550)), [(0, 0.014), (1, 0.014)], "yellow" if x > 0 else "joint", "chest", 14)
 
     # Badge: an oval button with a six-armed star
     lean = Matrix.Rotation(math.radians(-3), 3, "X")
@@ -257,8 +297,12 @@ def build_body(b):
         d = (el - sh).normalized()
         b.limb(sh + d * 0.030, el - d * 0.012, [(0, 0.037), (0.5, 0.0385), (1, 0.0395)], "violet", f"upper_{s}", 20)
         b.ellipsoid(el, (0.0345,) * 3, "joint", f"fore_{s}", 14, 6)
+        band(b, sh + d * 0.062, d, 0.0385, "groove", f"upper_{s}", 0.0035)
+        band(b, sh + d * 0.082, d, 0.0385, "yellow", f"upper_{s}", 0.010)
         f = (wr - el).normalized()
         b.limb(el + f * 0.012, wr - f * 0.004, [(0, 0.0395), (0.25, 0.041), (0.7, 0.0395), (1, 0.0365)], "violet", f"fore_{s}", 20)
+        band(b, el + f * 0.050, f, 0.0405, "groove", f"fore_{s}", 0.0035)
+        band(b, el + f * 0.094, f, 0.0395, "groove", f"fore_{s}", 0.0035)
         b.lathe([(0, 0), (0.0385, 0), (0.0405, 0.004), (0.0405, 0.010), (0.0385, 0.014), (0, 0.014)], 20, "joint", f"fore_{s}",
                 Matrix.Translation(wr - f * 0.006) @ f.to_track_quat("Z", "Y").to_matrix().to_4x4())
         h = (mx(HAND_END, side) - wr).normalized()
@@ -275,8 +319,20 @@ def build_body(b):
         d = (knee - hip).normalized()
         b.limb(hip, knee - d * 0.008, [(0, 0.0495), (0.25, 0.0490), (0.6, 0.0470), (1, 0.0445)], "violet", f"thigh_{s}", 20, cap=0.95)
         b.ellipsoid(knee, (0.0370,) * 3, "joint", f"shin_{s}", 14, 6)
+        band(b, hip + d * 0.052, d, 0.0480, "groove", f"thigh_{s}", 0.0035)
+        b.ellipsoid(knee + Vector((0, -0.030, 0.002)), (0.027, 0.017, 0.030), "navy", f"shin_{s}", 18, 8)   # knee pad
+        # a thigh pocket with a flap
+        side_out = Vector((side, 0, 0))
+        pocket = hip.lerp(knee, 0.52) + side_out * 0.0445
+        bm = bmesh.new()
+        bmesh.ops.create_cube(bm, size=1, matrix=Matrix.Translation(pocket) @ Matrix.Diagonal((0.014, 0.044, 0.046, 1)))
+        bmesh.ops.create_cube(bm, size=1, matrix=Matrix.Translation(pocket + Vector((0.003 * side, 0, 0.018))) @ Matrix.Diagonal((0.014, 0.047, 0.014, 1)))
+        bmesh.ops.bevel(bm, geom=list(bm.edges), offset=0.004, segments=2, profile=0.5, affect="EDGES")
+        b.add_bm(bm, "joint", f"thigh_{s}")
         d = (ankle - knee).normalized()
         b.limb(knee + d * 0.010, ankle, [(0, 0.0450), (0.35, 0.0400), (0.75, 0.0300), (1, 0.0250)], "violet", f"shin_{s}", 20)
+        band(b, knee + d * 0.058, d, 0.0385, "groove", f"shin_{s}", 0.0035)
+        band(b, ankle - d * 0.036, d, 0.0320, "yellow", f"shin_{s}", 0.009)
         # Shoe: a wedge with a heel, seen from the side
         side_view = [(0.040, 0.0), (0.040, 0.030), (0.030, 0.062), (-0.004, 0.066), (-0.030, 0.046), (-0.078, 0.026),
                      (-0.090, 0.012), (-0.084, 0.0), (-0.030, 0.0), (-0.012, 0.013), (0.008, 0.013), (0.014, 0.0)]
@@ -331,12 +387,12 @@ def build_rig(mesh_obj):
 # --------------------------------------------------------------------------------- the acting
 # A pose is a few numbers a person can think in: where the hips, wrists and feet are, and how the
 # chest and head lean, in degrees (x nods forward, y tips sideways, z turns).
-REST = {
-    "hips": (0, 0, -0.006), "hips_r": (0, 0, 0), "chest_r": (0, 0, 0), "head_r": (0, 0, 0),
-    "wrist_r": (-0.200, -0.052, 0.305), "wrist_l": (0.200, -0.040, 0.302),
-    "pole_r": (-0.7, 0.8, -0.2), "pole_l": (0.7, 0.8, -0.2),
-    "hand_r": (0, 0, 0), "hand_l": (0, 0, 0),
-    "foot_r": (-0.014, 0.014, 0), "foot_l": (0.016, -0.016, 0), "foot_rr": (0, 0, -14), "foot_lr": (0, 0, 16),
+REST = {   # weight on one leg, a hand on the hip, the other hand loose and open
+    "hips": (0.020, 0, -0.012), "hips_r": (0, 4, -5), "chest_r": (1, -6, 7), "head_r": (-2, 7, 5),
+    "wrist_r": (-0.150, -0.062, 0.398), "wrist_l": (0.252, -0.105, 0.350),
+    "pole_r": (-1, 0.45, 0.05), "pole_l": (0.8, 0.8, -0.3),
+    "hand_r": (14, 0, 0), "hand_l": (-14, -10, 0),
+    "foot_r": (-0.044, -0.030, 0), "foot_l": (0.024, 0.012, 0), "foot_rr": (0, 0, -26), "foot_lr": (0, 0, 12),
     "eye_r": (1, 1, 0), "eye_l": (1, 1, 0),  # height, width, unused
     "droop": (0, 0, 0),                       # antenna tilt: right, left, unused
 }
@@ -452,8 +508,9 @@ def idle(t):
     p = mix(REST, REST, 0)
     breathe = math.sin(w * t)
     add(p, "hips", (0.004 * math.sin(w * t), 0, -0.0025 + 0.0025 * breathe))
-    add(p, "chest_r", (0.8 * breathe, 0.9 * math.sin(w * t), 0))
-    add(p, "head_r", (1.2 * math.sin(w * t + 0.9), 1.8 * math.sin(w * t + 0.4), 2.4 * math.sin(w * t)))
+    add(p, "chest_r", (1.3 * breathe, 1.4 * math.sin(w * t), 0))
+    add(p, "head_r", (1.6 * math.sin(w * t + 0.9), 2.4 * math.sin(w * t + 0.4), 5.0 * math.sin(w * t)))
+    add(p, "droop", (3 * math.sin(2 * w * t), 3 * math.sin(2 * w * t + 1), 0))
     add(p, "wrist_r", (-0.004 * breathe, -0.004 * math.sin(w * t + 0.6), 0.004 * breathe))
     add(p, "wrist_l", (0.004 * breathe, -0.004 * math.sin(w * t + 1.2), 0.004 * breathe))
     blink(p, t, 1.35)
@@ -674,6 +731,7 @@ def main():
     for t in rig.animation_data.nla_tracks:
         t.mute = True
 
+    kit.visor(obj)
     kit.light_scene()
     cam = kit.camera((1.45, -5.6, 1.0), (0.0, 0, 0.600), 100)
     kit.render_setup(24 if kit.DRAFT else 160)
