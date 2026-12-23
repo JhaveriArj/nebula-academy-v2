@@ -2,6 +2,7 @@
   "id": "club-09-give-it-a-name",
   "title": "Give it a name",
   "can": "Read and use methods",
+  "skip": true,
   "minutes": 15,
   "mission": {
     "name": "Leave, park and launch by name",
