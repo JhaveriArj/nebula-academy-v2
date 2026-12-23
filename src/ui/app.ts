@@ -64,7 +64,7 @@ export function startApp(root: HTMLElement): void {
     document.title = titleFor(route);
     document.body.dataset.route = route.name;
     // Pages from before the rebuild keep their own styles, loaded only for them.
-    const old = ['chart', 'lesson', 'class', 'progress'].includes(route.name) || (route.name === 'mentor' && !/^(club|check)$/.test(route.param ?? ''));
+    const old = ['chart', 'lesson', 'class', 'progress'].includes(route.name) || (route.name === 'mentor' && !/^(club|check|watch)$/.test(route.param ?? ''));
     outlet.classList.toggle('legacy', old);
     if (old) void import('./legacy.css');
 
@@ -130,6 +130,10 @@ export function startApp(root: HTMLElement): void {
         break;
       }
       case 'mentor':
+        if (route.param === 'watch') {
+          mount(outlet, docPage({ files: ['pages/watch.md'], print: true, form: true, back: { text: 'All mentor pages', href: '#/mentor' } }));
+          break;
+        }
         if (route.param === 'club' || route.param === 'check') {
           mount(outlet, docPage({ files: route.param === 'club' ? ['pages/club.md', 'pages/mistakes.md'] : ['pages/check-a.md', 'pages/check-b.md', 'pages/check.md'], print: true, back: { text: 'All mentor pages', href: '#/mentor' }, ...(route.param === 'club' ? { title: 'A club session', lede: 'Two sheets to print: the plan for the hour, and what goes wrong in each lesson.' } : { title: 'Before-and-after check', lede: 'Two short quizzes and a sheet for you, with the answers. It shows what the group can do now that it could not do before.' }) }));
           break;

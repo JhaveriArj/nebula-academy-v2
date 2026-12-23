@@ -309,6 +309,12 @@ quarter of a second. A hidden tab stops the robot.
 The code, keys, fixed challenges and best score are in `nebula.drive.v1` in this browser. They are not in
 the progress file.
 
+## Keeping 3D fast
+
+`src/ui/three/base.ts` times the graphics chip and the page's own frames. When a scene drops under 30
+frames a second it takes away one thing at a time: the glow, shadows, dots, then live 3D itself, which
+becomes pictures of the same models. A quality picked in Settings is kept.
+
 ## Booth mode and working offline
 
 `#/booth` (`src/ui/booth/`) is a three-minute visit for a passer-by. Its programs and words are in

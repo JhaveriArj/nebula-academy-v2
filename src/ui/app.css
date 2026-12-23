@@ -577,6 +577,7 @@ body[data-route='booth'] .site-header, body[data-route='booth'] .site-footer { d
   .lesson:has(.pad-box:not([hidden])) .lit { display: none; }
   .drive { height: auto; min-height: calc(100dvh - 56px); }
   .drive-top { flex-wrap: wrap; padding: var(--s-2) var(--s-4); }
+  .drive-top .lesson-title { padding: 0; }
   .drive-top .picks { width: 100%; }
   .drive-top .pick { flex: 1; }
   .drive-tools { width: 100%; margin: 0; }
@@ -586,7 +587,7 @@ body[data-route='booth'] .site-header, body[data-route='booth'] .site-footer { d
   .drive-main, .drive[data-code='off'] .drive-main { display: block; flex: none; }
   .drive[data-show='code'] .drive-view, .drive[data-show='field'] .drive-side, .drive[data-show='code'] .drive-tools { display: none; }
   .drive[data-code='off'][data-show='code'] .drive-side { display: flex; }
-  .drive-field { height: min(100vw, 44dvh); }
+  .drive-field { flex: none; height: clamp(200px, calc(100dvh - 608px), 100vw); }
   .drive .score { position: absolute; display: block; width: 8.5rem; border-radius: var(--radius); padding: var(--s-1) var(--s-2); }
   .drive .score-rows { margin: var(--s-1) 0; }
   .drive-side { border: 0; padding-bottom: 128px; }
@@ -618,6 +619,7 @@ body[data-route='booth'] .site-header, body[data-route='booth'] .site-footer { d
   .doc p, .doc li { max-width: none; }
   .doc table, .doc .code-block code { font-size: 10pt; }
   .doc th, .doc td { padding: 3pt 8pt 3pt 0; }
+  .doc.is-form td { height: 48pt; }
   .doc .code-block { padding: 6pt; border: 1px solid var(--line-strong); }
   body { background: var(--paper-white); color: var(--paper-black); }
   .doc a { color: inherit; }

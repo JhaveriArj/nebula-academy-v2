@@ -23,7 +23,7 @@ export function parseHash(hash: string): Route {
     case 'lesson':
       return tail ? { name: 'lesson', param: tail } : { name: 'chart', param: null };
     case 'mentor':
-      if (tail !== undefined && !/^([0-5]|club|check)$/.test(tail)) return { name: 'notfound', param: null };
+      if (tail !== undefined && !/^([0-5]|club|check|watch)$/.test(tail)) return { name: 'notfound', param: null };
       return { name: 'mentor', param: tail ?? null };
     case 'about':
     case 'jobs':

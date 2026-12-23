@@ -20,6 +20,18 @@ The robot is a practice robot. It rolls a little after it stops, its flywheels n
 
 The season field uses the points and sizes in the BIOBUZZ game manual. The balls fly in a simple way, so numbers that work here will not be the right numbers for your robot.
 
+## Drive your code
+
+On the [Drive page](#/drive) you write Java and then drive the robot with it. The solo match there uses BIOBUZZ points, but it is practice. Its score is not official.
+
+## Other tools
+
+These are made by other people. All three are free.
+
+- [xRC Simulator](https://xrcsimulator.org/): use it to practice driving a match with other people online. You drive, and you do not write code.
+- [Virtual Robot Simulator](https://www.vrobotsim.com/): use it when you want to program a robot with Blocks, or with Java, in your browser.
+- [Learn Java for FTC](https://github.com/alan412/LearnJavaForFTC): a free book by Alan G. Smith. Use it when you want to learn Java in order, chapter by chapter.
+
 ## Two help levels in Go deeper
 
 Explorer is for ages 9 to 12. More of the code is filled in and locked. Builder is for 13 and up. Every line is open, and each lesson has a panel that goes deeper. You can switch in Settings.

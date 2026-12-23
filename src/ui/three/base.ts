@@ -7,7 +7,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder_reference.js';
 import { getDetail } from '../../progress/store';
-import { currentLevel, giveUpOn3d, lowerLevel } from './capable';
+import { currentLevel, giveUpOn3d, lowerLevel, saved } from './capable';
 
 /* What both 3D scenes share: a renderer, studio light, model loading, sizing, drawing quality, and a
    watch on how long drawing takes. */
@@ -108,6 +108,13 @@ const SMOOTH_MS = 14;
 /** Longer than this and it cannot manage 30, so pictures are better. */
 const TOO_SLOW_MS = 30;
 const SAMPLES = 9;
+/** The page's own frames, while something moves. Slower than this is under 30 a second, whatever the cause. */
+const SLOW_BEAT_MS = 1000 / 30;
+const BEATS = 24;
+/** Under 8 a second. Taking things away one by one would only make them wait. */
+const HOPELESS_MS = 125;
+/** Fewer dots than this and lines turn to mush. */
+const LEAST_SCALE = 0.55;
 /** More dots than this look no sharper and cost a lot: it is what a 4K-ish window would ask for. */
 const MOST_DOTS = 5_600_000;
 
@@ -120,14 +127,16 @@ export interface Painter {
  * Draws a scene, and looks after its quality. High adds a gentle bloom on lights and smoother edges;
  * medium draws straight to the screen. It times how long drawing takes, from handing a frame to the
  * graphics chip until it is done. (How often frames are asked for says nothing: a scene standing
- * still is not slow.) Too slow: first medium, then fewer dots, then pictures. A quality the person
- * picked in Settings is kept.
+ * still is not slow.) It also times the page's frames while something moves, which catches a slow
+ * processor. Too slow: first medium, then no shadows, then fewer dots, then pictures. A quality the
+ * person picked in Settings is kept.
  */
 export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, onGiveUp: () => void): Painter {
   const gl = renderer.getContext() as WebGL2RenderingContext;
   const chosen = getDetail() !== 'auto';
   let size = { w: 1, h: 1 };
-  let scale = 1;
+  let scale = chosen ? 1 : saved.scale;
+  if (!chosen && !saved.shadows) dropShadows();
   let composer: EffectComposer | null = null;
   if (currentLevel() === 'high') {
     composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
@@ -144,7 +153,7 @@ export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
 
   function applySize(): void {
     const most = Math.sqrt(MOST_DOTS / (size.w * size.h));
-    const ratio = Math.max(1, Math.min(devicePixelRatio, 2, most) * scale);
+    const ratio = Math.min(devicePixelRatio, 2, Math.max(1, most)) * scale;
     renderer.setPixelRatio(ratio);
     renderer.setSize(size.w, size.h, false);
     composer?.setPixelRatio(ratio);
@@ -163,11 +172,50 @@ export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
     if (typical <= SMOOTH_MS) { slowRounds = 0; return; }
     if (++slowRounds < 2 || chosen) return;
     slowRounds = 0;
+    lighten(typical > TOO_SLOW_MS);
+  }
+  function dropShadows(): void {
+    renderer.shadowMap.enabled = false;
+    scene.traverse((o) => {
+      if (o instanceof THREE.Light) o.castShadow = false;
+      if (o instanceof THREE.Mesh) for (const m of [o.material].flat() as THREE.Material[]) m.needsUpdate = true;
+    });
+  }
+  /** Takes one thing away. `badly` allows the last step. */
+  function lighten(badly: boolean): void {
     if (composer) { composer.dispose(); composer = null; lowerLevel(); }
-    else if (renderer.getPixelRatio() > 1) scale *= 0.75;
-    else { if (typical > TOO_SLOW_MS) { giveUpOn3d(); onGiveUp(); } return; }
+    else if (renderer.shadowMap.enabled) { saved.shadows = false; dropShadows(); }
+    else if (scale * 0.75 > LEAST_SCALE) saved.scale = scale *= 0.75;
+    else { if (badly) { stopped = true; giveUpOn3d(); onGiveUp(); } return; }
+    Object.assign(globalThis, { nebulaDetail: `${renderer.shadowMap.enabled ? 'shadows' : 'no shadows'}, dots ${Math.round(scale * 100)}%` });
     applySize();
     paint();
+    skip = 3;
+    warmUp = 2;
+    beats = [];
+  }
+
+  let stopped = false;
+  /** The first beats also load and compile, which happens once. */
+  let warmUp = 2;
+  let beats: number[] = [];
+  let beatAt = 0;
+  /** Page frames since the scene last drew. */
+  let still = 0;
+  function beat(now: number): void {
+    // Standing still, or away in another tab: nothing to learn.
+    if (stopped || ++still > 12 || document.hidden) { beatAt = 0; beats = []; return; }
+    if (warmUp > 0) warmUp--;
+    else beats.push(now - beatAt);
+    beatAt = now;
+    // A very slow machine gives few frames, so it is judged on a second of them.
+    if (beats.length >= BEATS || (beats.length >= 4 && beats.reduce((a, b) => a + b, 0) > 1000)) {
+      const typical = beats.sort((a, b) => a - b)[beats.length >> 1]!;
+      beats = [];
+      if (typical > HOPELESS_MS) { stopped = true; giveUpOn3d(); onGiveUp(); return; }
+      if (typical > SLOW_BEAT_MS) { lighten(true); if (stopped) return; }
+    }
+    requestAnimationFrame(beat);
   }
   function timeIt(): void {
     if (waiting) return;
@@ -188,7 +236,12 @@ export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
   }
 
   return {
-    draw() { paint(); timeIt(); },
+    draw() {
+      paint();
+      timeIt();
+      still = 0;
+      if (!chosen && !beatAt && !stopped) { beatAt = performance.now(); requestAnimationFrame(beat); }
+    },
     resize(w, h) { size = { w, h }; applySize(); },
   };
 }

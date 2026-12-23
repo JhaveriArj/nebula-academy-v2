@@ -13,6 +13,8 @@ export const giveUpOn3d = (): void => { tooSlow = true; };
 /** High until a scene proves too slow, unless Settings says which. */
 let level: 'high' | 'medium' = 'high';
 export const lowerLevel = (): void => { level = 'medium'; };
+/** What the last scene had to give up, so the next one starts there. */
+export const saved = { shadows: true, scale: 1 };
 export const currentLevel = (): 'high' | 'medium' => {
   const picked = getDetail();
   return picked === 'auto' ? level : picked;

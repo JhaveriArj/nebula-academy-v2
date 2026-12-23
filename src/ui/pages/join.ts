@@ -1,5 +1,5 @@
 import join from '../../../content/pages/join.json';
-import team from '../../../content/pages/team.json';
+import { team } from '../team';
 import { clubHref, clubPath } from '../../club/loader';
 import { el } from '../dom';
 

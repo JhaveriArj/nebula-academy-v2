@@ -1,5 +1,5 @@
 import { loadContentFile } from '../../content/loader';
-import team from '../../../content/pages/team.json';
+import { team } from '../team';
 import { el, mount } from '../dom';
 import { renderMarkdown } from '../markdown';
 
@@ -12,6 +12,8 @@ export interface DocOptions {
   title?: string;
   lede?: string;
   print?: boolean;
+  /** A sheet people write on, so its table rows print tall. */
+  form?: boolean;
   back?: { text: string; href: string };
 }
 
@@ -31,7 +33,7 @@ export function docPage(options: DocOptions): HTMLElement {
     page.querySelectorAll('.is-skipped').forEach((d) => d.classList.remove('is-skipped'));
   };
   const kit = options.files.length > 1;
-  const sheets = options.files.map(() => el('article', { class: 'doc' }, el('p', { class: 'quiet', role: 'status', text: 'Opening the page.' })));
+  const sheets = options.files.map(() => el('article', { class: options.form ? 'doc is-form' : 'doc' }, el('p', { class: 'quiet', role: 'status', text: 'Opening the page.' })));
   mount(page,
     options.title || options.back || options.print ? el('header', { class: 'doc-head no-print' },
       options.back ? el('a', { class: 'doc-back', href: options.back.href, text: options.back.text }) : null,

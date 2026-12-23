@@ -49,7 +49,7 @@ export function mentorPage(tierParam: string | null): HTMLElement {
         ),
       ),
       el('ol', { class: 'mentor-index is-kit' },
-        ...([['#/mentor/club', 'Run a 60-minute session', 'The plan, and what goes wrong in each lesson'], ['#/mentor/check', 'Before-and-after check', 'A short quiz in two versions, with answers'], ['#/jobs', 'Team jobs', 'Six real jobs, with checklists to print'], ['#/workshop', 'Workshop kit', 'For an event with people who have never coded'], ['#/teams', 'For other teams', 'Train new programmers in two meetings']] as const).map(([href, name, sub]) =>
+        ...([['#/mentor/club', 'Run a 60-minute session', 'The plan, and what goes wrong in each lesson'], ['#/mentor/check', 'Before-and-after check', 'A short quiz in two versions, with answers'], ['#/mentor/watch', 'Watch a beginner', 'One page: five tasks, and what to write down'], ['#/jobs', 'Team jobs', 'Six real jobs, with checklists to print'], ['#/workshop', 'Workshop kit', 'For an event with people who have never coded'], ['#/teams', 'For other teams', 'Train new programmers in two meetings']] as const).map(([href, name, sub]) =>
           el('li', {}, el('a', { href, class: 'mentor-index-link' }, el('span', { class: 'mentor-index-name', text: name }), el('span', { class: 'mentor-index-sub', text: sub }))))),
       el('h2', { class: 'mentor-h', text: 'Guides for Go deeper' }),
       el('p', { class: 'mentor-note', text: 'One for each part: the mistakes you will see, what to say when someone is stuck, and a checklist you can print.' }),
