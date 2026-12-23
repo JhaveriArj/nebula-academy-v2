@@ -6,7 +6,7 @@ import type { PadButton } from '../ui/club/pad';
 export type Stick = 'up' | 'down' | 'left' | 'right';
 export type Control = `${'left' | 'right'}_${Stick}` | PadButton;
 export type Slot = 'free' | '1' | '2' | '3' | '4' | '5';
-interface Saved { code: Partial<Record<Slot, string>>; keys: Partial<Record<Control, string>>; best: number | null; done: Slot[] }
+interface Saved { code: Partial<Record<Slot, string>>; keys: Partial<Record<Control, string>>; earned: number | null; done: Slot[] }
 
 export const FIRST_KEYS: Readonly<Record<Control, string>> = {
   left_up: 'w', left_down: 's', left_left: 'a', left_right: 'd',
@@ -22,9 +22,9 @@ let cache: Saved | null = null;
 
 /** Takes only known fields of the right kind, so an edited or half-written save cannot break the page. */
 export function readDrive(raw: unknown): Saved {
-  const out: Saved = { code: {}, keys: {}, best: null, done: [] };
+  const out: Saved = { code: {}, keys: {}, earned: null, done: [] };
   if (typeof raw !== 'object' || raw === null) return out;
-  const { code, keys, best, done } = raw as Record<string, unknown>;
+  const { code, keys, earned, done } = raw as Record<string, unknown>;
   for (const slot of SLOTS) {
     const text = (code as Record<string, unknown> | undefined)?.[slot];
     if (typeof text === 'string' && text.length <= MAX_CODE) out.code[slot] = text;
@@ -34,7 +34,8 @@ export function readDrive(raw: unknown): Saved {
     const k = (keys as Record<string, unknown> | undefined)?.[c];
     if (typeof k === 'string' && k.length > 0 && k.length <= 20) out.keys[c] = k;
   }
-  if (typeof best === 'number' && Number.isInteger(best) && best >= 0) out.best = best;
+  // A best saved as `best` counted 10 points the player did not make, so it is not read.
+  if (typeof earned === 'number' && Number.isInteger(earned) && earned >= 0) out.earned = earned;
   return out;
 }
 
@@ -59,12 +60,12 @@ export function setDriveKey(control: Control, key: string): void {
   save();
 }
 export function resetDriveKeys(): void { load().keys = {}; save(); }
-export const bestScore = (): number | null => load().best;
+export const bestScore = (): number | null => load().earned;
 /** True when this is a new best. */
 export function offerScore(points: number): boolean {
-  const { best } = load();
+  const best = load().earned;
   if (best !== null && points <= best) return false;
-  load().best = points;
+  load().earned = points;
   save();
   return true;
 }

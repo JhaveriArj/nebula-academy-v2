@@ -4,6 +4,7 @@ import words from '../content/drive/drive.json';
 import { buildScene, judge, runClub } from '../src/club/run';
 import { startDriving } from '../src/runtime/java/interpreter';
 import { clearDrive, driveKeys, FIRST_KEYS, offerScore, readDrive, setDriveKey } from '../src/progress/driveStore';
+import { earned } from '../src/sim/biobuzz';
 import { padFor, readsInput } from '../src/ui/drive/inputs';
 import type { Activity, Scene } from '../src/club/types';
 
@@ -99,6 +100,37 @@ describe('driving a program a little at a time', () => {
   });
 });
 
+describe('the solo match score', () => {
+  it('starts at 0, with what the field came with kept apart', () => {
+    const { score } = buildScene(scene).frame().game!;
+    expect(earned(score)).toBe(0);
+    expect(score.already).toEqual({ cell: 6, garden: 4 });
+    expect(score.total).toBe(10);
+  });
+  it('gives nothing for standing still, and all of a tip', () => {
+    const sim = buildScene(scene);
+    for (let i = 0; i < 500; i++) sim.step();
+    expect(earned(sim.game!.score())).toBe(0);
+    for (const p of sim.game!.pieces.filter((q) => q.at === 'held').slice(0, 3)) Object.assign(p, { at: 'cell', in: 'red' });
+    expect(earned(sim.game!.score())).toBe(6);
+    for (let i = 0; i < 300; i++) sim.step();
+    const after = sim.game!.score();
+    expect(after).toMatchObject({ tips: 1, already: { cell: 0, garden: 4 } });
+    expect(earned(after)).toBe(20 + after.garden - 4);
+  });
+  it('counts a ball that was taken out of the GARDEN and put back', () => {
+    const sim = buildScene(scene);
+    const ball = sim.game!.pieces.find((p) => p.already && p.at === 'floor')!;
+    const home = ball.x;
+    ball.x = 200;
+    sim.step();
+    expect(earned(sim.game!.score())).toBe(0);
+    ball.x = home;
+    sim.step();
+    expect(earned(sim.game!.score())).toBe(1);
+  });
+});
+
 describe('controls', () => {
   it('knows which inputs the code reads', () => {
     const code = read('free.java');
@@ -125,8 +157,8 @@ describe('controls', () => {
   });
 
   it('reads any save without breaking, and keeps only what it knows', () => {
-    for (const raw of [null, 3, 'x', [], { code: 5, keys: [], best: 'lots', done: {} }]) expect(readDrive(raw)).toEqual({ code: {}, keys: {}, best: null, done: [] });
-    expect(readDrive({ code: { free: 'a', other: 'b' }, keys: { a: 'p', zz: 'q' }, best: 40, done: ['1', '9'] })).toEqual({ code: { free: 'a' }, keys: { a: 'p' }, best: 40, done: ['1'] });
+    for (const raw of [null, 3, 'x', [], { code: 5, keys: [], earned: 'lots', done: {} }]) expect(readDrive(raw)).toEqual({ code: {}, keys: {}, earned: null, done: [] });
+    expect(readDrive({ code: { free: 'a', other: 'b' }, keys: { a: 'p', zz: 'q' }, best: 50, earned: 40, done: ['1', '9'] })).toEqual({ code: { free: 'a' }, keys: { a: 'p' }, earned: 40, done: ['1'] });
     expect(offerScore(30)).toBe(true);
     expect(offerScore(20)).toBe(false);
     expect(offerScore(31)).toBe(true);

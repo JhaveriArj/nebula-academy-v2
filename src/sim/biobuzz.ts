@@ -28,6 +28,8 @@ export interface Piece {
   /** Which HIVE or FLOWER holds it. */
   in?: string;
   shot?: number;
+  /** It has not left the place it was in when the match began, where it already scores. */
+  already?: boolean;
 }
 
 export interface Shot {
@@ -43,6 +45,8 @@ export interface Shot {
 export interface Score {
   leave: number; park: number; tips: number; tipPoints: number;
   cell: number; flowers: number; garden: number; total: number;
+  /** The part of `cell` and `garden` that the field came with. The robot did nothing for it. */
+  already: { cell: number; garden: number };
 }
 
 export interface GameFrame {
@@ -105,6 +109,9 @@ export function pushOutOfObstacles(x: number, y: number, half: number): { x: num
 interface Hive { raised: Side; angle: number; tippingMs: number }
 const TIP_MS = 900;
 
+/** The points the robot made. The rest were on the field before it moved. */
+export const earned = (s: Score): number => s.total - s.already.cell - s.already.garden;
+
 export class BioBuzz {
   readonly pieces: Piece[] = [];
   readonly shots: Shot[] = [];
@@ -139,6 +146,12 @@ export class BioBuzz {
       for (let i = 0; i < season.pieces.nectar.startInCell; i++) add(a === 'red' ? 'nectarRed' : 'nectarBlue', 'cell', 0, 0, 0, a);
     }
     this.layOutCells();
+    for (const p of this.pieces) p.already = this.countsNow(p);
+  }
+
+  /** In our raised CELL or our GARDEN, so it scores if the match ends now. */
+  private countsNow(p: Piece): boolean {
+    return (p.at === 'cell' && p.in === this.alliance) || (p.at === 'floor' && overlaps(p, radiusOf(p.kind), F.gardens[this.alliance]));
   }
 
   get held(): number {
@@ -164,6 +177,8 @@ export class BioBuzz {
       else if (p.at === 'floor') this.roll(p, robot, dt);
     }
     this.tilt(dt * 1000);
+    // Once it has been moved out, putting it back is the robot's doing.
+    for (const p of this.pieces) if (p.already && !this.countsNow(p)) p.already = false;
   }
 
   /** Points if this period ended right now. Everything is for the robot's own alliance. */
@@ -179,13 +194,15 @@ export class BioBuzz {
     let cell = 0;
     let flowers = 0;
     let garden = 0;
+    const already = { cell: 0, garden: 0 };
     if (!auto) {
       cell = this.inCell(this.alliance) * pts.driver.leftInRaisedCell;
       const g = F.gardens[this.alliance];
       garden = this.pieces.filter((p) => p.at === 'floor' && overlaps(p, radiusOf(p.kind), g)).length * pts.driver.pieceInGarden;
+      for (const p of this.pieces) if (p.already) { if (p.at === 'cell') already.cell += pts.driver.leftInRaisedCell; else already.garden += pts.driver.pieceInGarden; }
       flowers = F.flowers.reduce((sum, f) => sum + flowerPoints(this.pieces.filter((p) => p.at === 'flower' && p.in === f.id), mine), 0);
     }
-    return { leave, park, tips, tipPoints, cell, flowers, garden, total: leave + park + tipPoints + cell + flowers + garden };
+    return { leave, park, tips, tipPoints, cell, flowers, garden, total: leave + park + tipPoints + cell + flowers + garden, already };
   }
 
   isParked(r: { x: number; y: number; half: number }): boolean {

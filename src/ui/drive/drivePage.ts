@@ -15,6 +15,7 @@ import { createCodeView } from '../club/codeView';
 import { drive, type Drive } from '../club/drive';
 import { createPad, type Pad } from '../club/pad';
 import { createStage } from '../club/stage';
+import { earned } from '../../sim/biobuzz';
 import { CONTROL_NAMES, keyName, padFor, readsInput } from './inputs';
 
 /* Write Java, then drive the robot that Java controls. Every push of a stick or a button goes
@@ -93,14 +94,16 @@ export function drivePage(): HTMLElement {
     stage.showZone(true, g.hives.red.raised === 'far');
     const left = Math.max(0, Math.ceil((SCENE.periodMs - f.t) / 1000));
     const s = g.score;
+    const mine = earned(s);
     const key = mode === 'match' ? `${left}/${JSON.stringify(s)}/${g.held}` : `${s.tips}/${g.held}`;
     if (key !== hudKey) {
       hudKey = key;
       const row = (name: string, n: number) => el('div', { class: n ? 'score-row is-scored' : 'score-row' }, el('dt', { text: name }), el('dd', { text: String(n) }));
       if (mode === 'match') mount(hud,
         el('p', { class: 'score-clock' }, el('span', { text: 'Time left' }), el('strong', { text: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` })),
-        el('dl', { class: 'score-rows' }, row('HIVE TIPS', s.tipPoints), row('In the CELL', s.cell), row('FLOWERS', s.flowers), row('GARDEN', s.garden), row('PARK', s.park)),
-        el('p', { class: 'score-total' }, el('span', { text: 'Points' }), el('strong', { text: String(s.total) })),
+        el('dl', { class: 'score-rows' }, row('HIVE TIPS', s.tipPoints), row('In the CELL', s.cell - s.already.cell), row('FLOWERS', s.flowers), row('GARDEN', s.garden - s.already.garden), row('PARK', s.park)),
+        el('p', { class: 'score-total' }, el('span', { text: 'Points' }), el('strong', { text: String(mine) })),
+        el('p', { class: 'score-already' }, el('span', { text: 'Already on the field' }), el('span', { text: String(s.total - mine) })),
         el('p', { class: 'score-total' }, el('span', { text: 'Balls held' }), el('strong', { text: `${g.held} of 4` })));
       else mount(hud, el('dl', { class: 'score-rows' }, row('Balls held', g.held), row('HIVE TIPS', s.tips)));
     }
@@ -202,9 +205,11 @@ export function drivePage(): HTMLElement {
   function startMatch(): void { go(SCENE.periodMs); }
   function matchOver(f: SimFrame): void {
     live = null;
-    const { total } = f.game!.score;
-    const best = offerScore(total);
-    showCard(el('h2', { text: `${total} points` }), el('p', { role: 'status', text: best ? 'That is your best so far. It is saved in this browser.' : `Your best is ${bestScore()}.` }),
+    const mine = earned(f.game!.score);
+    const already = f.game!.score.total - mine;
+    const best = offerScore(mine);
+    showCard(el('h2', { text: `${mine} points` }), el('p', { role: 'status', text: best ? 'That is your best so far. It is saved in this browser.' : `Your best is ${bestScore()}.` }),
+      el('p', { class: 'quiet', text: `Already on the field: ${already}. That is not part of your score.` }),
       el('p', { class: 'quiet', text: 'A practice score, not an official one.' }), button('Play again', startMatch, true));
     card.querySelector('button')!.focus({ preventScroll: true });
   }

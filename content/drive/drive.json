@@ -803,7 +803,7 @@
       "End in the LOADING ZONE, the small red box at the left wall: 5 points."
     ],
     "differs": [
-      "The score starts at 10, not 0. The rules count the NECTAR already in your raised CELL and the POLLEN already in your GARDEN.",
+      "The real rules also count balls that start in your raised CELL and your GARDEN, worth 10 points. We show those as Already on the field and leave them out of your score. A tip empties the CELL, so that number goes down.",
       "This is a practice score from our own simulator. It is not an official score.",
       "You are the only robot. A real match has four, two on each side.",
       "There is no auto before it. You start with four POLLEN.",
