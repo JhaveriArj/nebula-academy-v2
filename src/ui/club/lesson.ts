@@ -110,6 +110,9 @@ function build({ lesson, code, ideas, lines }: LoadedLesson, review: { from: str
     const b = ensureBench();
     b.reset();
     nav.querySelectorAll('button').forEach((n, i) => { if (i === to) n.setAttribute('aria-current', 'step'); else n.removeAttribute('aria-current'); n.classList.toggle('is-done', i < to); });
+    // On a phone the row of steps is wider than the screen.
+    const now = nav.querySelector<HTMLElement>('[aria-current]');
+    if (now) nav.scrollLeft = now.offsetLeft - (nav.clientWidth - now.offsetWidth) / 2;
     bar.hidden = to !== 3 && to !== 4;
     slowButton.disabled = true;
     show('code');

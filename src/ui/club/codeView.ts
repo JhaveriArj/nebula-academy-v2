@@ -71,13 +71,15 @@ const tagField = StateField.define<DecorationSet>({
 });
 
 /* A long line wraps, and the rest of it sits in from where the line began, so its number and its
-   yes or no are never off the edge. */
+   yes or no are never off the edge. The spaces in front stay with the first word (.cm-in), and
+   are narrower on a phone. */
 const indents = (view: EditorView): DecorationSet => Decoration.set(view.visibleRanges.flatMap(({ from, to }) => {
   const out = [];
   for (let at = from; at <= to;) {
     const line = view.state.doc.lineAt(at);
-    const n = /^ */.exec(line.text)![0].length + 4;
-    out.push(Decoration.line({ attributes: { style: `text-indent:-${n}ch;padding-left:calc(10px + ${n}ch)` } }).range(line.from));
+    const n = /^ */.exec(line.text)![0].length;
+    out.push(Decoration.line({ attributes: { style: `--in:${n}` } }).range(line.from));
+    if (n) out.push(Decoration.mark({ class: 'cm-in' }).range(line.from, line.from + n));
     at = line.to + 1;
   }
   return out;
@@ -101,10 +103,11 @@ const look = EditorView.theme({
   '&.cm-focused': { outline: 'none' },
   '.cm-scroller': { fontFamily: 'var(--mono)', lineHeight: '1.6', overflow: 'auto' },
   '.cm-content': { padding: '8px 0', caretColor: 'var(--code-text)' },
-  '.cm-line': { padding: '0 16px 0 10px' },
+  '.cm-line': { '--by': 'calc((var(--in, 0) * var(--space, 1) + 4 * var(--space, 1)) * 1ch)', padding: '0 var(--line-end, 16px) 0 calc(10px + var(--by))', textIndent: 'calc(-1 * var(--by))' },
+  '.cm-in': { whiteSpace: 'pre', fontSize: 'calc(100% * var(--space, 1))' },
   '.code-fold, .code-tag': { textIndent: '0' },
   '.cm-gutters': { backgroundColor: 'var(--code)', color: 'var(--code-gutter)', border: 'none' },
-  '.cm-lineNumbers .cm-gutterElement': { minWidth: '42px', padding: '0 8px 0 10px' },
+  '.cm-lineNumbers .cm-gutterElement': { minWidth: 'var(--gutter, 42px)', padding: '0 var(--gutter-pad, 8px)' },
   '.cm-activeLine': { backgroundColor: 'var(--inset)' },
   '.cm-cursor': { borderLeftWidth: '2px', borderLeftColor: 'var(--code-text)' },
   '.cm-selectionBackground, &.cm-focused .cm-selectionBackground': { backgroundColor: 'color-mix(in srgb, var(--code-type) 26%, transparent)' },

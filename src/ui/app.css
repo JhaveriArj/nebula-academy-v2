@@ -501,6 +501,8 @@ body[data-route='booth'] .site-header, body[data-route='booth'] .site-footer { d
   .task { scroll-margin-top: 56px; }
   .lesson-top { flex-direction: column; align-items: stretch; gap: 0; padding: var(--s-2) 0 0; }
   .lesson-title { padding: 0 var(--s-4); white-space: normal; }
+  /* Narrower indents and slightly smaller code, so most lines fit on a phone without wrapping. */
+  .code { --space: 0.5; --t-code: 0.875rem; --line-end: 4px; --gutter: 32px; --gutter-pad: 4px; }
   .steps { overflow-x: auto; scrollbar-width: none; padding: 0 var(--s-2); }
   .step { white-space: nowrap; }
   .lesson-body { display: flex; flex-direction: column; height: auto; min-height: 0; }
