@@ -129,6 +129,9 @@ function build({ lesson, code, ideas, lines }: LoadedLesson, review: { from: str
     task.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
   }
 
+  /** For lessons with long launches. The button goes away with the wait, so the keyboard moves to the task. */
+  const canSkip = lesson.skip ? () => task.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true }) : undefined;
+
   const heading = (text: string) => el('h2', { tabindex: '-1', text });
   const onward = (text: string, to: number) => el('button', { type: 'button', class: 'btn btn-go', text, onclick: () => go(to) });
   const words = () => el('dl', { class: 'words' }, ...lesson.words.map((w) => el('div', {}, el('dt', { text: w.word }), el('dd', { text: w.means }))));
@@ -210,7 +213,7 @@ function build({ lesson, code, ideas, lines }: LoadedLesson, review: { from: str
     b.code.error(recording.error?.line ?? null);
     if (recording.error) { finish(); return; }
     show('field');
-    b.play(() => { finish(); if (matchMedia('(max-width: 899px)').matches) task.scrollIntoView({ block: 'start' }); });
+    b.play(() => { finish(); if (matchMedia('(max-width: 899px)').matches) task.scrollIntoView({ block: 'start' }); }, canSkip);
   }
 
   /* ---- Change, and Fix or build */
@@ -286,7 +289,7 @@ function build({ lesson, code, ideas, lines }: LoadedLesson, review: { from: str
     };
     if (verdict.run.error && verdict.run.steps.length === 0) { report(); return; }
     show('field');
-    b.play(report);
+    b.play(report, canSkip);
   }
 
   function tellHelp(v: Verdict): void {

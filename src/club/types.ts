@@ -86,6 +86,8 @@ export interface ClubLesson {
   scene: Scene;
   /** Ends with a link to the Drive page. */
   drive?: boolean;
+  /** Launches make its runs long, so a run over 3 seconds can be skipped to its result. */
+  skip?: boolean;
   words: { word: string; means: string }[];
   predict: Question & { intro: string };
   watch: { right: string; wrong: string; look: string };

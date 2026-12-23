@@ -3,6 +3,7 @@
   "title": "Your first team job",
   "can": "Change a team program safely",
   "drive": true,
+  "skip": true,
   "minutes": 18,
   "mission": {
     "name": "A full auto: leave, launch, park",

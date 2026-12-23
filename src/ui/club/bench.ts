@@ -9,6 +9,9 @@ import { createPad, TWO_STICKS, type Pad } from './pad';
 import { createStage, type Stage } from './stage';
 import type { FriendlyError } from '../../runtime/errorTranslator';
 
+/** A run longer than this can be skipped. */
+const LONG_RUN_MS = 3000;
+
 /* The working part of a screen: code with a plain sentence about the current line, the field, and
    slow motion with what every motor and named value is doing. Lessons and the practice match both
    use it. */
@@ -20,7 +23,8 @@ export interface Bench {
   /** Field, slow motion and readouts. */
   viewPanel: HTMLElement;
   load(run: ClubRun): void;
-  play(onEnd?: () => void): void;
+  /** With `onSkip`, a long run gets a button that goes straight to its end. It is called after `onEnd`. */
+  play(onEnd?: () => void, onSkip?: () => void): void;
   /** Opens slow motion at the first line. */
   slow(): void;
   /** Forgets the last run and puts the robot back at the start. */
@@ -128,6 +132,10 @@ export function createBench(options: {
   const stage: Stage = createStage(scene, start);
   const score = el('div', { class: 'score', hidden: scene.field !== 'biobuzz' || scene.period === 'driver' });
 
+  let onSkip: (() => void) | null = null;
+  const toEnd = el('button', { type: 'button', class: 'btn to-end', hidden: true, text: 'Skip to the result', onclick: () => { const then = onSkip; playback?.finish(); then?.(); } });
+  function setEnd(done: (() => void) | null, skipped: (() => void) | null = null): void { onEnd = done; onSkip = skipped; toEnd.hidden = !skipped; }
+
   /* ---- slow motion */
   const button = (text: string, onclick: () => void, extra = {}) => el('button', { type: 'button', class: 'btn', text, onclick, ...extra });
   const back = button('Back a line', () => playback?.back());
@@ -163,7 +171,7 @@ export function createBench(options: {
     playback.destroy();
     playback = null;
     moment = null;
-    onEnd = null;
+    setEnd(null);
     setBar(false);
     count.textContent = '';
     slider.value = '0';
@@ -209,7 +217,7 @@ export function createBench(options: {
       count.textContent = m.index < 0 ? 'Before the first line' : m.ended ? 'The program has ended' : total > 80 ? `${(m.frame.t / 1000).toFixed(1)} seconds in` : `Step ${m.index + 1} of ${total}`;
       mount(readout, ...reading(m, code.getCode()));
     }
-    if (m.ended && onEnd) { const done = onEnd; onEnd = null; done(); }
+    if (m.ended && onEnd) { const done = onEnd; setEnd(null); done(); }
   }
 
   mount(says, nothingYet);
@@ -220,16 +228,16 @@ export function createBench(options: {
   return {
     code,
     codePanel: el('div', { class: 'code-panel' }, code.element, explain),
-    viewPanel: el('div', { class: 'view-panel' }, el('div', { class: 'view-field' }, stage.element, score), lit, slowBar, readout, padBox),
+    viewPanel: el('div', { class: 'view-panel' }, el('div', { class: 'view-field' }, stage.element, score, toEnd), lit, slowBar, readout, padBox),
     load(run) {
       stopShowing();
       playback = new Playback(run, paint);
       setBar(run.steps.length > 0);
       if (!run.steps.length) mount(readout, el('p', { class: 'quiet', text: 'Nothing ran. Java has to read the whole program first, and it stopped at an error.' }));
     },
-    play(then) { onEnd = then ?? null; playback?.play(); },
+    play(then, skipped) { setEnd(then ?? null, skipped && (playback?.run.frames.at(-1)?.t ?? 0) > LONG_RUN_MS ? skipped : null); playback?.play(); },
     slow() {
-      onEnd = null;
+      setEnd(null);
       if (!playback) return;
       // Start at the first line they can see, with the set-up already done.
       const first = playback.run.steps.findIndex((s) => code.lineText(s.line).includes(options.foldAbove));

@@ -2,6 +2,7 @@
   "id": "club-06-make-a-decision",
   "title": "Make a decision",
   "can": "Use if to make the robot choose",
+  "skip": true,
   "minutes": 14,
   "mission": {
     "name": "Launch when ready",
