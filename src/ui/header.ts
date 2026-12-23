@@ -1,165 +1,61 @@
 import { el } from './dom';
-import { icon } from './icons';
-import { mascotHead } from './mascot';
-import { getAppearance, getBigType, getMode, setAppearance, setBigType, setMode, type Appearance, type Mode } from '../progress/store';
+import { getAppearance, getBigType, getMode, getStill, setAppearance, setBigType, setMode, setStill, type Appearance, type Mode } from '../progress/store';
 
-/* The header. The mode toggle is two buttons rather than a switch, because a switch does
-   not say which way is which and a nine-year-old should not have to guess.
+/* The header: where you are, and one Settings button for how the site looks. */
 
-   Text size and light/dark live together behind one Display button, in a native popover
-   (top layer, light dismiss, Escape closes it), so the header holds one kind of control per
-   job instead of three (HIG toolbars.md: "avoid overcrowding"). */
+export interface Header { element: HTMLElement; refresh(): void }
 
-export interface Header {
-  element: HTMLElement;
-  refresh(): void;
-}
-
+const LINKS = [['Club Path', '#/'], ['Scored run', '#/match'], ['Go deeper', '#/chart'], ['Mentors', '#/mentor'], ['Progress', '#/progress']] as const;
 
 export function createHeader(onModeChange: () => void): Header {
-  const modeButtons = new Map<Mode, HTMLButtonElement>();
+  const redraw: (() => void)[] = [];
 
-  // Each mode button explains itself in a small tooltip that shows on hover, on keyboard focus
-  // and for a moment after a tap (never hover only), and is read out as its description.
-  let tipTimer = 0;
-  const makeModeButton = (mode: Mode, label: string, hint: string) => {
-    const tipId = `mode-tip-${mode}`;
-    const button = el('button', {
-      type: 'button',
-      class: 'mode-button',
-      'aria-pressed': String(getMode() === mode),
-      'aria-describedby': tipId,
-      onpointerup: (event: PointerEvent) => {
-        if (event.pointerType === 'mouse') return;
-        for (const b of modeButtons.values()) b.classList.remove('is-tipping');
-        button.classList.add('is-tipping');
-        clearTimeout(tipTimer);
-        tipTimer = window.setTimeout(() => button.classList.remove('is-tipping'), 2500);
-      },
-      onclick: () => {
-        if (getMode() === mode) return;
-        setMode(mode);
-        applyMode();
-        refresh();
-        onModeChange();
-      },
-    }, label, el('span', { class: 'mode-tip', id: tipId, 'aria-hidden': 'true', text: hint }));
-    modeButtons.set(mode, button);
-    return button;
-  };
+  function group<T extends string>(label: string, note: string, options: [T, string][], get: () => T, set: (v: T) => void): HTMLElement {
+    const id = `set-${label.toLowerCase().replace(/\W+/g, '-')}`;
+    const buttons = options.map(([value, text]) => el('button', { type: 'button', class: 'pick', text, onclick: () => { set(value); refresh(); } }));
+    redraw.push(() => buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(options[i]![0] === get()))));
+    return el('div', { class: 'setting' }, el('p', { id, class: 'setting-name', text: label }), el('div', { class: 'picks', role: 'group', 'aria-labelledby': id }, ...buttons), note ? el('p', { class: 'quiet', text: note }) : null);
+  }
 
-  const bigType = el('button', {
-    type: 'button',
-    class: 'display-toggle',
-    role: 'switch',
-    'aria-checked': String(getBigType()),
-    onclick: () => {
-      setBigType(!getBigType());
-      applyMode();
-      refresh();
-    },
-  }, el('span', { text: 'Larger text' }), el('span', { class: 'display-switch', 'aria-hidden': 'true' }));
-
-  const appearanceButtons = new Map<Appearance, HTMLButtonElement>();
-  const appearanceButton = (value: Appearance, label: string) => {
-    const button = el('button', {
-      type: 'button',
-      class: 'mode-button',
-      'aria-pressed': String(getAppearance() === value),
-      onclick: () => {
-        setAppearance(value);
-        applyMode();
-        refresh();
-      },
-    }, label);
-    appearanceButtons.set(value, button);
-    return button;
-  };
-
-  const panel = el('div', { id: 'display-panel', class: 'display-panel', popover: 'auto', role: 'dialog', 'aria-label': 'Display' },
-    el('p', { class: 'display-title', text: 'Display' }),
-    bigType,
-    el('p', { class: 'display-label', id: 'appearance-label', text: 'Light or dark' }),
-    el('div', { class: 'mode-toggle', role: 'group', 'aria-labelledby': 'appearance-label' },
-      appearanceButton('auto', 'Auto'),
-      appearanceButton('light', 'Light'),
-      appearanceButton('dark', 'Dark'),
-    ),
-    el('p', { class: 'display-note', text: 'Auto follows this computer\'s setting.' }),
+  const panel = el('div', { id: 'settings', class: 'settings', popover: 'auto', role: 'dialog', 'aria-label': 'Settings' },
+    group<Appearance>('Light or dark', '', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], getAppearance, (v) => { setAppearance(v); applyMode(); }),
+    group('Text size', '', [['off', 'Normal'], ['on', 'Larger']], () => (getBigType() ? 'on' : 'off'), (v) => { setBigType(v === 'on'); applyMode(); }),
+    group('Moving 3D', 'Pictures are lighter work for a slow computer.', [['off', 'On'], ['on', 'Pictures']], () => (getStill() ? 'on' : 'off'), (v) => { setStill(v === 'on'); onModeChange(); }),
+    group<Mode>('Help level in Go deeper', 'Explorer is for ages 9 to 12. Builder is for 13 and up.', [['explorer', 'Explorer'], ['builder', 'Builder']], getMode, (v) => { setMode(v); applyMode(); onModeChange(); }),
   );
 
-  const displayButton = el('button', {
-    type: 'button',
-    class: 'icon-button display-button',
-    popovertarget: 'display-panel',
-    'aria-label': 'Display',
-  }, icon('contrast', 22), el('span', { class: 'display-button-label', text: 'Display' }));
-
-  const navLinks = [['Chart', '#/chart'], ['Mentor', '#/mentor'], ['Progress', '#/progress'], ['About', '#/about']]
-    .map(([label, href]) => el('a', { href: href!, class: 'nav-link' }, el('span', { text: label! })));
-  const indicator = el('span', { class: 'nav-indicator', 'aria-hidden': 'true' });
-  const nav = el('nav', { class: 'site-nav', 'aria-label': 'Main' }, ...navLinks, indicator);
+  const links = LINKS.map(([label, href]) => el('a', { class: 'nav-link', href, text: label }));
+  const more = el('div', { id: 'site-menu', class: 'site-menu', popover: 'auto', role: 'dialog', 'aria-label': 'Pages' },
+    ...LINKS.map(([label, href]) => el('a', { class: 'menu-link', href, text: label, onclick: () => more.hidePopover() })));
 
   const element = el('header', { class: 'site-header' },
-    el('a', { href: '#/', class: 'wordmark', 'aria-label': 'Nebula Academy, home' },
-      // Head and name share a baseline inside a box the link centres.
-      el('span', { class: 'wordmark-lockup' },
-        mascotHead(28),
-        el('span', { class: 'wordmark-name', text: 'Nebula Academy' }),
-      ),
-    ),
-    nav,
-    el('div', { class: 'header-controls' },
-      el('div', { class: 'mode-toggle', role: 'group', 'aria-label': 'Reading mode' },
-        makeModeButton('explorer', 'Explorer', 'Explorer: ages 9 to 12, more help'),
-        makeModeButton('builder', 'Builder', 'Builder: ages 13 to 18, full editor'),
-      ),
-      displayButton,
-    ),
-    panel,
-  );
-
-  // The current page gets a 2px yellow underline that slides from item to item, moved with a
-  // transform so it never triggers layout.
-  function placeIndicator(): void {
-    const current = navLinks.find((a) => a.getAttribute('aria-current') === 'page');
-    indicator.classList.toggle('is-shown', !!current);
-    if (!current) return;
-    const span = current.querySelector('span') ?? current;
-    const navBox = nav.getBoundingClientRect();
-    const box = span.getBoundingClientRect();
-    indicator.style.transform = `translateX(${box.left - navBox.left}px) scaleX(${box.width / 100})`;
-  }
-  addEventListener('resize', () => placeIndicator());
+    el('a', { class: 'brand', href: '#/', 'aria-label': 'Nebula Academy, home' },
+      el('img', { src: `${import.meta.env.BASE_URL}art/logo-head-96.webp`, alt: '', width: '34', height: '34' }), el('span', { text: 'Nebula Academy' })),
+    el('nav', { class: 'site-nav', 'aria-label': 'Main' }, ...links),
+    el('button', { type: 'button', class: 'head-button menu-button', popovertarget: 'site-menu', text: 'Menu' }),
+    el('button', { type: 'button', class: 'head-button', popovertarget: 'settings', text: 'Settings' }),
+    panel, more);
 
   function refresh(): void {
-    const section = location.hash.replace(/^#\/?/, '').split('/')[0] ?? '';
-    for (const a of navLinks) {
-      if (a.getAttribute('href') === `#/${section}`) a.setAttribute('aria-current', 'page');
+    const at = location.hash.replace(/^#\/?/, '').split('/')[0] ?? '';
+    const here = at === '' || at === 'club' ? '#/' : at === 'lesson' ? '#/chart' : `#/${at}`;
+    for (const a of element.querySelectorAll<HTMLAnchorElement>('.nav-link, .menu-link')) {
+      if (a.getAttribute('href') === here) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
     }
-    requestAnimationFrame(placeIndicator);
-    for (const [mode, button] of modeButtons) {
-      button.setAttribute('aria-pressed', String(getMode() === mode));
-    }
-    bigType.setAttribute('aria-checked', String(getBigType()));
-    for (const [value, button] of appearanceButtons) {
-      button.setAttribute('aria-pressed', String(getAppearance() === value));
-    }
+    redraw.forEach((f) => f());
   }
-
   return { element, refresh };
 }
 
-/** Mirrors the saved mode onto the document, where theme.css reads it. */
+/** Puts the saved settings on the document, where theme.css reads them. */
 export function applyMode(): void {
   const root = document.documentElement;
   root.setAttribute('data-mode', getMode());
   root.setAttribute('data-bigtype', getBigType() ? 'on' : 'off');
   const appearance = getAppearance();
-  const before = root.getAttribute('data-theme');
   if (appearance === 'auto') root.removeAttribute('data-theme');
   else root.setAttribute('data-theme', appearance);
-  // The field canvas cannot read CSS variables live; tell it to repaint.
-  if (before !== root.getAttribute('data-theme')) dispatchEvent(new Event('nebula:appearance'));
+  // Canvases cannot read CSS variables live, so tell them to repaint.
+  dispatchEvent(new Event('nebula:appearance'));
 }

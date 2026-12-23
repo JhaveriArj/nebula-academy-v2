@@ -24,7 +24,7 @@ export function chartPage(): ChartPage {
       nebula(1),
       el('div', { class: 'chart-head' },
         el('h1', { class: 'display', text: 'Star chart' }),
-        el('p', { text: `${passed} of ${total} lessons flown. A station opens when the checkpoint before it passes.` }),
+        el('p', { text: `${passed} of ${total} lessons flown. Start anywhere; nothing is locked.` }),
       ),
       el('div', { class: 'chart-frame' }, chart.element),
       el('p', { class: 'chart-swipe-note', text: 'Swipe sideways to see the whole chart, or use the list below.' }),

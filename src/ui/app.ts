@@ -20,6 +20,7 @@ import { privacyPage } from './pages/privacy';
 import { glossaryPage } from './pages/glossary';
 import { progressPage } from './pages/progress';
 import { pathway } from '../content/loader';
+import { stopFor } from '../club/loader';
 import type * as LessonPageModule from './pages/lesson';
 
 /* The shell. A header, one outlet, and a route handler. No framework, per
@@ -67,8 +68,11 @@ export function startApp(root: HTMLElement): void {
       return;
     }
     document.title = titleFor(route);
-    // The home page is always the navy notebook cover; the header matches it there.
     document.body.dataset.route = route.name;
+    // Pages from before the rebuild keep their own styles, loaded only for them.
+    const old = !['home', 'club', 'match', 'notfound'].includes(route.name);
+    outlet.classList.toggle('legacy', old);
+    if (old) void import('./legacy.css');
 
     switch (route.name) {
       case 'chart': {
@@ -79,6 +83,30 @@ export function startApp(root: HTMLElement): void {
           celebrateOn = null;
           requestAnimationFrame(() => page.celebrate(lessonId));
         }
+        break;
+      }
+      case 'club':
+      case 'match': {
+        const ticket = ++renderTicket;
+        if (route.name === 'club' && !stopFor(route.param ?? '')?.ready) {
+          const stop = stopFor(route.param ?? '');
+          mount(outlet, plainPage(stop ? `Lesson ${stop.n} is still being built` : 'There is no lesson at this address', 'The finished lessons are on the path.', el('a', { class: 'btn btn-go', href: '#/', text: 'See the path' })));
+          break;
+        }
+        mount(outlet, el('p', { class: 'loading', role: 'status', text: route.name === 'club' ? 'Opening the lesson' : 'Opening the field' }));
+        void (route.name === 'club'
+          ? import('./club/lesson').then((m) => m.clubLessonPage(route.param!))
+          : import('./club/match').then((m) => m.matchPage())
+        ).then((page) => {
+          if (ticket !== renderTicket) { page.dispatchEvent(new CustomEvent('nebula:leave')); return; }
+          mount(outlet, page);
+          page.addEventListener('nebula:passed', () => header.refresh());
+          if (!firstPage) outlet.focus({ preventScroll: true });
+        }).catch(() => {
+          if (ticket !== renderTicket) return;
+          mount(outlet, plainPage('This page did not load', 'The connection may have dropped for a moment. Your progress is safe in this browser.',
+            el('button', { type: 'button', class: 'btn btn-go', text: 'Try again', onclick: () => render(parseHash(location.hash)) })));
+        });
         break;
       }
       case 'lesson': {
@@ -124,12 +152,7 @@ export function startApp(root: HTMLElement): void {
         mount(outlet, glossaryPage());
         break;
       case 'notfound':
-        mount(outlet, el('div', { class: 'prose-page' },
-          el('h1', { class: 'display', text: 'Page not found' }),
-          el('p', { text: 'Nothing lives at this address. The link may have a typo in it, or the page may have moved.' }),
-          el('p', {}, el('a', { class: 'btn btn-next', href: '#/', text: 'Go to the home page' }), ' ',
-            el('a', { class: 'btn btn-quiet', href: '#/chart', text: 'Open the star chart' })),
-        ));
+        mount(outlet, plainPage('Page not found', 'Nothing lives at this address. The link may have a typo in it, or the page may have moved.', el('a', { class: 'btn btn-go', href: '#/', text: 'Go to the home page' })));
         break;
       default:
         mount(outlet, homePage());
@@ -143,7 +166,7 @@ export function startApp(root: HTMLElement): void {
     scrollTo({ top: restore, behavior: 'instant' as ScrollBehavior });
     // A 200ms fade between pages (the first page appears as it is).
     if (lastRoute !== null && !prefersReducedMotion()) {
-      outlet.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
+      outlet.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
     }
     lastRoute = route.name;
   }
@@ -157,15 +180,21 @@ export function startApp(root: HTMLElement): void {
   // lesson later does not wait on it.
   const idle = (globalThis as { requestIdleCallback?: (cb: () => void) => void }).requestIdleCallback
     ?? ((cb: () => void) => setTimeout(cb, 1500));
-  idle(() => void loadLesson());
+  idle(() => void import('./club/lesson').catch(() => undefined));
   // A kid in a class: send any passes made while offline, and notice if they were removed.
   idle(() => { void refreshMembership().then(() => syncPasses()).catch(() => undefined); });
+}
+
+function plainPage(title: string, text: string, action: HTMLElement): HTMLElement {
+  return el('div', { class: 'plain' }, el('h1', { text: title }), el('p', { text }), el('p', {}, action));
 }
 
 function titleFor(route: Route): string {
   const base = 'Nebula Academy';
   switch (route.name) {
-    case 'chart': return `Star chart · ${base}`;
+    case 'club': return `${stopFor(route.param ?? '')?.title ?? 'Lesson'} · ${base}`;
+    case 'match': return `A scored run · ${base}`;
+    case 'chart': return `Go deeper · ${base}`;
     case 'lesson': {
       const lesson = pathway.tiers.flatMap((t) => t.lessons).find((l) => l.id === route.param);
       return `${lesson?.title ?? 'Lesson'} · ${base}`;
@@ -177,6 +206,6 @@ function titleFor(route: Route): string {
     case 'notfound': return `Page not found · ${base}`;
     case 'progress': return `Your progress · ${base}`;
     case 'class': return `Class ${route.param ?? ''} · ${base}`;
-    default: return `${base}: program a competition robot in real Java`;
+    default: return `${base}: learn the code that runs our robot`;
   }
 }

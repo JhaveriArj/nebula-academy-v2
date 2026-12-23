@@ -1,0 +1,28 @@
+import { getStill } from '../../progress/store';
+
+/* Whether this machine should get live 3D. Everything that says no still gets the same page,
+   with pictures rendered from the same models. */
+
+export const MIN_WIDTH = 700;
+
+let answer: boolean | null = null;
+/** Set when a scene ran too slowly, so no other scene tries again in this visit. */
+let tooSlow = false;
+export const giveUpOn3d = (): void => { tooSlow = true; };
+
+export function can3d(): boolean {
+  if (tooSlow || getStill() || innerWidth < MIN_WIDTH) return false;
+  return (answer ??= check());
+}
+
+function check(): boolean {
+  const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
+  if (nav.connection?.saveData || (nav.deviceMemory ?? 8) < 4 || (nav.hardwareConcurrency || 8) < 4) return false;
+  const gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
+  if (!gl) return false;
+  const info = gl.getExtension('WEBGL_debug_renderer_info');
+  const name = String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '');
+  gl.getExtension('WEBGL_lose_context')?.loseContext();
+  // A renderer that runs on the processor works, but slowly enough to hurt typing.
+  return !/swiftshader|llvmpipe|software|basic render/i.test(name) || new URLSearchParams(location.search).has('force3d');
+}
