@@ -15,3 +15,5 @@ art/renders/*.png
 art/scenes/__pycache__/
 .vercel
 .env*
+# Blender backup copies
+*.blend1

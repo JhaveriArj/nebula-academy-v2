@@ -12,8 +12,7 @@ ART = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # .../art
 RENDERS = os.path.join(ART, "renders")
 BLEND = os.path.join(ART, "blend")
 
-# Copied from src/ui/theme.css (Blender cannot read it). tests/art.test.ts checks each value
-# is still in theme.css, so a palette change there is caught here.
+# The palette of the pictures inside the Go deeper lessons, made before the rebuild. New scenes use kit.py.
 PALETTE = {
     "space": "#0B0A3A",          # --space
     "space_raised": "#17145A",   # --space-raised
