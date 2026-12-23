@@ -14,3 +14,23 @@ meshes. How to re-render: `docs/ART_PIPELINE.md`.
 | `robot-mecanum`, `robot-tank` `.webp`, `@2x.webp` | `art/scenes/robot.py`, saved as `art/blend/robot-mecanum.blend` and `robot-tank.blend` | Blender 5.2, Cycles, primitives | Same as the repo |
 | `badge-t0` … `badge-t5` `.webp`, `@2x.webp` | `art/scenes/badges.py`, saved as `art/blend/badges.blend` | Blender 5.2, Cycles, primitives | Same as the repo |
 | `field-tile`, `element-cube`, `element-ball` `.webp`, `@2x.webp` | `art/scenes/field.py`, saved as `art/blend/field.blend` | Blender 5.2, Cycles, primitives and procedural noise | Same as the repo |
+
+## The rebuilt site (2026-12)
+
+All of these are built by scripts in `art/scenes/` from primitives and procedural noise. No downloaded
+models, textures or HDRIs, and no AI-generated images. The official field CAD was used to take
+measurements only. None of it is here, and the numbers are in `content/season/biobuzz.json`.
+
+| File | Source | License |
+|---|---|---|
+| `public/3d/robot-hero.*`, `robot-club.*` | `forge.py`, `robot_club.py`. An original design, not a copy of the team's robot | Same as the repo |
+| `public/3d/robot-tank.*` | `forge.py`, `robot_tank.py` | Same as the repo |
+| `public/3d/field-*`, `floor-*`, `balls.*` | `field_detail.py`, from published sizes | Same as the repo |
+| `public/3d/path-world.glb`, `ground`, `sky`, `planet`, `cloth`, `worn` | `path_world.py`, `world_textures.py` | Same as the repo |
+| `public/3d/mascot.glb`, `public/art/m3d-*.webp` | `mascot.py`, `mascot_kit.py`, modelled after the team's own logo | Same as the repo |
+| `public/3d/grain-*.webp`, `studio.hdr` | `grain.py`, `light_room.py` | Same as the repo |
+| `public/art/home-hero*`, `stop-*`, `top-*` | `path_stills.py`, `field_detail.py`, `robot_club.py`, `robot_tank.py` | Same as the repo |
+| `public/art/logo-head-*` | `logo.py` | Same as the repo |
+
+Not loaded by any page now, and kept as the team's earlier art: `mascot-*`, `badge-*`, `element-*`,
+`robot-mecanum*`, `robot-tank.webp`, `logo.png` in `public/art`.

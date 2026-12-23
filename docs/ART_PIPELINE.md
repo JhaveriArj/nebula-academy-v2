@@ -41,7 +41,25 @@ Named parts are separate objects whose origin is their pivot. Everything else is
 | `mascot.glb` | armature with clips `idle` `point` `think` `confused` `wave` `celebrate` |
 | `path-world.glb` | empties `stop_01` to `stop_10` (where each lesson is), `cam_00` to `cam_10` and `look_00` to `look_10` (camera places and targets), `mascot_spot`, `robot_spot` |
 
-Shading is plain glTF metal/rough, with baked ambient occlusion in vertex colours so the models sit
-in their light without heavy textures. No Draco or KTX2: their decoders need a looser security policy.
+Each robot and field is baked to two pictures: `<name>-color.webp`, and `<name>-orm.webp` (soft shadow in
+red, roughness in green, metal in blue). Fine surface grain comes from the shared `grain-*.webp`.
+`src/ui/three/materials.ts` puts them together by material name. Meshes are packed with meshopt by
+`scripts/pack-glb.mjs`. Its decoder ships with the site, so the strict security policy still holds.
 
-Budget: `path-world` + `mascot` + `robot-club` together under 3 MB.
+| Command | What it does |
+|---|---|
+| `robot_club.py -- hero --shots --bake` | hero robot: pictures, baked sheets, raw `.glb` |
+| `robot_club.py -- hero --field --bake` | the lighter club robot for the practice field |
+| `turntable.py -- out.mp4` | one turn of the hero robot, as a video for review |
+
+## Quality levels
+
+`src/ui/three/base.ts` times each drawing. High adds a gentle glow and smoother edges. If a drawing takes
+over 14 ms it drops to medium, then to fewer dots, then to pictures. Settings can fix the level.
+
+Glow counts one point as at most 5 times white. Polished metal has glints hundreds of times
+brighter, and without that limit they fill the screen with haze.
+
+## Budgets
+
+Home: first scene under 8 MB, with a finished picture showing first. A lesson's field: under 4 MB.

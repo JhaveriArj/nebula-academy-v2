@@ -252,6 +252,8 @@ CLAUDE.md requires a note here for anything over 100 KB. Current list:
 |---|---|---|
 | `codemirror` 6 + `@codemirror/lang-java` | ~380 KB min | Over budget, and justified: a real editor with read-only ranges, accessible keyboard handling and a Java grammar is the core of the product, and writing one is not a reasonable alternative. Loaded lazily — the Level Map and Home never pull it. |
 | `three` 0.188 | ~650 KB min, 167 KB gzip | Over budget, and justified: the flight on the home page and the angled field view are real 3D, and WebGL by hand is not a reasonable alternative. Always behind a dynamic `import()`: a page with no 3D never downloads it, and neither does a phone, a browser without WebGL, or anyone who picked pictures in Settings (`src/ui/three/capable.ts`). |
+| `meshoptimizer` decoder | ~30 KB | Unpacks the 3D models, which would be about three times the size without it. Runs from this site, with no other server involved. |
+| `qrcode-generator` 2 | ~20 KB | Makes the join code on the booth page, in the browser. Loaded only there. |
 
 Everything else (`vite`, `typescript`, `vitest`, `eslint`) is dev-only and ships nothing. The art
 pipeline adds no package: `scripts/export-art.mjs` calls `cwebp` (Homebrew `webp`, a native tool
@@ -291,3 +293,23 @@ tables are closed to the public key and every function checks a mentor key or a 
 Unset `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` and the feature does not render. Passes
 are queued locally and sent after a lesson passes, after a progress import, and once the
 browser is idle on start-up. Details, data list and setup: docs/CLASSES.md.
+
+## Booth mode and working offline
+
+`#/booth` (`src/ui/booth/`) is a three-minute visit for a passer-by. Its programs and words are in
+`content/booth/`. It uses the same runner, field and pad as the lessons, saves nothing, and goes back to
+the start after 45 seconds without a touch, a key or a gamepad press.
+
+Only the booth page turns on `public/sw.js`. That keeps a copy of the files listed in `offline.json`,
+which the build writes (`vite.config.ts`). With a connection, pages still come from the network, so
+nobody is stuck on an old version. With none, or after three seconds of waiting, the copy is used.
+The home page's 3D flight is left out of the copy; its pictures are in.
+
+The join code opens this site's own `#/join`. From `localhost` it uses the public address instead, as
+no phone can open a laptop's `localhost`.
+
+## Pages of words
+
+About, Privacy, the mentor sheets, the workshop kit and the page for other teams are Markdown in
+`content/pages/`, drawn by `docPage` in `src/ui/pages/doc.ts`. Each file prints as its own sheet. Team
+details are in `content/pages/team.json`; an empty one is left off the page.

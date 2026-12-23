@@ -179,5 +179,18 @@ In `lesson.json`, `help` is a list read from top to bottom. The first entry whos
 run is shown, so put the most specific mistakes first. `{left}`-style blanks are filled in with
 measured numbers. Set `"ready": true` in `content/club/path.json` when the lesson is finished.
 
+A few fields are only needed sometimes. Lessons 8 and 10 use most of them.
+
+| Field | What it does |
+|---|---|
+| `scene.period: "driver"` | A driver program. The page adds "Drive it" and hides the auto score |
+| `scene.pad` | What the test driver's hands do: from, to (seconds) and what is held |
+| `build.trials` | The same code run again with a tired battery, another start or other hands, so a lucky number does not pass. The first one plays on screen |
+| `goals[].trial`, `help[].trial` | Only looked at in the trial with that name |
+| `words` | New words for this step. They also appear in the glossary |
+
+`content/club/jobs.json` lists the team jobs and the lessons each one needs. A job shows its "ready to
+try" card when those lessons are done.
+
 Then run `npm run check` and `npm run verify:javac`. A `broken-*.java` file must fail on the line
 listed for it in `tests/broken-lines.json`.

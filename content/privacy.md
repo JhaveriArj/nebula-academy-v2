@@ -37,6 +37,9 @@ at another. To move from the older github.io copy, save a file on its Progress p
 here. That older address is shared with the owner's other GitHub Pages projects, which could in
 principle read what is saved there; the main address is the site's own.
 
+The booth page, used at events, also keeps a copy of the site's own files so it works with no
+Wi-Fi. It saves nothing about the people who try it.
+
 ## The one exception: class codes
 
 A mentor can make a class and give out a class code. If a child joins a class, the site sends
@@ -45,7 +48,7 @@ States:
 
 - the class code;
 - a nickname the child types (we ask for a first name or a made-up name, never a full name);
-- which lessons they pass, and when.
+- which Go deeper lessons they pass, and when. Club Path lessons are not sent.
 
 Their code, their real name and everything else stay on the computer. The mentor can see the
 nicknames and passed lessons in their class. A child can leave the class at any time, and that

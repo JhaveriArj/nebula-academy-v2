@@ -44,9 +44,10 @@ export function homePage(): HTMLElement {
 
   const arrive = el('section', { class: 'arrive' },
     el('div', { class: 'arrive-words' },
-      el('h2', { text: 'See where it leads' }),
-      el('p', { text: 'Watch a simplified auto leave the wall, tip the HIVE and park. It runs the same kind of code you write in the lessons.' }),
+      el('h2', { text: 'Then do a real job' }),
+      el('p', { text: "After the lessons you can tune a number, find a bug or map the driver's buttons. Each job has a checklist." }),
       el('div', { class: 'arrive-links' },
+        el('a', { class: 'btn btn-go', href: '#/jobs', text: 'See the team jobs' }),
         el('a', { class: 'btn btn-sky', href: '#/match', text: 'Watch a scored run' }),
         el('a', { class: 'btn btn-sky', href: '#/chart', text: 'Go deeper: 42 more lessons' }))));
 

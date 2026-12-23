@@ -27,7 +27,7 @@ export function jobsPage(): HTMLElement {
         el('h2', { id: `job-${job.id}`, text: job.title }),
         ready ? el('p', { class: 'job-ready', text: '✓ Ready to try' }) : null),
       el('p', { text: job.why }),
-      ready ? null : el('p', { class: 'job-first no-print' }, 'First, do ', ...left.flatMap((s, i) => [i ? ' and ' : '', el('a', { href: clubHref(s.id), text: `lesson ${s.n}, ${s.title}` })]), '.'),
+      ready ? null : el('p', { class: 'job-first no-print' }, 'First, do ', ...left.flatMap((s, i) => [i === 0 ? '' : i === left.length - 1 ? ' and ' : ', ', el('a', { href: clubHref(s.id), text: `lesson ${s.n}, ${s.title}` })]), '.'),
       ready ? null : el('button', { type: 'button', class: 'btn no-print', 'aria-expanded': 'false', text: 'Look at the checklist', onclick: (e: Event) => {
         const b = e.currentTarget as HTMLElement;
         list.hidden = !list.hidden;

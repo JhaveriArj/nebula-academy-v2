@@ -361,7 +361,7 @@ function build({ lesson, code, ideas, lines }: LoadedLesson, review: { from: str
       el('img', { class: 'help-friend', src: `${import.meta.env.BASE_URL}art/m3d-wave.webp`, alt: '', width: '84', height: '96' }),
       el('p', { class: 'says says-yes' }, el('strong', { text: 'Lesson done. ' }), `You can now ${lesson.can[0]!.toLowerCase()}${lesson.can.slice(1)}.`),
       el('div', { class: 'task-next' },
-        next ? el('a', { class: 'btn btn-go', href: clubHref(next.id), text: `Next lesson: ${next.title}` }) : el('a', { class: 'btn btn-go', href: '#/match', text: 'Watch a scored BIOBUZZ run' }),
+        next ? el('a', { class: 'btn btn-go', href: clubHref(next.id), text: `Next lesson: ${next.title}` }) : el('a', { class: 'btn btn-go', href: '#/jobs', text: 'See the team jobs' }),
         el('a', { class: 'btn', href: '#/', text: 'Back to the path' })));
   }
 
