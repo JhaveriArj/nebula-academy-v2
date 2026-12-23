@@ -45,11 +45,14 @@ export function createBench(options: {
   const says = el('p', { class: 'explain-says' });
   const where = el('span', { class: 'explain-line' });
   const explain = el('div', { class: 'explain', 'aria-live': 'polite' }, where, says);
+  /* On a phone the code is behind the field, so slow motion repeats the lit line here. */
+  const lit = el('div', { class: 'lit' });
   let told = 0;
   function tell(line: number): void {
     told = line;
     const text = code.lineText(line);
     where.textContent = `Line ${line}`;
+    queueMicrotask(() => mount(lit, el('code', { text: `${line}  ${text.trim()}` }), el('p', { text: says.textContent ?? '' })));
     says.textContent = explainLine(text, ...options.books)
       ?? (text.trim() ? 'There is no note for this line. Compare it with the lines around it.' : 'A blank line. It only makes the code easier to read.');
   }
@@ -94,6 +97,7 @@ export function createBench(options: {
     idle();
     paintScore(null);
     code.running(null);
+    mount(lit);
     stage.show(start, []);
   }
 
@@ -141,7 +145,7 @@ export function createBench(options: {
   return {
     code,
     codePanel: el('div', { class: 'code-panel' }, code.element, explain),
-    viewPanel: el('div', { class: 'view-panel' }, el('div', { class: 'view-field' }, stage.element, score), slowBar, readout),
+    viewPanel: el('div', { class: 'view-panel' }, el('div', { class: 'view-field' }, stage.element, score), lit, slowBar, readout),
     load(run) {
       stopShowing();
       playback = new Playback(run, paint);

@@ -39,7 +39,7 @@
     }
   ],
   "predict": {
-    "intro": "This robot has two drive motors, one on each side. Read the lit lines from top to bottom. You do not need to know every word yet.",
+    "intro": "This robot has two drive motors, one on each side. Read the lines after waitForStart( ) from top to bottom. You do not need to know every word yet.",
     "ask": "What will the robot do?",
     "options": [
       {
