@@ -76,6 +76,7 @@ const lessonFiles = [
   ...walk(join(ROOT, 'content/club'), (n) => /^(show|start|worked|broken|solution).*\.java$/.test(n)),
   ...walk(join(ROOT, 'content/booth'), (n) => n.endsWith('.java')),
   ...walk(join(ROOT, 'content/drive'), (n) => n.endsWith('.java')),
+  ...walk(join(ROOT, 'content/samples'), (n) => n.endsWith('.java') && !n.startsWith('wrong-')),
   ...walk(join(ROOT, 'content/season'), (n) => n.endsWith('.java')),
 ];
 const stubDir = join(ROOT, 'ftc-stubs');

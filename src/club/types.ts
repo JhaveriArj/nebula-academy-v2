@@ -13,6 +13,10 @@ export interface PadMove { from: number; to: number; hold: Partial<GamepadState>
 /** Where a program runs. */
 export interface Scene {
   robot: RobotKind;
+  /** Draws the club robot, whatever drives it. With two named motors, each one is a whole side. */
+  look?: 'club';
+  /** Gives the robot weight, grip and a battery that sags. Only for free driving: lessons need round numbers. */
+  weight?: boolean;
   field: 'plain' | 'biobuzz';
   start: RobotPose;
   /** How long the match period lasts. */

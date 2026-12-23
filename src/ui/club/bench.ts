@@ -6,7 +6,8 @@ import { createCodeView, type CodeView, type LineTag } from './codeView';
 import { Playback, type Moment } from './playback';
 import { drive, type Drive } from './drive';
 import { createPad, TWO_STICKS, type Pad } from './pad';
-import { createStage, type Stage } from './stage';
+import { createStage } from './stage';
+import type { SimFrame } from '../../sim/simulation';
 import { createScreen } from './screen';
 import type { FriendlyError } from '../../runtime/errorTranslator';
 
@@ -37,6 +38,8 @@ export interface Bench {
   fresh(): void;
   showZone(on: boolean): void;
   hasRun(): boolean;
+  /** Calls back with every picture shown, for a readout of the page's own. Returns how to stop. */
+  onFrame(tell: (f: SimFrame) => void): () => void;
   destroy(): void;
 }
 
@@ -130,7 +133,9 @@ export function createBench(options: {
   });
 
   /* ---- the field */
-  const stage: Stage = createStage(scene, start);
+  const watching = new Set<(f: SimFrame) => void>();
+  const field = createStage(scene, start);
+  const stage = { ...field, show(f: SimFrame, path: { x: number; y: number }[]) { field.show(f, path); for (const tell of watching) tell(f); } };
   const score = el('div', { class: 'score', hidden: scene.field !== 'biobuzz' || scene.period === 'driver' });
 
   const screen = createScreen();
@@ -268,6 +273,7 @@ export function createBench(options: {
     fresh,
     showZone: (on) => stage.showZone(on),
     hasRun: () => playback !== null,
+    onFrame(tell) { watching.add(tell); tell(start); return () => watching.delete(tell); },
     destroy() { stopDriving(); playback?.destroy(); stage.destroy(); code.destroy(); },
   };
 }

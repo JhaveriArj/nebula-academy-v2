@@ -140,6 +140,17 @@ export function startApp(root: HTMLElement): void {
         }
         mount(outlet, mentorPage(route.param));
         break;
+      case 'sample': {
+        const ticket = ++renderTicket;
+        mount(outlet, el('p', { class: 'loading', role: 'status', text: 'Opening the sample' }));
+        document.body.dataset.route = route.param === 'home' ? 'home' : route.param === 'lesson' ? 'club' : route.param === 'drive' ? 'drive' : 'sample';
+        void import('./samples/index').then((m) => m.samplePage(route.param)).then((page) => {
+          if (ticket !== renderTicket) { page.dispatchEvent(new CustomEvent('nebula:leave')); return; }
+          mount(outlet, page);
+          if (!firstPage) outlet.focus({ preventScroll: true });
+        });
+        break;
+      }
       case 'about':
         mount(outlet, docPage({ files: ['pages/about.md'] }));
         break;
@@ -231,6 +242,7 @@ function titleFor(route: Route): string {
     case 'workshop': return `Workshop kit · ${base}`;
     case 'booth': return `Program a robot · ${base}`;
     case 'about': return `About · ${base}`;
+    case 'sample': return `Sample · ${base}`;
     case 'privacy': return `Privacy · ${base}`;
     case 'glossary': return `Glossary · ${base}`;
     case 'notfound': return `Page not found · ${base}`;

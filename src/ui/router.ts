@@ -2,7 +2,7 @@
    thing that reliably deep-links. See docs/ARCHITECTURE.md. */
 
 export interface Route {
-  name: 'home' | 'club' | 'match' | 'drive' | 'chart' | 'lesson' | 'mentor' | 'about' | 'progress' | 'class' | 'jobs' | 'join' | 'teams' | 'workshop' | 'booth' | 'privacy' | 'glossary' | 'notfound';
+  name: 'home' | 'club' | 'match' | 'drive' | 'chart' | 'lesson' | 'mentor' | 'about' | 'progress' | 'class' | 'jobs' | 'join' | 'teams' | 'workshop' | 'booth' | 'privacy' | 'glossary' | 'sample' | 'notfound';
   /** Lesson id, or for the mentor page a tier number or the name of a sheet. */
   param: string | null;
 }
@@ -32,6 +32,8 @@ export function parseHash(hash: string): Route {
     case 'workshop':
     case 'booth':
       return { name: head, param: null };
+    case 'sample':
+      return { name: 'sample', param: tail ?? null };
     case 'privacy':
       return { name: 'privacy', param: null };
     case 'glossary':

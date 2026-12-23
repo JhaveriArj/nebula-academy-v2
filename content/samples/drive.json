@@ -1,0 +1,19 @@
+{
+  "scene": {
+    "robot": "club", "field": "biobuzz", "period": "driver", "weight": true, "preload": 2, "periodMs": 3600000,
+    "start": { "x": 150.5, "y": 33, "headingDeg": 0 },
+    "zone": { "x0": 118, "y0": 28, "x1": 183, "y1": 88, "label": "Launch from here" },
+    "loose": [{ "x": 60, "y": 90 }, { "x": 74, "y": 150 }, { "x": 300, "y": 70 }, { "x": 290, "y": 130 }, { "x": 110, "y": 300 }, { "x": 250, "y": 310 }]
+  },
+  "lines": [
+    { "match": "double driveSpeed=*;", "says": "How hard the wheels push. Try 0.4, run it again and feel the difference." },
+    { "match": "double turnSpeed=*;", "says": "How fast it turns. 0 is no turn and 1 is full speed." },
+    { "match": "double forward=-gamepad1.left_stick_y*driveSpeed;", "says": "Reads the left stick, up and down. Up counts as minus, so the - turns it around." },
+    { "match": "double slide=gamepad1.left_stick_x*driveSpeed;", "says": "Reads the left stick, left and right. This is the sideways part." },
+    { "match": "double turn=gamepad1.right_stick_x*turnSpeed;", "says": "Reads the right stick, left and right." },
+    { "match": "frontLeft.setPower(forward+slide+turn);", "says": "The front left wheel adds all three." },
+    { "match": "frontRight.setPower(forward-slide-turn);", "says": "The front right wheel turns the other way for a slide or a right turn." },
+    { "match": "backLeft.setPower(forward-slide+turn);", "says": "The back left wheel turns the other way for a slide." },
+    { "match": "backRight.setPower(forward+slide-turn);", "says": "The back right wheel turns the other way for a right turn." }
+  ]
+}

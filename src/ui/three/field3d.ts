@@ -18,7 +18,7 @@ const TICKS_PER_TURN = 537.7;
 
 export async function createField3d(host: HTMLElement, scene: ClubScene, onGiveUp: () => void): Promise<StageView> {
   const biobuzz = scene.field === 'biobuzz';
-  const robotName = scene.robot === 'club' ? 'robot-club' : 'robot-tank';
+  const robotName = scene.robot === 'club' || scene.look === 'club' ? 'robot-club' : 'robot-tank';
   const fieldName = `field-${scene.field}`;
   const renderer = makeRenderer(host);
   renderer.toneMappingExposure = 1.0;
@@ -110,7 +110,8 @@ export async function createField3d(host: HTMLElement, scene: ClubScene, onGiveU
   function aim(): void {
     const aspect = Math.max(0.5, host.clientWidth / Math.max(1, host.clientHeight));
     camera.aspect = aspect;
-    world.fog = view === 'top' ? null : haze; // From above the camera is far away, and haze would dim the field.
+    world.fog = view === 'top' ? null : haze;
+    if (view === 'chase') { camera.fov = 50; camera.up.set(0, 1, 0); camera.updateProjectionMatrix(); chase.at = 0; return; } // From above the camera is far away, and haze would dim the field.
     if (view === 'top') {
       camera.fov = 20;
       const reach = (biobuzz ? 1.92 : 1.95) / Math.tan(THREE.MathUtils.degToRad(10)) / Math.min(1, aspect);
@@ -137,6 +138,40 @@ export async function createField3d(host: HTMLElement, scene: ClubScene, onGiveU
       }
     }
     camera.updateProjectionMatrix();
+  }
+
+  /* Behind the robot and a little above. It swings round later than the robot does, so a turn is
+     felt, and it lags on speed, so a launch off the line is too. */
+  /** Inside face of the field walls, metres from the middle. */
+  const WALL = 1.79;
+  const cutX = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 9);
+  const cutZ = new THREE.Plane(new THREE.Vector3(0, 0, -1), 9);
+  renderer.localClippingEnabled = true;
+  field.scene.getObjectByName('field')?.traverse((o) => {
+    if (o instanceof THREE.Mesh) for (const m of [o.material].flat() as THREE.Material[]) m.clippingPlanes = [cutX, cutZ];
+  });
+  const chase = { at: 0, turn: 0, eye: new THREE.Vector3(), look: new THREE.Vector3() };
+  function follow(frame: SimFrame): void {
+    const now = performance.now();
+    const dt = Math.min(0.1, (now - chase.at) / 1000);
+    const heading = THREE.MathUtils.degToRad(frame.headingDeg);
+    const fresh = chase.at === 0;
+    chase.at = now;
+    const ease = (rate: number) => (fresh || prefersReducedMotion() ? 1 : 1 - Math.exp(-dt * rate));
+    chase.turn += Math.atan2(Math.sin(heading - chase.turn), Math.cos(heading - chase.turn)) * ease(5);
+    const ahead = new THREE.Vector3(-Math.sin(chase.turn), 0, -Math.cos(chase.turn));
+    const robotAt = at(frame.x, frame.y);
+    const back = 1.5 * Math.max(1, 1.15 / camera.aspect);
+    chase.eye.lerp(robotAt.clone().addScaledVector(ahead, -back).setY(1), ease(9));
+    // A wall between the camera and the robot is left out while it is in the way.
+    const { x, z } = chase.eye;
+    cutX.normal.x = x > 0 ? -1 : 1;
+    cutZ.normal.z = z > 0 ? -1 : 1;
+    cutX.constant = Math.abs(x) > WALL ? WALL : 9;
+    cutZ.constant = Math.abs(z) > WALL ? WALL : 9;
+    chase.look.lerp(robotAt.clone().addScaledVector(ahead, 0.6).setY(0.3), ease(14));
+    camera.position.copy(chase.eye);
+    camera.lookAt(chase.look);
   }
 
   function draw(): void {
@@ -193,6 +228,8 @@ export async function createField3d(host: HTMLElement, scene: ClubScene, onGiveU
     is3d: true,
     show(frame: SimFrame, path) {
       if (lively) ride(frame);
+      if (view === 'chase') follow(frame);
+      else cutX.constant = cutZ.constant = 9;
       robot.scene.position.copy(at(frame.x, frame.y));
       robot.scene.rotation.y = THREE.MathUtils.degToRad(frame.headingDeg);
       for (const w of wheels) if (w.node) w.node.rotation.x = -((frame.motors[w.motor]?.ticks ?? 0) / TICKS_PER_TURN) * Math.PI * 2 * (scene.robot === 'club' && w.right ? -1 : 1);

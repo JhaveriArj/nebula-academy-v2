@@ -7,6 +7,7 @@ import {
   TILE_RGB,
   type FieldElement,
 } from './field';
+import { Drivetrain } from './drivetrain';
 import { BioBuzz, INSIDE, pushOutOfObstacles, type Alliance, type GameFrame, type Period } from './biobuzz';
 
 /* A deterministic 2D sim. It steps at a fixed 20 ms and never reads wall-clock time,
@@ -174,6 +175,8 @@ export interface SimOptions {
   game?: { name: 'biobuzz'; alliance?: Alliance; period?: Period; preload?: number; loose?: readonly { x: number; y: number }[] };
   /** Walls stop a turned robot by its corners. For driving by hand, where people turn next to walls. */
   corners?: boolean;
+  /** Real weight, grip and battery sag, for the club robot in free driving. Lessons leave it off. */
+  weight?: boolean;
   /** 1 is a fresh battery. Lower spins the flywheels up more slowly. */
   battery?: number;
 }
@@ -186,6 +189,8 @@ export interface TelemetryLine {
 export class Simulation {
   readonly kind: RobotKind;
   private readonly corners: boolean;
+  /** Set when this robot has weight. The page reads its battery and wheel slip. */
+  readonly heavy: Drivetrain | null;
   readonly motors = new Map<string, MotorState>();
   readonly servos = new Map<string, ServoState>();
   elements: FieldElement[];
@@ -261,6 +266,7 @@ export class Simulation {
     this.pose = { ...this.startPose };
     this.elements = opts.withElements === false || opts.game ? [] : startingElements();
     this.battery = opts.battery ?? 1;
+    this.heavy = opts.weight && this.kind === 'club' ? new Drivetrain(this.battery) : null;
     this.game = opts.game ? new BioBuzz(opts.game.alliance, opts.game.period, opts.game.preload, opts.game.loose) : null;
 
     const names = this.kind === 'tank' ? TANK_MOTORS : MECANUM_MOTORS;
@@ -471,9 +477,7 @@ export class Simulation {
     // A tired battery turns the wheels more slowly, so a move timed on a fresh one falls short.
     const maxWheelCmS = this.tuning.maxWheelCmS * (0.4 + 0.6 * this.battery);
 
-    const wheel = (name: string): number => {
-      const m = this.motors.get(name);
-      if (!m) return 0;
+    const asked = (m: MotorState): number => {
       let p = m.power;
       const toPosition = m.mode === 'RUN_TO_POSITION';
       if (toPosition) {
@@ -485,7 +489,12 @@ export class Simulation {
       if (m.reversed) p = -p;
       if (m.mountInverted) p = -p;
       // The hub's controller pushes through friction near its target; a bare setPower cannot.
-      if (!toPosition && Math.abs(p) < STALL_POWER) p = 0;
+      return !toPosition && Math.abs(p) < STALL_POWER ? 0 : p;
+    };
+    const wheel = (name: string): number => {
+      const m = this.motors.get(name);
+      if (!m) return 0;
+      const p = asked(m);
       const wanted = p * maxWheelCmS;
       const ms = wanted === 0 && m.zeroPower === 'FLOAT' ? COAST_MS : RESPONSE_MS;
       m.wheelCmS += (wanted - m.wheelCmS) * (1 - Math.exp(-TICK_MS / ms));
@@ -497,9 +506,18 @@ export class Simulation {
     let vStrafe = 0;
     let omega = 0;
     const drive = this.kind === 'tank' ? TANK_MOTORS : MECANUM_MOTORS;
-    const wheels = Object.fromEntries(drive.map((n) => [n, wheel(n)])) as Record<string, number>;
+    const wheels = Object.fromEntries(drive.map((n) => [n, this.heavy ? 0 : wheel(n)])) as Record<string, number>;
 
-    if (this.kind === 'tank') {
+    if (this.heavy) {
+      const v = this.heavy.step(MECANUM_MOTORS.map((n) => {
+        const m = this.motors.get(n)!;
+        return { power: asked(m), coast: m.zeroPower === 'FLOAT', steady: m.mode !== 'RUN_WITHOUT_ENCODER' };
+      }), dt);
+      vForward = v.forward * 100;
+      vStrafe = v.right * 100;
+      omega = v.turn;
+      MECANUM_MOTORS.forEach((n, i) => { wheels[n] = this.motors.get(n)!.wheelCmS = this.heavy!.rims[i]! * 100; });
+    } else if (this.kind === 'tank') {
       const l = wheels['leftDrive']!;
       const r = wheels['rightDrive']!;
       vForward = (l + r) / 2;
@@ -558,7 +576,11 @@ export class Simulation {
     // Pressed against the wall, the wheels cannot turn freely, so the encoders count
     // the movement the robot actually made. Whatever the wall took away from the forward
     // and sideways speed is taken back off each wheel; a free robot is untouched.
-    if (this.hitWall) {
+    if (this.hitWall && this.heavy) {
+      // Only the push into the wall is lost, so the robot slides along it. The wheels may keep spinning.
+      const [gotX, gotY] = [(this.pose.x - beforeX) / dt, (this.pose.y - beforeY) / dt];
+      this.heavy.bumped((gotX * fx + gotY * fy) / 100, (gotX * rx + gotY * ry) / 100);
+    } else if (this.hitWall) {
       const lostX = (wantedX - this.pose.x) / dt;
       const lostY = (wantedY - this.pose.y) / dt;
       const lostForward = lostX * fx + lostY * fy;

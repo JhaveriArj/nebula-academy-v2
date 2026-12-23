@@ -13,6 +13,8 @@ export interface PadOptions {
   buttons: { key: PadButton; label: string; code: string; hint: string }[];
   /** Every button on a real controller is itself. Without this, any of its main buttons works the one on the screen. */
   exact?: boolean;
+  /** Driver help: keys build up to full push instead of jumping there, and a real stick is gentler near the middle. */
+  soft?: () => boolean;
   /** Something was pushed that was at rest a moment ago. */
   onPush?: (input: keyof GamepadState) => void;
 }
@@ -95,16 +97,38 @@ export function createPad(options: PadOptions): Pad {
   addEventListener('blur', forget);
   document.addEventListener('visibilitychange', forget);
 
+  /* How far each key has built up. A quarter of a second to full, and half that to let go. */
+  const built = new Map<string, number>();
+  let readAt = 0;
+  let sinceLast = 0;
+  const RISE_MS = 250;
+  const FALL_MS = 120;
+  function build(axis: string, want: number): number {
+    if (!options.soft?.()) { built.delete(axis); return want; }
+    const now = built.get(axis) ?? 0;
+    // Pushing the other way lets go of the old way first, at the quicker rate.
+    const letting = want === 0 || Math.sign(want) === -Math.sign(now);
+    const step = sinceLast / (letting ? FALL_MS : RISE_MS);
+    const next = now < want ? Math.min(want, now + step) : Math.max(want, now - step);
+    built.set(axis, next);
+    return next;
+  }
+  /** Small pushes do less, so slow driving is easy to hold. Full push is still full. */
+  const gentle = (v: number): number => (options.soft?.() ? v * (0.4 + 0.6 * Math.abs(v)) : v);
+
   let state = emptyGamepad();
   function read(): GamepadState {
     const before = state;
+    const now = performance.now();
+    sinceLast = Math.min(100, now - readAt);
+    readAt = now;
     state = emptyGamepad();
     const real = typeof navigator.getGamepads === 'function' ? [...navigator.getGamepads()].find((p) => p?.connected) ?? null : null;
     const dead = (v = 0) => (Math.abs(v) < 0.08 ? 0 : v);
     options.sticks.forEach(({ side, keys, sideways }, i) => {
       const axis = side === 'left' ? 0 : 2;
-      let y = touch[side].y || (isDown(keys.down) ? 1 : 0) - (isDown(keys.up) ? 1 : 0) || dead(real?.axes[axis + 1]);
-      let x = sideways ? touch[side].x || (isDown(keys.right) ? 1 : 0) - (isDown(keys.left) ? 1 : 0) || dead(real?.axes[axis]) : 0;
+      let y = touch[side].y || build(`${side}y`, (isDown(keys.down) ? 1 : 0) - (isDown(keys.up) ? 1 : 0)) || gentle(dead(real?.axes[axis + 1]));
+      let x = sideways ? touch[side].x || build(`${side}x`, (isDown(keys.right) ? 1 : 0) - (isDown(keys.left) ? 1 : 0)) || gentle(dead(real?.axes[axis])) : 0;
       // The arrow pad on a real controller drives the first stick too.
       if (i === 0 && real && !options.exact) { y ||= (real.buttons[13]?.pressed ? 1 : 0) - (real.buttons[12]?.pressed ? 1 : 0); if (sideways) x ||= (real.buttons[15]?.pressed ? 1 : 0) - (real.buttons[14]?.pressed ? 1 : 0); }
       state[`${side}_stick_y`] = y;
