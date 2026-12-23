@@ -20,8 +20,9 @@ export interface DocOptions {
 const BLANKS: Record<string, () => string> = {
   credit: () => team.credit,
   team: () => {
-    const facts = [['Our team', [team.teamName, team.teamNumber].filter(Boolean).join(', ')], ['Where', team.school], ['When', team.whenWeMeet], ['Contact', team.contact]];
-    return facts.filter(([, v]) => v).map(([k, v]) => `- **${k}:** ${v}`).join('\n');
+    const facts = [['Name', [team.teamName, team.teamNumber].filter(Boolean).join(', ')], ['Where', team.school], ['When', team.whenWeMeet], ['Contact', team.contact]];
+    const list = facts.filter(([, v]) => v).map(([k, v]) => `- **${k}:** ${v}`);
+    return list.length ? ['## Our team', '', ...list].join('\n') : '';
   },
 };
 
