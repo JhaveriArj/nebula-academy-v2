@@ -14,6 +14,7 @@ import { el, mount } from '../dom';
 import { createCodeView } from '../club/codeView';
 import { drive, type Drive } from '../club/drive';
 import { createPad, type Pad } from '../club/pad';
+import { createScreen } from '../club/screen';
 import { createStage } from '../club/stage';
 import { earned } from '../../sim/biobuzz';
 import { CONTROL_NAMES, keyName, padFor, readsInput } from './inputs';
@@ -86,8 +87,8 @@ export function drivePage(): HTMLElement {
   const showRest = (on: boolean) => hudLine.setAttribute('aria-expanded', String(on));
   const deaf = el('p', { class: 'drive-flag', hidden: true, text: 'Your code is waiting in a sleep, so it is not reading the controls.' });
   const card = el('div', { class: 'drive-card', hidden: true });
-  const telemetry = el('pre', { class: 'drive-telemetry', 'aria-label': 'Telemetry from your code', hidden: true });
-  const field = el('div', { class: 'drive-field', tabindex: '-1', role: 'group', 'aria-label': 'The field. Drive from here.' }, stage.element, hud, deaf, card, telemetry);
+  const screen = createScreen();
+  const field = el('div', { class: 'drive-field', tabindex: '-1', role: 'group', 'aria-label': 'The field. Drive from here.' }, stage.element, hud, deaf, card, screen.element);
   const toField = () => field.focus({ preventScroll: true });
   // Clicking the field is how people come back from the code.
   field.addEventListener('pointerdown', (e) => { if (!(e.target as HTMLElement).closest('button')) toField(); });
@@ -116,8 +117,7 @@ export function drivePage(): HTMLElement {
         el('p', { class: 'score-total' }, el('span', { text: 'Balls held' }), el('strong', { text: `${g.held} of 4` })));
       else mount(hudFull, el('dl', { class: 'score-rows' }, row('Balls held', g.held), row('HIVE TIPS', s.tips)));
     }
-    const lines = f.telemetry.map((t) => (t.key ? `${t.key}: ${t.value}` : t.value)).join('\n');
-    if (telemetry.textContent !== lines) { telemetry.textContent = lines; telemetry.hidden = !lines; }
+    screen.show(f);
   }
 
   /* ------------------------------------------------------------ controls */

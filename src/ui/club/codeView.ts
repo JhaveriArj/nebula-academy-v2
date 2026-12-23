@@ -181,7 +181,8 @@ export function createCodeView(options: {
       element.classList.toggle('is-editable', editable);
       const range = setup(view.state);
       if (range) view.dispatch({ effects: foldEffect.of(range), selection: { anchor: Math.min(view.state.doc.length, range.to + 1) } });
-      view.dispatch({ effects: EditorView.scrollIntoView(0, { y: 'start' }) });
+      // Only the code box: scrollIntoView would move the whole page on a phone.
+      view.scrollDOM.scrollTop = 0;
       quiet = false;
     },
     running(line) {

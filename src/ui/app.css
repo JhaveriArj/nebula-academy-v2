@@ -176,6 +176,10 @@ body[data-route='home'] .foot-links a { color: var(--sky-ink); }
 
 .says { font-size: var(--t-3); }
 .says-yes strong { color: var(--pass); }
+.more { padding-top: var(--s-4); border-top: 1px solid var(--line); }
+.more > * + * { margin-top: var(--s-3); }
+.more ol { padding-inline-start: 1.4em; }
+.more li + li { margin-top: var(--s-1); }
 .use { font-size: var(--t-4); line-height: 1.45; }
 
 .goals { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: var(--s-1) var(--s-4); font-size: var(--t-2); }
@@ -474,11 +478,13 @@ body[data-route='booth'] .site-header, body[data-route='booth'] .site-footer { d
 .drive .is-unused .pad-base { border-style: dashed; }
 .drive-note { min-height: 1.5em; margin-top: var(--s-1); font-size: var(--t-2); font-weight: 600; text-align: center; }
 .drive-flag { position: absolute; left: 50%; top: var(--s-3); transform: translateX(-50%); padding: var(--s-2) var(--s-3); border-radius: var(--radius); background: var(--sky); color: var(--sky-ink); font-size: var(--t-2); }
-.drive-flag[hidden], .drive-card[hidden], .drive-telemetry[hidden] { display: none; }
+.drive-flag[hidden], .drive-card[hidden], .driver-screen[hidden] { display: none; }
 .drive-card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(340px, calc(100% - 24px)); padding: var(--s-5); border-radius: var(--radius); background: var(--panel); color: var(--ink); box-shadow: var(--lift); text-align: center; }
 .drive-card h2 { font-size: var(--t-5); }
 .drive-card > * + * { margin-top: var(--s-3); }
-.drive-telemetry { position: absolute; left: var(--s-3); bottom: var(--s-3); max-width: 45%; margin: 0; padding: var(--s-2) var(--s-3); border-radius: var(--radius); background: var(--sky); color: var(--sky-ink); font-family: var(--mono); font-size: var(--t-1); white-space: pre-wrap; }
+.driver-screen { position: absolute; left: var(--s-3); bottom: var(--s-3); max-width: 55%; max-height: 60%; overflow: hidden; padding: var(--s-1) var(--s-3); border-radius: var(--radius); background: var(--sky); color: var(--sky-ink); font-size: var(--t-1); pointer-events: none; }
+.driver-screen p { color: var(--sky-ink-2); }
+.driver-screen pre { margin: 0; font-family: var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .drive-key-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: var(--s-1); }
 .drive-key-list .option { display: flex; align-items: center; justify-content: space-between; }
 .drive-key-list kbd { padding: 0 var(--s-2); border: 1px solid var(--line-strong); border-radius: var(--radius); font-family: var(--mono); font-size: var(--t-1); }

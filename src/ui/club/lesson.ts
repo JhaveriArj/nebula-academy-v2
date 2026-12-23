@@ -1,6 +1,7 @@
 import { clubHref, clubPath, loadClubLesson, loadReview, stopFor, type LoadedLesson } from '../../club/loader';
 import { check, play, TookTooLong } from '../../club/client';
 import { mixed } from '../../club/order';
+import { driverScreen } from '../../club/run';
 import type { Activity, ClubRun, Question, Verdict } from '../../club/types';
 import { clubDraft, clubPassed, clubPassedIds, clubStep, markClubPassed, openedAfterBreak, setClubDraft, setClubStep } from '../../progress/store';
 import { el, mount, prefersReducedMotion } from '../dom';
@@ -36,6 +37,8 @@ function build({ lesson, code, ideas, lines }: LoadedLesson, review: { from: str
   let busy = false;
   const hintsShown: Record<Part, number> = { change: 0, build: 0 };
   let missesInARow = 0;
+  /** Back in their finished code from the optional card on the last step. */
+  let extra = false;
 
   /* ------------------------------------------------------------ frame */
 
@@ -103,8 +106,9 @@ function build({ lesson, code, ideas, lines }: LoadedLesson, review: { from: str
 
   /* ------------------------------------------------------------ steps */
 
-  function go(to: number): void {
+  function go(to: number, more = false): void {
     step = to;
+    extra = more;
     setClubStep(lesson.id, to);
     if (to === 0) { bench?.destroy(); bench = null; mission(); return; }
     const b = ensureBench();
@@ -231,7 +235,9 @@ function build({ lesson, code, ideas, lines }: LoadedLesson, review: { from: str
     mount(message);
     paintGoals();
     paintHints();
-    mount(task, heading(a.title), el('p', { text: a.ask }), message, goals, hintBox);
+    if (extra) mount(task, heading(lesson.more!.title), ...extraWords(), message);
+    else mount(task, heading(a.title), el('p', { text: a.ask }), message, goals, hintBox);
+    hint.hidden = again.hidden = extra;
   }
 
   function startAgain(): void {
@@ -281,7 +287,7 @@ function build({ lesson, code, ideas, lines }: LoadedLesson, review: { from: str
     slowButton.disabled = verdict.run.steps.length === 0;
     const report = () => {
       paintGoals(verdict.goals.map((g) => g.met));
-      if (verdict.passed) void won(verdict.done, here); else tellHelp(verdict);
+      if (verdict.passed && extra) tellExtra(verdict); else if (verdict.passed) void won(verdict.done, here); else tellHelp(verdict);
       // Playing the run moved the code, and the help makes less room for it. Go back to the line it names.
       const line = verdict.run.error?.line;
       if (line) requestAnimationFrame(() => { if (step === here) b.code.error(line); });
@@ -330,6 +336,31 @@ function build({ lesson, code, ideas, lines }: LoadedLesson, review: { from: str
     task.scrollTop = 0;
   }
 
+  /** The optional card's words and code. */
+  const extraWords = (): (HTMLElement | null)[] => {
+    const { says, steps, code: snippet, after } = lesson.more!;
+    return [...says.map((s) => el('p', { text: s })),
+      steps ? el('ol', {}, ...steps.map((s) => el('li', { text: s }))) : null,
+      snippet ? el('pre', { class: 'snippet', tabindex: '0', 'aria-label': 'Lines to add' }, el('code', { text: snippet })) : null,
+      after ? el('p', { text: after }) : null];
+  };
+  function moreCard(): HTMLElement | null {
+    const { more } = lesson;
+    if (!more) return null;
+    return el('section', { class: 'more', 'aria-label': more.title }, el('h3', { text: more.title }), ...extraWords(),
+      el('div', { class: 'task-next' },
+        more.tryIt ? el('button', { type: 'button', class: 'btn', text: more.tryIt.text, onclick: () => go(4, true) }) : null,
+        ...more.links.map((l) => el('a', { class: 'btn', href: l.href, text: l.text }))));
+  }
+  function tellExtra(v: Verdict): void {
+    const screen = driverScreen(v.run);
+    const text = lesson.more!.tryIt![screen];
+    status.textContent = text;
+    mount(message, el('p', { class: screen === 'live' ? 'says says-yes' : 'says' }, el('strong', { text: screen === 'live' ? 'It worked. ' : 'Not yet. ' }), text),
+      el('div', { class: 'task-next' }, screen === 'live' ? onward('Back to the end of the lesson', 6) : null));
+    message.scrollIntoView({ block: 'nearest' });
+  }
+
   /** One second, then out of the way. */
   function celebrate(): Promise<void> {
     const still = prefersReducedMotion();
@@ -369,7 +400,8 @@ function build({ lesson, code, ideas, lines }: LoadedLesson, review: { from: str
       el('div', { class: 'task-next' },
         next ? el('a', { class: 'btn btn-go', href: clubHref(next.id), text: `Next lesson: ${next.title}` }) : el('a', { class: 'btn btn-go', href: '#/jobs', text: 'See the team jobs' }),
         lesson.drive ? el('a', { class: 'btn', href: '#/drive', text: 'Drive your own code' }) : null,
-        el('a', { class: 'btn', href: '#/', text: 'Back to the path' })));
+        el('a', { class: 'btn', href: '#/', text: 'Back to the path' })),
+      moreCard());
   }
 
   /* ------------------------------------------------------------ I'm lost */

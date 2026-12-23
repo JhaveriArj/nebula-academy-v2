@@ -7,8 +7,9 @@ import brokenLines from './broken-lines.json';
 import sharedLines from '../content/club/lines.json';
 import { fill, withoutComments } from '../src/club/facts';
 import { explainLine } from '../src/club/lines';
-import { judge, runClub } from '../src/club/run';
+import { driverScreen, judge, runClub } from '../src/club/run';
 import { mixed } from '../src/club/order';
+import { pathway } from '../src/content/loader';
 import type { Activity, ClubLesson, Verdict } from '../src/club/types';
 
 /* Every Club Path lesson, held to what docs/ADDING_A_LESSON.md promises. */
@@ -106,6 +107,27 @@ for (const stop of ready) {
     });
   });
 }
+
+describe('the optional cards at the end', () => {
+  const dir = '07-keep-checking';
+  const l7 = JSON.parse(read(dir, 'lesson.json')) as ClubLesson;
+  const shows = (code: string) => { const v = judge(code, l7.scene, l7.build, read(dir, l7.build.code)); expect(v.passed).toBe(true); return driverScreen(v.run); };
+  const lines = l7.more!.code!.split('\n');
+
+  it('lesson 7: the two lines show a live number, and the page can tell when they do not', () => {
+    const done = read(dir, 'solution-telemetry.java');
+    for (const line of lines) expect(done).toContain(line);
+    expect(shows(done)).toBe('live');
+    expect(shows(done.replace(lines[1]!, ''))).toBe('nothing');
+    expect(shows(read(dir, 'solution.java'))).toBe('nothing');
+    expect(shows(read(dir, 'solution.java').replace('waitForStart();', `waitForStart(); ${lines.join(' ')}`))).toBe('still');
+  });
+
+  it('every link goes to a lesson that exists', () => {
+    const ids = new Set(pathway.tiers.flatMap((t) => t.lessons.map((l) => `#/lesson/${l.id}`)));
+    for (const s of ready) for (const link of (JSON.parse(read(s.dir, 'lesson.json')) as ClubLesson).more?.links ?? []) expect(ids).toContain(link.href);
+  });
+});
 
 describe('answers cannot be guessed from how they look', () => {
   const lessons = ready.map((s) => JSON.parse(read(s.dir, 'lesson.json')) as ClubLesson);

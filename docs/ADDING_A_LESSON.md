@@ -187,6 +187,8 @@ A few fields are only needed sometimes. Lessons 8 and 10 use most of them.
 | `scene.pad` | What the test driver's hands do: from, to (seconds) and what is held |
 | `build.trials` | The same code run again with a tired battery, another start or other hands, so a lucky number does not pass. The first one plays on screen |
 | `goals[].trial`, `help[].trial` | Only looked at in the trial with that name |
+| `skip` | A run over 3 seconds gets a "Skip to the result" button |
+| `more` | An optional card on the last step, once the lesson is done. `tryIt` adds a button back to the code and says what the driver's screen did |
 | `words` | New words for this step. They also appear in the glossary |
 
 `content/club/jobs.json` lists the team jobs and the lessons each one needs. A job shows its "ready to

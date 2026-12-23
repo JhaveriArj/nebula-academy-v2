@@ -80,6 +80,12 @@ export function runClub(source: string, scene: Scene, starter = source, trial?: 
   };
 }
 
+/** What the driver's screen did: showed nothing, one message that stayed the same, or a live one. */
+export function driverScreen(run: ClubRun): 'nothing' | 'still' | 'live' {
+  const shown = new Set(run.frames.filter((f) => f.telemetry.length).map((f) => JSON.stringify(f.telemetry)));
+  return shown.size === 0 ? 'nothing' : shown.size === 1 ? 'still' : 'live';
+}
+
 export function judge(source: string, scene: Scene, activity: Activity, starter: string): Verdict {
   const trials: (Trial | undefined)[] = activity.trials ?? [undefined];
   const runs = trials.map((trial) => ({ trial, run: runClub(source, scene, starter, trial) }));

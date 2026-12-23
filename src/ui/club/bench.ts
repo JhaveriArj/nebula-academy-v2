@@ -7,6 +7,7 @@ import { Playback, type Moment } from './playback';
 import { drive, type Drive } from './drive';
 import { createPad, TWO_STICKS, type Pad } from './pad';
 import { createStage, type Stage } from './stage';
+import { createScreen } from './screen';
 import type { FriendlyError } from '../../runtime/errorTranslator';
 
 /** A run longer than this can be skipped. */
@@ -132,6 +133,8 @@ export function createBench(options: {
   const stage: Stage = createStage(scene, start);
   const score = el('div', { class: 'score', hidden: scene.field !== 'biobuzz' || scene.period === 'driver' });
 
+  const screen = createScreen();
+
   let onSkip: (() => void) | null = null;
   const toEnd = el('button', { type: 'button', class: 'btn to-end', hidden: true, text: 'Skip to the result', onclick: () => { const then = onSkip; playback?.finish(); then?.(); } });
   function setEnd(done: (() => void) | null, skipped: (() => void) | null = null): void { onEnd = done; onSkip = skipped; toEnd.hidden = !skipped; }
@@ -163,6 +166,7 @@ export function createBench(options: {
     slowBar.hidden = readout.hidden = false;
     code.running(null);
     stage.show(start, []);
+    screen.show(null);
   }
 
   function stopShowing(): void {
@@ -181,6 +185,7 @@ export function createBench(options: {
     code.running(null);
     mount(lit);
     stage.show(start, []);
+    screen.show(null);
   }
 
   function paintScore(m: Moment | null): void {
@@ -198,6 +203,7 @@ export function createBench(options: {
   function paint(m: Moment): void {
     moment = m;
     stage.show(m.frame, m.path);
+    screen.show(m.frame);
     paintScore(m);
     code.running(m.ended ? null : (m.step?.line ?? null));
     tagLines(m);
@@ -228,7 +234,7 @@ export function createBench(options: {
   return {
     code,
     codePanel: el('div', { class: 'code-panel' }, code.element, explain),
-    viewPanel: el('div', { class: 'view-panel' }, el('div', { class: 'view-field' }, stage.element, score, toEnd), lit, slowBar, readout, padBox),
+    viewPanel: el('div', { class: 'view-panel' }, el('div', { class: 'view-field' }, stage.element, score, screen.element, toEnd), lit, slowBar, readout, padBox),
     load(run) {
       stopShowing();
       playback = new Playback(run, paint);
@@ -255,7 +261,7 @@ export function createBench(options: {
       padBox.hidden = false;
       slowBar.hidden = readout.hidden = true;
       live.drive = drive(code.getCode(), buildScene(scene), pad, {
-        frame: (f, path) => stage.show(f, path),
+        frame: (f, path) => { stage.show(f, path); screen.show(f); },
         end: (error) => { stopDriving(); onStop(error); },
       });
     },

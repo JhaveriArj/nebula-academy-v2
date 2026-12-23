@@ -74,6 +74,18 @@ export interface Activity {
   done: string;
 }
 
+/** An optional card on the last step, once the lesson is done. */
+export interface More {
+  title: string;
+  says: string[];
+  steps?: string[];
+  code?: string;
+  after?: string;
+  /** A button back to their finished code to add `code`, and what to say about the driver's screen afterward. */
+  tryIt?: { text: string; live: string; still: string; nothing: string };
+  links: { text: string; href: string }[];
+}
+
 export interface LineNote { match: string; says: string }
 
 export interface ClubLesson {
@@ -95,6 +107,7 @@ export interface ClubLesson {
   build: Activity;
   say: Question;
   use: { says: string; simplified: string };
+  more?: More;
   lines: LineNote[];
   /** Lines the learner has not been taught yet, with a short tag that says what they do. */
   notYet?: LineNote[];
