@@ -48,7 +48,7 @@ function build({ lesson, code, ideas, lines }: LoadedLesson, review: { from: str
   const hint = el('button', { type: 'button', class: 'btn', text: 'Hint', onclick: giveHint });
   const lost = el('button', { type: 'button', class: 'btn', text: "I'm lost", onclick: () => openIdeas(null) });
   /** Lesson 8 ends with their hands on the controls. */
-  const driveButton = el('button', { type: 'button', class: 'btn', text: 'Drive it', hidden: lesson.scene.period !== 'driver', onclick: () => toggleDrive() });
+  const driveButton = el('button', { type: 'button', class: 'btn drive-go', text: 'Drive it', hidden: lesson.scene.period !== 'driver', onclick: () => toggleDrive() });
   function toggleDrive(): void {
     const b = bench!;
     if (b.driving()) { b.reset(); driveButton.textContent = 'Drive it'; return; }
@@ -69,7 +69,7 @@ function build({ lesson, code, ideas, lines }: LoadedLesson, review: { from: str
   const tabBar = el('div', { class: 'tabs', role: 'group', 'aria-label': 'Show' }, ...tabs);
   function show(name: 'code' | 'field'): void {
     page.dataset.show = name;
-    if (name === 'field' && matchMedia('(max-width: 899px)').matches) requestAnimationFrame(() => bench?.viewPanel.scrollIntoView({ block: 'center' }));
+    if (name === 'field' && matchMedia('(max-width: 899px)').matches) requestAnimationFrame(() => bench?.viewPanel.scrollIntoView({ block: 'start' }));
     tabs.forEach((t, i) => t.setAttribute('aria-pressed', String((i === 0) === (name === 'code'))));
   }
 

@@ -172,7 +172,7 @@ export function drivePage(): HTMLElement {
       end: (error) => { over = true; if (error) { failed = true; broke(error); } else if (limitMs === undefined || sim.timeMs < limitMs) { failed = true; ranOut(); } },
       rest: (f) => { if (limitMs !== undefined && !failed) matchOver(f); },
     }, limitMs);
-    if (!small()) toField(); else { page.dataset.show = 'field'; paintTabs(); }
+    if (!small()) toField(); else { page.dataset.show = 'field'; paintTabs(); scrollTo(0, 0); }
   }
 
   /** The robot stops, the line is marked, and the words say what happened. */
@@ -364,7 +364,7 @@ export function drivePage(): HTMLElement {
     hideButton.textContent = on ? 'Hide the code' : 'Show the code';
     if (on && small()) { page.dataset.show = 'code'; paintTabs(); }
   }
-  const tabs = (['field', 'code'] as const).map((n) => el('button', { type: 'button', class: 'tab', text: n === 'field' ? 'Drive' : 'Code', onclick: () => { page.dataset.show = n; paintTabs(); } }));
+  const tabs = (['field', 'code'] as const).map((n) => el('button', { type: 'button', class: 'tab', text: n === 'field' ? 'Drive' : 'Code', onclick: () => { page.dataset.show = n; paintTabs(); scrollTo(0, 0); } }));
   const paintTabs = () => tabs.forEach((t, i) => t.setAttribute('aria-pressed', String((i === 0) === (page.dataset.show === 'field'))));
 
   const side = el('div', { class: 'drive-side' }, brief,
