@@ -86,9 +86,11 @@ body[data-route='home'] .foot-links a { color: var(--sky-ink); }
 .home.is-live .stop .place-picture { display: none; }
 .home:not(.is-live) #stop-10 .place-picture { mask-image: linear-gradient(#000 62%, transparent); }
 .home.is-live .hero::before, .home.is-live .stop::before { display: none; }
-.hero-words { width: min(600px, 54%); }
+.hero-words { position: relative; width: 39%; }
+/* A soft shadow on the wall, only where the words are. */
+.hero-words::before { content: ''; position: absolute; z-index: -1; inset: -12% -14% -8% -20%; background: radial-gradient(closest-side, color-mix(in srgb, var(--sky) 82%, transparent) 55%, transparent); }
 .hero h1 { font-size: clamp(2.25rem, 3.7vw, var(--t-8)); text-wrap: pretty; font-weight: 800; font-stretch: 125%; line-height: 0.98; letter-spacing: -0.03em; }
-.hero-sub { margin-top: var(--s-4); font-size: var(--t-4); color: var(--sky-ink-2); max-width: 40ch; }
+.hero-sub { margin-top: var(--s-4); font-size: var(--t-4); max-width: 40ch; }
 .resume { margin-top: var(--s-5); }
 /* Room for the longest question, so answering one never moves the headline. */
 .start { margin-top: var(--s-5); min-height: 19.5rem; }
@@ -275,7 +277,7 @@ details[open] > summary::before { rotate: 90deg; }
 .doc li + li { margin-top: var(--s-1); }
 .doc li.is-box { list-style: none; position: relative; }
 .doc li.is-box::before { content: ''; position: absolute; left: -1.4em; top: 0.3em; width: 14px; height: 14px; border: 1.5px solid var(--line-strong); border-radius: 2px; }
-.doc blockquote { padding: var(--s-3) var(--s-4); border-radius: var(--radius); background: var(--inset); }
+.doc blockquote { margin-inline: 0; padding: var(--s-3) var(--s-4); border-radius: var(--radius); background: var(--inset); }
 .doc code, .jobs code { padding: 1px 5px; border-radius: 4px; background: var(--inset); font-family: var(--mono); font-size: 0.92em; }
 .doc .code-block { padding: var(--s-3) var(--s-4); border-radius: var(--radius); background: var(--inset); overflow-x: auto; line-height: 1.6; }
 .doc .code-block code { padding: 0; background: none; font-size: var(--t-2); }
@@ -475,6 +477,7 @@ body[data-route='booth'] .site-header, body[data-route='booth'] .site-footer { d
   .hero, .stop, .mission { padding: var(--s-5) var(--s-4); }
   .hero { align-items: flex-end; padding-top: 38vh; }
   .hero-words, .stop-words { width: 100%; margin: 0; }
+  .hero-words::before { display: none; }
   .start { min-height: 0; }
   .choices-pair { grid-template-columns: 1fr; }
   .hero .place-picture, .hero .place-picture img { height: 46vh; }

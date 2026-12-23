@@ -133,7 +133,12 @@ export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
     composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
     // Only things brighter than white glow, which is lamps and their reflections.
     composer.addPass(new RenderPass(scene, camera));
-    composer.addPass(new UnrealBloomPass(new THREE.Vector2(1, 1), 0.22, 0.5, 1.4));
+    const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.06, 0.2, 1.6);
+    // A glint on polished metal can be hundreds of times brighter than white. Without a limit, one
+    // such dot fills half the screen with haze.
+    const bright = bloom.materialHighPassFilter;
+    bright.fragmentShader = bright.fragmentShader.replace('texture2D( tDiffuse, vUv )', 'min( texture2D( tDiffuse, vUv ), vec4( 5.0 ) )');
+    composer.addPass(bloom);
     composer.addPass(new OutputPass());
   }
 

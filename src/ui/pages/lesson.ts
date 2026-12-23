@@ -17,7 +17,7 @@ import { check as runChecks, run as runProgram, type RunHandle } from '../../run
 import { entryKindOf, startTeleOp, type TeleOpSession } from '../../runtime/java/interpreter';
 import { buildSim } from '../../runtime/testRunner';
 import { translateDiagnostic, translateLimit, translateThrow } from '../../runtime/errorTranslator';
-import { getDraft, getMode, isPassed, isTierUnlocked, markPassed, setDraft } from '../../progress/store';
+import { getDraft, getMode, isPassed, markPassed, setDraft } from '../../progress/store';
 import { lessonHref } from '../router';
 import { fieldThumb, inkCheck, paper, routeOf, stepIcon } from '../kit';
 import { mascotHead } from '../mascot';
@@ -67,8 +67,8 @@ export function lessonPage(lessonId: string, deps: LessonPageDeps): HTMLElement 
       mount(page,
         el('div', { class: 'prose-page' },
           el('h1', { text: 'That lesson could not be opened' }),
-          el('p', { text: 'The link may be old, or the lesson may have moved. Every lesson is on the star chart.' }),
-          el('p', {}, el('a', { class: 'btn btn-next', href: '#/chart', text: 'Open the star chart' })),
+          el('p', { text: 'The link may be old, or the lesson may have moved. Every lesson is on the Go deeper page.' }),
+          el('p', {}, el('a', { class: 'btn btn-next', href: '#/chart', text: 'Open Go deeper' })),
           // The technical reason stays reachable for a mentor, like the error console's toggle.
           el('details', { class: 'raw-error' },
             el('summary', { text: 'Show the real error' }),
@@ -214,7 +214,7 @@ function buildLesson(lesson: Lesson, deps: LessonPageDeps): HTMLElement {
     lessonMascot.classList.add(`is-${mood}`);
   };
   const bar = el('div', { class: 'lesson-bar' },
-    el('a', { href: '#/chart', class: 'back-link' }, icon('back', 20), el('span', { text: 'Chart' })),
+    el('a', { href: '#/chart', class: 'back-link' }, icon('back', 20), el('span', { text: 'Go deeper' })),
     el('div', { class: 'deep-title' },
       lessonMascot,
       el('span', { class: 'lesson-tag display', text: `T${lesson.frontmatter.tier}·${String(lessonNumber).padStart(2, '0')}` }),
@@ -253,13 +253,7 @@ function buildLesson(lesson: Lesson, deps: LessonPageDeps): HTMLElement {
     sideColumn,
   );
 
-  // A link can open a lesson the chart still shows as locked. It works as a preview; say so,
-  // so the chart and the lesson do not seem to disagree.
-  const previewNote = isTierUnlocked(lesson.frontmatter.tier)
-    ? null
-    : el('p', { class: 'lesson-preview-note', role: 'note' },
-        `This lesson is from Tier ${lesson.frontmatter.tier}, which is still locked on your star chart. You can look around and try it; it opens properly after the Tier ${lesson.frontmatter.tier - 1} checkpoint.`);
-  const root = el('section', { class: 'deep-lesson' }, bar, previewNote, shell);
+  const root = el('section', { class: 'deep-lesson' }, bar, shell);
 
   /* --------------------------------------------------------------- running */
 
@@ -520,7 +514,7 @@ function buildLesson(lesson: Lesson, deps: LessonPageDeps): HTMLElement {
         next
           ? el('a', { href: lessonHref(next), class: 'btn btn-next' }, el('span', { text: 'Next lesson' }), icon('next', 20))
           : el('a', { href: '#/chart', class: 'btn btn-next' }, el('span', { text: 'Back to the chart' }), icon('chart', 20)),
-        el('a', { href: '#/chart', class: 'btn btn-quiet' }, el('span', { text: 'Chart' })),
+        el('a', { href: '#/chart', class: 'btn btn-quiet' }, el('span', { text: 'Go deeper' })),
       );
     };
     if (prefersReducedMotion()) show();
@@ -710,7 +704,7 @@ function buildLesson(lesson: Lesson, deps: LessonPageDeps): HTMLElement {
       const next = nextLessonId(lesson.frontmatter.id);
       mount(actions,
         next ? el('a', { href: lessonHref(next), class: 'btn btn-next' }, el('span', { text: 'Next lesson' }), icon('next', 20)) : null,
-        el('a', { href: '#/chart', class: 'btn btn-quiet' }, el('span', { text: 'Chart' })),
+        el('a', { href: '#/chart', class: 'btn btn-quiet' }, el('span', { text: 'Go deeper' })),
       );
       return;
     }

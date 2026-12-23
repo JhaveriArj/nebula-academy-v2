@@ -276,6 +276,9 @@ function build({ lesson, code, ideas, lines }: LoadedLesson, review: { from: str
     const report = () => {
       paintGoals(verdict.goals.map((g) => g.met));
       if (verdict.passed) void won(verdict.done, here); else tellHelp(verdict);
+      // Playing the run moved the code, and the help makes less room for it. Go back to the line it names.
+      const line = verdict.run.error?.line;
+      if (line) requestAnimationFrame(() => { if (step === here) b.code.error(line); });
       if (matchMedia('(max-width: 899px)').matches) task.scrollIntoView({ block: 'start' });
     };
     if (verdict.run.error && verdict.run.steps.length === 0) { report(); return; }
