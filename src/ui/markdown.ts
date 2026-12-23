@@ -104,7 +104,7 @@ export function renderMarkdown(markdown: string, options: { headingOffset?: numb
       }
       fragment.appendChild(
         el(ordered ? 'ol' : 'ul', { class: 'md-list' },
-          ...items.map((item) => el('li', { html: inline(item) })),
+          ...items.map((item) => (item.startsWith('[ ] ') ? el('li', { class: 'is-box', html: inline(item.slice(4)) }) : el('li', { html: inline(item) }))),
         ),
       );
       continue;

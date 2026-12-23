@@ -68,7 +68,7 @@
     "code": "show.java",
     "goals": [
       {
-        "label": "The program runs with no errors",
+        "label": "Your code runs all the way through",
         "when": {
           "error": ""
         },
@@ -151,11 +151,11 @@
     "code": "start.java",
     "worked": {
       "code": "worked.java",
-      "says": "This program does a different job: it backs a robot away from something for a second and a half. It uses the same three lines. Work out what each number does here, then choose your own numbers."
+      "says": "This code does a different job: it backs a robot away from something for a second and a half. It uses the same three lines. Work out what each number does here, then choose your own numbers."
     },
     "goals": [
       {
-        "label": "The program runs with no errors",
+        "label": "Your code runs all the way through",
         "when": {
           "error": ""
         },
@@ -300,7 +300,7 @@
     ],
     "hints": [
       "The robot needs both motors to push, and enough time to get there.",
-      "In the first program, power 0.5 for 1000 milliseconds went about 53 cm. You need about twice that.",
+      "The first time, power 0.5 for 1000 milliseconds went about 53 cm. You need about twice that.",
       "Keep both powers at 0.5. If 1000 milliseconds is about 53 cm, what would 2000 do?"
     ],
     "done": "Your robot left the wall by itself. In a match, that is 3 points."
@@ -309,13 +309,13 @@
     "ask": "Which sentence says what your code did?",
     "options": [
       {
-        "text": "Both motors push, the program waits while the robot drives, then both motors stop.",
+        "text": "Both motors push, the code waits while the robot drives, then both motors stop.",
         "correct": true,
-        "says": "sleep( ) makes the program wait. The motors keep doing the last thing you told them."
+        "says": "sleep( ) makes the code wait. The motors keep doing the last thing you told them."
       },
       {
         "text": "Both motors push, then sleep( ) makes the robot stand still for a while before it stops.",
-        "says": "This one catches a lot of people. sleep( ) makes the program wait, not the robot. The motors keep pushing until a line sets them to 0."
+        "says": "This one catches a lot of people. sleep( ) makes the code wait, not the robot. The motors keep pushing until a line sets them to 0."
       },
       {
         "text": "Both motors push until the robot has gone the number of centimeters written in sleep( ).",
@@ -330,7 +330,7 @@
   "lines": [
     {
       "match": "sleep(*);",
-      "says": "The program waits here for $1 milliseconds. The motors keep doing what you last told them."
+      "says": "The code waits here for $1 milliseconds. The motors keep doing what you last told them."
     },
     {
       "match": "leftDrive.setPower(0);",
@@ -363,11 +363,11 @@
       {
         "text": "Driving, for three seconds",
         "correct": true,
-        "says": "The program waits and the motors keep pushing."
+        "says": "The code waits and the motors keep pushing."
       },
       {
         "text": "Standing still, for three seconds",
-        "says": "sleep( ) makes the program wait, not the robot. The motors keep pushing until a line sets them to 0."
+        "says": "sleep( ) makes the code wait, not the robot. The motors keep pushing until a line sets them to 0."
       },
       {
         "text": "Driving, for 3000 centimeters",

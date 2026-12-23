@@ -8,5 +8,6 @@ const classes = (file: string) => new Set([...readFileSync(file, 'utf8').replace
 it('the old and new style sheets share no class names by accident', () => {
   const old = classes('src/ui/legacy.css');
   const shared = [...classes('src/ui/app.css')].filter((c) => old.has(c) && !c.startsWith('is-')).sort();
-  expect(shared).toEqual(['btn']);
+  // The other two are what src/ui/markdown.ts writes, on old and new pages alike.
+  expect(shared).toEqual(['btn', 'code-block', 'md-table-wrap']);
 });

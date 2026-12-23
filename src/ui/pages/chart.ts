@@ -23,11 +23,11 @@ export function chartPage(): ChartPage {
     el('section', { class: 'chart-field' },
       nebula(1),
       el('div', { class: 'chart-head' },
-        el('h1', { class: 'display', text: 'Star chart' }),
-        el('p', { text: `${passed} of ${total} lessons flown. Start anywhere; nothing is locked.` }),
+        el('h1', { class: 'display', text: 'Go deeper' }),
+        el('p', { text: `${total} optional lessons, for when you want more. Start anywhere; nothing is locked.${passed ? ` You have passed ${passed}.` : ''}` }),
       ),
       el('div', { class: 'chart-frame' }, chart.element),
-      el('p', { class: 'chart-swipe-note', text: 'Swipe sideways to see the whole chart, or use the list below.' }),
+      el('p', { class: 'chart-swipe-note', text: 'Swipe sideways to see the whole map, or use the list below.' }),
     ),
 
     el('section', { class: 'chart-index', 'aria-labelledby': 'chart-index-title' },
@@ -39,7 +39,7 @@ export function chartPage(): ChartPage {
           el('h3', { class: 'chart-index-head' },
             tierEmblem(tier.tier, 24),
             el('span', { class: 'chart-index-tiernum', text: `Tier ${tier.tier}` }),
-            el('span', { class: 'chart-index-name display', text: tier.name }),
+            el('span', { class: 'chart-index-name display', text: `${tier.name}: ${tier.subtitle.toLowerCase().replace(/teleop/, 'TeleOp')}` }),
             el('span', { class: 'chart-index-count', text: unlocked ? `${done} of ${tier.lessons.length}` : `locked: opens after the Tier ${tier.tier - 1} checkpoint` }),
           ),
           el('ol', { class: 'chart-index-list' },
@@ -47,7 +47,7 @@ export function chartPage(): ChartPage {
               const flown = isPassed(lesson.id);
               const num = el('span', { class: 'chart-index-number', text: String(i + 1).padStart(2, '0') });
               const status = flown
-                ? el('span', { class: 'chart-index-status is-flown' }, inkCheck(18), el('span', { class: 'visually-hidden', text: 'flown' }))
+                ? el('span', { class: 'chart-index-status is-flown' }, inkCheck(18), el('span', { class: 'visually-hidden', text: 'passed' }))
                 : unlocked
                   ? el('span', { class: 'chart-index-status' })
                   : el('span', { class: 'chart-index-status is-locked' }, el('span', { class: 'visually-hidden', text: 'locked' }));

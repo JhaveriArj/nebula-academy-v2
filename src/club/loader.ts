@@ -38,6 +38,9 @@ export async function loadClubLesson(id: string): Promise<LoadedLesson> {
   return { lesson, code, ideas, lines };
 }
 
+/** The words each lesson explains, for the glossary. */
+export const loadWords = () => Promise.all(clubPath.path.filter((s) => s.ready).map(async (s) => ({ id: s.id, words: (await get<ClubLesson>(json, `${s.dir}/lesson.json`)).words })));
+
 /** One lesson's review question, for "welcome back". */
 export const loadReview = async (id: string) => {
   const stop = stopFor(id);

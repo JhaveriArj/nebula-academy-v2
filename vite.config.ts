@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readdirSync } from 'node:fs';
+import { existsSync, readdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { loadEnv } from 'vite';
 import { defineConfig } from 'vitest/config';
@@ -42,9 +42,24 @@ function securityMeta(supabaseUrl: string | undefined) {
   };
 }
 
+/* The files public/sw.js keeps for the booth page: everything but the home page's 3D flight, which
+   has pictures to fall back on. */
+const offlineList = () => ({
+  name: 'nebula-offline-list',
+  apply: 'build' as const,
+  closeBundle() {
+    const dist = fileURLToPath(new URL('dist', import.meta.url));
+    if (!existsSync(dist)) return;
+    const files = readdirSync(dist, { recursive: true, withFileTypes: true })
+      .filter((f) => f.isFile()).map((f) => `${f.parentPath}/${f.name}`.slice(dist.length + 1).replaceAll('\\', '/'))
+      .filter((f) => !/^(sw\.js|offline\.json)$|\.txt$|(^|\/)\.|^3d\/(path-world|robot-hero|mascot|ground|worn|sky|planet)|@2x|^art\/.*\.svg$/.test(f));
+    writeFileSync(`${dist}/offline.json`, JSON.stringify(files));
+  },
+});
+
 export default defineConfig(({ mode }) => ({
   base,
-  plugins: [securityMeta(loadEnv(mode, process.cwd(), 'VITE_').VITE_SUPABASE_URL)],
+  plugins: [securityMeta(loadEnv(mode, process.cwd(), 'VITE_').VITE_SUPABASE_URL), offlineList()],
   // The Blender renders present in public/art, so src/ui/art.ts asks only for files that exist
   // and falls back to the SVG for the rest (docs/ART_PIPELINE.md). Read when the build starts.
   define: {

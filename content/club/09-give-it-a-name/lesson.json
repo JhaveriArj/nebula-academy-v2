@@ -24,11 +24,15 @@
     },
     {
       "word": "call",
-      "means": "Writing the name with ( ) after it, like park( );. The robot runs those lines, then comes back."
+      "means": "Writing the name with ( ) after it, like park( ). The robot runs those lines, then comes back."
     },
     {
       "word": "void",
       "means": "Goes in front of the name when you write a method. You can read it as \"here is how to\"."
+    },
+    {
+      "word": "getRuntime( )",
+      "means": "The number of seconds since the program began."
     }
   ],
   "predict": {
@@ -61,7 +65,7 @@
     "code": "show.java",
     "goals": [
       {
-        "label": "The program runs with no errors",
+        "label": "Your code runs all the way through",
         "when": {
           "error": ""
         },
@@ -149,7 +153,7 @@
     },
     "goals": [
       {
-        "label": "The program runs with no errors",
+        "label": "Your code runs all the way through",
         "when": {
           "error": ""
         },

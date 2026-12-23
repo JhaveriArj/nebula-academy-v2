@@ -275,7 +275,7 @@ function reading(m: Moment, source: string): HTMLElement[] {
   }
   const vars = (end ? [] : now!.vars).map((v) => el('div', { class: 'value' }, el('dt', { text: v.name }), el('dd', { text: /^-?\d+\.\d+$/.test(v.value) ? String(Math.round(Number(v.value) * 100) / 100) : v.value })));
   return [
-    ...(hands.length ? [el('div', { class: 'motors is-hands', 'aria-label': 'The controller' }, ...hands)] : []),
+    ...(hands.length ? [el('div', { class: hands.length > 1 ? 'motors is-hands is-many' : 'motors is-hands', 'aria-label': 'The controller' }, ...hands)] : []),
     el('div', { class: rows.length + hands.length > 5 ? 'motors is-many' : 'motors' }, ...rows),
     ...(vars.length ? [el('dl', { class: 'values', 'aria-label': 'Named values' }, ...vars)] : []),
   ];

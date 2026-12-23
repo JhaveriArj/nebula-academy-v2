@@ -2,8 +2,8 @@
    thing that reliably deep-links. See docs/ARCHITECTURE.md. */
 
 export interface Route {
-  name: 'home' | 'club' | 'match' | 'chart' | 'lesson' | 'mentor' | 'about' | 'progress' | 'class' | 'privacy' | 'glossary' | 'notfound';
-  /** Lesson id, or tier number for the mentor page. */
+  name: 'home' | 'club' | 'match' | 'chart' | 'lesson' | 'mentor' | 'about' | 'progress' | 'class' | 'jobs' | 'join' | 'teams' | 'workshop' | 'booth' | 'privacy' | 'glossary' | 'notfound';
+  /** Lesson id, or for the mentor page a tier number or the name of a sheet. */
   param: string | null;
 }
 
@@ -21,10 +21,15 @@ export function parseHash(hash: string): Route {
     case 'lesson':
       return tail ? { name: 'lesson', param: tail } : { name: 'chart', param: null };
     case 'mentor':
-      if (tail !== undefined && !/^[0-5]$/.test(tail)) return { name: 'notfound', param: null };
+      if (tail !== undefined && !/^([0-5]|club|check)$/.test(tail)) return { name: 'notfound', param: null };
       return { name: 'mentor', param: tail ?? null };
     case 'about':
-      return { name: 'about', param: null };
+    case 'jobs':
+    case 'join':
+    case 'teams':
+    case 'workshop':
+    case 'booth':
+      return { name: head, param: null };
     case 'privacy':
       return { name: 'privacy', param: null };
     case 'glossary':

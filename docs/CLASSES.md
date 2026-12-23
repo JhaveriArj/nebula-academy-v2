@@ -62,7 +62,7 @@ dashboard.
 
 1. Make a free project at supabase.com.
 2. In the project's SQL editor, paste and run `supabase/migrations/0001_classes.sql`, then
-   `supabase/migrations/0002_harden.sql`.
+   `supabase/migrations/0002_harden.sql`, then `supabase/migrations/0003_club_lessons.sql`.
 3. Set the mentor password, in the same SQL editor (pick your own; never commit it):
 
    ```sql
@@ -86,3 +86,10 @@ Never put the service role key anywhere in this repo.
 Storing even a nickname and lesson list for a child in a US class can bring COPPA into play, and
 schools often have their own rules. The design keeps the data as small as it can be, but check
 with your team's lead mentor or school about consent before running a class for younger kids.
+
+## Club Path lessons
+
+A class records Go deeper lessons only, for now. `0003_club_lessons.sql` changes the pattern a
+lesson id must match so that Club Path ids are accepted too. It has not been run on the live
+database, and `syncPasses` in `src/classes/membership.ts` does not send Club Path lessons. Once
+the file has been run, that function can send them.

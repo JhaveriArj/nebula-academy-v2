@@ -26,6 +26,7 @@
     "@codemirror/state": "^6.5.0",
     "@codemirror/view": "^6.35.3",
     "@lezer/highlight": "^1.2.5",
+    "qrcode-generator": "^2.0.4",
     "three": "^0.188.0"
   },
   "devDependencies": {

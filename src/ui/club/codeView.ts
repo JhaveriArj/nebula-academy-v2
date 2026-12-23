@@ -1,5 +1,5 @@
 import { EditorState, Compartment, StateEffect, StateField } from '@codemirror/state';
-import { Decoration, EditorView, WidgetType, highlightActiveLine, keymap, lineNumbers, type DecorationSet } from '@codemirror/view';
+import { Decoration, EditorView, ViewPlugin, WidgetType, highlightActiveLine, keymap, lineNumbers, type DecorationSet, type ViewUpdate } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { java } from '@codemirror/lang-java';
 import { bracketMatching, codeFolding, foldedRanges, foldEffect, HighlightStyle, indentUnit, syntaxHighlighting, unfoldEffect } from '@codemirror/language';
@@ -70,6 +70,24 @@ const tagField = StateField.define<DecorationSet>({
   provide: (f) => EditorView.decorations.from(f),
 });
 
+/* A long line wraps, and the rest of it sits in from where the line began, so its number and its
+   yes or no are never off the edge. */
+const indents = (view: EditorView): DecorationSet => Decoration.set(view.visibleRanges.flatMap(({ from, to }) => {
+  const out = [];
+  for (let at = from; at <= to;) {
+    const line = view.state.doc.lineAt(at);
+    const n = /^ */.exec(line.text)![0].length + 4;
+    out.push(Decoration.line({ attributes: { style: `text-indent:-${n}ch;padding-left:calc(10px + ${n}ch)` } }).range(line.from));
+    at = line.to + 1;
+  }
+  return out;
+}), true);
+const hang = ViewPlugin.fromClass(class {
+  decorations: DecorationSet;
+  constructor(view: EditorView) { this.decorations = indents(view); }
+  update(u: ViewUpdate) { if (u.docChanged || u.viewportChanged) this.decorations = indents(u.view); }
+}, { decorations: (v) => v.decorations });
+
 const colors = HighlightStyle.define([
   { tag: [t.keyword, t.modifier, t.annotation, t.meta], color: 'var(--code-word)' },
   { tag: [t.number, t.bool, t.null], color: 'var(--code-number)', fontWeight: '650' },
@@ -84,6 +102,7 @@ const look = EditorView.theme({
   '.cm-scroller': { fontFamily: 'var(--mono)', lineHeight: '1.6', overflow: 'auto' },
   '.cm-content': { padding: '8px 0', caretColor: 'var(--code-text)' },
   '.cm-line': { padding: '0 16px 0 10px' },
+  '.code-fold, .code-tag': { textIndent: '0' },
   '.cm-gutters': { backgroundColor: 'var(--code)', color: 'var(--code-gutter)', border: 'none' },
   '.cm-lineNumbers .cm-gutterElement': { minWidth: '42px', padding: '0 8px 0 10px' },
   '.cm-activeLine': { backgroundColor: 'var(--inset)' },
@@ -128,7 +147,7 @@ export function createCodeView(options: {
     parent: element,
     state: EditorState.create({
       extensions: [
-        lineNumbers(), history(), bracketMatching(), highlightActiveLine(), indentUnit.of('    '), java(), syntaxHighlighting(colors), look, marks, tagField,
+        lineNumbers(), history(), bracketMatching(), highlightActiveLine(), indentUnit.of('    '), java(), syntaxHighlighting(colors), look, marks, tagField, hang, EditorView.lineWrapping,
         codeFolding({ placeholderDOM: folded }),
         keymap.of([{ key: 'Mod-Enter', run: () => { options.onRun(); return true; } }, ...defaultKeymap, ...historyKeymap]),
         lock.of([]),
@@ -159,6 +178,7 @@ export function createCodeView(options: {
       element.classList.toggle('is-editable', editable);
       const range = setup(view.state);
       if (range) view.dispatch({ effects: foldEffect.of(range), selection: { anchor: Math.min(view.state.doc.length, range.to + 1) } });
+      view.dispatch({ effects: EditorView.scrollIntoView(0, { y: 'start' }) });
       quiet = false;
     },
     running(line) {

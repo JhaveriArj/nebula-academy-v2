@@ -1,8 +1,9 @@
-import { el, mount, prefersReducedMotion } from '../dom';
+import { clubHref, clubPath } from '../../club/loader';
+import { el, mount } from '../dom';
 import { icon } from '../icons';
-import { counts, exportJson, importJson, isPassed, load, reset, tierCounts } from '../../progress/store';
+import { clubPassed, clubStep, counts, exportJson, importJson, isPassed, load, reset, tierCounts } from '../../progress/store';
 import { pathway } from '../../content/loader';
-import { circledNumber, mascot, paper, tierEmblem } from '../kit';
+import { tierEmblem } from '../kit';
 import { kidClassPanel } from '../classViews';
 
 /* Progress export and import. No account and no server, per CLAUDE.md, so a file is how a
@@ -45,7 +46,7 @@ export function progressPage(onChange: () => void): HTMLElement {
         .then((text) => {
           const result = importJson(text);
           if (result.ok) {
-            mount(status, 'Loaded. Your chart has been brought up to date.');
+            mount(status, 'Loaded. Your progress is up to date.');
             onChange();
             render();
           } else {
@@ -80,11 +81,7 @@ export function progressPage(onChange: () => void): HTMLElement {
         status,
         saved,
       ),
-      // The mascot stands by the save buttons with the one piece of advice that matters.
-      el('figure', { class: 'progress-mascot' },
-        el('figcaption', { class: 'progress-bubble' }, paper('plain', el('span', { text: 'Save a file before you clear anything.' }))),
-        mascot('full', { height: 190 }),
-      ),
+      el('img', { class: 'progress-mascot', src: `${import.meta.env.BASE_URL}art/m3d-point.webp`, alt: '', width: '560', height: '640', loading: 'lazy' }),
     ),
     el('section', { class: 'progress-danger', 'aria-labelledby': 'progress-danger-title' },
       el('h2', { id: 'progress-danger-title', class: 'display', text: 'Start again' }),
@@ -107,7 +104,7 @@ export function progressPage(onChange: () => void): HTMLElement {
         onclick: () => {
           reset();
           dialog.close();
-          mount(status, 'Cleared. Tier 0 is open and the rest is locked again.');
+          mount(status, 'Cleared. You can start again from lesson 1.');
           onChange();
           render();
         },
@@ -121,24 +118,23 @@ export function progressPage(onChange: () => void): HTMLElement {
     ),
   );
 
-  let first = true;
   function render(): void {
-    const now = counts();
-    const bar = el('span', { class: 'progress-bar-fill' });
+    const done = clubPath.path.filter((stop) => clubPassed(stop.id)).length;
+    const deep = counts();
     mount(summary,
-      el('p', { class: 'progress-count' },
-        el('span', { class: 'progress-count-num display' }, circledNumber(now.passed, 88)),
-        el('span', { class: 'progress-count-of display', text: `/ ${now.total}` }),
-        el('span', { class: 'progress-count-label', text: 'lessons passed' }),
-      ),
-      el('div', { class: 'progress-bar', role: 'img', 'aria-label': `${now.passed} of ${now.total} lessons passed` }, bar),
-    );
-    const share = now.total ? now.passed / now.total : 0;
-    bar.style.transform = `scaleX(${share})`;
-    if (first && !prefersReducedMotion()) {
-      bar.animate([{ transform: 'scaleX(0)' }, { transform: `scaleX(${share})` }], { duration: 600, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
-    }
-    first = false;
+      el('h2', { class: 'display', text: `Club Path: ${done} of ${clubPath.path.length} lessons` }),
+      el('ol', { class: 'progress-stops' }, ...clubPath.path.map((stop) => {
+        const passed = clubPassed(stop.id);
+        const at = clubStep(stop.id);
+        return el('li', { class: passed ? 'is-done' : '' },
+          el('a', { href: clubHref(stop.id) },
+            el('span', { class: 'progress-stop-n', 'aria-hidden': 'true', text: passed ? '✓' : String(stop.n) }),
+            el('span', { class: 'progress-stop-name', text: stop.title }),
+            el('span', { class: 'progress-stop-state', text: passed ? 'Done' : at > 0 ? 'Started' : 'Not started' })));
+      })),
+      el('p', {}, el('a', { href: '#/jobs', text: 'See which team jobs you are ready for' })),
+      el('h2', { class: 'display', text: `Go deeper: ${deep.passed} of ${deep.total} lessons` }),
+      el('p', { text: 'These are optional.' }));
 
     mount(tiersTable,
       el('h2', { class: 'visually-hidden', text: 'By tier' }),

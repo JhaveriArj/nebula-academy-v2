@@ -65,7 +65,7 @@
     "code": "show.java",
     "goals": [
       {
-        "label": "The program runs with no errors",
+        "label": "Your code runs all the way through",
         "when": {
           "error": ""
         },
@@ -160,7 +160,7 @@
     ],
     "goals": [
       {
-        "label": "The program runs with no errors",
+        "label": "Your code runs all the way through",
         "when": {
           "error": ""
         },

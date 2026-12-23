@@ -110,14 +110,10 @@ export function createStarChart(options: { reducedMotion: boolean }): StarChart 
 
   const waypointNodes = new Map<string, SVGElement>();
   const tierOfNode = new Map<Element, number>();
-  // The lesson a kid would open next: the first one not flown in the furthest open tier.
-  const currentId = (() => {
-    for (const t of [...tiers].reverse()) {
-      if (!isTierUnlocked(t.tier)) continue;
-      return t.lessons.find((l) => !isPassed(l.id))?.id ?? null;
-    }
-    return null;
-  })();
+  // The lesson to open next: the first one after the furthest they have passed.
+  const all = tiers.flatMap((t) => t.lessons);
+  const furthest = all.map((l) => isPassed(l.id)).lastIndexOf(true);
+  const currentId = (all.slice(furthest + 1).find((l) => !isPassed(l.id)) ?? all.find((l) => !isPassed(l.id)))?.id ?? null;
 
   const frame = el('div', { class: 'chart-canvas' }, root);
   const tooltip = el('div', { class: 'chart-tip', 'aria-hidden': 'true', hidden: true });

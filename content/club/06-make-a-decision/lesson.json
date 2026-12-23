@@ -28,7 +28,7 @@
     },
     {
       "word": "if",
-      "means": "A question in the code. When the answer is yes, the lines in its { } run."
+      "means": "A question in the code. When the answer is yes, the lines in its { } run. When it is no, the lines after else run."
     }
   ],
   "predict": {
@@ -61,7 +61,7 @@
     "code": "show.java",
     "goals": [
       {
-        "label": "The program runs with no errors",
+        "label": "Your code runs all the way through",
         "when": {
           "error": ""
         },
@@ -110,7 +110,7 @@
     "code": "start.java",
     "worked": {
       "code": "worked.java",
-      "says": "This program makes a different choice: it runs the intake only when a wall is close. It has the same shape as the one you need. Swap in your own question and your own motor."
+      "says": "This program makes a different choice: it runs the intake, the rollers that pull balls in, only when a wall is close. It has the same shape as the one you need. Swap in your own question and your own motor."
     },
     "trials": [
       {
@@ -123,7 +123,7 @@
     ],
     "goals": [
       {
-        "label": "The program runs with no errors",
+        "label": "Your code runs all the way through",
         "when": {
           "error": ""
         },
@@ -338,7 +338,7 @@
     ]
   },
   "use": {
-    "says": "Our robot does this too. The driver holds the right bumper, and the launcher feeds a ball only when the flywheel is up to speed.",
+    "says": "Our robot does this too. The driver holds a button, and the launcher feeds a ball only when the flywheel is up to speed.",
     "simplified": "This is a simplified version. Our real code uses different numbers."
   },
   "lines": [

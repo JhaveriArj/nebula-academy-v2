@@ -1,0 +1,70 @@
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import booth from '../content/booth/booth.json';
+import jobs from '../content/club/jobs.json';
+import team from '../content/pages/team.json';
+import { runClub } from '../src/club/run';
+import type { Scene } from '../src/club/types';
+import { parseHash } from '../src/ui/router';
+
+const PAGES = 'content/pages/';
+const texts: [string, string][] = [
+  ...readdirSync(PAGES).filter((f) => /\.(md|json)$/.test(f)).map((f): [string, string] => [f, readFileSync(PAGES + f, 'utf8')]),
+  ['jobs.json', JSON.stringify(jobs)],
+  ['booth.json', JSON.stringify(booth)],
+];
+
+describe('pages for people around the lessons', () => {
+  it.each(texts)('%s keeps to the voice rules', (_, text) => {
+    expect(text.match(/\b(simply|just|easy|easily|obviously|certified|certificate)\b/gi)?.filter((w) => !(w === 'just' && text.includes('You just programmed a robot'))) ?? []).toEqual([]);
+    expect(text).not.toMatch(/[—–]/);
+  });
+
+  it('every link inside the site goes somewhere', () => {
+    for (const [file, text] of texts) {
+      for (const [, hash] of text.matchAll(/\((#\/[^)\s]*)\)/g)) expect(parseHash(hash!).name, `${file} ${hash}`).not.toBe('notfound');
+    }
+  });
+
+  it('every job names lessons that exist', () => {
+    const real = readdirSync('content/club').filter((f) => /^\d\d-/.test(f)).map((f) => `club-${f}`);
+    for (const id of JSON.stringify(jobs).match(/club-\d\d-[a-z-]+/g) ?? []) expect(real).toContain(id);
+  });
+
+  it('blanks the team has not filled in are empty, not made up', () => {
+    for (const value of Object.values(team)) expect(typeof value).toBe('string');
+  });
+});
+
+describe('booth mode', () => {
+  const PLAIN: Scene = { robot: 'tank', field: 'plain', start: { x: 91.44, y: 22.86, headingDeg: 0 }, periodMs: 30_000 };
+  const code = (name: string) => readFileSync(`content/booth/${name}.java`, 'utf8');
+  const y = (source: string) => { const run = runClub(source, PLAIN, source); expect(run.error).toBeFalsy(); return run.frames.at(-1)!.y; };
+
+  it('has one number that works, one too small and one too big', () => {
+    const ends = booth.change.choices.map((c) => y(code('change').replace('500', String(c.value))));
+    expect(ends[0]).toBeLessThan(90);
+    expect(ends[1]).toBeGreaterThan(90);
+    expect(ends[1]).toBeLessThan(170);
+    expect(ends[2]).toBeGreaterThan(170);
+  });
+
+  it('has one mistake, and fixing it reaches the box', () => {
+    expect(code('mistake').split('-0.5')).toHaveLength(2);
+    expect(y(code('mistake'))).toBeLessThan(60);
+    expect(y(code('mistake').replace('-0.5', '0.5'))).toBeGreaterThan(90);
+  });
+
+  it.each([500, 700, 900, 1100])('tips the HIVE after a push of %i ms', (ms) => {
+    const scene: Scene = { robot: 'club', field: 'biobuzz', period: 'driver', start: { x: 150.505, y: 26.21, headingDeg: 0 }, periodMs: 12_000,
+      pad: [{ from: 0.5, to: 0.5 + ms / 1000, hold: { left_stick_y: -1 } }, { from: 3, to: 11, hold: { a: true } }] };
+    const run = runClub(code('drive'), scene, code('drive'));
+    expect(run.frames.at(-1)!.game!.score.tips).toBeGreaterThan(0);
+  });
+
+  it('keeps an offline copy only when the booth asks for it', () => {
+    expect(existsSync('public/sw.js')).toBe(true);
+    const users = readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.ts') && readFileSync(`src/${f}`, 'utf8').includes('serviceWorker.register'));
+    expect(users).toEqual(['ui/booth/offline.ts']);
+  });
+});

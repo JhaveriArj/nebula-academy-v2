@@ -15,8 +15,9 @@ const loadLesson = (): Promise<typeof LessonPageModule> =>
   // try fetches again instead of failing forever.
   (lessonModule ??= import('./pages/lesson').catch((error: unknown) => { lessonModule = null; throw error; }));
 import { mentorPage } from './pages/mentor';
-import { aboutPage } from './pages/about';
-import { privacyPage } from './pages/privacy';
+import { docPage } from './pages/doc';
+import { jobsPage } from './pages/jobs';
+import { joinPage } from './pages/join';
 import { glossaryPage } from './pages/glossary';
 import { progressPage } from './pages/progress';
 import { pathway } from '../content/loader';
@@ -70,7 +71,7 @@ export function startApp(root: HTMLElement): void {
     document.title = titleFor(route);
     document.body.dataset.route = route.name;
     // Pages from before the rebuild keep their own styles, loaded only for them.
-    const old = !['home', 'club', 'match', 'notfound'].includes(route.name);
+    const old = ['chart', 'lesson', 'class', 'progress'].includes(route.name) || (route.name === 'mentor' && !/^(club|check)$/.test(route.param ?? ''));
     outlet.classList.toggle('legacy', old);
     if (old) void import('./legacy.css');
 
@@ -134,13 +135,17 @@ export function startApp(root: HTMLElement): void {
         break;
       }
       case 'mentor':
+        if (route.param === 'club' || route.param === 'check') {
+          mount(outlet, docPage({ files: route.param === 'club' ? ['pages/club.md', 'pages/mistakes.md'] : ['pages/check.md'], print: true, back: { text: 'All mentor pages', href: '#/mentor' }, ...(route.param === 'club' ? { title: 'A club session', lede: 'Two sheets to print: the plan for the hour, and what goes wrong in each lesson.' } : {}) }));
+          break;
+        }
         mount(outlet, mentorPage(route.param));
         break;
       case 'about':
-        mount(outlet, aboutPage());
+        mount(outlet, docPage({ files: ['pages/about.md'] }));
         break;
       case 'privacy':
-        mount(outlet, privacyPage());
+        mount(outlet, docPage({ files: ['privacy.md'] }));
         break;
       case 'progress':
         mount(outlet, progressPage(() => { header.refresh(); void syncPasses(); }));
@@ -148,6 +153,26 @@ export function startApp(root: HTMLElement): void {
       case 'class':
         mount(outlet, classPage(route.param ?? ''));
         break;
+      case 'teams':
+        mount(outlet, docPage({ files: ['pages/teams.md'], print: true }));
+        break;
+      case 'workshop':
+        mount(outlet, docPage({ files: ['pages/workshop-plan.md', 'pages/workshop-helper.md', 'pages/workshop-handout.md', 'pages/workshop-next.md'], print: true, title: 'Workshop kit', lede: 'Four sheets for a 60-minute event with people who have never coded: a plan, a helper guide, a handout for each student, and what comes next.' }));
+        break;
+      case 'jobs':
+        mount(outlet, jobsPage());
+        break;
+      case 'join':
+        mount(outlet, joinPage());
+        break;
+      case 'booth': {
+        const ticket = ++renderTicket;
+        mount(outlet, el('p', { class: 'loading', role: 'status', text: 'Getting the robot ready' }));
+        void import('./booth/booth').then((m) => { if (ticket === renderTicket) mount(outlet, m.boothPage()); }).catch(() => {
+          if (ticket === renderTicket) mount(outlet, plainPage('This page did not load', 'The connection may have dropped for a moment.', el('button', { type: 'button', class: 'btn btn-go', text: 'Try again', onclick: () => render(parseHash(location.hash)) })));
+        });
+        break;
+      }
       case 'glossary':
         mount(outlet, glossaryPage());
         break;
@@ -200,6 +225,11 @@ function titleFor(route: Route): string {
       return `${lesson?.title ?? 'Lesson'} · ${base}`;
     }
     case 'mentor': return `Mentor guides · ${base}`;
+    case 'jobs': return `Team jobs · ${base}`;
+    case 'join': return `Join a robot team · ${base}`;
+    case 'teams': return `For other teams · ${base}`;
+    case 'workshop': return `Workshop kit · ${base}`;
+    case 'booth': return `Program a robot · ${base}`;
     case 'about': return `About · ${base}`;
     case 'privacy': return `Privacy · ${base}`;
     case 'glossary': return `Glossary · ${base}`;

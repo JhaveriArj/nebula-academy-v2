@@ -19,8 +19,8 @@
   },
   "words": [
     {
-      "word": "getRuntime( )",
-      "means": "The number of seconds since the program began."
+      "word": "code lead",
+      "means": "The teammate who checks code before it goes on the robot."
     },
     {
       "word": "safely",
@@ -57,7 +57,7 @@
     "code": "show.java",
     "goals": [
       {
-        "label": "The program runs with no errors",
+        "label": "Your code runs all the way through",
         "when": {
           "error": ""
         },
@@ -148,7 +148,7 @@
     ],
     "goals": [
       {
-        "label": "The program runs with no errors",
+        "label": "Your code runs all the way through",
         "when": {
           "error": ""
         },
