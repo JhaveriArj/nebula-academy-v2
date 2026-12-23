@@ -1,4 +1,5 @@
 import { pathway } from '../content/loader';
+import clubPath from '../../content/club/path.json';
 
 /* Progress lives in localStorage with file export and import, because CLAUDE.md rules out
    a backend and school Chromebooks get wiped. Drafts are kept too: a kid who closes the
@@ -16,8 +17,21 @@ export interface LessonProgress {
   mode: Mode;
 }
 
+/** The Club Path's own record, added in version 2. */
+export interface ClubProgress {
+  /** lessonId -> ISO timestamp of the first pass. */
+  passed: Record<string, string>;
+  /** lessonId -> the step they were on, 0 to 6. */
+  steps: Record<string, number>;
+  /** `${lessonId}/change` and `${lessonId}/build` -> their code. */
+  drafts: Record<string, string>;
+  /** When they last opened a lesson, for one review question after a break. Never shown. */
+  lastOpened: string | null;
+}
+
+/** Version 1 had no `club` and no `still`. Every version 1 field is still here, unchanged. */
 export interface ProgressFile {
-  version: 1;
+  version: 2;
   savedAt: string;
   mode: Mode;
   /** Whether the kid has picked Explorer or Builder themselves. Until then the home page
@@ -25,24 +39,32 @@ export interface ProgressFile {
   modeChosen: boolean;
   bigType: boolean;
   appearance: Appearance;
+  /** Use pictures instead of live 3D. */
+  still: boolean;
   lessons: Record<string, LessonProgress>;
   /** lessonId -> the kid's current code. */
   drafts: Record<string, string>;
+  club: ClubProgress;
 }
 
-const KEY = 'nebula.progress.v1';
+const KEY = 'nebula.progress.v2';
+/** Read once when there is no version 2 file, and never written or deleted, so an old save
+    is still there if anything goes wrong. */
+const OLD_KEY = 'nebula.progress.v1';
 /** A draft over this size is almost certainly a paste accident, not a lesson. */
 const MAX_DRAFT = 40_000;
 
 const empty = (): ProgressFile => ({
-  version: 1,
+  version: 2,
   savedAt: new Date().toISOString(),
   mode: 'builder',
   modeChosen: false,
   bigType: false,
   appearance: 'auto',
+  still: false,
   lessons: {},
   drafts: {},
+  club: { passed: {}, steps: {}, drafts: {}, lastOpened: null },
 });
 
 let cache: ProgressFile | null = null;
@@ -50,7 +72,7 @@ let cache: ProgressFile | null = null;
 /** localStorage throws in private windows and when site data is blocked. */
 function readRaw(): string | null {
   try {
-    return localStorage.getItem(KEY);
+    return localStorage.getItem(KEY) ?? localStorage.getItem(OLD_KEY);
   } catch {
     return null;
   }
@@ -84,6 +106,11 @@ function save(): void {
 /** Accepts anything and returns something usable, so an edited file cannot break the app.
     It copies only known fields and known lesson ids into a fresh object, which is also why a
     file with "__proto__" or "constructor" keys cannot pollute anything. */
+const isTime = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(v);
+const entriesOf = (v: unknown): [string, unknown][] => (typeof v === 'object' && v !== null ? Object.entries(v) : []);
+
+/** Version 1 and version 2 both come through here: version 1 has no club record, so it gets an
+    empty one and keeps everything else. */
 export function normalise(input: unknown): ProgressFile {
   const file = empty();
   if (typeof input !== 'object' || input === null) return file;
@@ -102,7 +129,7 @@ export function normalise(input: unknown): ProgressFile {
     file.lessons[id] = {
       passed: entry.passed === true,
       // Only a real timestamp; this is shown on the chart and sent to a class.
-      passedAt: typeof entry.passedAt === 'string' && /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(entry.passedAt) ? entry.passedAt : null,
+      passedAt: isTime(entry.passedAt) ? entry.passedAt : null,
       mode: entry.mode === 'explorer' ? 'explorer' : 'builder',
     };
   }
@@ -111,6 +138,17 @@ export function normalise(input: unknown): ProgressFile {
       file.drafts[id] = code;
     }
   }
+
+  file.still = raw.still === true;
+  const club = (typeof raw.club === 'object' && raw.club !== null ? raw.club : {}) as Partial<ClubProgress>;
+  const stops = new Set(clubPath.path.map((stop) => stop.id));
+  for (const [id, at] of entriesOf(club.passed)) if (stops.has(id) && isTime(at)) file.club.passed[id] = at;
+  for (const [id, n] of entriesOf(club.steps)) if (stops.has(id) && Number.isInteger(n) && (n as number) >= 0 && (n as number) <= 6) file.club.steps[id] = n as number;
+  for (const [key, code] of entriesOf(club.drafts)) {
+    const [id, part] = key.split('/');
+    if (stops.has(id!) && (part === 'change' || part === 'build') && typeof code === 'string' && code.length <= MAX_DRAFT) file.club.drafts[key] = code;
+  }
+  if (isTime(club.lastOpened)) file.club.lastOpened = club.lastOpened;
   return file;
 }
 
@@ -158,12 +196,8 @@ export function setDraft(lessonId: string, code: string): void {
   save();
 }
 
-/** A tier opens when the previous tier's checkpoint passes. Tier 0 is never locked. */
-export function isTierUnlocked(tier: number): boolean {
-  if (tier <= 0) return true;
-  const previous = pathway.tiers.find((t) => t.tier === tier - 1);
-  return previous ? isPassed(previous.checkpoint) : true;
-}
+/** The library is never locked. Kept as a function so the old chart page reads the same way. */
+export const isTierUnlocked = (_tier: number): boolean => true;
 
 export function counts(): { passed: number; total: number } {
   const total = pathway.tiers.reduce((n, t) => n + t.lessons.length, 0);
@@ -194,7 +228,7 @@ export function importJson(text: string): { ok: true } | { ok: false; reason: st
   } catch {
     return { ok: false, reason: 'That file is not the one Nebula saved. It should end in .json.' };
   }
-  if (typeof parsed !== 'object' || parsed === null || (parsed as { version?: number }).version !== 1) {
+  if (typeof parsed !== 'object' || parsed === null || ![1, 2].includes((parsed as { version: number }).version)) {
     return { ok: false, reason: 'That file came from a different version of Nebula.' };
   }
   cache = mergeProgress(load(), normalise(parsed));
@@ -215,10 +249,49 @@ export function mergeProgress(here: ProgressFile, file: ProgressFile): ProgressF
       lessons[id] = { ...ours, passedAt: theirs.passedAt };
     }
   }
-  return { ...file, lessons, drafts: { ...here.drafts, ...file.drafts }, modeChosen: here.modeChosen || file.modeChosen };
+  const passed = { ...here.club.passed };
+  for (const [id, at] of Object.entries(file.club.passed)) if (!passed[id] || at < passed[id]) passed[id] = at;
+  const steps = { ...here.club.steps };
+  for (const [id, n] of Object.entries(file.club.steps)) steps[id] = Math.max(n, steps[id] ?? 0);
+  const club: ClubProgress = {
+    passed, steps,
+    drafts: { ...here.club.drafts, ...file.club.drafts },
+    lastOpened: here.club.lastOpened ?? file.club.lastOpened,
+  };
+  return { ...file, lessons, drafts: { ...here.drafts, ...file.drafts }, club, modeChosen: here.modeChosen || file.modeChosen };
 }
 
 export function reset(): void {
   cache = empty();
   save();
+}
+
+/* ------------------------------------------------------------ Club Path */
+
+export const getStill = (): boolean => load().still;
+export function setStill(on: boolean): void { load().still = on; save(); }
+
+export const clubPassed = (id: string): boolean => id in load().club.passed;
+export const clubPassedIds = (): string[] => Object.keys(load().club.passed);
+export const clubStep = (id: string): number => load().club.steps[id] ?? 0;
+export function setClubStep(id: string, step: number): void { load().club.steps[id] = step; save(); }
+export const clubDraft = (id: string, part: 'change' | 'build'): string | null => load().club.drafts[`${id}/${part}`] ?? null;
+export function setClubDraft(id: string, part: 'change' | 'build', code: string): void {
+  if (code.length > MAX_DRAFT) return;
+  load().club.drafts[`${id}/${part}`] = code;
+  save();
+}
+export function markClubPassed(id: string): void {
+  load().club.passed[id] ??= new Date().toISOString();
+  save();
+}
+
+const BREAK_MS = 3 * 24 * 60 * 60 * 1000;
+/** Notes that a lesson was opened. True when it has been three days or more since the last one. */
+export function openedAfterBreak(now = new Date()): boolean {
+  const { club } = load();
+  const away = club.lastOpened !== null && now.getTime() - Date.parse(club.lastOpened) >= BREAK_MS;
+  club.lastOpened = now.toISOString();
+  save();
+  return away;
 }
