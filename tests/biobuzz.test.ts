@@ -17,7 +17,8 @@ describe('BIOBUZZ facts', () => {
   it('says where they came from and when they were checked', () => {
     expect(season.source).toMatch(/^https:\/\/ftc-resources\.firstinspires\.org\//);
     expect(season.checkedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect(season.simplified.why).toMatch(/does not say/);
+    expect(season.simplified.why).toMatch(/our own estimate/);
+    expect(season.hiveTest.section).toBe('12.3');
   });
 
   it('starts the field with the pieces the manual lists for one robot', () => {
@@ -101,6 +102,16 @@ describe('scoring', () => {
     expect(g.hives.red.raised).toBe('far');
     expect(g.inCell('red')).toBe(0);
     expect(g.isBusy()).toBe(false);
+  });
+
+  it.each(season.hiveTest.rows)('matches the official test: $nectar NECTAR and $pollen POLLEN, tips $tips', ({ nectar, pollen, tips }) => {
+    const g = new BioBuzz('red', 'auto', 0);
+    const put = (kind: string, n: number) => g.pieces.filter((p) => p.kind === kind).forEach((p, i) => { if (i < n) { p.at = 'cell'; p.in = 'red'; } else { p.at = 'floor'; delete p.in; } });
+    put('nectarRed', nectar);
+    put('pollen', pollen);
+    const robot = { x: 150, y: 60, headingDeg: 0, half: 22.86, touchingWall: false, intake: 0, feeder: 0, flywheel: 0 };
+    for (let t = 0; t < 3000; t += 20) g.step(robot, 0.02, t);
+    expect(g.tips.red).toBe(tips ? 1 : 0);
   });
 
   it('parks when any part of the robot is over the LOADING ZONE', () => {

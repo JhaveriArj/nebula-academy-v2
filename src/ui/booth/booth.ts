@@ -7,6 +7,7 @@ import match from '../../../content/season/practice-match/match.json';
 import qrcode from 'qrcode-generator';
 import { play } from '../../club/client';
 import { buildScene } from '../../club/run';
+import start from '../../../content/booth/start.json';
 import type { Scene } from '../../club/types';
 import { el, mount, prefersReducedMotion, svg } from '../dom';
 import { drive, type Drive } from '../club/drive';
@@ -22,8 +23,9 @@ const IDLE_MS = 45_000;
 /** Where the code sends people when the booth runs from a laptop, whose own address no phone can open. */
 const PUBLIC_SITE = 'https://nebula-academy-seven.vercel.app/';
 
-const PLAIN: Scene = { robot: 'tank', field: 'plain', start: { x: 91.44, y: 22.86, headingDeg: 0 }, periodMs: 30_000, zone: { x0: 54, y0: 90, x1: 129, y1: 170, label: 'Stop here' } };
-const DRIVE: Scene = { robot: 'club', field: 'biobuzz', period: 'driver', start: { x: 150.505, y: 26.21, headingDeg: 0 }, periodMs: 600_000, zone: { x0: 118, y0: 24, x1: 183, y1: 88, label: 'Launch from here' } };
+/** The robot starts clear of the near wall, so the wall does not hide it and it has room to spin. */
+const PLAIN: Scene = { ...start, robot: 'tank', field: 'plain', periodMs: 30_000 };
+const DRIVE: Scene = { robot: 'club', field: 'biobuzz', period: 'driver', start: { x: 150.505, y: 32, headingDeg: 0 }, periodMs: 600_000, zone: { x0: 118, y0: 28, x1: 183, y1: 94, label: 'Launch from here' } };
 
 export function boothPage(): HTMLElement {
   const left = el('section', { class: 'booth-words', 'aria-live': 'polite' });
@@ -48,6 +50,7 @@ export function boothPage(): HTMLElement {
     running = {};
     mount(right);
     page.dataset.step = name;
+    delete page.dataset.done;
     at.textContent = n ? `${n} of 3` : '';
     over.hidden = n === 0 && name === 'hook';
     waiting = name === 'hook';
@@ -55,8 +58,15 @@ export function boothPage(): HTMLElement {
     return ++turn;
   }
   const big = (text: string, onclick: () => void, main = true) => el('button', { type: 'button', class: `btn booth-big${main ? ' btn-go' : ''}`, text, onclick });
-  const next = (note: HTMLElement) => { const b = note.querySelector('button')!; b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest' }); };
-  const focus = () => left.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
+  const heading = (text: string) => el('h1', { tabindex: '-1', text });
+  /** To the heading, never to an answer: a ring round the first one makes it look chosen. */
+  const focus = () => left.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
+  /** The step is done: what happened, and one button. */
+  const won = (w: { rightTitle: string; right: string; next: string }, onward: () => void, keep: HTMLElement | null = null): void => {
+    page.dataset.done = 'yes';
+    mount(left, heading(w.rightTitle), keep, el('p', { class: 'booth-says is-good', text: w.right }), big(w.next, onward));
+    focus();
+  };
   const stageFor = (scene: Scene): Stage => { const stage = createStage(scene, buildScene(scene).frame()); running.stage = stage; mount(right, stage.element); return stage; };
 
   async function show(source: string, scene: Scene, stage: Stage, mine: number, loop = false): Promise<{ x: number; y: number } | null> {
@@ -80,7 +90,7 @@ export function boothPage(): HTMLElement {
 
   function hook(): void {
     const mine = clean('hook', 0);
-    mount(left, el('h1', { text: words.hook.title }), el('p', { text: words.hook.says }), big(words.hook.go, change), ready,
+    mount(left, heading(words.hook.title), el('p', { text: words.hook.says }), big(words.hook.go, change), ready,
       el('a', { class: 'booth-leave', href: '#/', text: 'Go to the full site' }));
     focus();
     const scene = match.scene as Scene;
@@ -92,7 +102,10 @@ export function boothPage(): HTMLElement {
 
   const codeLines = (source: string) => { const all = source.split('\n').map((l) => l.trim()); return all.slice(all.indexOf('waitForStart();') + 1).filter((l) => l && l !== '}'); };
   const inBox = (p: { x: number; y: number }) => { const z = PLAIN.zone!; return p.x > z.x0 && p.x < z.x1 && p.y > z.y0 && p.y < z.y1; };
-  const says = (text: string, good = false) => el('p', { class: good ? 'booth-says is-good' : 'booth-says', text });
+  const says = (text: string) => el('p', { class: 'booth-says', text });
+  /** Turned off without losing the keyboard's place, which `disabled` would. */
+  const lock = (all: HTMLElement[], on: boolean) => all.forEach((b) => b.setAttribute('aria-disabled', String(on)));
+  const locked = (b: HTMLElement) => b.getAttribute('aria-disabled') === 'true';
 
   function change(): void {
     const mine = clean('change', 1);
@@ -105,19 +118,18 @@ export function boothPage(): HTMLElement {
     }));
     paint(500);
     const note = el('div', {});
-    const picks = w.choices.map((c) => el('button', { type: 'button', class: 'btn booth-pick', onclick: () => void pick(c.value) }, el('strong', { text: c.text }), el('span', { text: c.means })));
-    const lock = (on: boolean) => picks.forEach((b) => { b.disabled = on; });
+    const picks = w.choices.map((c) => el('button', { type: 'button', class: 'btn booth-pick', onclick: (e: Event) => { if (!locked(e.currentTarget as HTMLElement)) void pick(c.value); } }, el('strong', { text: c.text }), el('span', { text: c.means })));
     async function pick(n: number): Promise<void> {
       paint(n);
       mount(note);
-      lock(true);
+      lock(picks, true);
       const end = await show(changeSource.replace('500', String(n)), PLAIN, stage, mine).catch(() => null);
       if (mine !== turn) return;
-      lock(false);
-      if (end && inBox(end)) { mount(note, says(w.right, true), big(w.next, fix)); next(note); }
-      else { mount(note, says(end && end.y > PLAIN.zone!.y1 ? w.far : w.short)); picks[0]!.focus({ preventScroll: true }); }
+      lock(picks, false);
+      if (end && inBox(end)) won(w, fix, code);
+      else mount(note, says(end && end.y > PLAIN.zone!.y1 ? w.far : w.short));
     }
-    mount(left, el('h1', { text: w.title }), el('p', { text: w.ask }), code, el('div', { class: 'booth-picks' }, ...picks), note);
+    mount(left, heading(w.title), el('p', { text: w.ask }), code, el('div', { class: 'booth-picks' }, ...picks), note);
     focus();
     // What it does now, so there is something to improve on.
     void show(changeSource, PLAIN, stage, mine).catch(() => undefined);
@@ -128,19 +140,19 @@ export function boothPage(): HTMLElement {
     const w = words.fix;
     const stage = stageFor(PLAIN);
     const note = el('div', {});
-    const lines = codeLines(mistakeSource).map((l) => el('button', { type: 'button', class: 'booth-line', onclick: (e: Event) => void tap(e.currentTarget as HTMLElement, l) }, el('code', { text: l })));
+    const lines = codeLines(mistakeSource).map((l) => el('button', { type: 'button', class: 'booth-line', onclick: (e: Event) => { const b = e.currentTarget as HTMLElement; if (!locked(b)) void tap(b, l); } }, el('code', { text: l })));
     async function tap(line: HTMLElement, text: string): Promise<void> {
       if (!text.includes('-0.5')) { mount(note, says(w.wrong)); return; }
       line.classList.add('is-fixed');
       line.firstElementChild!.textContent = text.replace('-0.5', '0.5');
-      lines.forEach((b) => { b.disabled = true; });
+      lock(lines, true);
       mount(note);
       await show(mistakeSource.replace('-0.5', '0.5'), PLAIN, stage, mine).catch(() => null);
       if (mine !== turn) return;
-      mount(note, says(w.right, true), big(w.next, driving));
-      next(note);
+      won(w, driving, code);
     }
-    mount(left, el('h1', { text: w.title }), el('p', { text: w.ask }), el('div', { class: 'booth-code' }, ...lines), note);
+    const code = el('div', { class: 'booth-code' }, ...lines);
+    mount(left, heading(w.title), el('p', { text: w.ask }), code, note);
     focus();
     void show(mistakeSource, PLAIN, stage, mine).catch(() => undefined);
   }
@@ -171,7 +183,7 @@ export function boothPage(): HTMLElement {
           const g = f.game!;
           if (!done && g.score.tips > 0) {
             done = true;
-            mount(note, says(w.right, true), big(w.next, end));
+            won(w, end);
             return;
           }
           if (done) return;
@@ -182,8 +194,9 @@ export function boothPage(): HTMLElement {
         end: () => undefined,
       });
     }
-    mount(left, el('h1', { text: w.title }), el('p', { text: w.ask }), pad.element, note,
+    mount(left, heading(w.title), el('p', { text: w.ask }), pad.element, note,
       el('div', { class: 'booth-row' }, big(w.back, put, false), big('Skip this', end, false)));
+    focus();
     put();
   }
 
@@ -194,7 +207,7 @@ export function boothPage(): HTMLElement {
     const w = words.end;
     const here = location.origin + location.pathname;
     const join = `${/^(localhost|127\.|\[::1\])/.test(location.hostname) ? PUBLIC_SITE : here}#/join`;
-    mount(left, el('h1', { text: w.title }), el('p', { text: w.says }), big(w.go, hook));
+    mount(left, heading(w.title), el('p', { text: w.says }), big(w.go, hook));
     mount(right, el('figure', { class: 'booth-qr' }, square(join), el('figcaption', { text: join.replace(/^https:\/\//, '') })));
     focus();
   }
@@ -215,12 +228,13 @@ export function boothPage(): HTMLElement {
       const now = `${press}${move}`;
       if (press || move || p.buttons.some((b) => b.pressed)) awake();
       // While driving, the stick and A belong to the robot. Start moves on when it is done.
-      const free = page.dataset.step !== 'drive';
+      const free = page.dataset.step !== 'drive' || page.dataset.done === 'yes';
       if (now !== before) {
-        const buttons = [...page.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')].filter((b) => b.offsetParent && !b.closest('.pad, .stage'));
+        // Start over sits above the step, so it comes last here.
+        const buttons = [...left.querySelectorAll('button'), over].filter((b) => b.offsetParent && !locked(b) && !b.closest('.pad'));
         const i = buttons.indexOf(document.activeElement as HTMLButtonElement);
-        if (free && press) (buttons[i] ?? buttons.find((b) => b.classList.contains('btn-go')) ?? buttons[1])?.click();
-        else if (free && move) buttons[(i + move + buttons.length) % buttons.length]?.focus();
+        if (free && press) (buttons[i] ?? buttons.find((b) => b.classList.contains('btn-go')) ?? buttons[0])?.click();
+        else if (free && move) buttons[i < 0 ? 0 : (i + move + buttons.length) % buttons.length]?.focus();
         else if (!free && p.buttons[9]?.pressed) left.querySelector<HTMLButtonElement>('.btn-go, .booth-row .booth-big')?.click();
       }
       before = now;

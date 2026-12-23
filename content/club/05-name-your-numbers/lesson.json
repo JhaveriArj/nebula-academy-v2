@@ -308,8 +308,8 @@
     ]
   },
   "use": {
-    "says": "Our code keeps the numbers we tune at the top of the file, each with a name. At practice we change one, run the robot, and write down what happened.",
-    "simplified": "We keep our real numbers private. Ask a code lead to show you where they are."
+    "says": "Our code keeps the numbers we tune at the top of the file, each with a name. When one has to change, there is one place to change it.",
+    "simplified": "We keep our real numbers private."
   },
   "lines": [
     {

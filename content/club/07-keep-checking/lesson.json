@@ -319,8 +319,8 @@
     ]
   },
   "use": {
-    "says": "Our robot is full of loops. While the driver is driving, one loop goes around many times each second: read the controls, check the sensors, set the motors.",
-    "simplified": "The question opModeIsActive( ) is in almost every loop, so the robot stops when the match does."
+    "says": "Our driver program is one big loop. It goes around many times each second: read the controls, check the sensors, set the motors.",
+    "simplified": "Our loop asks opModeIsActive( ) too, so the robot stops when the match does."
   },
   "lines": [
     {

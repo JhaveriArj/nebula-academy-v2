@@ -17,7 +17,8 @@ export function buildScene(scene: Scene, trial?: Trial): Simulation {
     robot: scene.robot,
     start: trial?.start ?? scene.start,
     withElements: false,
-    ...(scene.field === 'biobuzz' ? { game: { name: 'biobuzz' as const, alliance: 'red' as const, period: scene.period ?? 'auto' as const, ...(scene.preload !== undefined ? { preload: scene.preload } : {}) } } : {}),
+    corners: scene.period === 'driver',
+    ...(scene.field === 'biobuzz' ? { game: { name: 'biobuzz' as const, alliance: 'red' as const, period: scene.period ?? 'auto' as const, ...(scene.preload !== undefined ? { preload: scene.preload } : {}), ...(scene.loose ? { loose: scene.loose } : {}) } } : {}),
     ...(trial?.battery !== undefined ? { battery: trial.battery } : {}),
   });
 }

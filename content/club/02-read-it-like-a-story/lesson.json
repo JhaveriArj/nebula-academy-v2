@@ -285,8 +285,8 @@
     ]
   },
   "use": {
-    "says": "Before a match we read our auto out loud, one line at a time. If the story does not match what we want, we find the line that is wrong before the robot does.",
-    "simplified": "Our real program is longer, but it is read the same way: from the top."
+    "says": "Our driver program reads the same way, from the top. It finds the robot's parts, waits for start, and then does its job.",
+    "simplified": "Our real program is longer, but the order still tells the story."
   },
   "lines": [
     {

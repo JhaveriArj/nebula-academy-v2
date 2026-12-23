@@ -171,7 +171,9 @@ export interface SimOptions {
   /** Elements can be left out for lessons that do not need them. */
   withElements?: boolean;
   /** Puts the BIOBUZZ field, pieces and scoring around the robot. */
-  game?: { name: 'biobuzz'; alliance?: Alliance; period?: Period; preload?: number };
+  game?: { name: 'biobuzz'; alliance?: Alliance; period?: Period; preload?: number; loose?: readonly { x: number; y: number }[] };
+  /** Walls stop a turned robot by its corners. For driving by hand, where people turn next to walls. */
+  corners?: boolean;
   /** 1 is a fresh battery. Lower spins the flywheels up more slowly. */
   battery?: number;
 }
@@ -183,6 +185,7 @@ export interface TelemetryLine {
 
 export class Simulation {
   readonly kind: RobotKind;
+  private readonly corners: boolean;
   readonly motors = new Map<string, MotorState>();
   readonly servos = new Map<string, ServoState>();
   elements: FieldElement[];
@@ -253,11 +256,12 @@ export class Simulation {
 
   constructor(opts: SimOptions = {}) {
     this.kind = opts.robot ?? 'mecanum';
+    this.corners = opts.corners === true;
     this.startPose = { ...(opts.start ?? DEFAULT_START) };
     this.pose = { ...this.startPose };
     this.elements = opts.withElements === false || opts.game ? [] : startingElements();
     this.battery = opts.battery ?? 1;
-    this.game = opts.game ? new BioBuzz(opts.game.alliance, opts.game.period, opts.game.preload) : null;
+    this.game = opts.game ? new BioBuzz(opts.game.alliance, opts.game.period, opts.game.preload, opts.game.loose) : null;
 
     const names = this.kind === 'tank' ? TANK_MOTORS : MECANUM_MOTORS;
     for (const n of names) {
@@ -666,8 +670,10 @@ export class Simulation {
 
   private clampToField(): void {
     const { lo, hi } = this.walls();
-    this.pose.x = clamp(this.pose.x, lo + ROBOT_HALF, hi - ROBOT_HALF);
-    this.pose.y = clamp(this.pose.y, lo + ROBOT_HALF, hi - ROBOT_HALF);
+    const turned = toRad(this.pose.headingDeg);
+    const half = this.corners ? ROBOT_HALF * (Math.abs(Math.cos(turned)) + Math.abs(Math.sin(turned))) : ROBOT_HALF;
+    this.pose.x = clamp(this.pose.x, lo + half, hi - half);
+    this.pose.y = clamp(this.pose.y, lo + half, hi - half);
     if (this.game) {
       const free = pushOutOfObstacles(this.pose.x, this.pose.y, ROBOT_HALF);
       this.pose.x = free.x;

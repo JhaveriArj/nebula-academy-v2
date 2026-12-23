@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import boothStart from '../content/booth/start.json';
 import booth from '../content/booth/booth.json';
 import jobs from '../content/club/jobs.json';
 import team from '../content/pages/team.json';
@@ -37,26 +38,30 @@ describe('pages for people around the lessons', () => {
 });
 
 describe('booth mode', () => {
-  const PLAIN: Scene = { robot: 'tank', field: 'plain', start: { x: 91.44, y: 22.86, headingDeg: 0 }, periodMs: 30_000 };
+  const PLAIN: Scene = { robot: 'tank', field: 'plain', start: boothStart.start, periodMs: 30_000 };
+  const { y0, y1 } = boothStart.zone;
   const code = (name: string) => readFileSync(`content/booth/${name}.java`, 'utf8');
   const y = (source: string) => { const run = runClub(source, PLAIN, source); expect(run.error).toBeFalsy(); return run.frames.at(-1)!.y; };
 
   it('has one number that works, one too small and one too big', () => {
     const ends = booth.change.choices.map((c) => y(code('change').replace('500', String(c.value))));
-    expect(ends[0]).toBeLessThan(90);
-    expect(ends[1]).toBeGreaterThan(90);
-    expect(ends[1]).toBeLessThan(170);
-    expect(ends[2]).toBeGreaterThan(170);
+    expect(ends[0]).toBeLessThan(y0);
+    expect(ends[1]).toBeGreaterThan(y0);
+    expect(ends[1]).toBeLessThan(y1);
+    expect(ends[2]).toBeGreaterThan(y1);
   });
 
   it('has one mistake, and fixing it reaches the box', () => {
     expect(code('mistake').split('-0.5')).toHaveLength(2);
-    expect(y(code('mistake'))).toBeLessThan(60);
-    expect(y(code('mistake').replace('-0.5', '0.5'))).toBeGreaterThan(90);
+    const spin = runClub(code('mistake'), PLAIN);
+    // It spins on the spot, with its corners (32 cm from the middle) clear of every wall.
+    for (const f of spin.frames) expect(Math.min(f.x, f.y)).toBeGreaterThan(33);
+    expect(spin.frames.at(-1)!.y).toBeLessThan(60);
+    expect(y(code('mistake').replace('-0.5', '0.5'))).toBeGreaterThan(y0);
   });
 
-  it.each([500, 700, 900, 1100])('tips the HIVE after a push of %i ms', (ms) => {
-    const scene: Scene = { robot: 'club', field: 'biobuzz', period: 'driver', start: { x: 150.505, y: 26.21, headingDeg: 0 }, periodMs: 12_000,
+  it.each([500, 700, 900, 1000])('tips the HIVE after a push of %i ms', (ms) => {
+    const scene: Scene = { robot: 'club', field: 'biobuzz', period: 'driver', start: { x: 150.505, y: 32, headingDeg: 0 }, periodMs: 12_000,
       pad: [{ from: 0.5, to: 0.5 + ms / 1000, hold: { left_stick_y: -1 } }, { from: 3, to: 11, hold: { a: true } }] };
     const run = runClub(code('drive'), scene, code('drive'));
     expect(run.frames.at(-1)!.game!.score.tips).toBeGreaterThan(0);

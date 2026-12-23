@@ -4,7 +4,8 @@ import season from '../../content/season/biobuzz.json';
 
    Every size, position and point value comes from content/season/biobuzz.json, which cites the
    manual. What is simplified is listed here, so nobody mistakes it for the real thing:
-   - A HIVE tips at a fixed number of pieces. The manual gives no number.
+   - A HIVE tips at a set weight. The weights are our estimate. They match the four amounts in section
+     12.3 of the Event Field Setup Guide.
    - Pieces are balls that fall, bounce a little and roll. They do not hit each other.
    - The launcher always throws at the same angle, and only flywheel speed changes the shot.
    - A shot that misses the opening passes the HIVE without hitting it.
@@ -15,7 +16,8 @@ export type Alliance = 'red' | 'blue';
 export type Side = 'audience' | 'far';
 export type PieceKind = 'pollen' | 'nectarRed' | 'nectarBlue';
 export type Period = 'auto' | 'driver';
-export type ShotResult = 'flying' | 'cell' | 'short' | 'over' | 'wide';
+/** away: the HIVE had tipped, so the CELL it was thrown at had turned to the other side. */
+export type ShotResult = 'flying' | 'cell' | 'short' | 'over' | 'wide' | 'away';
 
 export interface Piece {
   kind: PieceKind;
@@ -34,6 +36,8 @@ export interface Shot {
   result: ShotResult;
   /** Set as the ball passes its own HIVE's opening without going in. */
   passed?: 'short' | 'over';
+  /** How many times its HIVE had tipped when it left the robot, or -1 if the raised end was not on the robot's side. */
+  tips: number;
 }
 
 export interface Score {
@@ -118,7 +122,7 @@ export class BioBuzz {
   /** True for the step in which a ball went through the flywheels; the sim slows them. */
   launched = false;
 
-  constructor(readonly alliance: Alliance = 'red', readonly period: Period = 'auto', preload: number = season.pieces.pollen.perRobotAtStart) {
+  constructor(readonly alliance: Alliance = 'red', readonly period: Period = 'auto', preload: number = season.pieces.pollen.perRobotAtStart, loose: readonly { x: number; y: number }[] = []) {
     const add = (kind: PieceKind, at: Piece['at'], x: number, y: number, z: number, where?: string) =>
       this.pieces.push({ kind, at, x, y, z, vx: 0, vy: 0, vz: 0, ...(where ? { in: where } : {}) });
 
@@ -129,6 +133,7 @@ export class BioBuzz {
       add('pollen', 'floor', F.gardens.blue.x1 - pr - i * pr * 2, INSIDE.hi - pr, pr);
     }
     for (let i = 0; i < preload; i++) add('pollen', 'held', 0, 0, 0);
+    for (const p of loose) add('pollen', 'floor', p.x, p.y, pr);
     for (const a of ['red', 'blue'] as const) {
       this.hives[a].angle = this.hives[a].raised === 'audience' ? H.tiltDeg : -H.tiltDeg;
       for (let i = 0; i < season.pieces.nectar.startInCell; i++) add(a === 'red' ? 'nectarRed' : 'nectarBlue', 'cell', 0, 0, 0, a);
@@ -142,6 +147,11 @@ export class BioBuzz {
 
   inCell(a: Alliance): number {
     return this.pieces.filter((p) => p.at === 'cell' && p.in === a).length;
+  }
+
+  private weightInCell(a: Alliance): number {
+    const { pollen, nectar } = season.simplified.tipWeight;
+    return this.pieces.reduce((sum, p) => sum + (p.at === 'cell' && p.in === a ? (p.kind === 'pollen' ? pollen : nectar) : 0), 0);
   }
 
   step(robot: RobotState, dt: number, timeMs: number): void {
@@ -247,7 +257,7 @@ export class BioBuzz {
       x: r.x + fx * LAUNCH.forwardCm, y: r.y + fy * LAUNCH.forwardCm, z: LAUNCH.heightCm,
       vx: fx * speed * Math.cos(a), vy: fy * speed * Math.cos(a), vz: speed * Math.sin(a),
     });
-    this.shots.push({ atMs: timeMs, speed: Math.round(r.flywheel), result: 'flying' });
+    this.shots.push({ atMs: timeMs, speed: Math.round(r.flywheel), result: 'flying', tips: this.facing(r) ? this.tips[this.alliance] : -1 });
   }
 
   /* ----------------------------------------------------------------- pieces */
@@ -284,10 +294,17 @@ export class BioBuzz {
     delete p.shot;
   }
 
+  private facing(r: RobotState): boolean {
+    const hive = this.hives[this.alliance];
+    return hive.tippingMs === 0 && hive.raised === (r.y < H.centreY ? 'audience' : 'far');
+  }
+
   /** Short means too low to reach the opening, over means too high, wide means off to one side. */
   private whyMissed(p: Piece): ShotResult {
     if (Math.abs(p.x - hiveX(this.alliance)) > H.cell.widthCm / 2) return 'wide';
-    return (p.shot === undefined ? undefined : this.shots[p.shot]?.passed) ?? 'short';
+    const shot = p.shot === undefined ? undefined : this.shots[p.shot];
+    if (shot && (shot.tips !== this.tips[this.alliance] || this.hives[this.alliance].tippingMs > 0)) return 'away';
+    return shot?.passed ?? 'short';
   }
 
   /** The raised opening is a slanted window. A ball that crosses it going inwards is in. */
@@ -340,7 +357,7 @@ export class BioBuzz {
     for (const who of ['red', 'blue'] as const) {
       const hive = this.hives[who];
       if (hive.tippingMs === 0) {
-        if (this.inCell(who) >= season.simplified.piecesToTip) hive.tippingMs = TIP_MS;
+        if (this.weightInCell(who) >= season.simplified.tipWeight.tipsAt) hive.tippingMs = TIP_MS;
         continue;
       }
       hive.tippingMs = Math.max(0, hive.tippingMs - ms);

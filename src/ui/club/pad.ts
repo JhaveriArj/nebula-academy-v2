@@ -18,7 +18,10 @@ export interface Pad {
   destroy(): void;
 }
 
-const REACH = 34;
+
+/** How far the thumb slides: this part of the base's width, or this percent of its own. */
+const REACH_PART = 0.3;
+const THUMB_TRAVEL = 65;
 
 export function createPad(options: PadOptions): Pad {
   const down = new Set<string>();
@@ -33,6 +36,7 @@ export function createPad(options: PadOptions): Pad {
     const base = el('div', { class: 'pad-base', role: 'img', 'aria-label': `${label}. Drag it, or hold ${hint}.` }, thumb);
     const move = (e: PointerEvent) => {
       const b = base.getBoundingClientRect();
+      const REACH = b.width * REACH_PART;
       const at = (v: number) => Math.max(-1, Math.min(1, v / REACH));
       touch[side] = { x: sideways ? at(e.clientX - b.left - b.width / 2) : 0, y: at(e.clientY - b.top - b.height / 2) };
     };
@@ -77,7 +81,8 @@ export function createPad(options: PadOptions): Pad {
       if (i === 0 && real) { y ||= (real.buttons[13]?.pressed ? 1 : 0) - (real.buttons[12]?.pressed ? 1 : 0); if (sideways) x ||= (real.buttons[15]?.pressed ? 1 : 0) - (real.buttons[14]?.pressed ? 1 : 0); }
       state[`${side}_stick_y`] = y;
       state[`${side}_stick_x`] = x;
-      thumbs.get(side)!.style.transform = `translate(${x * REACH}px, ${y * REACH}px)`;
+      // Percent of the thumb, which is a fixed part of the base, so any size of stick works.
+      thumbs.get(side)!.style.transform = `translate(${x * THUMB_TRAVEL}%, ${y * THUMB_TRAVEL}%)`;
     });
     const place: Record<Button, number[]> = { right_bumper: [5, 7], left_bumper: [4, 6], a: [0, 1, 2, 3] };
     for (const { key, code } of options.buttons) {

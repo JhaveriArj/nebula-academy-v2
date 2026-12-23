@@ -47,8 +47,20 @@
       "raisedAtStart": { "red": "audience", "blue": "far" }
     }
   },
+  "hiveTest": {
+    "source": "https://ftc-resources.firstinspires.org/ftc/archive/2027/field/eventfieldguide",
+    "document": "Event Field Setup Guide",
+    "section": "12.3",
+    "checkedOn": "2026-12-23",
+    "rows": [
+      { "nectar": 3, "pollen": 3, "tips": true },
+      { "nectar": 3, "pollen": 2, "tips": false },
+      { "nectar": 0, "pollen": 8, "tips": true },
+      { "nectar": 0, "pollen": 7, "tips": false }
+    ]
+  },
   "simplified": {
-    "piecesToTip": 7,
-    "why": "The manual does not say how many pieces tip a HIVE. The simulator tips at 7, counting the 3 NECTAR that start inside, so a real HIVE may need more or fewer."
+    "tipWeight": { "pollen": 1, "nectar": 1.8, "tipsAt": 8 },
+    "why": "A HIVE tips by weight. Section 12.3 of the official Event Field Setup Guide gives four test amounts, listed under hiveTest. The three weights here are our own estimate, picked to match all four. The official guide does not give weights."
   }
 }

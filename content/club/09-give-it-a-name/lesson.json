@@ -306,7 +306,7 @@
     ]
   },
   "use": {
-    "says": "Our auto is a list of names like these. When something goes wrong in a match, we can tell from the name which group of lines to open.",
+    "says": "Our auto is made of named groups of lines like these. The name tells you which group to open when you want to change something.",
     "simplified": "Our real methods do more, and some take a number inside the ( )."
   },
   "lines": [

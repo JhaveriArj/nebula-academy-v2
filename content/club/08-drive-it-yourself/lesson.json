@@ -13,15 +13,29 @@
     "preload": 0,
     "period": "driver",
     "start": {
-      "x": 40,
-      "y": 95,
-      "headingDeg": 180
+      "x": 70,
+      "y": 120,
+      "headingDeg": 0
     },
+    "loose": [
+      {
+        "x": 70,
+        "y": 168
+      },
+      {
+        "x": 62,
+        "y": 215
+      },
+      {
+        "x": 84,
+        "y": 260
+      }
+    ],
     "periodMs": 4000,
     "pad": [
       {
         "from": 1,
-        "to": 1.4,
+        "to": 1.5,
         "hold": {
           "left_stick_y": -1
         }
@@ -67,12 +81,12 @@
   },
   "watch": {
     "look": "Watch the left stick below the field, and the wheels right after it.",
-    "right": "The robot copied the stick the whole time, and stopped when the stick did.",
-    "wrong": "The robot copied the stick the whole time, and stopped when the stick did."
+    "right": "The robot copied the stick the whole time. It drove away from you, and stopped when the stick did.",
+    "wrong": "The robot copied the stick the whole time. It drove away from you, and stopped when the stick did."
   },
   "change": {
     "title": "What is the minus for?",
-    "ask": "Take away the minus sign in front of gamepad1. The driver pushes the stick forward again. Which way do you think the robot will go?",
+    "ask": "Take away the minus sign in front of gamepad1. The robot faces away from you, and the driver pushes the stick forward again. Which way do you think it will go?",
     "code": "show.java",
     "goals": [
       {
@@ -120,7 +134,7 @@
       "The minus sign is right after the =.",
       "The line becomes: double forward = gamepad1.left_stick_y;"
     ],
-    "done": "It went backward. A stick pushed forward gives -1, which surprises everyone. The minus sign turns it into 1."
+    "done": "It came backward, toward you. A stick pushed forward gives -1, which surprises everyone. The minus sign turns it into 1."
   },
   "build": {
     "title": "Drive it yourself",
@@ -362,8 +376,8 @@
     ]
   },
   "use": {
-    "says": "Our drivers use two controllers, and each button has a job. The code is one loop: read the controls, decide, set the motors. Then around again.",
-    "simplified": "Our robot can also slide sideways. That takes one more line of math for each wheel."
+    "says": "Our driver uses one controller, and most of its buttons have a job. The code is one loop: read the controls, decide, set the motors. Then around again.",
+    "simplified": "Our robot can also slide sideways. That takes a little more math for each wheel."
   },
   "lines": [
     {

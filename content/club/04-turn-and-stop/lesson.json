@@ -271,8 +271,8 @@
     ]
   },
   "use": {
-    "says": "Our auto is a list of moves too. When we change where the robot starts, we go through the list and check that each move still makes sense from there.",
-    "simplified": "Real robots check their direction with a sensor while they turn. This one turns for a set time."
+    "says": "Our auto is a list of moves too. Each move starts where the last one ended, so the order matters.",
+    "simplified": "Our robot also checks its direction with a sensor. This one turns for a set time."
   },
   "lines": [
     {

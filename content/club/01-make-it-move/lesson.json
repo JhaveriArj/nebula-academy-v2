@@ -324,7 +324,7 @@
     ]
   },
   "use": {
-    "says": "The first thing our robot does in auto is drive off the wall. Its code turns the drive motors on, then stops them.",
+    "says": "Our robot moves the same way. Its code gives each drive motor a power, and gives them 0 to stop.",
     "simplified": "Our robot has four drive motors, so its code sets four powers. Time alone is not exact: the same number goes less far when the battery gets low."
   },
   "lines": [

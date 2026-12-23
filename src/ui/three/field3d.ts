@@ -121,7 +121,12 @@ export async function createField3d(host: HTMLElement, scene: ClubScene, onGiveU
       camera.fov = 36;
       camera.up.set(0, 1, 0);
       const wide = Math.max(1, 1.25 / aspect);
-      if (biobuzz) {
+      if (biobuzz && scene.period === 'driver') {
+        // Where a driver stands: behind the near wall and high enough to see over it, so "forward" goes up the screen.
+        const back = Math.max(1, 1.24 / aspect);
+        camera.position.set(-0.95 * back, 4.75 * back, 4.35 * back);
+        camera.lookAt(0, 0.1, 0.12);
+      } else if (biobuzz) {
         camera.position.set(-3.5 * wide, 2.9 * wide, 4.6 * wide);
         camera.lookAt(-0.15, 0.42, 0.15);
       } else {

@@ -5,7 +5,7 @@
   "minutes": 14,
   "mission": {
     "name": "Launch when ready",
-    "brief": "In BIOBUZZ, each team has a HIVE that tilts like a seesaw. Launch enough POLLEN balls into its raised end, called a CELL, and it tips for 20 points. The launcher is two spinning wheels. They need time to speed up, and a ball launched too early falls short."
+    "brief": "In BIOBUZZ, each team has a HIVE that tilts like a seesaw. Launch three POLLEN balls into its raised end, called a CELL, and it tips for 20 points. You carry four, so one is a spare. The launcher is two spinning wheels. They need time to speed up, and a ball launched too early falls short."
   },
   "scene": {
     "robot": "club",
@@ -52,8 +52,8 @@
   },
   "watch": {
     "look": "Watch the speed. See what it does right after each ball leaves.",
-    "right": "The robot waited, as you said. Each ball slows the wheels down, so it waits again before the next one.",
-    "wrong": "The robot waited for the speed before every ball. Each ball slows the wheels down, so it had to wait again."
+    "right": "The robot waited, as you said. Each ball slows the wheels down, so it waits again before the next one. The third ball tips the HIVE, and the fourth is a spare.",
+    "wrong": "The robot waited for the speed before every ball. Each ball slows the wheels down, so it had to wait again. The third ball tips the HIVE, and the fourth is a spare."
   },
   "change": {
     "title": "Ask a different question",
@@ -140,11 +140,13 @@
         "missed": "{shotsShort} of your {shots} balls fell short."
       },
       {
-        "label": "All four balls land in the CELL",
+        "label": "Three balls land in the CELL",
         "when": {
-          "shotsIn": 4
+          "shotsIn": {
+            "gt": 2
+          }
         },
-        "missed": "{shotsIn} of 4 balls landed in the CELL."
+        "missed": "{shotsIn} of your {shots} balls landed in the CELL. The HIVE needs three."
       },
       {
         "label": "The HIVE tips",
@@ -153,7 +155,7 @@
             "gt": 0
           }
         },
-        "missed": "The HIVE has not tipped yet. It needs all four balls."
+        "missed": "The HIVE has not tipped yet. It needs three balls in the CELL."
       }
     ],
     "help": [
@@ -270,7 +272,7 @@
             "lacks": "if\\s*\\("
           }
         },
-        "say": "Waiting a set time worked with a full battery. With a tired battery the wheels take longer, and {shotsShort} balls fell short.",
+        "say": "Waiting a set time worked with a full battery. With a tired battery the wheels take longer, so not every ball got there.",
         "attempt": "Ask about the real speed instead of guessing the time. Use if (speed > 1900).",
         "idea": "if-else"
       },

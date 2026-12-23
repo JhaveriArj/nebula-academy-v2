@@ -363,22 +363,23 @@ body[data-route='booth'] .site-header, body[data-route='booth'] .site-footer { d
 .booth-ready, .booth-leave { font-size: var(--t-3); color: var(--sky-ink-2); }
 .booth-ready:empty { display: none; }
 .booth-leave { display: inline-flex; align-items: center; align-self: flex-start; min-height: var(--tap); }
+.booth-words h1:focus { outline: none; box-shadow: none; }
 .booth-code { margin: 0; padding: var(--s-3) var(--s-4); border-radius: var(--radius); background: var(--code); color: var(--code-text); font: 500 clamp(1rem, 1.55vw, 1.5rem)/1.7 var(--mono); overflow-x: auto; }
 .booth-code > code { display: block; }
 .booth-code mark { padding: 2px 8px; border-radius: 4px; background: var(--flare); color: var(--on-flare); font-weight: 800; }
 .booth-line { display: block; width: 100%; min-height: 48px; padding: 0 var(--s-3); border: 1px solid transparent; border-radius: 4px; background: none; color: inherit; font: inherit; text-align: start; white-space: nowrap; cursor: pointer; }
-.booth-line:not(:disabled) { border-color: color-mix(in srgb, var(--code-text) 30%, transparent); }
+.booth-line:not([aria-disabled='true']) { border-color: color-mix(in srgb, var(--code-text) 30%, transparent); }
 .booth-line + .booth-line { margin-top: 4px; }
 .booth-line.is-fixed { background: var(--flare); color: var(--on-flare); }
 .booth-picks, .booth-row { display: flex; flex-wrap: wrap; gap: var(--s-3); }
 .booth-pick { flex: 1; flex-direction: column; min-height: 88px; font-size: var(--t-3); }
 .booth-pick strong { font-size: 2rem; line-height: 1.1; }
-.booth-pick:disabled { background: transparent; color: var(--sky-ink-2); }
+.booth-pick[aria-disabled='true'] { background: transparent; color: var(--sky-ink-2); }
 .booth-says { margin-bottom: var(--s-3); font-weight: 650; }
-.booth .pad { --reach: 1; }
+.booth .pad-base { width: clamp(160px, 11vw, 240px); height: clamp(160px, 11vw, 240px); }
 .booth .pad-stick, .booth .pad-press { font-size: 1.25rem; }
 .booth .pad-keys { color: var(--sky-ink-2); font-size: var(--t-3); }
-.booth .pad-press { min-width: 200px; min-height: 112px; border-color: var(--sky-ink-2); background: var(--sky-2); color: var(--sky-ink); }
+.booth .pad-press { min-width: 200px; min-height: clamp(160px, 11vw, 240px); border-color: var(--sky-ink-2); background: var(--sky-2); color: var(--sky-ink); }
 .booth .pad-press[aria-pressed='true'] { border-color: var(--flare); background: var(--flare); color: var(--on-flare); }
 .booth .booth-row .booth-big { min-height: 52px; padding: 0 var(--s-4); font-size: var(--t-3); }
 .booth-qr { display: grid; place-content: center; height: 100%; margin: 0; padding: var(--s-5); text-align: center; }
@@ -398,7 +399,8 @@ body[data-route='booth'] .site-header, body[data-route='booth'] .site-footer { d
   .booth-pick strong { font-size: 1.5rem; }
   .booth-qr svg { width: 30dvh; }
   .booth-qr figcaption { font-size: var(--t-3); }
-  .booth .pad-press { min-width: 128px; }
+  .booth .pad-base { width: 128px; height: 128px; }
+  .booth .pad-press { min-width: 128px; min-height: 128px; }
 }
 /* A tablet standing up, or a tall event screen. */
 @media (min-width: 700px) and (min-height: 1000px) and (max-aspect-ratio: 1) {
@@ -417,7 +419,7 @@ body[data-route='booth'] .site-header, body[data-route='booth'] .site-footer { d
 .pad-stick { display: flex; align-items: center; gap: var(--s-3); font-size: var(--t-2); line-height: 1.3; }
 .pad-base { position: relative; flex: none; display: grid; place-items: center; width: 112px; height: 112px; border: 2px solid var(--line-strong); border-radius: 50%; background: var(--inset); cursor: grab; touch-action: none; }
 .pad-base:active { cursor: grabbing; }
-.pad-thumb { width: 52px; height: 52px; border-radius: 50%; background: var(--ink); box-shadow: inset 0 0 0 5px var(--ink), inset 0 0 0 7px var(--panel); }
+.pad-thumb { width: 46%; height: 46%; border-radius: 50%; background: var(--ink); box-shadow: inset 0 0 0 5px var(--ink), inset 0 0 0 7px var(--panel); }
 .pad-keys { display: block; color: var(--ink-2); font-size: var(--t-1); }
 .pad-press { min-width: 128px; min-height: 64px; padding: var(--s-2) var(--s-3); border: 2px solid var(--line-strong); border-radius: var(--radius); background: var(--panel); color: var(--ink); font-size: var(--t-2); line-height: 1.3; cursor: pointer; touch-action: none; }
 .pad-press[aria-pressed='true'] { border-color: var(--ink); background: var(--ink); color: var(--panel); }

@@ -277,7 +277,8 @@ backward: nothing is run again. `src/ui/club/stage.ts` shows a flat field at onc
 3D one when it is ready. If frames stay slow, it swaps back.
 
 The BIOBUZZ field, its scoring and the launcher are in `src/sim/biobuzz.ts`. Sizes and points come from
-`content/season/biobuzz.json`. How many pieces tip a HIVE is our simplification and is labelled as one.
+`content/season/biobuzz.json`. A HIVE tips by weight. Our weights are an estimate that
+matches the four test amounts in the Event Field Setup Guide, section 12.3 (`hiveTest` in that file).
 
 ## Old pages
 

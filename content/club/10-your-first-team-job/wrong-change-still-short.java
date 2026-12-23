@@ -15,7 +15,7 @@ public class TeamAuto extends LinearOpMode {
 
     // Numbers to tune at practice.
     int leaveTime = 490;
-    double launchSeconds = 4;
+    double launchSeconds = 3.5;
     int slideTime = 2100;
     int forwardTime = 3000;
 

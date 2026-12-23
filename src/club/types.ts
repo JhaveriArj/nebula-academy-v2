@@ -19,6 +19,8 @@ export interface Scene {
   periodMs: number;
   zone?: Zone;
   preload?: number;
+  /** POLLEN lying on the floor at the start, as other robots leave it during a match. */
+  loose?: { x: number; y: number }[];
   /** Auto unless this says driver. */
   period?: 'auto' | 'driver';
   /** For a driver program: the moves a test driver makes. */

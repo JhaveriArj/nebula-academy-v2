@@ -27,21 +27,24 @@
     ],
     "short": "It stopped too early. Pick a longer time.",
     "far": "It went too far. Pick a shorter time.",
-    "right": "It stopped in the box. You changed the code, and the robot did something new.",
+    "rightTitle": "It stopped in the box!",
+    "right": "You changed the code, and the robot did something new.",
     "next": "Next: fix a mistake"
   },
   "fix": {
     "title": "Find the mistake",
     "ask": "The robot should drive straight to the box. It spins instead, because one wheel goes backward. Tap the line with the mistake.",
     "wrong": "That line is fine. Look for a minus sign. It makes a wheel go backward.",
-    "right": "You fixed it. Both wheels push forward now, so the robot drives straight.",
+    "rightTitle": "You fixed it!",
+    "right": "Both wheels push forward now, so the robot drives straight.",
     "next": "Next: drive it"
   },
   "drive": {
     "title": "Now you drive",
-    "ask": "Push the stick up and stop in the orange box. Then hold Launch until the HIVE tips.",
+    "ask": "Push the stick up and stop in the orange box. Then hold Launch. Throw balls into the HIVE, the big red seesaw, until it tips.",
     "missed": "Those balls missed. Put the robot back, stop in the orange box, then hold Launch.",
-    "right": "You tipped the HIVE! That is worth 20 points in a real match.",
+    "rightTitle": "You tipped the HIVE!",
+    "right": "That is worth 20 points in a real match.",
     "back": "Put the robot back",
     "next": "Finish"
   },
