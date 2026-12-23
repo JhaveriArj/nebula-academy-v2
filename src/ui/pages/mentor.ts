@@ -37,7 +37,8 @@ export function mentorPage(tierParam: string | null): HTMLElement {
   );
 
   const sheet = el('article', { class: 'mentor-sheet kit-paper is-plain' });
-  const page = el('div', { class: 'mentor-shell' }, side, el('div', { class: 'mentor-main' }, sheet));
+  // The first page lists every guide itself, so it needs no list beside it.
+  const page = el('div', { class: tier === null ? 'mentor-shell is-home' : 'mentor-shell' }, tier === null ? null : side, el('div', { class: 'mentor-main' }, sheet));
 
   if (tier === null) {
     mount(sheet,

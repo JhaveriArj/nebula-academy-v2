@@ -982,6 +982,7 @@ html .legacy { scrollbar-gutter: stable; }
   gap: var(--s7);
   padding: var(--s6) var(--edge, var(--s5)) var(--s8);
 }
+.legacy .mentor-shell.is-home { grid-template-columns: minmax(0, 880px); justify-content: center; }
 .legacy .mentor-side { position: sticky; top: 96px; align-self: start; display: flex; flex-direction: column; gap: var(--s3); }
 .legacy .mentor-side-title { margin: 0; font-size: 1.125rem; }
 .legacy .mentor-side-title a { display: inline-flex; align-items: center; min-height: var(--tap); color: var(--ink); text-decoration: none; }
@@ -1081,7 +1082,7 @@ html .legacy { scrollbar-gutter: stable; }
 }
 
 @media (max-width: 1000px) {
-  .legacy .mentor-shell { grid-template-columns: minmax(0, 1fr); gap: var(--s4); padding: var(--s4) var(--s4) var(--s7); }
+  .legacy .mentor-shell, .legacy .mentor-shell.is-home { grid-template-columns: minmax(0, 1fr); gap: var(--s4); padding: var(--s4) var(--s4) var(--s7); }
   .legacy .mentor-side { position: static; }
   .legacy .mentor-side-list { flex-direction: row; overflow-x: auto; gap: var(--s1); }
   .legacy .mentor-side-link[aria-current='page']::before { display: none; }
