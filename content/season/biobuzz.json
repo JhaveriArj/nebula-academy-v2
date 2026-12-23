@@ -18,21 +18,23 @@
   "aprilTags": { "redFar": [30, 31, 32, 33], "redAudience": [34, 35, 36, 37], "blueAudience": [38, 39, 40, 41], "blueFar": [42, 43, 44, 45] },
   "field": {
     "sizeCm": 365.76,
+    "insideCm": { "lo": 3.35, "hi": 362.41 },
+    "measured": "Positions and sizes were measured on 2026-12-22 from the official field CAD, https://ftc-resources.firstinspires.org/ftc/field/field-cad-step. sizeCm is the outside of the walls; robots drive between the two insideCm lines.",
     "tiles": 6,
     "axes": "Centimetres. (0, 0) is the corner nearest the audience on the red side. x runs from red to blue, y runs away from the audience.",
     "loadingZones": {
-      "red": { "x0": 0, "y0": 245.1, "x1": 27.95, "y1": 303.5 },
-      "blue": { "x0": 337.81, "y0": 62.26, "x1": 365.76, "y1": 120.66 }
+      "red": { "x0": 3.35, "y0": 243.6, "x1": 32.75, "y1": 301.25 },
+      "blue": { "x0": 333.0, "y0": 64.5, "x1": 362.41, "y1": 122.15 }
     },
     "gardens": {
-      "red": { "x0": 0, "y0": 0, "x1": 58.4, "y1": 5.1 },
-      "blue": { "x0": 307.36, "y0": 360.66, "x1": 365.76, "y1": 365.76 }
+      "red": { "x0": 4.9, "y0": 4.8, "x1": 62.5, "y1": 10.0 },
+      "blue": { "x0": 303.3, "y0": 355.8, "x1": 360.9, "y1": 361.0 }
     },
     "flowers": [
-      { "id": "redSide", "x": 6.1, "y": 121.92 },
-      { "id": "audience", "x": 243.84, "y": 6.1 },
-      { "id": "blueSide", "x": 359.66, "y": 243.84 },
-      { "id": "far", "x": 121.92, "y": 359.66 }
+      { "id": "redSide", "x": 10.08, "y": 123.48 },
+      { "id": "audience", "x": 242.28, "y": 10.08 },
+      { "id": "blueSide", "x": 355.68, "y": 242.28 },
+      { "id": "far", "x": 123.48, "y": 355.68 }
     ],
     "flower": { "topHeightCm": 54.6, "topOpeningCm": 10.15, "retrievalHeightCm": 9.0, "radiusCm": 6.1 },
     "hive": {

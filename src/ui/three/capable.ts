@@ -1,4 +1,4 @@
-import { getStill } from '../../progress/store';
+import { getDetail, getStill } from '../../progress/store';
 
 /* Whether this machine should get live 3D. Everything that says no still gets the same page,
    with pictures rendered from the same models. */
@@ -9,6 +9,14 @@ let answer: boolean | null = null;
 /** Set when a scene ran too slowly, so no other scene tries again in this visit. */
 let tooSlow = false;
 export const giveUpOn3d = (): void => { tooSlow = true; };
+
+/** High until a scene proves too slow, unless Settings says which. */
+let level: 'high' | 'medium' = 'high';
+export const lowerLevel = (): void => { level = 'medium'; };
+export const currentLevel = (): 'high' | 'medium' => {
+  const picked = getDetail();
+  return picked === 'auto' ? level : picked;
+};
 
 export function can3d(): boolean {
   if (tooSlow || getStill() || innerWidth < MIN_WIDTH) return false;

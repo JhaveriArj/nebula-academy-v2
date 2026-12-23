@@ -7,7 +7,7 @@ import {
   TILE_RGB,
   type FieldElement,
 } from './field';
-import { BioBuzz, pushOutOfObstacles, type Alliance, type GameFrame, type Period } from './biobuzz';
+import { BioBuzz, INSIDE, pushOutOfObstacles, type Alliance, type GameFrame, type Period } from './biobuzz';
 
 /* A deterministic 2D sim. It steps at a fixed 20 ms and never reads wall-clock time,
    so the same Java source produces bit-identical robot state on a Chromebook and in CI.
@@ -372,12 +372,12 @@ export class Simulation {
     const oy = this.pose.y + fy * ROBOT_HALF;
 
     let best = MAX;
-    // Walls.
+    const { lo, hi } = this.walls();
     for (const [nx, ny, wall] of [
-      [1, 0, FIELD_CM],
-      [-1, 0, 0],
-      [0, 1, FIELD_CM],
-      [0, -1, 0],
+      [1, 0, hi],
+      [-1, 0, lo],
+      [0, 1, hi],
+      [0, -1, lo],
     ] as const) {
       const denom = fx * nx + fy * ny;
       if (denom <= 1e-9) continue;
@@ -612,11 +612,18 @@ export class Simulation {
     }
   }
 
+  /** Where the walls stop a robot. The season's field was measured, so it counts the walls' own
+      thickness; the plain practice field is a round 12 ft. */
+  private walls(): { lo: number; hi: number } {
+    return this.game ? INSIDE : { lo: 0, hi: FIELD_CM };
+  }
+
   /** Touching the field's edge, which is where a robot starts a match and what LEAVE is about. */
   touchingWall(): boolean {
     const near = ROBOT_HALF + 0.5;
     const { x, y } = this.pose;
-    return x < near || y < near || x > FIELD_CM - near || y > FIELD_CM - near;
+    const { lo, hi } = this.walls();
+    return x < lo + near || y < lo + near || x > hi - near || y > hi - near;
   }
 
   /** Called when the program finishes, before the robot's motors are cut. */
@@ -655,8 +662,9 @@ export class Simulation {
   }
 
   private clampToField(): void {
-    this.pose.x = clamp(this.pose.x, ROBOT_HALF, FIELD_CM - ROBOT_HALF);
-    this.pose.y = clamp(this.pose.y, ROBOT_HALF, FIELD_CM - ROBOT_HALF);
+    const { lo, hi } = this.walls();
+    this.pose.x = clamp(this.pose.x, lo + ROBOT_HALF, hi - ROBOT_HALF);
+    this.pose.y = clamp(this.pose.y, lo + ROBOT_HALF, hi - ROBOT_HALF);
     if (this.game) {
       const free = pushOutOfObstacles(this.pose.x, this.pose.y, ROBOT_HALF);
       this.pose.x = free.x;

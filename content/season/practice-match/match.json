@@ -1,7 +1,7 @@
 {
   "title": "One robot, one auto, 28 points",
   "ask": "Watch a simplified auto score on a BIOBUZZ field. The robot is running the code you see here.",
-  "scene": { "robot": "club", "field": "biobuzz", "start": { "x": 150.505, "y": 22.86, "headingDeg": 0 }, "periodMs": 30000 },
+  "scene": { "robot": "club", "field": "biobuzz", "start": { "x": 150.505, "y": 26.21, "headingDeg": 0 }, "periodMs": 30000 },
   "parts": [
     { "method": "leaveWall", "says": "Drive off the wall and start the flywheels spinning." },
     { "method": "launchPollen", "says": "Feed a ball only when the flywheel is fast enough. Four balls tip the HIVE." },

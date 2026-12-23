@@ -73,7 +73,7 @@ describe('the launcher', () => {
 
 describe('intake', () => {
   it('stops at four pieces, the most a robot may hold', () => {
-    const s = at(121.92, 330, { game: { name: 'biobuzz', preload: 3 } });
+    const s = at(123.48, 326, { game: { name: 'biobuzz', preload: 3 } });
     s.setMotorPower('intake', 1);
     wait(s, 4000);
     expect(s.game!.held).toBe(season.pieces.maxHeldByRobot);
@@ -81,7 +81,7 @@ describe('intake', () => {
   });
 
   it('takes pieces from the bottom of a FLOWER and lets the rest drop', () => {
-    const s = at(121.92, 330, { game: { name: 'biobuzz', preload: 2 } });
+    const s = at(123.48, 326, { game: { name: 'biobuzz', preload: 2 } });
     s.setMotorPower('intake', 1);
     wait(s, 1500);
     const left = s.game!.pieces.filter((p) => p.in === 'far');
@@ -105,8 +105,8 @@ describe('scoring', () => {
 
   it('parks when any part of the robot is over the LOADING ZONE', () => {
     const g = new BioBuzz();
-    expect(g.isParked({ x: 50, y: 270, half: 22.86 })).toBe(true);
-    expect(g.isParked({ x: 52, y: 270, half: 22.86 })).toBe(false);
+    expect(g.isParked({ x: 55, y: 270, half: 22.86 })).toBe(true);
+    expect(g.isParked({ x: 56, y: 270, half: 22.86 })).toBe(false);
   });
 
   it('pays the lowest NECTAR and the owner of a FLOWER', () => {

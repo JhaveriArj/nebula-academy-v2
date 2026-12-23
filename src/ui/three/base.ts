@@ -1,50 +1,68 @@
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
-import { giveUpOn3d } from './capable';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder_reference.js';
+import { getDetail } from '../../progress/store';
+import { currentLevel, giveUpOn3d, lowerLevel } from './capable';
 
-/* What both 3D scenes share: a renderer, one hard sun, model loading, sizing, and a watch on how long drawing takes. */
+/* What both 3D scenes share: a renderer, studio light, model loading, sizing, drawing quality, and a
+   watch on how long drawing takes. */
 
 const loader = new GLTFLoader();
+// The plain JavaScript decoder. The usual one is WebAssembly, which the security policy would have to allow.
+loader.setMeshoptDecoder({ supported: true, ready: Promise.resolve(), decodeGltfBufferAsync: MeshoptDecoder.decodeGltfBufferAsync } as unknown as Parameters<GLTFLoader['setMeshoptDecoder']>[0]);
 export const model = (name: string): Promise<GLTF> => loader.loadAsync(`${import.meta.env.BASE_URL}3d/${name}.glb`);
 
 export function makeRenderer(host: HTMLElement): THREE.WebGLRenderer {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  // The same colour curve the Blender pictures use, so stills and live scenes match.
+  renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.domElement.setAttribute('aria-hidden', 'true');
   host.append(renderer.domElement);
   return renderer;
 }
 
-/** A small studio for metal to reflect: dark, with one bright panel on the sun's side. */
-export function reflections(renderer: THREE.WebGLRenderer, floor: number, panel: number): THREE.Texture {
-  const room = new THREE.Scene();
-  const box = (w: number, h: number, x: number, y: number, z: number, level: number) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(level, level, level), side: THREE.DoubleSide }));
-    m.position.set(x, y, z);
-    m.lookAt(0, 0, 0);
-    room.add(m);
-  };
-  room.background = new THREE.Color(floor, floor * 1.05, floor * 1.15);
-  box(6, 4, -5, 4, 2, panel);
-  box(8, 2, 5, 2, -4, panel * 0.25);
-  box(12, 12, 0, 7, 0, panel * 0.12);
+/** The soft boxes that metal and clear plastic reflect. art/scenes/light_room.py makes the picture. */
+export async function studio(renderer: THREE.WebGLRenderer): Promise<THREE.Texture> {
+  const picture = await new HDRLoader().loadAsync(`${import.meta.env.BASE_URL}3d/studio.hdr`);
+  picture.mapping = THREE.EquirectangularReflectionMapping;
   const maker = new THREE.PMREMGenerator(renderer);
-  const map = maker.fromScene(room, 0.03).texture;
+  const map = maker.fromEquirectangular(picture).texture;
+  picture.dispose();
   maker.dispose();
   return map;
 }
 
-export function sun(size: number, strength: number): THREE.DirectionalLight {
-  const light = new THREE.DirectionalLight(0xffffff, strength);
+export function sun(size: number, strength: number, color = 0xffffff): THREE.DirectionalLight {
+  const light = new THREE.DirectionalLight(color, strength);
   light.position.set(-size * 0.8, size * 1.5, size * 0.7);
   light.castShadow = true;
   light.shadow.mapSize.set(2048, 2048);
-  light.shadow.bias = -0.0004;
-  light.shadow.normalBias = 0.02;
+  light.shadow.bias = -0.0003;
+  light.shadow.normalBias = 0.012;
+  light.shadow.radius = 5;
   Object.assign(light.shadow.camera, { left: -size, right: size, top: size, bottom: -size, near: 0.1, far: size * 5 });
   return light;
+}
+
+/** A soft dark patch, so a thing standing on the floor looks like it touches it. */
+export function contactShadow(width: number, depth: number, strength = 0.75): THREE.Mesh {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d')!;
+  g.filter = 'blur(9px)';
+  g.fillStyle = '#000';
+  g.fillRect(24, 24, 80, 80);
+  const m = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, opacity: strength, depthWrite: false });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width * 1.6, depth * 1.6), m);
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.renderOrder = 1;
+  return mesh;
 }
 
 export const shadows = (root: THREE.Object3D): void => root.traverse((o) => { if (o instanceof THREE.Mesh) { o.castShadow = true; o.receiveShadow = true; } });
@@ -53,7 +71,10 @@ export function dispose(scene: THREE.Scene, renderer: THREE.WebGLRenderer): void
   scene.traverse((o) => {
     if (!(o instanceof THREE.Mesh)) return;
     (o.geometry as THREE.BufferGeometry).dispose();
-    for (const m of [o.material].flat() as THREE.Material[]) m.dispose();
+    for (const m of [o.material].flat() as THREE.Material[]) {
+      for (const v of Object.values(m)) if (v instanceof THREE.Texture) v.dispose();
+      m.dispose();
+    }
   });
   scene.environment?.dispose();
   renderer.dispose();
@@ -65,9 +86,9 @@ export function dispose(scene: THREE.Scene, renderer: THREE.WebGLRenderer): void
  * Keeps the drawing buffer the size of its host. CSS alone sizes the canvas (app.css), and the host
  * clips it: a canvas even a fraction of a pixel too big can add a scrollbar, which resizes the page,
  * which resizes the canvas, for ever. Setting a buffer's size also clears it, so sizes that have not
- * changed are ignored and `drawNow` must draw before it returns.
+ * changed are ignored and `resizeAndDraw` must draw before it returns.
  */
-export function fit(host: HTMLElement, renderer: THREE.WebGLRenderer, drawNow: (width: number, height: number) => void): () => void {
+export function fit(host: HTMLElement, resizeAndDraw: (width: number, height: number) => void): () => void {
   let width = 0;
   let height = 0;
   const observer = new ResizeObserver(([entry]) => {
@@ -76,8 +97,7 @@ export function fit(host: HTMLElement, renderer: THREE.WebGLRenderer, drawNow: (
     if (!w || !h || (w === width && h === height)) return;
     width = w;
     height = h;
-    renderer.setSize(w, h, false);
-    drawNow(w, h);
+    resizeAndDraw(w, h);
   });
   observer.observe(host);
   return () => observer.disconnect();
@@ -88,32 +108,63 @@ const SMOOTH_MS = 14;
 /** Longer than this and it cannot manage 30, so pictures are better. */
 const TOO_SLOW_MS = 30;
 const SAMPLES = 9;
+/** More dots than this look no sharper and cost a lot: it is what a 4K-ish window would ask for. */
+const MOST_DOTS = 5_600_000;
+
+export interface Painter {
+  draw(): void;
+  resize(width: number, height: number): void;
+}
 
 /**
- * Times how long drawing takes, from handing a frame to the graphics chip until it is done. How
- * often frames are asked for says nothing: a scene that is standing still is not slow.
- * Call it right after rendering. It lowers the resolution first, then asks for pictures.
+ * Draws a scene, and looks after its quality. High adds a gentle bloom on lights and smoother edges;
+ * medium draws straight to the screen. It times how long drawing takes, from handing a frame to the
+ * graphics chip until it is done. (How often frames are asked for says nothing: a scene standing
+ * still is not slow.) Too slow: first medium, then fewer dots, then pictures. A quality the person
+ * picked in Settings is kept.
  */
-export function watchDrawTime(renderer: THREE.WebGLRenderer, redraw: () => void, onGiveUp: () => void): () => void {
+export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, onGiveUp: () => void): Painter {
   const gl = renderer.getContext() as WebGL2RenderingContext;
+  const chosen = getDetail() !== 'auto';
+  let size = { w: 1, h: 1 };
+  let scale = 1;
+  let composer: EffectComposer | null = null;
+  if (currentLevel() === 'high') {
+    composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
+    // Only things brighter than white glow, which is lamps and their reflections.
+    composer.addPass(new RenderPass(scene, camera));
+    composer.addPass(new UnrealBloomPass(new THREE.Vector2(1, 1), 0.22, 0.5, 1.4));
+    composer.addPass(new OutputPass());
+  }
+
+  function applySize(): void {
+    const most = Math.sqrt(MOST_DOTS / (size.w * size.h));
+    const ratio = Math.max(1, Math.min(devicePixelRatio, 2, most) * scale);
+    renderer.setPixelRatio(ratio);
+    renderer.setSize(size.w, size.h, false);
+    composer?.setPixelRatio(ratio);
+    composer?.setSize(size.w, size.h);
+  }
+  const paint = () => { if (composer) composer.render(); else renderer.render(scene, camera); };
+
   let waiting = false;
   let skip = 3; // The first frames also compile and upload, which happens once.
   let times: number[] = [];
   let slowRounds = 0;
-
   function judge(): void {
     const typical = times.sort((a, b) => a - b)[SAMPLES >> 1]!;
     times = [];
-    (globalThis as { nebulaDrawMs?: number }).nebulaDrawMs = Math.round(typical * 10) / 10;
+    Object.assign(globalThis, { nebulaDrawMs: Math.round(typical * 10) / 10, nebulaQuality: composer ? 'high' : 'medium' });
     if (typical <= SMOOTH_MS) { slowRounds = 0; return; }
-    if (++slowRounds < 2) return;
+    if (++slowRounds < 2 || chosen) return;
     slowRounds = 0;
-    const ratio = renderer.getPixelRatio();
-    if (ratio > 1) { renderer.setPixelRatio(Math.max(1, ratio * 0.75)); redraw(); }
-    else if (typical > TOO_SLOW_MS) { giveUpOn3d(); onGiveUp(); }
+    if (composer) { composer.dispose(); composer = null; lowerLevel(); }
+    else if (renderer.getPixelRatio() > 1) scale *= 0.75;
+    else { if (typical > TOO_SLOW_MS) { giveUpOn3d(); onGiveUp(); } return; }
+    applySize();
+    paint();
   }
-
-  return () => {
+  function timeIt(): void {
     if (waiting) return;
     if (skip > 0) { skip--; return; }
     const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
@@ -129,5 +180,10 @@ export function watchDrawTime(renderer: THREE.WebGLRenderer, redraw: () => void,
       if (times.push(performance.now() - from) >= SAMPLES) judge();
     };
     setTimeout(look, 0);
+  }
+
+  return {
+    draw() { paint(); timeIt(); },
+    resize(w, h) { size = { w, h }; applySize(); },
   };
 }

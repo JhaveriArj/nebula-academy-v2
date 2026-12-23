@@ -17,3 +17,5 @@ art/scenes/__pycache__/
 .env*
 # Blender backup copies
 *.blend1
+art/renders/*.raw.glb
+art/renders/groups.json

@@ -8,6 +8,7 @@ import clubPath from '../../content/club/path.json';
 export type Mode = 'explorer' | 'builder';
 /** 'auto' follows the device's light or dark setting. */
 export type Appearance = 'auto' | 'light' | 'dark';
+export type Detail = 'auto' | 'high' | 'medium';
 
 export interface LessonProgress {
   passed: boolean;
@@ -41,6 +42,8 @@ export interface ProgressFile {
   appearance: Appearance;
   /** Use pictures instead of live 3D. */
   still: boolean;
+  /** How finely to draw live 3D. 'auto' measures this computer. */
+  detail: Detail;
   lessons: Record<string, LessonProgress>;
   /** lessonId -> the kid's current code. */
   drafts: Record<string, string>;
@@ -62,6 +65,7 @@ const empty = (): ProgressFile => ({
   bigType: false,
   appearance: 'auto',
   still: false,
+  detail: 'auto',
   lessons: {},
   drafts: {},
   club: { passed: {}, steps: {}, drafts: {}, lastOpened: null },
@@ -140,6 +144,7 @@ export function normalise(input: unknown): ProgressFile {
   }
 
   file.still = raw.still === true;
+  if (raw.detail === 'high' || raw.detail === 'medium') file.detail = raw.detail;
   const club = (typeof raw.club === 'object' && raw.club !== null ? raw.club : {}) as Partial<ClubProgress>;
   const stops = new Set(clubPath.path.map((stop) => stop.id));
   for (const [id, at] of entriesOf(club.passed)) if (stops.has(id) && isTime(at)) file.club.passed[id] = at;
@@ -270,6 +275,8 @@ export function reset(): void {
 
 export const getStill = (): boolean => load().still;
 export function setStill(on: boolean): void { load().still = on; save(); }
+export const getDetail = (): Detail => load().detail;
+export function setDetail(detail: Detail): void { load().detail = detail; save(); }
 
 export const clubPassed = (id: string): boolean => id in load().club.passed;
 export const clubPassedIds = (): string[] => Object.keys(load().club.passed);

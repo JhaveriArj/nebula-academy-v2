@@ -52,6 +52,11 @@ export default defineConfig(({ mode }) => ({
       readdirSync(fileURLToPath(new URL('public/art', import.meta.url))).filter((f) => /^[a-z0-9-]+\.webp$/.test(f)).map((f) => f.slice(0, -5)),
     ),
   },
+  // meshoptimizer ships a plain JavaScript decoder but does not list it as an entry point. The
+  // listed one is WebAssembly, which the security policy above would have to allow.
+  resolve: {
+    alias: { 'meshoptimizer/meshopt_decoder_reference.js': fileURLToPath(new URL('node_modules/meshoptimizer/meshopt_decoder_reference.js', import.meta.url)) },
+  },
   build: {
     target: 'es2022',
     outDir: 'dist',

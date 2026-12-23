@@ -63,6 +63,8 @@ export interface RobotState {
 
 const F = season.field;
 const H = F.hive;
+/** The faces of the clear walls. The field's 12 ft includes the walls themselves. */
+export const INSIDE = F.insideCm;
 const COS = Math.cos((H.tiltDeg * Math.PI) / 180);
 const SIN = Math.sin((H.tiltDeg * Math.PI) / 180);
 const GRAVITY = 981;
@@ -121,8 +123,8 @@ export class BioBuzz {
     const pr = radiusOf('pollen');
     for (const f of F.flowers) for (let i = 0; i < 4; i++) add('pollen', 'flower', f.x, f.y, pr + 1 + i * pr * 2, f.id);
     for (let i = 0; i < 4; i++) {
-      add('pollen', 'floor', F.gardens.red.x0 + pr + i * pr * 2, pr, pr);
-      add('pollen', 'floor', F.gardens.blue.x1 - pr - i * pr * 2, F.sizeCm - pr, pr);
+      add('pollen', 'floor', F.gardens.red.x0 + pr + i * pr * 2, INSIDE.lo + pr, pr);
+      add('pollen', 'floor', F.gardens.blue.x1 - pr - i * pr * 2, INSIDE.hi - pr, pr);
     }
     for (let i = 0; i < preload; i++) add('pollen', 'held', 0, 0, 0);
     for (const a of ['red', 'blue'] as const) {
@@ -263,8 +265,8 @@ export class BioBuzz {
         this.layOutCells();
         return;
       }
-      if (p.x < r || p.x > F.sizeCm - r) { p.vx *= -0.3; p.x = clamp(p.x, r, F.sizeCm - r); }
-      if (p.y < r || p.y > F.sizeCm - r) { p.vy *= -0.3; p.y = clamp(p.y, r, F.sizeCm - r); }
+      if (p.x < INSIDE.lo + r || p.x > INSIDE.hi - r) { p.vx *= -0.3; p.x = clamp(p.x, INSIDE.lo + r, INSIDE.hi - r); }
+      if (p.y < INSIDE.lo + r || p.y > INSIDE.hi - r) { p.vy *= -0.3; p.y = clamp(p.y, INSIDE.lo + r, INSIDE.hi - r); }
       if (p.z <= r && p.vz < 0) {
         p.z = r;
         this.settleShot(p, this.whyMissed(p));
@@ -326,8 +328,8 @@ export class BioBuzz {
       p.x = r.x + fx * a2 + fy * r2;
       p.y = r.y + fy * a2 - fx * r2;
     }
-    p.x = clamp(p.x, rad, F.sizeCm - rad);
-    p.y = clamp(p.y, rad, F.sizeCm - rad);
+    p.x = clamp(p.x, INSIDE.lo + rad, INSIDE.hi - rad);
+    p.y = clamp(p.y, INSIDE.lo + rad, INSIDE.hi - rad);
   }
 
   /* ------------------------------------------------------------------ hives */

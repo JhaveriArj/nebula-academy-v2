@@ -26,7 +26,7 @@ public class PracticeAuto extends LinearOpMode {
     void leaveWall() {
         flywheelPollen.setVelocity(2000);
         flywheelPollen2.setVelocity(-2000);
-        drive(0.5, 0, 560);
+        drive(0.5, 0, 490);
     }
 
     void launchPollen() {

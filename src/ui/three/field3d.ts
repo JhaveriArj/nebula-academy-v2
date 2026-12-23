@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import type { SimFrame } from '../../sim/simulation';
 import { FLAP_MAX_TICKS } from '../../sim/simulation';
-import { radiusOf, type PieceKind } from '../../sim/biobuzz';
+import type { PieceKind } from '../../sim/biobuzz';
 import type { Scene as ClubScene } from '../../club/types';
 import type { StageView, ViewName } from '../club/stage';
-import { dispose, fit, makeRenderer, model, reflections, shadows, sun, watchDrawTime } from './base';
+import { prefersReducedMotion } from '../dom';
+import { contactShadow, createPainter, dispose, fit, makeRenderer, model, studio, sun } from './base';
+import { dress, loadGrain } from './materials';
 
 /* The practice field in 3D. It draws only when something changed, so it costs nothing while
    someone reads or types. Metres; the simulator's centimetres go through at(). */
@@ -16,20 +18,47 @@ const TICKS_PER_TURN = 537.7;
 
 export async function createField3d(host: HTMLElement, scene: ClubScene, onGiveUp: () => void): Promise<StageView> {
   const biobuzz = scene.field === 'biobuzz';
-  const [field, robot] = await Promise.all([model(`field-${scene.field}`), model(scene.robot === 'club' ? 'robot-club' : 'robot-tank')]);
-
+  const robotName = scene.robot === 'club' ? 'robot-club' : 'robot-tank';
+  const fieldName = `field-${scene.field}`;
   const renderer = makeRenderer(host);
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 1.0;
+  let loaded;
+  try {
+    const grain = await loadGrain(renderer);
+    loaded = await Promise.all([
+      model(fieldName).then((g) => dress(g, fieldName, renderer, grain, `floor-${scene.field}`)),
+      model(robotName).then((g) => dress(g, robotName, renderer, grain)),
+      biobuzz ? model('balls').then((g) => dress(g, 'balls', renderer, grain)) : null,
+      studio(renderer),
+    ]);
+  } catch (e) {
+    renderer.dispose();
+    renderer.domElement.remove();
+    throw e;
+  }
+  const [field, robot, ballModel, light] = loaded;
   const world = new THREE.Scene();
   world.background = token('--sky-2');
-  world.environment = reflections(renderer, 0.16, 5);
-  world.environmentIntensity = 0.7;
-  const key = sun(2.9, 3.1);
-  const fill = new THREE.DirectionalLight(0x9fb8dd, 0.7);
-  fill.position.set(4, 3, -3);
-  world.add(key, fill, field.scene, robot.scene);
-  shadows(field.scene);
-  shadows(robot.scene);
+  const haze = new THREE.Fog(token('--sky-2'), 7, 15);
+  world.environment = light;
+  world.environmentIntensity = 0.36;
+  const key = sun(2.9, 2.9, 0xfff1df);
+  const fill = new THREE.DirectionalLight(0x9fc0ff, 0.5);
+  fill.position.set(4, 3, 3);
+  const rim = new THREE.DirectionalLight(0xff9a5c, 0.35);
+  rim.position.set(3, 1.6, -4);
+  // The hall floor around the field, so it does not float in the dark.
+  const hall = new THREE.Mesh(new THREE.CircleGeometry(14, 48), new THREE.MeshStandardMaterial({ color: 0x2a3038, roughness: 0.6 }));
+  hall.rotation.x = -Math.PI / 2;
+  hall.position.y = -0.016;
+  hall.receiveShadow = true;
+  // Everything but the wheels rides on the springs.
+  const sprung = new THREE.Group();
+  sprung.add(...[...robot.scene.children].filter((o) => !o.name.startsWith('wheel')));
+  const patch = contactShadow(0.42, 0.44);
+  patch.position.y = 0.0025;
+  robot.scene.add(sprung, patch);
+  world.add(new THREE.HemisphereLight(0xdfe9ff, 0x6b5f55, 1.1), key, fill, rim, hall, field.scene, robot.scene);
 
   const part = (name: string) => robot.scene.getObjectByName(name) ?? null;
   const wheels = [['wheel_fl', 'frontLeft', 'leftDrive'], ['wheel_bl', 'backLeft', 'leftDrive'], ['wheel_fr', 'frontRight', 'rightDrive'], ['wheel_br', 'backRight', 'rightDrive']]
@@ -42,10 +71,16 @@ export async function createField3d(host: HTMLElement, scene: ClubScene, onGiveU
 
   /* Pieces: one instanced ball per colour. */
   const balls = new Map<PieceKind, THREE.InstancedMesh>();
-  if (biobuzz) {
-    for (const [kind, color] of [['pollen', '--piece-pollen'], ['nectarRed', '--piece-red'], ['nectarBlue', '--piece-blue']] as const) {
-      const mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(radiusOf(kind) / 100, 20, 14), new THREE.MeshStandardMaterial({ color: token(color), roughness: 0.55 }), 48);
-      mesh.castShadow = true;
+  if (ballModel) {
+    // A nectar ball is white in the model and takes its alliance's colour here.
+    for (const [kind, tint] of [['pollen', null], ['nectarRed', '--piece-red'], ['nectarBlue', '--piece-blue']] as const) {
+      const source = ballModel.scene.getObjectByName(kind === 'pollen' ? 'pollen' : 'nectar') as THREE.Mesh;
+      const paint = (source.material as THREE.MeshStandardMaterial).clone();
+      if (tint) paint.color = token(tint);
+      const mesh = new THREE.InstancedMesh(source.geometry, paint, 48);
+      source.updateWorldMatrix(true, false);
+      mesh.userData.base = source.matrixWorld.clone();
+      mesh.castShadow = mesh.receiveShadow = true;
       mesh.frustumCulled = false;
       balls.set(kind, mesh);
       world.add(mesh);
@@ -66,7 +101,7 @@ export async function createField3d(host: HTMLElement, scene: ClubScene, onGiveU
 
   const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 40);
   let view: ViewName = 'angled';
-  const timeIt = watchDrawTime(renderer, draw, onGiveUp);
+  const painter = createPainter(renderer, world, camera, onGiveUp);
   const m = new THREE.Matrix4();
   let gone = false;
   let sized = false;
@@ -74,6 +109,7 @@ export async function createField3d(host: HTMLElement, scene: ClubScene, onGiveU
   function aim(): void {
     const aspect = Math.max(0.5, host.clientWidth / Math.max(1, host.clientHeight));
     camera.aspect = aspect;
+    world.fog = view === 'top' ? null : haze; // From above the camera is far away, and haze would dim the field.
     if (view === 'top') {
       camera.fov = 20;
       const reach = (biobuzz ? 1.92 : 1.95) / Math.tan(THREE.MathUtils.degToRad(10)) / Math.min(1, aspect);
@@ -90,7 +126,7 @@ export async function createField3d(host: HTMLElement, scene: ClubScene, onGiveU
       } else {
         // Early lessons use one corner of the field, so stand closer to where the robot is.
         const near = at(scene.start.x, scene.start.y + 48);
-        camera.position.set(near.x - 1.15 * wide, 1.75 * wide, near.z + 1.95 * wide);
+        camera.position.set(near.x - 1.25 * wide, 2.25 * wide, near.z + 1.75 * wide);
         camera.lookAt(near.x + 0.1, 0.02, near.z);
       }
     }
@@ -100,15 +136,57 @@ export async function createField3d(host: HTMLElement, scene: ClubScene, onGiveU
   function draw(): void {
     // In the caller's own frame: waiting for another would halve the rate during playback.
     if (gone || !sized) return;
-    renderer.render(world, camera);
-    timeIt();
+    painter.draw();
   }
 
-  const unfit = fit(host, renderer, () => { sized = true; aim(); draw(); });
+  const unfit = fit(host, (w, h) => { painter.resize(w, h); sized = true; aim(); draw(); });
+
+  /* Springs. The body dips when the robot speeds up, brakes or launches. Only the picture moves: the
+     simulator has already decided where the robot is. */
+  const lively = !prefersReducedMotion();
+  const spring = { tilt: 0, rate: 0, t: 0, x: 0, y: 0, speed: 0, shots: 0, raf: 0 };
+  function settle(ms: number): void {
+    for (let left = Math.min(60, ms); left > 0; left -= 4) {
+      const dt = Math.min(4, left) / 1000;
+      spring.rate += (-spring.tilt * 620 - spring.rate * 17) * dt;
+      spring.tilt = THREE.MathUtils.clamp(spring.tilt + spring.rate * dt, -0.035, 0.035);
+    }
+    sprung.rotation.x = spring.tilt;
+    sprung.position.y = -Math.abs(spring.tilt) * 0.06;
+  }
+  function rest(from: number): void {
+    // The program has stopped moving things, so finish the last wobble.
+    spring.raf = requestAnimationFrame((now) => {
+      spring.raf = 0;
+      if (gone) return;
+      settle(now - from);
+      if (Math.abs(spring.tilt) > 0.0004 || Math.abs(spring.rate) > 0.01) rest(now);
+      else { spring.tilt = spring.rate = 0; settle(0); }
+      draw();
+    });
+  }
+  function ride(frame: SimFrame): void {
+    const ms = frame.t - spring.t;
+    const h = THREE.MathUtils.degToRad(frame.headingDeg);
+    const moved = (frame.x - spring.x) * -Math.sin(h) + (frame.y - spring.y) * Math.cos(h);
+    const shots = frame.game?.shots.length ?? 0;
+    cancelAnimationFrame(spring.raf);
+    spring.raf = 0;
+    if (ms > 0 && ms <= 120) {
+      const speed = moved / ms;
+      spring.rate += THREE.MathUtils.clamp((speed - spring.speed) * 9, -0.5, 0.5);
+      if (shots > spring.shots) spring.rate += 0.42;
+      spring.speed = speed;
+      settle(ms);
+      rest(performance.now());
+    } else { spring.tilt = spring.rate = spring.speed = 0; settle(0); } // Someone jumped along the timeline.
+    Object.assign(spring, { t: frame.t, x: frame.x, y: frame.y, shots });
+  }
 
   return {
     is3d: true,
     show(frame: SimFrame, path) {
+      if (lively) ride(frame);
       robot.scene.position.copy(at(frame.x, frame.y));
       robot.scene.rotation.y = THREE.MathUtils.degToRad(frame.headingDeg);
       for (const w of wheels) if (w.node) w.node.rotation.x = -((frame.motors[w.motor]?.ticks ?? 0) / TICKS_PER_TURN) * Math.PI * 2 * (scene.robot === 'club' && w.right ? -1 : 1);
@@ -123,7 +201,7 @@ export async function createField3d(host: HTMLElement, scene: ClubScene, onGiveU
         for (const who of ['red', 'blue'] as const) if (hives[who]) hives[who].rotation.x = -THREE.MathUtils.degToRad(frame.game.hives[who].angle);
         for (const [kind, mesh] of balls) {
           let n = 0;
-          for (const p of frame.game.pieces) if (p.kind === kind && !p.held) mesh.setMatrixAt(n++, m.setPosition(at(p.x, p.y, p.z)));
+          for (const p of frame.game.pieces) if (p.kind === kind && !p.held) mesh.setMatrixAt(n++, m.copy(mesh.userData.base as THREE.Matrix4).setPosition(at(p.x, p.y, p.z)));
           mesh.count = n;
           mesh.instanceMatrix.needsUpdate = true;
         }
@@ -143,7 +221,7 @@ export async function createField3d(host: HTMLElement, scene: ClubScene, onGiveU
       draw();
     },
     setView(next) { view = next; aim(); draw(); },
-    destroy() { gone = true; unfit(); dispose(world, renderer); },
+    destroy() { gone = true; cancelAnimationFrame(spring.raf); unfit(); dispose(world, renderer); },
   };
 }
 

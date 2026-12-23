@@ -1,5 +1,5 @@
 import { el } from './dom';
-import { getAppearance, getBigType, getMode, getStill, setAppearance, setBigType, setMode, setStill, type Appearance, type Mode } from '../progress/store';
+import { getAppearance, getBigType, getDetail, getMode, getStill, setAppearance, setBigType, setDetail, setMode, setStill, type Appearance, type Detail, type Mode } from '../progress/store';
 
 /* The header: where you are, and one Settings button for how the site looks. */
 
@@ -20,7 +20,8 @@ export function createHeader(onModeChange: () => void): Header {
   const panel = el('div', { id: 'settings', class: 'settings', popover: 'auto', role: 'dialog', 'aria-label': 'Settings' },
     group<Appearance>('Light or dark', '', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], getAppearance, (v) => { setAppearance(v); applyMode(); }),
     group('Text size', '', [['off', 'Normal'], ['on', 'Larger']], () => (getBigType() ? 'on' : 'off'), (v) => { setBigType(v === 'on'); applyMode(); }),
-    group('Moving 3D', 'Pictures are lighter work for a slow computer.', [['off', 'On'], ['on', 'Pictures']], () => (getStill() ? 'on' : 'off'), (v) => { setStill(v === 'on'); onModeChange(); }),
+    group<Detail | 'pictures'>('3D quality', 'Auto measures your computer and picks. Pictures are the lightest work.', [['auto', 'Auto'], ['high', 'High'], ['medium', 'Medium'], ['pictures', 'Pictures']],
+      () => (getStill() ? 'pictures' : getDetail()), (v) => { setStill(v === 'pictures'); if (v !== 'pictures') setDetail(v); onModeChange(); }),
     group<Mode>('Help level in Go deeper', 'Explorer is for ages 9 to 12. Builder is for 13 and up.', [['explorer', 'Explorer'], ['builder', 'Builder']], getMode, (v) => { setMode(v); applyMode(); onModeChange(); }),
   );
 

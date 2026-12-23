@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { dispose, fit, makeRenderer, model, reflections, shadows, sun, watchDrawTime } from './base';
+import { createPainter, dispose, fit, makeRenderer, model, shadows, studio, sun } from './base';
+import { dress, loadGrain } from './materials';
 
 /* The flight behind the home page: one camera moving through one place, from the hangar (0) past
    ten lessons to the station (10). Scrolling is the throttle. */
@@ -12,12 +13,14 @@ export interface World {
 }
 
 export async function createWorld(host: HTMLElement, onGiveUp: () => void): Promise<World> {
-  const [place, mascot, robot] = await Promise.all([model('path-world'), model('mascot'), model('robot-club')]);
   const renderer = makeRenderer(host);
+  const grain = await loadGrain(renderer);
+  const [place, mascot, robot, light] = await Promise.all([
+    model('path-world'), model('mascot'), model('robot-hero').then((g) => dress(g, 'robot-hero', renderer, grain)), studio(renderer)]);
   renderer.toneMappingExposure = 1.1;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--sky').trim());
-  scene.environment = reflections(renderer, 0.03, 4);
+  scene.environment = light;
   scene.environmentIntensity = 0.45;
   scene.add(place.scene);
   shadows(place.scene);
@@ -32,8 +35,8 @@ export async function createWorld(host: HTMLElement, onGiveUp: () => void): Prom
     s.updateWorldMatrix(true, false);
     s.matrixWorld.decompose(thing.position, thing.quaternion, thing.scale);
     scene.add(thing);
-    shadows(thing);
   };
+  shadows(mascot.scene);
   put(mascot.scene, 'mascot_spot');
   put(robot.scene, 'robot_spot');
 
@@ -71,7 +74,7 @@ export async function createWorld(host: HTMLElement, onGiveUp: () => void): Prom
   mixer.addEventListener('finished', () => act('idle'));
 
   const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 900);
-  const timeIt = watchDrawTime(renderer, () => renderer.render(scene, camera), onGiveUp);
+  const painter = createPainter(renderer, scene, camera, onGiveUp);
   let want = 0;
   let now = 0;
   let last = 0;
@@ -94,18 +97,18 @@ export async function createWorld(host: HTMLElement, onGiveUp: () => void): Prom
     key.target.position.copy(look);
     key.position.copy(look).add(offset);
     if (now < 1) mixer.update(dt);
-    renderer.render(scene, camera);
-    timeIt();
+    painter.draw();
     raf = requestAnimationFrame(frame);
   }
   const wake = () => { if (!raf && !gone && !document.hidden && seen) { last = performance.now(); raf = requestAnimationFrame(frame); } };
 
-  const unfit = fit(host, renderer, (w, h) => {
+  const unfit = fit(host, (w, h) => {
+    painter.resize(w, h);
     camera.aspect = w / h;
     // Narrow windows see less to each side, so widen the lens to keep the subject in.
     camera.fov = 38 * Math.min(1.5, Math.max(1, 1.6 / camera.aspect));
     camera.updateProjectionMatrix();
-    renderer.render(scene, camera);
+    painter.draw();
     wake();
   });
   document.addEventListener('visibilitychange', wake);
