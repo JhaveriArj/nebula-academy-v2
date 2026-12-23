@@ -2,7 +2,7 @@ import type { ClubRun, LineNote, MotorView, Scene, Step } from '../../club/types
 import { explainLine } from '../../club/lines';
 import { buildScene } from '../../club/run';
 import { el, mount } from '../dom';
-import { createCodeView, type CodeView } from './codeView';
+import { createCodeView, type CodeView, type LineTag } from './codeView';
 import { Playback, type Moment } from './playback';
 import { createStage, type Stage } from './stage';
 
@@ -22,6 +22,9 @@ export interface Bench {
   slow(): void;
   /** Forgets the last run and puts the robot back at the start. */
   reset(): void;
+  /** Call after changing the code from outside, so nothing talks about the old lines. */
+  fresh(): void;
+  showZone(on: boolean): void;
   hasRun(): boolean;
   destroy(): void;
 }
@@ -31,12 +34,17 @@ export function createBench(options: {
   books: LineNote[][];
   label: string;
   foldAbove: string;
+  /** Lines to tag as "explained later". */
+  notYet?: LineNote[];
   onChange?: (code: string) => void;
   onRun: () => void;
   onFirstSlow?: () => void;
 }): Bench {
   const { scene } = options;
-  const start = buildScene(scene).frame();
+  const first = buildScene(scene);
+  const start = first.frame();
+  /** LEAVE can only be earned by a robot that begins at the wall. */
+  const atWall = first.touchingWall();
   let playback: Playback | null = null;
   let moment: Moment | null = null;
   let onEnd: (() => void) | null = null;
@@ -48,20 +56,62 @@ export function createBench(options: {
   /* On a phone the code is behind the field, so slow motion repeats the lit line here. */
   const lit = el('div', { class: 'lit' });
   let told = 0;
+  /** The last thing that made sense about the told line, for while it is half-typed. */
+  let kept: { line: number; says: string } | null = null;
+  const nothingYet = 'Tap any line of code to see what it does.';
   function tell(line: number): void {
     told = line;
     const text = code.lineText(line);
     where.textContent = `Line ${line}`;
     queueMicrotask(() => mount(lit, el('code', { text: `${line}  ${text.trim()}` }), el('p', { text: says.textContent ?? '' })));
-    says.textContent = explainLine(text, ...options.books)
-      ?? (text.trim() ? 'There is no note for this line. Compare it with the lines around it.' : 'A blank line. It only makes the code easier to read.');
+    const note = explainLine(text, ...options.books);
+    if (note) kept = { line, says: note };
+    says.textContent = note
+      ?? (!text.trim() ? 'A blank line. It only makes the code easier to read.'
+        : kept?.line === line ? `${kept.says} (That is what it said before this change.)`
+          : 'This line is not finished, or it is your own idea. Press Run to see what the robot does with it.');
+  }
+  function fresh(): void {
+    kept = null;
+    told = 0;
+    where.textContent = '';
+    says.textContent = nothingYet;
+    mount(lit);
+    tagsKey = '';
+    tagLines(null);
+  }
+
+  /** The latest answer of every if, and tags on lines a later lesson teaches. */
+  let tagsKey = '';
+  function tagLines(m: Moment | null): void {
+    const list: LineTag[] = [];
+    if (m && playback) {
+      const { steps } = playback.run;
+      const seen = new Set<number>();
+      for (let i = Math.min(m.index, steps.length - 1); i >= Math.max(0, m.index - 400); i--) {
+        const s = steps[i]!;
+        if (s.answer === undefined || seen.has(s.line)) continue;
+        seen.add(s.line);
+        if (/^\s*(\}\s*else\s*)?if\b/.test(code.lineText(s.line))) list.push({ line: s.line, text: s.answer ? 'yes' : 'no', kind: s.answer ? 'yes' : 'no' });
+      }
+    }
+    const source = code.getCode().split('\n');
+    for (const n of options.notYet ?? []) {
+      const at = source.findIndex((l) => explainLine(l, [n]) !== null);
+      if (at >= 0) list.push({ line: at + 1, text: n.says, kind: 'later' });
+    }
+    list.sort((a, b) => a.line - b.line);
+    const key = JSON.stringify(list);
+    if (key === tagsKey) return;
+    tagsKey = key;
+    code.tags(list);
   }
 
   const code: CodeView = createCodeView({
     label: options.label,
     foldAbove: options.foldAbove,
     onLine: tell,
-    onChange: (text) => { stopShowing(); options.onChange?.(text); },
+    onChange: (text) => { stopShowing(); tagsKey = ''; tagLines(null); options.onChange?.(text); },
     onRun: options.onRun,
   });
 
@@ -81,7 +131,7 @@ export function createBench(options: {
     el('div', { class: 'slow-buttons' }, back, forward, skip, playPause), el('div', { class: 'slow-track' }, slider, count));
   const readout = el('div', { class: 'readout' });
 
-  const idle = () => mount(readout, el('p', { class: 'quiet', text: 'Press Run and this shows what each motor is doing.' }));
+  const idle = () => mount(readout, el('p', { class: 'quiet', text: 'While the code runs, this shows what each motor is doing.' }));
 
   function setBar(on: boolean): void { slowBar.classList.toggle('is-off', !on); for (const b of [back, forward, skip, playPause, slider]) b.disabled = !on; }
 
@@ -96,6 +146,7 @@ export function createBench(options: {
     slider.value = '0';
     idle();
     paintScore(null);
+    tagLines(null);
     code.running(null);
     mount(lit);
     stage.show(start, []);
@@ -108,7 +159,7 @@ export function createBench(options: {
     const row = (name: string, points: number) => el('div', { class: points ? 'score-row is-scored' : 'score-row' }, el('dt', { text: name }), el('dd', { text: String(points) }));
     mount(score,
       el('p', { class: 'score-clock' }, el('span', { text: 'Auto time left' }), el('strong', { text: `0:${String(Math.ceil(left)).padStart(2, '0')}` })),
-      el('dl', { class: 'score-rows' }, row('LEAVE', s?.leave ?? 0), row('HIVE TIP', s?.tipPoints ?? 0), row('PARK', s?.park ?? 0)),
+      el('dl', { class: 'score-rows' }, ...(atWall ? [row('LEAVE', s?.leave ?? 0)] : []), row('HIVE TIP', s?.tipPoints ?? 0), row('PARK', s?.park ?? 0)),
       el('p', { class: 'score-total' }, el('span', { text: 'Points' }), el('strong', { text: String(s?.total ?? 0) })));
   }
 
@@ -118,6 +169,7 @@ export function createBench(options: {
     stage.show(m.frame, m.path);
     paintScore(m);
     code.running(m.ended ? null : (m.step?.line ?? null));
+    tagLines(m);
     if (m.step && !m.ended && m.stepping && m.step.line !== told) tell(m.step.line);
 
     const total = playback!.length;
@@ -137,7 +189,7 @@ export function createBench(options: {
     if (m.ended && onEnd) { const done = onEnd; onEnd = null; done(); }
   }
 
-  mount(says, 'Tap any line of code to see what it does.');
+  mount(says, nothingYet);
   setBar(false);
   idle();
   paintScore(null);
@@ -163,6 +215,8 @@ export function createBench(options: {
       options.onFirstSlow?.();
     },
     reset: stopShowing,
+    fresh,
+    showZone: (on) => stage.showZone(on),
     hasRun: () => playback !== null,
     destroy() { playback?.destroy(); stage.destroy(); code.destroy(); },
   };

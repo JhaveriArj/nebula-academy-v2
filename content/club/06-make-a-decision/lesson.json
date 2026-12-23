@@ -32,20 +32,20 @@
     }
   ],
   "predict": {
-    "intro": "The code asks for a flywheel speed of 2000. The part inside while repeats many times each second. You will learn how that works in lesson 7. For now, look at the if.",
+    "intro": "The code asks for a flywheel speed of 2000. The while line repeats what is inside its { }, many times each second. For now, look at the if. It asks a question, and you will see it answer yes or no as the code runs.",
     "ask": "What will the robot do?",
     "options": [
       {
-        "text": "Wait until the flywheels are fast, then feed the balls",
+        "text": "Wait until the wheels are fast, then feed the balls",
         "correct": true,
         "says": "Each time around, the code asks if the speed is more than 1900. While the answer is no, the feeder stays off."
       },
       {
-        "text": "Feed all four balls right away",
+        "text": "Feed all four balls as soon as the match starts",
         "says": "The feeder only gets power 1 when speed is more than 1900. At the start the speed is 0."
       },
       {
-        "text": "Never feed a ball",
+        "text": "Spin the wheels, but never feed a single ball",
         "says": "The speed starts at 0, but it climbs toward 2000. Once it passes 1900, the answer changes to yes."
       }
     ]
@@ -328,18 +328,18 @@
         "says": "The question is asked again and again, so the robot also waits between balls."
       },
       {
-        "text": "The robot waits until the wheels are fast, then feeds every ball without checking again.",
+        "text": "Once the wheels are fast enough the feeder starts, and then it feeds every ball without stopping.",
         "says": "The if is inside a loop, so it is asked again and again. When a ball slows the wheels, the answer goes back to no."
       },
       {
-        "text": "The if makes the flywheels spin faster.",
+        "text": "Each time around, the if makes the flywheels spin a little faster until they are ready.",
         "says": "The if only reads the speed. setVelocity is what sets it."
       }
     ]
   },
   "use": {
     "says": "Our robot does this too. The driver holds the right bumper, and the launcher feeds a ball only when the flywheel is up to speed.",
-    "simplified": "This is a simplified version. Our real code uses different numbers, and it also works out the speed from how far away the robot is."
+    "simplified": "This is a simplified version. Our real code uses different numbers."
   },
   "lines": [
     {
@@ -387,13 +387,17 @@
     "ask": "The code says if (speed > 1900). The flywheel is at 1500. Do the lines inside the { } run?",
     "options": [
       {
-        "text": "No, 1500 is not more than 1900",
+        "text": "No, because 1500 is not more than 1900",
         "correct": true,
         "says": "The answer to the question is no, so those lines are skipped this time around."
       },
       {
-        "text": "Yes, the lines always run",
-        "says": "The lines inside an if only run when the answer to its question is yes."
+        "text": "Yes, because the wheels are already spinning",
+        "says": "The question is about the number. 1500 is not more than 1900, so the answer is no."
+      },
+      {
+        "text": "Yes, but only the first of those lines",
+        "says": "It is all or nothing. When the answer is no, every line inside the { } is skipped."
       }
     ]
   },
@@ -402,5 +406,11 @@
     "compare",
     "value-name",
     "order"
+  ],
+  "notYet": [
+    {
+      "match": "while(opModeIsActive()){",
+      "says": "repeats, see lesson 7"
+    }
   ]
 }

@@ -32,6 +32,7 @@ export function runClub(source: string, scene: Scene, starter = source, trial?: 
   let ticks = 0;
   let stepsCut = false;
   let motors: Record<string, MotorView> = {};
+  const asking = new Map<number, Step>();
   let motorsKey = '';
 
   const run = runJava(source, {
@@ -42,16 +43,19 @@ export function runClub(source: string, scene: Scene, starter = source, trial?: 
       firstDrive.right ||= s.motor(RIGHT)?.power ?? 0;
       if (++ticks % FRAME_EVERY === 0) frames.push(s.frame());
     },
+    onAnswer: (line, yes) => { const step = asking.get(line); if (step) step.answer = yes; asking.delete(line); },
     onStatement: (line, vars) => {
       if (steps.length >= MAX_STEPS) { stepsCut = true; return; }
       const now = Object.fromEntries([...sim.motors].map(([n, m]) => [n, { power: m.power, speed: Math.round(sim.motorVelocity(n)), asked: m.velocity }]));
       const key = JSON.stringify(now);
       // The same object is shared between steps where nothing changed, so it is copied once.
       if (key !== motorsKey) { motors = now; motorsKey = key; }
-      steps.push({
+      const step: Step = {
         line, t: sim.timeMs, vars: vars(), motors,
         servos: Object.fromEntries([...sim.servos].map(([n, s]) => [n, { position: s.position, power: s.continuousPower }])),
-      });
+      };
+      steps.push(step);
+      asking.set(line, step);
     },
   });
   frames.push(sim.frame());

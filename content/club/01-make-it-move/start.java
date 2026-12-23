@@ -13,7 +13,7 @@ public class LeaveTheWall extends LinearOpMode {
 
         waitForStart();
 
-        // TODO: change these three numbers
+        // TODO: choose the two powers and the time
         leftDrive.setPower(0);
         rightDrive.setPower(0);
         sleep(1000);

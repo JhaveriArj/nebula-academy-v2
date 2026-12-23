@@ -48,11 +48,11 @@
         "says": "Both motors push for 1000 milliseconds, which is one second. Then both get power 0."
       },
       {
-        "text": "Drive forward and never stop",
+        "text": "Drive forward, and keep going until something stops it",
         "says": "The last two lines set both motors to 0. That is what stops the robot."
       },
       {
-        "text": "Turn in a circle",
+        "text": "Drive in a circle, because there are two motors",
         "says": "A robot turns when its two sides do different things. Here both motors get the same power."
       }
     ]
@@ -147,7 +147,7 @@
   },
   "build": {
     "title": "Leave the wall",
-    "ask": "Drive off the wall and stop inside the orange box. The three numbers are all wrong. Change them.",
+    "ask": "Drive off the wall and stop inside the orange box. The motors have no power yet, so choose the numbers: how hard to push, and for how long. More than one answer works.",
     "code": "start.java",
     "worked": {
       "code": "worked.java",
@@ -314,18 +314,18 @@
         "says": "sleep( ) makes the program wait. The motors keep doing the last thing you told them."
       },
       {
-        "text": "The robot drives, then sleep( ) makes it stand still for a while.",
+        "text": "Both motors push, then sleep( ) makes the robot stand still for a while before it stops.",
         "says": "This one catches a lot of people. sleep( ) makes the program wait, not the robot. The motors keep pushing until a line sets them to 0."
       },
       {
-        "text": "The number in sleep( ) is how many centimeters to drive.",
+        "text": "Both motors push until the robot has gone the number of centimeters written in sleep( ).",
         "says": "The number is time, in milliseconds. How far the robot goes also depends on the power."
       }
     ]
   },
   "use": {
     "says": "The first thing our robot does in auto is drive off the wall. Its code turns the drive motors on, then stops them.",
-    "simplified": "Our robot has four drive motors, so its code sets four powers. It also measures how far it has gone, because time alone changes when the battery gets low."
+    "simplified": "Our robot has four drive motors, so its code sets four powers. Time alone is not exact: the same number goes less far when the battery gets low."
   },
   "lines": [
     {
@@ -366,8 +366,12 @@
         "says": "The program waits and the motors keep pushing."
       },
       {
-        "text": "Standing still for three seconds",
+        "text": "Standing still, for three seconds",
         "says": "sleep( ) makes the program wait, not the robot. The motors keep pushing until a line sets them to 0."
+      },
+      {
+        "text": "Driving, for 3000 centimeters",
+        "says": "The number is time. 3000 milliseconds is three seconds."
       }
     ]
   },

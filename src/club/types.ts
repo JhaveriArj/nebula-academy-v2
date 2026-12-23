@@ -79,6 +79,8 @@ export interface ClubLesson {
   say: Question;
   use: { says: string; simplified: string };
   lines: LineNote[];
+  /** Lines the learner has not been taught yet, with a short tag that says what they do. */
+  notYet?: LineNote[];
   review: Question;
   ideas: string[];
 }
@@ -99,6 +101,8 @@ export interface Step {
   vars: VarView[];
   motors: Record<string, MotorView>;
   servos: Record<string, { position: number; power: number }>;
+  /** For an if or a loop: what its question answered this time. */
+  answer?: boolean;
 }
 
 export interface ClubRun {

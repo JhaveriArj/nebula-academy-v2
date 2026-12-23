@@ -103,6 +103,8 @@ export interface RunOptions {
   periodMs?: number;
   /** Called as each statement is about to run. Used by slow motion; costs nothing when absent. */
   onStatement?: (line: number, vars: () => VarView[]) => void;
+  /** The answer each time an if or a loop asks its question. */
+  onAnswer?: (line: number, yes: boolean) => void;
   /** Cooperative cancellation, e.g. the kid pressed Stop. */
   shouldStop?: () => boolean;
   /** Math.random() is seeded from this so a lesson can never be flaky. */
@@ -914,6 +916,12 @@ class Interpreter implements MockContext {
     return out;
   }
 
+  private ask(cond: A.Expr, line: number, frame: Frame, env: Env): boolean {
+    const yes = truth(this.condition(cond, frame, env));
+    this.options.onAnswer?.(line, yes);
+    return yes;
+  }
+
   private execBlock(block: A.Block, frame: Frame, env: Env): void {
     for (const s of block.stmts) this.exec(s, frame, env);
   }
@@ -969,7 +977,7 @@ class Interpreter implements MockContext {
         return;
 
       case 'if':
-        if (truth(this.condition(stmt.cond, frame, env))) this.exec(stmt.then, frame, new Env(env));
+        if (this.ask(stmt.cond, stmt.line, frame, env)) this.exec(stmt.then, frame, new Env(env));
         else if (stmt.otherwise) this.exec(stmt.otherwise, frame, new Env(env));
         return;
 
@@ -977,7 +985,7 @@ class Interpreter implements MockContext {
         for (let again = false; ; again = true) {
           this.spend();
           if (again) this.announce(stmt.line, frame, env);
-          if (!truth(this.condition(stmt.cond, frame, env))) return;
+          if (!this.ask(stmt.cond, stmt.line, frame, env)) return;
           try {
             this.exec(stmt.body, frame, new Env(env));
           } catch (e) {
@@ -1005,7 +1013,7 @@ class Interpreter implements MockContext {
         for (let again = false; ; again = true) {
           this.spend();
           if (again) this.announce(stmt.line, frame, outer);
-          if (stmt.cond && !truth(this.condition(stmt.cond, frame, outer))) return;
+          if (stmt.cond && !this.ask(stmt.cond, stmt.line, frame, outer)) return;
           try {
             this.exec(stmt.body, frame, new Env(outer));
           } catch (e) {

@@ -1,5 +1,5 @@
 import { EditorState, Compartment, StateEffect, StateField } from '@codemirror/state';
-import { Decoration, EditorView, highlightActiveLine, keymap, lineNumbers, type DecorationSet } from '@codemirror/view';
+import { Decoration, EditorView, WidgetType, highlightActiveLine, keymap, lineNumbers, type DecorationSet } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { java } from '@codemirror/lang-java';
 import { bracketMatching, codeFolding, foldedRanges, foldEffect, HighlightStyle, indentUnit, syntaxHighlighting, unfoldEffect } from '@codemirror/language';
@@ -9,6 +9,8 @@ import { tags as t } from '@lezer/highlight';
    for that. The set-up lines at the top start folded, with their real line numbers kept, because
    error messages use those numbers. */
 
+export interface LineTag { line: number; text: string; kind: 'yes' | 'no' | 'later' }
+
 export interface CodeView {
   element: HTMLElement;
   getCode(): string;
@@ -16,6 +18,8 @@ export interface CodeView {
   /** Lights the line that is running. */
   running(line: number | null): void;
   error(line: number | null): void;
+  /** Small words at the ends of lines: what an if answered, or what an untaught line is for. */
+  tags(list: readonly LineTag[]): void;
   lineText(n: number): string;
   focus(): void;
   destroy(): void;
@@ -37,6 +41,33 @@ const marks = StateField.define<Marks>({
     return { running, error, set: Decoration.set(at, true) };
   },
   provide: (f) => EditorView.decorations.from(f, (v) => v.set),
+});
+
+class Tag extends WidgetType {
+  constructor(private readonly tag: LineTag) { super(); }
+  override eq(other: Tag): boolean { return other.tag.text === this.tag.text && other.tag.kind === this.tag.kind; }
+  toDOM(): HTMLElement {
+    const span = document.createElement('span');
+    span.className = `code-tag is-${this.tag.kind}`;
+    span.textContent = this.tag.text;
+    return span;
+  }
+}
+const setTags = StateEffect.define<readonly LineTag[]>();
+const tagField = StateField.define<DecorationSet>({
+  create: () => Decoration.none,
+  update(old, tr) {
+    for (const e of tr.effects) if (e.is(setTags)) {
+      const { doc } = tr.state;
+      return Decoration.set(e.value.filter((x) => x.line >= 1 && x.line <= doc.lines).flatMap((x) => {
+        const line = doc.line(x.line);
+        const word = Decoration.widget({ widget: new Tag(x), side: 1 }).range(line.to);
+        return x.kind === 'later' ? [word] : [Decoration.line({ class: `cm-line-${x.kind}` }).range(line.from), word];
+      }), true);
+    }
+    return tr.docChanged ? old.map(tr.changes) : old;
+  },
+  provide: (f) => EditorView.decorations.from(f),
 });
 
 const colors = HighlightStyle.define([
@@ -97,7 +128,7 @@ export function createCodeView(options: {
     parent: element,
     state: EditorState.create({
       extensions: [
-        lineNumbers(), history(), bracketMatching(), highlightActiveLine(), indentUnit.of('    '), java(), syntaxHighlighting(colors), look, marks,
+        lineNumbers(), history(), bracketMatching(), highlightActiveLine(), indentUnit.of('    '), java(), syntaxHighlighting(colors), look, marks, tagField,
         codeFolding({ placeholderDOM: folded }),
         keymap.of([{ key: 'Mod-Enter', run: () => { options.onRun(); return true; } }, ...defaultKeymap, ...historyKeymap]),
         lock.of([]),
@@ -143,6 +174,7 @@ export function createCodeView(options: {
       view.dispatch({ effects: mark.of({ kind: 'error', line }) });
       if (line && line <= view.state.doc.lines) show(line);
     },
+    tags: (list) => view.dispatch({ effects: setTags.of(list) }),
     lineText: (n) => (n >= 1 && n <= view.state.doc.lines ? view.state.doc.line(n).text : ''),
     focus: () => view.focus(),
     destroy: () => view.destroy(),

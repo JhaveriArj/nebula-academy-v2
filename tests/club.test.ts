@@ -8,6 +8,7 @@ import sharedLines from '../content/club/lines.json';
 import { fill, withoutComments } from '../src/club/facts';
 import { explainLine } from '../src/club/lines';
 import { judge, runClub } from '../src/club/run';
+import { mixed } from '../src/club/order';
 import type { Activity, ClubLesson, Verdict } from '../src/club/types';
 
 /* Every Club Path lesson, held to what docs/ADDING_A_LESSON.md promises. */
@@ -99,6 +100,30 @@ for (const stop of ready) {
   });
 }
 
+describe('answers cannot be guessed from how they look', () => {
+  const lessons = ready.map((s) => JSON.parse(read(s.dir, 'lesson.json')) as ClubLesson);
+  const all = lessons.flatMap((l) => [l.predict, l.say, l.review].map((q) => ({ l, q })));
+
+  it.each(all.map(({ l, q }) => [`${l.id}: ${q.ask}`, q] as const))('%s', (_, q) => {
+    const right = q.options.find((o) => o.correct)!.text.length;
+    const wrong = q.options.filter((o) => !o.correct).map((o) => o.text.length);
+    expect(q.options.length).toBeGreaterThanOrEqual(3);
+    // The right one is not the odd one out for length, either way.
+    expect(right).toBeLessThanOrEqual(Math.max(...wrong) * 1.25);
+    expect(right).toBeGreaterThanOrEqual(Math.min(...wrong) * 0.7);
+  });
+
+  it('puts the right answer in every place, and in the same place each visit', () => {
+    const places = all.map(({ l, q }) => mixed(q.options, `${l.id}/${q.ask}`).findIndex((m) => m.option.correct));
+    expect(all.map(({ l, q }) => mixed(q.options, `${l.id}/${q.ask}`).findIndex((m) => m.option.correct))).toEqual(places);
+    for (const p of [0, 1, 2]) {
+      const share = places.filter((x) => x === p).length / places.length;
+      expect(share, places.join(' ')).toBeGreaterThan(0.1);
+      expect(share, places.join(' ')).toBeLessThan(0.6);
+    }
+  });
+});
+
 describe('club content', () => {
   it('keeps the voice rules', () => {
     const texts: string[] = [];
@@ -146,6 +171,14 @@ describe('explain this line', () => {
   });
 });
 
+describe('LEAVE', () => {
+  it('is only for a robot that began at the wall', () => {
+    const l6 = JSON.parse(read('06-make-a-decision', 'lesson.json')) as ClubLesson;
+    expect(runClub(read('06-make-a-decision', 'show.java'), l6.scene).frames[0]!.game!.score.leave).toBe(0);
+    expect(runClub(read('06-make-a-decision', 'show.java'), l6.scene).frames.at(-1)!.game!.score.leave).toBe(0);
+  });
+});
+
 describe('the recording', () => {
   const lesson = JSON.parse(read('01-make-it-move', 'lesson.json')) as ClubLesson;
   const source = read('01-make-it-move', 'show.java');
@@ -157,6 +190,15 @@ describe('the recording', () => {
     expect(r.steps[4]!.motors.leftDrive!.power).toBe(0.5);
     expect(r.steps[4]!.motors.rightDrive!.power).toBe(0);
     expect(r.steps[6]!.t - r.steps[5]!.t).toBe(1000);
+  });
+
+  it('remembers what each if answered', () => {
+    const l6 = JSON.parse(read('06-make-a-decision', 'lesson.json')) as ClubLesson;
+    const code = read('06-make-a-decision', 'show.java');
+    const at = code.split('\n').findIndex((l) => l.includes('if (speed')) + 1;
+    const answers = runClub(code, l6.scene).steps.filter((s) => s.line === at).map((s) => s.answer);
+    expect(answers[0]).toBe(false);
+    expect(answers).toContain(true);
   });
 
   it('is the same every time', () => {

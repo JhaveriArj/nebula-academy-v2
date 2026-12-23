@@ -49,7 +49,7 @@ export interface LessonPageDeps {
 }
 
 export function lessonPage(lessonId: string, deps: LessonPageDeps): HTMLElement {
-  const page = el('section', { class: 'lesson' }, el('p', { class: 'muted loading', text: 'Opening the lesson.' }));
+  const page = el('section', { class: 'deep-lesson' }, el('p', { class: 'muted loading', text: 'Opening the lesson.' }));
 
   // The app sends mode changes and "you are leaving" to this wrapper; the built lesson inside
   // it is the one that listens. A kid who leaves before the lesson loads never gets one built.
@@ -215,7 +215,7 @@ function buildLesson(lesson: Lesson, deps: LessonPageDeps): HTMLElement {
   };
   const bar = el('div', { class: 'lesson-bar' },
     el('a', { href: '#/chart', class: 'back-link' }, icon('back', 20), el('span', { text: 'Chart' })),
-    el('div', { class: 'lesson-title' },
+    el('div', { class: 'deep-title' },
       lessonMascot,
       el('span', { class: 'lesson-tag display', text: `T${lesson.frontmatter.tier}·${String(lessonNumber).padStart(2, '0')}` }),
       el('h1', { text: lesson.frontmatter.title }),
@@ -259,7 +259,7 @@ function buildLesson(lesson: Lesson, deps: LessonPageDeps): HTMLElement {
     ? null
     : el('p', { class: 'lesson-preview-note', role: 'note' },
         `This lesson is from Tier ${lesson.frontmatter.tier}, which is still locked on your star chart. You can look around and try it; it opens properly after the Tier ${lesson.frontmatter.tier - 1} checkpoint.`);
-  const root = el('section', { class: 'lesson' }, bar, previewNote, shell);
+  const root = el('section', { class: 'deep-lesson' }, bar, previewNote, shell);
 
   /* --------------------------------------------------------------- running */
 
@@ -544,7 +544,7 @@ function buildLesson(lesson: Lesson, deps: LessonPageDeps): HTMLElement {
 
     mount(hintBox,
       ...lesson.hints.hints.slice(0, hintsShown).map((hint, i) =>
-        el('p', { class: 'hint' }, el('span', { class: 'hint-number display', text: `${i + 1}.` }), el('span', { text: hint })),
+        el('p', { class: 'deep-hint' }, el('span', { class: 'hint-number display', text: `${i + 1}.` }), el('span', { text: hint })),
       ),
       solutionShown
         ? el('div', { class: 'hint-solution' },
@@ -572,7 +572,7 @@ function buildLesson(lesson: Lesson, deps: LessonPageDeps): HTMLElement {
     // next to the button for the following hint.
     const newest = solutionShown
       ? hintBox.querySelector<HTMLElement>('.hint-solution .hint-title')
-      : hintBox.querySelectorAll<HTMLElement>('.hint')[hintsShown - 1];
+      : hintBox.querySelectorAll<HTMLElement>('.deep-hint')[hintsShown - 1];
     if (newest) {
       newest.setAttribute('tabindex', '-1');
       newest.focus({ preventScroll: true });
@@ -720,7 +720,7 @@ function buildLesson(lesson: Lesson, deps: LessonPageDeps): HTMLElement {
     mount(prose,
       el('div', { class: 'mission-layout' },
         el('div', { class: 'mission-text' },
-          el('p', { class: 'mission display', text: lesson.sections.mission }),
+          el('p', { class: 'deep-mission display', text: lesson.sections.mission }),
           el('p', { class: 'muted', text: `Tier ${lesson.frontmatter.tier}, ${tier?.name ?? ''}. About ${lesson.frontmatter.minutes} minutes.` }),
           el('p', { text: lesson.frontmatter.concept }),
           el('h2', { class: 'mission-watch-title', text: 'Watch' }),

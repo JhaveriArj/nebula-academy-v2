@@ -111,6 +111,8 @@ export class BioBuzz {
   tips: Record<Alliance, number> = { red: 0, blue: 0 };
   /** Set each step, for scoring LEAVE and PARK. */
   private robot: RobotState | null = null;
+  /** LEAVE is about driving off the wall, so it only counts for a robot that began touching it. */
+  startedAtWall = false;
   private feed = 0;
   private pickupWait = 0;
   /** True for the step in which a ball went through the flywheels; the sim slows them. */
@@ -161,7 +163,7 @@ export class BioBuzz {
     const tips = this.tips[this.alliance];
     const auto = this.period === 'auto';
     const parked = this.robot !== null && this.isParked(this.robot);
-    const leave = auto && this.robot && !this.robot.touchingWall ? pts.auto.leave : 0;
+    const leave = auto && this.startedAtWall && this.robot && !this.robot.touchingWall ? pts.auto.leave : 0;
     const park = parked ? (auto ? pts.auto.park : pts.driver.park) : 0;
     const tipPoints = tips * (auto ? pts.auto.hiveTip : pts.driver.hiveTip);
     let cell = 0;

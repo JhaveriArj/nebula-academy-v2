@@ -87,7 +87,8 @@ export async function createField3d(host: HTMLElement, scene: ClubScene, onGiveU
     }
   }
 
-  if (scene.zone) world.add(zoneMark(scene.zone));
+  const mark = scene.zone ? zoneMark(scene.zone) : null;
+  if (mark) world.add(mark);
 
   /* The path driven so far: a flat ribbon on the floor. */
   const MAX = 1200;
@@ -220,6 +221,7 @@ export async function createField3d(host: HTMLElement, scene: ClubScene, onGiveU
       ribbon.attributes.position!.needsUpdate = true;
       draw();
     },
+    showZone(on) { if (mark) mark.visible = on; draw(); },
     setView(next) { view = next; aim(); draw(); },
     destroy() { gone = true; cancelAnimationFrame(spring.raf); unfit(); dispose(world, renderer); },
   };

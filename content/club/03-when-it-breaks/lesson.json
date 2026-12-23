@@ -48,11 +48,11 @@
         "says": "Java reads the whole program before the robot starts. If one line does not make sense, none of it runs."
       },
       {
-        "text": "The robot drives until it gets to that line",
+        "text": "The robot starts, then stops when it reaches that line.",
         "says": "Java reads the whole program first. If one line does not make sense, the robot never starts."
       },
       {
-        "text": "The robot skips that line and does the rest",
+        "text": "The robot skips that line and does all the others.",
         "says": "Java never guesses or skips. That is good news: it tells you, instead of doing something strange."
       }
     ]
@@ -247,16 +247,16 @@
     "ask": "A teammate's program shows an error on line 42. What is the best first move?",
     "options": [
       {
-        "text": "Read the message, go to line 42, and look at that line and the end of the one above it.",
+        "text": "Go to line 42, and look at that line and the end of the one above it.",
         "correct": true,
         "says": "The line number is where Java got confused. The mistake is there or right before it."
       },
       {
-        "text": "Delete line 42 and run it again.",
+        "text": "Delete line 42, then run it again to see if the message has gone.",
         "says": "The error goes away, and so does whatever that line did. The robot may drive wrong with no message at all."
       },
       {
-        "text": "Start the whole program again from nothing.",
+        "text": "Start the program again from nothing, since one mistake can hide others.",
         "says": "One small mistake can stop a whole program. The rest is probably fine, and the message says where to look."
       }
     ]
@@ -292,8 +292,12 @@
         "says": "Java treats capitals as different letters, so the name has to match exactly."
       },
       {
-        "text": "The left motor is unplugged",
+        "text": "The left motor is not plugged in to the robot",
         "says": "This message comes from reading the code, before the robot does anything. It means a name does not match."
+      },
+      {
+        "text": "The left motor's power number is too high",
+        "says": "A big number is still a number Java can read. \"Cannot find symbol\" is about a name."
       }
     ]
   },

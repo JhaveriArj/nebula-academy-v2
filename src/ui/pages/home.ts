@@ -23,16 +23,16 @@ export function homePage(): HTMLElement {
   const current = clubPath.path.find((s) => s.ready && !clubPassed(s.id) && clubStep(s.id) > 0)
     ?? (passed ? clubPath.path.find((s) => s.ready && !clubPassed(s.id)) : undefined);
 
+  const resume = current ? el('a', { class: 'btn btn-go', href: clubHref(current.id), text: `Carry on: ${current.title}` }) : null;
   const hero = el('section', { class: 'hero', 'data-place': '0' },
     el('picture', { class: 'place-picture' },
       el('source', { media: '(max-width: 1000px)', srcset: art('home-hero-1000') }),
       el('img', { src: art('home-hero'), alt: '', width: '1920', height: '1080', fetchpriority: 'high' })),
-    el('img', { class: 'hero-mascot', src: art('m3d-hero'), alt: '', height: '1200' }),
     el('div', { class: 'hero-words' },
       el('h1', { text: 'Learn the code that runs our robot' }),
       el('p', { class: 'hero-sub', text: 'Ten short lessons. You write real Java, and a robot shows you what it does.' }),
-      current ? el('p', { class: 'resume' }, el('a', { class: 'btn btn-go', href: clubHref(current.id), text: `Carry on: ${current.title}` })) : null,
-      startPanel((clip) => world?.act(clip), current !== undefined)));
+      resume ? el('p', { class: 'resume' }, resume) : null,
+      startPanel((clip) => world?.act(clip), resume)));
 
   const stops = clubPath.path.map((s) => stopSection(s, current?.id));
   const rail = el('nav', { class: 'rail', 'aria-label': 'Lessons on the path' },
@@ -70,7 +70,8 @@ export function homePage(): HTMLElement {
     const eased = f < 0.2 ? 0 : f > 0.8 ? 1 : ((f - 0.2) / 0.6) ** 2 * (3 - 2 * ((f - 0.2) / 0.6));
     world?.goTo(Math.floor(place) + eased);
     const here = Math.round(place);
-    rail.classList.toggle('is-shown', place > 0.4);
+    // The list steps aside before the last section reaches it.
+    rail.classList.toggle('is-shown', place > 0.4 && arrive.getBoundingClientRect().top > mid + rail.offsetHeight / 2);
     rail.querySelectorAll('button').forEach((b, i) => { if (i + 1 === here) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
   }
   const onScroll = () => { queued ||= requestAnimationFrame(follow); };
@@ -118,12 +119,16 @@ function stopSection(s: PathStop, currentId: string | undefined): HTMLElement {
 
 /* ------------------------------------------------------------ the one question */
 
-function startPanel(act: (clip: 'point' | 'think' | 'confused' | 'wave') => void, returning: boolean): HTMLElement {
+function startPanel(act: (clip: 'point' | 'think' | 'confused' | 'wave') => void, resume: HTMLElement | null): HTMLElement {
   const panel = el('div', { class: 'start' });
   const heading = (text: string) => el('h2', { tabindex: '-1', text });
   const settle = () => panel.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
 
+  /** One orange button at a time: the lesson they asked for wins over the one they left. */
+  const lead = (mine: boolean) => { resume?.classList.toggle('btn-go', !mine); resume?.classList.toggle('btn-sky', mine); };
+
   function ask(focus: boolean): void {
+    lead(false);
     mount(panel, heading(startJson.ask),
       el('div', { class: 'choices' }, ...startJson.choices.map((c) => el('button', {
         type: 'button', class: 'choice',
@@ -134,9 +139,10 @@ function startPanel(act: (clip: 'point' | 'think' | 'confused' | 'wave') => void
 
   function land(id: string, why: string, fromQuiz: boolean): void {
     const s = stopFor(id)!;
+    lead(true);
     mount(panel, heading(`Lesson ${s.n}: ${s.title}`), el('p', { text: fromQuiz ? why : `${why}. ${s.can}.` }),
       el('div', { class: 'start-go' },
-        el('a', { class: returning ? 'btn btn-sky' : 'btn btn-go', href: clubHref(id), text: `Start lesson ${s.n}` }),
+        el('a', { class: 'btn btn-go', href: clubHref(id), text: `Start lesson ${s.n}` }),
         el('button', { type: 'button', class: 'btn btn-sky', text: 'Pick a different start', onclick: () => ask(true) })));
     settle();
   }
@@ -147,8 +153,9 @@ function startPanel(act: (clip: 'point' | 'think' | 'confused' | 'wave') => void
     const q = questions[i];
     if (!q) { act('wave'); land(startJson.allRight.lesson, startJson.allRight.why, true); return; }
     const answer = (right: boolean) => { if (right) quiz(i + 1); else { act('point'); land(q.lesson, q.why, true); } };
+    lead(true);
     mount(panel, heading(q.ask), el('pre', { class: 'snippet' }, el('code', { text: q.code })),
-      el('div', { class: 'choices' }, ...q.options.map((o) => el('button', { type: 'button', class: 'choice', onclick: () => answer(o.correct === true) }, el('span', { text: o.text }))),
+      el('div', { class: 'choices choices-pair' }, ...q.options.map((o) => el('button', { type: 'button', class: 'choice', onclick: () => answer(o.correct === true) }, el('span', { text: o.text }))),
         el('button', { type: 'button', class: 'choice', onclick: () => answer(false) }, el('span', { text: "I'm not sure" }))));
     settle();
   }

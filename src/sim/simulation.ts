@@ -271,6 +271,7 @@ export class Simulation {
       this.servos.set('clawServo', { position: 0, min: 0, max: 1, continuousPower: 0 });
     }
     this.trail.push({ x: this.pose.x, y: this.pose.y });
+    if (this.game) this.game.startedAtWall = this.touchingWall();
   }
 
   /* ------------------------------------------------------------ hardware map */

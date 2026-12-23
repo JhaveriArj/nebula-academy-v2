@@ -12,10 +12,19 @@ export const clubHref = (id: string) => `#/club/${id}`;
 
 export interface LoadedLesson { lesson: ClubLesson; code: Record<string, string>; ideas: Idea[]; lines: LineNote[] }
 
+/** Keeps "{ }" and "( )" on one line of a sentence. Code and patterns are left as they are. */
+function glue<T>(v: T): T {
+  if (typeof v === 'string') return v.replace(/([{(]) ([)}])/g, '$1\u00a0$2') as T;
+  if (Array.isArray(v)) return v.map(glue) as T;
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, ['code', 'when', 'match'].includes(k) ? x : glue(x)])) as T;
+  return v;
+}
+
 const get = async <T>(table: Record<string, () => Promise<unknown>>, path: string): Promise<T> => {
   const load = table[`../../content/club/${path}`];
   if (!load) throw new Error(`content/club/${path} is missing.`);
-  return (await load()) as T;
+  const file = (await load()) as T;
+  return path.endsWith('.json') ? glue(file) : file;
 };
 
 export async function loadClubLesson(id: string): Promise<LoadedLesson> {

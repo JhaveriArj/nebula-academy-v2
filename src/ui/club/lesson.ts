@@ -1,5 +1,6 @@
 import { clubHref, clubPath, loadClubLesson, loadReview, stopFor, type LoadedLesson } from '../../club/loader';
 import { check, play, TookTooLong } from '../../club/client';
+import { mixed } from '../../club/order';
 import type { Activity, ClubRun, Question, Verdict } from '../../club/types';
 import { clubDraft, clubPassed, clubPassedIds, clubStep, markClubPassed, openedAfterBreak, setClubDraft, setClubStep } from '../../progress/store';
 import { el, mount, prefersReducedMotion } from '../dom';
@@ -34,6 +35,7 @@ function build({ lesson, code, ideas, lines }: LoadedLesson, review: { from: str
   let built = clubPassed(lesson.id);
   let busy = false;
   const hintsShown: Record<Part, number> = { change: 0, build: 0 };
+  let missesInARow = 0;
 
   /* ------------------------------------------------------------ frame */
 
@@ -66,6 +68,7 @@ function build({ lesson, code, ideas, lines }: LoadedLesson, review: { from: str
       books: [lesson.lines, lines],
       label: `Java code for ${lesson.title}`,
       foldAbove: 'waitForStart',
+      ...(lesson.notYet ? { notYet: lesson.notYet } : {}),
       onChange: (text) => { if (step === 3 || step === 4) setClubDraft(lesson.id, part(), text); bench!.code.error(null); slowButton.disabled = true; },
       onRun: () => void run(),
     });
@@ -98,6 +101,9 @@ function build({ lesson, code, ideas, lines }: LoadedLesson, review: { from: str
     if (to <= 2) b.code.setCode(code[lesson.change.code]!, false);
     if (to === 3 || to === 4) b.code.setCode(clubDraft(lesson.id, part()) ?? code[activity().code]!, true);
     if (to >= 5) b.code.setCode(clubDraft(lesson.id, 'build') ?? code[lesson.build.code]!, false);
+    b.fresh();
+    b.showZone(to >= 4 || (to === 3 && lesson.change.goals.some((g) => 'inZone' in g.when)));
+    missesInARow = 0;
     if (matchMedia('(max-width: 899px)').matches) scrollTo(0, 0);
     [mission, predict, watch, activityStep, activityStep, sayIt, useIt][to]!();
     task.scrollTop = 0;
@@ -132,11 +138,12 @@ function build({ lesson, code, ideas, lines }: LoadedLesson, review: { from: str
   /** A question that says something useful about every answer and lets them pick again. */
   function question(q: Question, onRight: () => void): HTMLElement {
     const reply = el('div', { class: 'reply', 'aria-live': 'polite' });
-    const buttons = q.options.map((o) => el('button', {
+    const choices = [...mixed(q.options, `${lesson.id}/${q.ask}`).map((m) => m.option), { text: "I'm not sure", unsure: true, says: q.options.find((o) => o.correct)!.says } as Question['options'][number] & { unsure?: true }];
+    const buttons = choices.map((o) => el('button', {
       type: 'button', class: 'option', 'aria-pressed': 'false', text: o.text,
       onclick: (e: Event) => {
         buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget)));
-        mount(reply, el('p', { class: o.correct ? 'says says-yes' : 'says' }, el('strong', { text: o.correct ? 'Yes. ' : 'Not quite. ' }), o.says));
+        mount(reply, el('p', { class: o.correct ? 'says says-yes' : 'says' }, el('strong', { text: o.correct ? 'Yes. ' : 'unsure' in o ? 'Fair enough. Here is a clue: ' : 'Not quite. ' }), o.says));
         if (o.correct) onRight();
       },
     }));
@@ -146,12 +153,13 @@ function build({ lesson, code, ideas, lines }: LoadedLesson, review: { from: str
   function predict(): void {
     const { predict: q } = lesson;
     const after = el('div', { class: 'task-next' });
-    const options = [...q.options.map((o) => o.text), "I'm not sure"];
-    const buttons = options.map((text, i) => el('button', {
+    // `guess` is the place in the lesson file, so it still means the same thing on a later visit.
+    const options = [...mixed(q.options, `${lesson.id}/${q.ask}`).map((m) => ({ text: m.option.text, i: m.index })), { text: "I'm not sure", i: q.options.length }];
+    const buttons = options.map(({ text, i }) => el('button', {
       type: 'button', class: 'option', 'aria-pressed': String(guess === i), text,
       onclick: () => {
         guess = i;
-        buttons.forEach((b, n) => b.setAttribute('aria-pressed', String(n === i)));
+        buttons.forEach((b, n) => b.setAttribute('aria-pressed', String(options[n]!.i === i)));
         mount(after, onward('Run it and see', 2));
       },
     }));
@@ -209,11 +217,12 @@ function build({ lesson, code, ideas, lines }: LoadedLesson, review: { from: str
     const fresh = code[activity().code]!;
     bench!.reset();
     bench!.code.setCode(fresh, true);
+    bench!.fresh();
     setClubDraft(lesson.id, part(), fresh);
     slowButton.disabled = true;
     if (old === fresh) return;
     mount(message, el('div', { class: 'note' }, el('p', { text: 'The first version of the code is back.' }),
-      el('button', { type: 'button', class: 'btn', text: 'Undo that', onclick: () => { bench!.code.setCode(old, true); setClubDraft(lesson.id, part(), old); mount(message); } })));
+      el('button', { type: 'button', class: 'btn', text: 'Undo that', onclick: () => { bench!.code.setCode(old, true); bench!.fresh(); setClubDraft(lesson.id, part(), old); mount(message); } })));
   }
 
   function giveHint(): void {
@@ -260,9 +269,11 @@ function build({ lesson, code, ideas, lines }: LoadedLesson, review: { from: str
 
   function tellHelp(v: Verdict): void {
     const h = v.help!;
+    const stuck = ++missesInARow === 2;
     mount(message,
       v.run.error ? errorCard(v.run, lesson.change.code.startsWith('broken') ? 'open' : 'closed') : null,
       el('div', { class: 'help note' },
+        stuck ? el('img', { class: 'help-friend', src: `${import.meta.env.BASE_URL}art/m3d-think.webp`, alt: '', width: '84', height: '96' }) : null,
         v.trial && lesson.build.trials?.[0]?.name !== v.trial ? el('p', { class: 'quiet', text: `Your code ran twice. This is the run with ${v.trial}.` }) : null,
         h.id === 'error' ? null : el('p', { class: 'help-says', text: h.say }),
         el('p', {}, el('strong', { text: 'Try this: ' }), h.attempt),
@@ -327,6 +338,7 @@ function build({ lesson, code, ideas, lines }: LoadedLesson, review: { from: str
     markClubPassed(lesson.id);
     page.dispatchEvent(new CustomEvent('nebula:passed', { bubbles: true }));
     mount(outcome,
+      el('img', { class: 'help-friend', src: `${import.meta.env.BASE_URL}art/m3d-wave.webp`, alt: '', width: '84', height: '96' }),
       el('p', { class: 'says says-yes' }, el('strong', { text: 'Lesson done. ' }), `You can now ${lesson.can[0]!.toLowerCase()}${lesson.can.slice(1)}.`),
       el('div', { class: 'task-next' },
         next ? el('a', { class: 'btn btn-go', href: clubHref(next.id), text: `Next lesson: ${next.title}` }) : el('a', { class: 'btn btn-go', href: '#/match', text: 'Watch a scored BIOBUZZ run' }),

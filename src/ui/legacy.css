@@ -93,7 +93,7 @@ body .legacy {
 
 .legacy p, .legacy li { max-width: var(--reading-max); text-wrap: pretty; }
 
-.legacy code, .legacy pre, .legacy .code { font-family: var(--face-code); font-size: var(--size-code); }
+.legacy code, .legacy pre { font-family: var(--face-code); font-size: var(--size-code); }
 
 .legacy :where(a) { color: var(--link); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .legacy :focus-visible {
@@ -170,7 +170,7 @@ body .legacy {
 .legacy .mascot-head .mh-eye { fill: var(--mascot-eye); }
 .legacy .mascot-head .mh-shine { fill: var(--mascot-shine); }
 @media (min-width: 901px) and (min-height: 561px) {
-  .legacy #app:has(.lesson) { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
+  .legacy #app:has(.deep-lesson) { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
 }
 html .legacy { scrollbar-gutter: stable; }
 .legacy .prose-page { width: 100%; min-width: 0; max-width: 68ch; margin: 0 auto; padding: var(--s6) var(--s4) var(--s8); }
@@ -494,7 +494,7 @@ html .legacy { scrollbar-gutter: stable; }
 .legacy .class-count, .legacy .class-when { font-family: var(--face-code); font-size: 14px; color: var(--ink-mid); font-variant-numeric: tabular-nums; }
 .legacy .class-remove { justify-self: end; }
 .legacy .class-empty { color: var(--ink-mid); }
-.legacy .lesson { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.legacy .deep-lesson { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 
 .legacy .lesson-bar {
   display: flex;
@@ -521,8 +521,8 @@ html .legacy { scrollbar-gutter: stable; }
 @media (hover: hover) {
   .legacy .back-link:hover { background: var(--surface-soft); }
 }
-.legacy .lesson-title { display: flex; align-items: baseline; gap: var(--s3); flex: 1; min-width: 0; flex-wrap: wrap; }
-.legacy .lesson-title h1 { margin: 0; font-size: var(--size-h2); }
+.legacy .deep-title { display: flex; align-items: baseline; gap: var(--s3); flex: 1; min-width: 0; flex-wrap: wrap; }
+.legacy .deep-title h1 { margin: 0; font-size: var(--size-h2); }
 .legacy .lesson-tag {
   align-self: center;
   padding: 2px var(--s3);
@@ -757,7 +757,7 @@ html .legacy { scrollbar-gutter: stable; }
 .legacy .cm-imports-fold { margin: 0; padding: 0 6px; line-height: inherit; vertical-align: baseline; border: var(--seam-w) solid var(--space-line); border-radius: var(--radius-xs); background: var(--space-raised); color: var(--space-mute); font: inherit; cursor: pointer; }
 .legacy .cm-lock-mark { display: inline-flex; align-items: center; height: 100%; color: var(--space-mute); }
 
-.legacy .mission { font-size: calc(var(--size-prose) + 5px); line-height: 1.35; }
+.legacy .deep-mission { font-size: calc(var(--size-prose) + 5px); line-height: 1.35; }
 
 .legacy .why-panel {
   margin: var(--s5) 0;
@@ -948,7 +948,7 @@ html .legacy { scrollbar-gutter: stable; }
 .legacy .hint-box { padding: 0; }
 
 .legacy .hint-title { margin: 0 0 var(--s2); font-size: var(--size-h3); }
-.legacy .hint { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: var(--s2); margin: 0 0 var(--s3); max-width: none; }
+.legacy .deep-hint { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: var(--s2); margin: 0 0 var(--s3); max-width: none; }
 .legacy .hint-number { color: var(--primary); }
 .legacy .hint-more { margin-top: var(--s1); }
 .legacy .hint-box [tabindex='-1']:focus { outline: none; }
@@ -1238,7 +1238,7 @@ html .legacy { scrollbar-gutter: stable; }
   .legacy .lesson-shell .step-name { font-size: 14px; line-height: 1.1; }
 }
 @media (max-width: 900px) {
-  .legacy .lesson { flex: none; }
+  .legacy .deep-lesson { flex: none; }
   .legacy .lesson-shell,
   .legacy .lesson-shell[data-state='console'] {
     overflow: visible;
@@ -1262,12 +1262,12 @@ html .legacy { scrollbar-gutter: stable; }
 
 @media (max-height: 560px) {
   html .legacy { scroll-padding-block-start: 0; }
-  .legacy .lesson { flex: none; }
+  .legacy .deep-lesson { flex: none; }
   .legacy .lesson-shell { overflow: visible; }
 }
 
 @media (max-width: 760px) {
-  .legacy .lesson { flex: none; }
+  .legacy .deep-lesson { flex: none; }
   .legacy .lesson-shell { overflow: visible; }
 
 
