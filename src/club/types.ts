@@ -1,11 +1,14 @@
 import type { FriendlyError } from '../runtime/errorTranslator';
-import type { RobotKind, RobotPose, SimFrame } from '../sim/simulation';
+import type { GamepadState, RobotKind, RobotPose, SimFrame } from '../sim/simulation';
 import type { VarView } from '../runtime/java/interpreter';
 
 /* The Club Path's lesson format. One lesson is a folder in content/club/ holding lesson.json and
    the .java files it names. docs/ADDING_A_LESSON.md explains it for lesson writers. */
 
 export interface Zone { x0: number; y0: number; x1: number; y1: number; label: string }
+
+/** What the driver's hands do between two moments, in seconds. */
+export interface PadMove { from: number; to: number; hold: Partial<GamepadState> }
 
 /** Where a program runs. */
 export interface Scene {
@@ -16,10 +19,14 @@ export interface Scene {
   periodMs: number;
   zone?: Zone;
   preload?: number;
+  /** Auto unless this says driver. */
+  period?: 'auto' | 'driver';
+  /** For a driver program: the moves a test driver makes. */
+  pad?: PadMove[];
 }
 
 /** The same code run again with something different, so a lucky number does not pass. */
-export interface Trial { name: string; battery?: number }
+export interface Trial { name: string; battery?: number; start?: RobotPose; pad?: PadMove[]; /** Seconds, when this trial is shorter than the scene. */ seconds?: number }
 
 /** What a fact must be. A bare value means "equal to". */
 export type Test = number | string | boolean | { lt?: number; gt?: number; has?: string; lacks?: string };
@@ -29,12 +36,16 @@ export type When = Record<string, Test>;
 export interface Goal {
   label: string;
   when: When;
+  /** Only looked at in the trial with this name. */
+  trial?: string;
   /** What to say when it is not met and no help fits. {factName} is filled in. */
   missed: string;
 }
 
 export interface Help {
   id: string;
+  /** Only for the trial with this name. */
+  trial?: string;
   when: When;
   /** What the robot did and why, from the learner's own run. {factName} is filled in. */
   say: string;

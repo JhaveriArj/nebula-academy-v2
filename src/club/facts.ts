@@ -10,7 +10,10 @@ import type { Facts, Goal, Help, Scene, Test, When } from './types';
    Facts describe the robot first and the code second. A goal should use the robot's facts, so any
    program that does the job passes. The code facts are for help, to say which line to look at. */
 
-export function measure(run: RunResult, sim: Simulation, scene: Scene, source: string, starter: string, firstDrive: { left: number; right: number }): Facts {
+/** Things only visible while the program runs. */
+export interface Seen { left: number; right: number; farthestCm: number; stillMs: number; intakeRan: boolean }
+
+export function measure(run: RunResult, sim: Simulation, scene: Scene, source: string, starter: string, seen: Seen): Facts {
   const { start, zone } = scene;
   const rad = (start.headingDeg * Math.PI) / 180;
   const dx = sim.pose.x - start.x;
@@ -34,8 +37,13 @@ export function measure(run: RunResult, sim: Simulation, scene: Scene, source: s
     forwardCm: Math.round(-dx * Math.sin(rad) + dy * Math.cos(rad)),
     turnedDeg: Math.round(Math.abs(normalizeDeg(sim.pose.headingDeg - start.headingDeg))),
     turnedLeft: normalizeDeg(sim.pose.headingDeg - start.headingDeg) > 0,
-    leftPower: firstDrive.left,
-    rightPower: firstDrive.right,
+    leftPower: seen.left,
+    rightPower: seen.right,
+    /** How far ahead of the start it ever got, and its longest rest between two moves. */
+    farthestCm: Math.round(seen.farthestCm),
+    restSeconds: Math.round(seen.stillMs / 100) / 10,
+    motorsOff: (sim.atProgramEnd?.drivePowers ?? [0]).every((p) => p === 0),
+    wallAheadCm: Math.round(sim.distanceCm()),
     hitWall: sim.hitWall,
     offWall: !sim.touchingWall(),
     inZone: !!zone && x - ROBOT_HALF >= zone.x0 && x + ROBOT_HALF <= zone.x1 && y - ROBOT_HALF >= zone.y0 && y + ROBOT_HALF <= zone.y1,
@@ -49,11 +57,15 @@ export function measure(run: RunResult, sim: Simulation, scene: Scene, source: s
     slowestShot: speeds.length ? Math.min(...speeds) : 0,
     firstShot: speeds[0] ?? 0,
     held: sim.game?.held ?? 0,
+    parked: (score?.park ?? 0) > 0,
+    intakeRan: seen.intakeRan,
+    intakeOn: Math.abs(sim.motors.get('intake')?.shaftTicksS ?? 0) > 200,
     tips: score?.tips ?? 0,
     points: score?.total ?? 0,
     topSpeed: Math.round(sim.motors.get('flywheelPollen')?.peakShaft ?? 0),
     telemetryLines: sim.telemetry.length,
 
+    linesChanged: changedLines(code, withoutComments(starter)),
     unchanged: squash(code) === squash(withoutComments(starter)),
     code,
     parses: parse(source).diagnostics.length === 0,
@@ -82,15 +94,20 @@ export const fill = (text: string, facts: Facts): string =>
   text.replace(/\{(\w+)\}/g, (whole, name: string) => (name in facts ? String(facts[name]) : whole));
 
 /** The first help that fits this run, or the first goal it missed, in the lesson's own words. */
-export function chooseHelp(goals: Goal[], help: Help[], facts: Facts) {
-  const fits = help.find((h) => holds(h.when, facts));
+export function chooseHelp(goals: Goal[], help: Help[], facts: Facts, trial?: string) {
+  const fits = help.find((h) => (!h.trial || h.trial === trial) && holds(h.when, facts));
   if (fits) return { id: fits.id, say: fill(fits.say, facts), attempt: fill(fits.attempt, facts), idea: fits.idea ?? null };
-  const missed = goals.find((g) => !holds(g.when, facts));
+  const missed = goals.find((g) => (!g.trial || g.trial === trial) && !holds(g.when, facts));
   return { id: 'goal', say: fill(missed?.missed ?? '', facts), attempt: 'Step through it in slow motion to see which line did that.', idea: null };
 }
 
 /** Blanks comments but keeps text in quotes and every line break. */
 export function withoutComments(source: string): string {
   return source.replace(/"(?:\\.|[^"\\\n])*"|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (m) => (m[0] === '"' ? m : m.replace(/[^\n]/g, ' ')));
+}
+/** How many lines are new or different, whatever order they are in. */
+function changedLines(now: string, before: string): number {
+  const old = before.split('\n').map(squash).filter(Boolean);
+  return now.split('\n').map(squash).filter(Boolean).filter((l) => { const i = old.indexOf(l); if (i >= 0) old.splice(i, 1); return i < 0; }).length;
 }
 const squash = (s: string) => s.replace(/\s+/g, '');

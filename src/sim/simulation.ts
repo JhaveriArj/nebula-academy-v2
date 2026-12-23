@@ -463,7 +463,9 @@ export class Simulation {
   step(): void {
     this.watchButtons();
     const dt = TICK_MS / 1000;
-    const { maxWheelCmS, trackCm, strafeEff } = this.tuning;
+    const { trackCm, strafeEff } = this.tuning;
+    // A tired battery turns the wheels more slowly, so a move timed on a fresh one falls short.
+    const maxWheelCmS = this.tuning.maxWheelCmS * (0.4 + 0.6 * this.battery);
 
     const wheel = (name: string): number => {
       const m = this.motors.get(name);
@@ -742,6 +744,8 @@ export class Simulation {
 export type SimSnapshot = ReturnType<Simulation['snapshot']>;
 
 export interface SimFrame {
+  /** What the driver is holding, in a recorded test drive. */
+  pad?: GamepadState;
   t: number;
   kind: RobotKind;
   x: number; y: number; headingDeg: number;

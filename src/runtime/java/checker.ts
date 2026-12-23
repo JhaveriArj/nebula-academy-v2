@@ -469,7 +469,7 @@ class Checker {
   }
 
   private inferCall(e: A.CallExpr, scope: Scope, cls: A.TypeDecl): string {
-    for (const a of e.args) this.infer(a, scope, cls);
+    const given = e.args.map((a) => this.infer(a, scope, cls));
 
     if (!e.target) {
       if (e.name === 'this' || e.name === 'super') return UNKNOWN;
@@ -482,7 +482,7 @@ class Checker {
       const ancestor = this.nativeAncestor(cls);
       if (ancestor) {
         const hits = nativeMethods(ancestor).filter((m) => m.name === e.name);
-        if (hits.length) return native(hits[0]!.returns);
+        if (hits.length) { this.checkArgs(hits, e, given); return native(hits[0]!.returns); }
       }
       this.report('cant.resolve', 'cannot find symbol', e, {
         symbol: e.name,
@@ -555,7 +555,7 @@ class Checker {
     const nativeCls = findNativeClass(bare(targetType));
     if (nativeCls) {
       const hits = nativeMethods(nativeCls).filter((m) => m.name === e.name);
-      if (hits.length) return native(this.arity2(hits, e, nativeCls.simple));
+      if (hits.length) { this.checkArgs(hits, e, given); return native(this.arity2(hits, e, nativeCls.simple)); }
       if (nativeCls.enumConstants && ['name', 'ordinal', 'toString', 'equals'].includes(e.name)) return UNKNOWN;
       this.report('cant.resolve.method', 'cannot find symbol', e, {
         symbol: e.name,
@@ -565,6 +565,14 @@ class Checker {
     }
 
     return UNKNOWN;
+  }
+
+  /** sleep(2.5) and setPower("fast") are compile errors in real Java. Only checked when a single
+      SDK method could be meant, and only against number and true/false parameters. */
+  private checkArgs(hits: ReturnType<typeof nativeMethods>, e: A.CallExpr, given: string[]): void {
+    const fits = hits.filter((m) => !m.varargs && m.params.length === given.length);
+    if (fits.length !== 1) return;
+    fits[0]!.params.forEach((to, i) => { if (PRIMITIVE_TYPES.has(to)) this.checkAssignable(given[i]!, to, e.args[i]!); });
   }
 
   /** Reports a wrong number of arguments to a user method and returns its type. */

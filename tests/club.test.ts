@@ -21,6 +21,10 @@ const read = (dir: string, f: string) => readFileSync(`${ROOT}${dir}/${f}`, 'utf
 const EXPECTED: Record<string, string> = {
   '01 wrong-one-wheel': 'left-only', '01 wrong-seconds': 'seconds', '01 wrong-too-far': 'wall', '01 wrong-backwards': 'backwards', '01 wrong-short': 'short',
   '01 wrong-change-one': 'turned', '01 wrong-change-more': 'further',
+  '02 wrong-no-minus': 'no-minus', '02 wrong-no-wait': 'no-wait', '02 wrong-one-side': 'one-side', '02 wrong-no-stop': 'no-stop', '02 wrong-change-longer-rest': 'rest', '02 wrong-change-too-far': 'too-far',
+  '04 wrong-short-first': 'short-first', '04 wrong-turn-last': 'turn-last', '04 wrong-turn-right': 'turned-right', '04 wrong-no-stop': 'no-stop', '04 wrong-change-both-minus': 'both-minus', '04 wrong-change-both-plus': 'both-plus',
+  '05 wrong-tired': 'tired', '05 wrong-no-name': 'no-name', '05 wrong-double': 'double', '05 wrong-spelling': 'spelling', '05 wrong-too-far': 'past', '05 wrong-change-one-move': 'one-move', '05 wrong-change-longer': 'too-far',
+  '07 wrong-if': 'if-once', '07 wrong-sign': 'never', '07 wrong-semicolon': 'stray-semicolon', '07 wrong-longer-sleep': 'fixed-time', '07 wrong-too-soon': 'too-soon', '07 wrong-zero': 'hit', '07 wrong-change-bigger': 'too-soon', '07 wrong-change-zero': 'hit',
   '03 wrong-first-only': 'method-name', '03 wrong-two-of-three': 'part-name', '03 wrong-deleted-line': 'deleted',
   '03 wrong-change-colon': 'still-semicolon', '03 wrong-change-deleted': 'deleted',
   '06 wrong-no-else': 'no-off', '06 wrong-sign': 'backwards', '06 wrong-too-high': 'never', '06 wrong-too-low': 'too-low',

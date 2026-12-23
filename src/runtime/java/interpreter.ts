@@ -203,6 +203,28 @@ function startTeleOpUnguarded(
   return interp.openTeleOp(diagnostics);
 }
 
+/** A driver program written as a LinearOpMode, run a little at a time so real hands can steer it. */
+export interface DriveSession {
+  readonly sim: Simulation;
+  /** Runs until the robot's clock has moved on. False once the program has ended or failed. */
+  step(): boolean;
+  finish(): RunResult;
+}
+
+export function startDriving(source: string, options: RunOptions = {}): DriveSession | RunResult {
+  try {
+    const sim = options.sim ?? new Simulation();
+    const { unit, diagnostics } = parse(source);
+    const problems = diagnostics.some((d) => d.severity === 'error') ? diagnostics : [...diagnostics, ...check(unit)];
+    if (problems.some((d) => d.severity === 'error')) {
+      return { ok: false, diagnostics: problems, thrown: null, stopReason: 'finished', sim, entry: null, steps: 0, stopLine: problems[0]!.line };
+    }
+    return new Interpreter(unit, sim, options).openDriving(diagnostics);
+  } catch (e) {
+    return tooDeep(e, options);
+  }
+}
+
 /** What kind of program this is, without running any of it. */
 export function entryKindOf(source: string): 'teleop' | 'linear' | 'main' | null {
   let parsed: ReturnType<typeof parse>;
@@ -640,6 +662,63 @@ class Interpreter implements MockContext {
       },
     };
     return session;
+  }
+
+  /** Steps through the lines of runOpMode. A while loop there gives one trip round per step, so
+      whatever is steering can change between trips. */
+  openDriving(parseDiagnostics: Diagnostic[]): DriveSession | RunResult {
+    let result: RunResult | null = null;
+    const settle = (stopReason: RunStopReason, thrown: JavaThrow | null): RunResult => (result = {
+      diagnostics: parseDiagnostics, sim: this.sim, entry: 'runOpMode', steps: this.steps, stopLine: this.stopLine,
+      ok: thrown === null && (stopReason === 'finished' || stopReason === 'stopped'), thrown, stopReason,
+    });
+    const target = this.findEntry();
+    const body = target?.kind === 'linear' ? target.cls.decl.methods.find((m) => m.name === 'runOpMode')?.body : null;
+    if (!target || !body) return settle('finished', null);
+
+    const env = new Env(null);
+    let frame: Frame;
+    try {
+      this.ensureStatics(target.cls);
+      const self = this.newUserObject(target.cls, []);
+      frame = { env, thisObj: self.k === 'obj' ? self.ref : null, cls: target.cls, method: 'runOpMode', line: body.line };
+      this.frames.push(frame);
+    } catch (e) { return this.settleFrom(e, settle); }
+
+    let at = 0;
+    const one = (): boolean => {
+      const s = body.stmts[at];
+      if (!s) return false;
+      if (s.t !== 'while') { this.exec(s, frame, env); at++; return true; }
+      this.loopLines.push(s.line);
+      try {
+        this.spend();
+        this.announce(s.line, frame, env);
+        if (!this.ask(s.cond, s.line, frame, env)) { at++; return true; }
+        this.exec(s.body, frame, new Env(env));
+      } catch (e) {
+        if (e instanceof BreakSignal && e.label === null) at++;
+        else if (!(e instanceof ContinueSignal && e.label === null)) throw e;
+      } finally { this.loopLines.pop(); }
+      return true;
+    };
+    return {
+      sim: this.sim,
+      step: () => {
+        if (result) return false;
+        this.deadline = Date.now() + 250;
+        this.steps = 0;
+        const before = this.sim.timeMs;
+        try {
+          while (this.sim.timeMs === before) {
+            this.spend();
+            if (!one()) { settle('finished', null); return false; }
+          }
+          return true;
+        } catch (e) { this.settleFrom(e, settle); return false; }
+      },
+      finish: () => result ?? settle('finished', null),
+    };
   }
 
   private settleFrom(

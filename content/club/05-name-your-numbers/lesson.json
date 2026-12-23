@@ -1,0 +1,380 @@
+{
+  "id": "club-05-name-your-numbers",
+  "title": "Name your numbers",
+  "can": "Use named numbers and tune them",
+  "minutes": 13,
+  "mission": {
+    "name": "Make parking reliable",
+    "brief": "Your robot parks in practice, then misses at the event. The battery was tired, so the wheels turned more slowly. You give the parking time a name, then tune it until the robot parks either way."
+  },
+  "scene": {
+    "robot": "tank",
+    "field": "biobuzz",
+    "preload": 0,
+    "start": {
+      "x": 26.21,
+      "y": 160,
+      "headingDeg": 0
+    },
+    "periodMs": 15000
+  },
+  "words": [
+    {
+      "word": "variable",
+      "means": "A number with a name. The rest of the code can use the name."
+    },
+    {
+      "word": "int",
+      "means": "Makes a name for a whole number, like 1500."
+    },
+    {
+      "word": "double",
+      "means": "Makes a name for a number that can have a point in it, like 0.5."
+    },
+    {
+      "word": "tune",
+      "means": "Change a number, test it, and change it again until the robot does what you want."
+    }
+  ],
+  "predict": {
+    "intro": "The first two lines give two numbers a name. Below them, the code uses the names instead of the numbers.",
+    "ask": "What will the robot do?",
+    "options": [
+      {
+        "text": "Drive forward, then back up for the same time",
+        "correct": true,
+        "says": "Both moves say driveTime, and driveTime is 1500. So they last the same time."
+      },
+      {
+        "text": "Nothing at all, as the moves have no numbers in them",
+        "says": "Java swaps each name for its number. drivePower becomes 0.5 and driveTime becomes 1500."
+      },
+      {
+        "text": "Drive forward, but have no time left over to back up",
+        "says": "A name does not get used up. You can use driveTime as many times as you like."
+      }
+    ]
+  },
+  "watch": {
+    "look": "Look under the field while it runs. It shows each name and the number it holds.",
+    "right": "One name, used twice. Both moves took 1500 milliseconds.",
+    "wrong": "Both moves used the same name, so they both took 1500 milliseconds."
+  },
+  "change": {
+    "title": "One change, two moves",
+    "ask": "Make both moves shorter by changing one number. The robot should go less than 50 cm before it comes back.",
+    "code": "show.java",
+    "goals": [
+      {
+        "label": "The program runs with no errors",
+        "when": {
+          "error": ""
+        },
+        "missed": "Java stopped at line {errorLine}."
+      },
+      {
+        "label": "It goes less than 50 cm",
+        "when": {
+          "farthestCm": {
+            "gt": 4,
+            "lt": 50
+          }
+        },
+        "missed": "It went {farthestCm} cm before it came back."
+      },
+      {
+        "label": "It comes all the way back",
+        "when": {
+          "forwardCm": {
+            "gt": -4,
+            "lt": 10
+          }
+        },
+        "missed": "It ended {forwardCm} cm from its start."
+      }
+    ],
+    "help": [
+      {
+        "id": "unchanged",
+        "when": {
+          "unchanged": true
+        },
+        "say": "The code is the same, so the robot went {farthestCm} cm again.",
+        "attempt": "Change the number on the line that starts with int driveTime.",
+        "idea": "named-number"
+      },
+      {
+        "id": "one-move",
+        "when": {
+          "error": "",
+          "forwardCm": {
+            "lt": -3
+          }
+        },
+        "say": "Only one of the two moves got shorter, so the robot backed up past its start.",
+        "attempt": "Put driveTime back in both sleep( ) lines. Then change its number at the top.",
+        "idea": "named-number"
+      },
+      {
+        "id": "one-move-back",
+        "when": {
+          "error": "",
+          "forwardCm": {
+            "gt": 9
+          }
+        },
+        "say": "Only the second move got shorter, so the robot did not make it home.",
+        "attempt": "Put driveTime back in both sleep( ) lines. Then change its number at the top.",
+        "idea": "named-number"
+      },
+      {
+        "id": "too-far",
+        "when": {
+          "error": "",
+          "farthestCm": {
+            "gt": 49
+          }
+        },
+        "say": "Both moves changed, but the robot still went {farthestCm} cm.",
+        "attempt": "Try a smaller number for driveTime, like 600.",
+        "idea": "named-number"
+      }
+    ],
+    "hints": [
+      "Both moves wait for driveTime. Where does driveTime get its number?",
+      "Look at the line int driveTime = 1500;",
+      "Change 1500 to 600."
+    ],
+    "done": "You changed one number, and both moves got shorter. It went {farthestCm} cm and came back."
+  },
+  "build": {
+    "title": "Park with any battery",
+    "ask": "This robot parks with a full battery and misses with a tired one. Make a whole number called parkTime under drivePower, use it in sleep( ), then tune it until both runs park.",
+    "code": "start.java",
+    "worked": {
+      "code": "worked.java",
+      "says": "This program names a turning time and uses it twice. The first two lines make the names. The rest of the code uses them."
+    },
+    "trials": [
+      {
+        "name": "a full battery"
+      },
+      {
+        "name": "a tired battery",
+        "battery": 0.7
+      }
+    ],
+    "goals": [
+      {
+        "label": "The program runs with no errors",
+        "when": {
+          "error": ""
+        },
+        "missed": "Java stopped at line {errorLine}."
+      },
+      {
+        "label": "The wait uses a name",
+        "when": {
+          "code": {
+            "has": "sleep\\s*\\(\\s*[A-Za-z_]\\w*\\s*\\)"
+          }
+        },
+        "missed": "The sleep( ) line still has a plain number in it."
+      },
+      {
+        "label": "It parks with a full battery",
+        "trial": "a full battery",
+        "when": {
+          "parked": true
+        },
+        "missed": "It did not end in the LOADING ZONE."
+      },
+      {
+        "label": "It parks with a tired battery",
+        "trial": "a tired battery",
+        "when": {
+          "parked": true
+        },
+        "missed": "It did not end in the LOADING ZONE."
+      }
+    ],
+    "help": [
+      {
+        "id": "double",
+        "when": {
+          "error": {
+            "has": "."
+          },
+          "code": {
+            "has": "double\\s+\\w*[tT]ime"
+          }
+        },
+        "say": "sleep( ) needs a whole number, and double makes a number that can have a point in it.",
+        "attempt": "Write int instead of double in front of your parking time.",
+        "idea": "named-number"
+      },
+      {
+        "id": "spelling",
+        "when": {
+          "error": {
+            "has": "."
+          },
+          "code": {
+            "has": "int\\s+\\w+\\s*="
+          }
+        },
+        "say": "Java stopped at line {errorLine}. The name you made and the name you used do not match.",
+        "attempt": "Check every letter, and the capitals too. parkTime and parktime are two different names.",
+        "idea": "names"
+      },
+      {
+        "id": "error",
+        "when": {
+          "error": {
+            "has": "."
+          }
+        },
+        "say": "Java stopped at line {errorLine}, so the robot never started.",
+        "attempt": "The line to add looks like this: int parkTime = 1200;",
+        "idea": "named-number"
+      },
+      {
+        "id": "unchanged",
+        "when": {
+          "unchanged": true
+        },
+        "say": "It parked with a full battery. With a tired one it only drove {forwardCm} cm and stopped short.",
+        "attempt": "Under drivePower, add int parkTime = 1200; and then write sleep(parkTime);",
+        "idea": "named-number"
+      },
+      {
+        "id": "no-name",
+        "when": {
+          "code": {
+            "lacks": "sleep\\s*\\(\\s*[A-Za-z_]"
+          }
+        },
+        "say": "The number works, but nobody can tell what it is for.",
+        "attempt": "Make int parkTime with that number, and write sleep(parkTime);",
+        "idea": "named-number"
+      },
+      {
+        "id": "past",
+        "when": {
+          "forwardCm": {
+            "gt": 140
+          }
+        },
+        "say": "Your robot drove {forwardCm} cm and went past the LOADING ZONE.",
+        "attempt": "Make parkTime smaller. Try something near 2000.",
+        "idea": "sleep"
+      },
+      {
+        "id": "tired",
+        "when": {
+          "parked": false,
+          "forwardCm": {
+            "lt": 64
+          }
+        },
+        "say": "With this battery your robot drove {forwardCm} cm. The LOADING ZONE starts about 62 cm away, so it stopped short or only reached the edge.",
+        "attempt": "Make parkTime bigger, then run it again. Trying a few numbers is what tuning means.",
+        "idea": "sleep"
+      }
+    ],
+    "hints": [
+      "You need two things: a line that makes the name, and a sleep( ) that uses it.",
+      "The line looks like int parkTime = 1200; and it goes under double drivePower.",
+      "Now tune it. 1200 is too short for a tired battery. Try 1600, then 2000."
+    ],
+    "done": "It parked with a full battery and with a tired one. Your number has room to spare on both sides."
+  },
+  "say": {
+    "ask": "Why give the parking time a name?",
+    "options": [
+      {
+        "text": "The name says what the number is for, and you only change it in one place.",
+        "correct": true,
+        "says": "A teammate can find parkTime at the top and tune it without reading every line."
+      },
+      {
+        "text": "The name makes the robot drive at a steadier speed with a tired battery.",
+        "says": "A name does not change how the robot drives. Picking a better number did that."
+      },
+      {
+        "text": "The name is needed, because sleep( ) does not work with a plain number.",
+        "says": "sleep(1200) works too. The name is there to help the people who read it."
+      }
+    ]
+  },
+  "use": {
+    "says": "Our code keeps the numbers we tune at the top of the file, each with a name. At practice we change one, run the robot, and write down what happened.",
+    "simplified": "We keep our real numbers private. Ask a code lead to show you where they are."
+  },
+  "lines": [
+    {
+      "match": "double drivePower=*;",
+      "says": "Makes a number called drivePower and puts $1 in it."
+    },
+    {
+      "match": "int driveTime=*;",
+      "says": "Makes a whole number called driveTime and puts $1 in it."
+    },
+    {
+      "match": "int parkTime=*;",
+      "says": "Makes a whole number called parkTime and puts $1 in it. This is the number to tune."
+    },
+    {
+      "match": "leftDrive.setPower(-*);",
+      "says": "Runs the left motor backward, using the number in $1."
+    },
+    {
+      "match": "rightDrive.setPower(-*);",
+      "says": "Runs the right motor backward, using the number in $1."
+    },
+    {
+      "match": "leftDrive.setPower(0);",
+      "says": "Turns the left motor off."
+    },
+    {
+      "match": "rightDrive.setPower(0);",
+      "says": "Turns the right motor off."
+    },
+    {
+      "match": "sleep(driveTime);",
+      "says": "Waits for as many milliseconds as driveTime holds."
+    },
+    {
+      "match": "sleep(parkTime);",
+      "says": "Waits for as many milliseconds as parkTime holds."
+    },
+    {
+      "match": "sleep(turnTime);",
+      "says": "Waits for as many milliseconds as turnTime holds."
+    }
+  ],
+  "review": {
+    "ask": "The code says int driveTime = 800; and later sleep(driveTime); twice. You change 800 to 400. What changes?",
+    "options": [
+      {
+        "text": "Both of the waits get shorter",
+        "correct": true,
+        "says": "Both lines use the name, so both get the new number."
+      },
+      {
+        "text": "Only the first wait gets shorter",
+        "says": "The name means the same number everywhere in the program."
+      },
+      {
+        "text": "Neither, until you edit the waits",
+        "says": "They already use the name. They get the new number the next time the program runs."
+      }
+    ]
+  },
+  "ideas": [
+    "named-number",
+    "names",
+    "sleep",
+    "order"
+  ]
+}

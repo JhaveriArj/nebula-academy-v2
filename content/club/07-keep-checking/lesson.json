@@ -1,0 +1,375 @@
+{
+  "id": "club-07-keep-checking",
+  "title": "Keep checking",
+  "can": "Use a loop that repeats until something changes",
+  "minutes": 14,
+  "mission": {
+    "name": "Drive until you see the wall",
+    "brief": "Driving for a set time only works from one spot. Move the robot back a bit and it stops too soon. A distance sensor on the front measures how far away the wall is. You make the robot drive until the wall is close."
+  },
+  "scene": {
+    "robot": "tank",
+    "field": "plain",
+    "start": {
+      "x": 183,
+      "y": 110,
+      "headingDeg": 0
+    },
+    "periodMs": 12000
+  },
+  "words": [
+    {
+      "word": "distance sensor",
+      "means": "A small part on the front of the robot. It measures the gap to whatever is ahead, in centimeters."
+    },
+    {
+      "word": "loop",
+      "means": "Lines that repeat."
+    },
+    {
+      "word": "while",
+      "means": "An if that goes back and asks again. Yes: do the lines in the { }, then ask again. No: carry on below."
+    },
+    {
+      "word": "&&",
+      "means": "It means \"and\". Both sides have to be true to get a yes."
+    }
+  ],
+  "predict": {
+    "intro": "In lesson 6, an if asked a question once each time around, and a while did the repeating. Here is the while on its own. It asks: is the match still on, and is the wall more than 80 cm away?",
+    "ask": "When will the robot stop?",
+    "options": [
+      {
+        "text": "When the wall is about 80 cm in front of it",
+        "correct": true,
+        "says": "While the wall is further than 80 cm the answer is yes, so it keeps driving. At 80 cm the answer turns to no."
+      },
+      {
+        "text": "When it has driven about 80 cm from its start",
+        "says": "The number is compared with the sensor. The sensor measures the gap to the wall, not how far the robot has gone."
+      },
+      {
+        "text": "After one check, since the question comes first",
+        "says": "An if would check once. A while goes back to the question after the last line in its { }."
+      }
+    ]
+  },
+  "watch": {
+    "look": "Watch the yes beside the while. When it turns to no, look at which line runs next.",
+    "right": "It asked again and again. When the answer was no, the lines below ran and the motors went off.",
+    "wrong": "It asked again and again. When the answer was no, the lines below ran and the motors went off."
+  },
+  "change": {
+    "title": "Get closer",
+    "ask": "Change one number so the robot stops less than 40 cm from the wall, without touching it.",
+    "code": "show.java",
+    "goals": [
+      {
+        "label": "The program runs with no errors",
+        "when": {
+          "error": ""
+        },
+        "missed": "Java stopped at line {errorLine}."
+      },
+      {
+        "label": "It stops less than 40 cm from the wall",
+        "when": {
+          "wallAheadCm": {
+            "lt": 40
+          }
+        },
+        "missed": "It stopped {wallAheadCm} cm from the wall."
+      },
+      {
+        "label": "It does not touch the wall",
+        "when": {
+          "wallAheadCm": {
+            "gt": 1
+          }
+        },
+        "missed": "It drove into the wall."
+      }
+    ],
+    "help": [
+      {
+        "id": "unchanged",
+        "when": {
+          "unchanged": true
+        },
+        "say": "The code is the same, so it stopped {wallAheadCm} cm from the wall again.",
+        "attempt": "Change the 80 at the end of the while line.",
+        "idea": "while"
+      },
+      {
+        "id": "hit",
+        "when": {
+          "error": "",
+          "wallAheadCm": {
+            "lt": 2
+          }
+        },
+        "say": "The robot drove into the wall. The gap can never be less than 0, so the answer was always yes.",
+        "attempt": "Leave some room to stop. Try 30.",
+        "idea": "while"
+      },
+      {
+        "id": "too-soon",
+        "when": {
+          "error": "",
+          "wallAheadCm": {
+            "gt": 39
+          }
+        },
+        "say": "It stopped {wallAheadCm} cm from the wall, which is too far away.",
+        "attempt": "A smaller number lets it drive closer. Try 30.",
+        "idea": "compare"
+      }
+    ],
+    "hints": [
+      "The number in the while line is a distance, in centimeters.",
+      "The robot keeps driving while the wall is further away than that number.",
+      "Change 80 to 30."
+    ],
+    "done": "It stopped {wallAheadCm} cm from the wall. It rolls a little after the motors go off, so it ends closer than your number."
+  },
+  "build": {
+    "title": "Stop at the wall",
+    "ask": "This robot drives for a set time, so it only works from one spot. Replace the sleep( ) with a while loop. It should stop less than 40 cm from the wall from both starting spots.",
+    "code": "start.java",
+    "worked": {
+      "code": "worked.java",
+      "says": "This program keeps checking something else: it waits until a flywheel is fast enough, then feeds a ball. The while has the shape you need. Swap in your own question and your own motors."
+    },
+    "trials": [
+      {
+        "name": "the robot starting close to the wall",
+        "start": {
+          "x": 183,
+          "y": 150,
+          "headingDeg": 0
+        }
+      },
+      {
+        "name": "the robot starting further back",
+        "start": {
+          "x": 183,
+          "y": 60,
+          "headingDeg": 0
+        }
+      }
+    ],
+    "goals": [
+      {
+        "label": "The program runs with no errors",
+        "when": {
+          "error": ""
+        },
+        "missed": "Java stopped at line {errorLine}."
+      },
+      {
+        "label": "It stops less than 40 cm from the wall",
+        "when": {
+          "wallAheadCm": {
+            "lt": 40
+          }
+        },
+        "missed": "It stopped {wallAheadCm} cm from the wall."
+      },
+      {
+        "label": "It does not touch the wall",
+        "when": {
+          "wallAheadCm": {
+            "gt": 1
+          }
+        },
+        "missed": "It drove into the wall."
+      },
+      {
+        "label": "Your code turns both motors off",
+        "when": {
+          "motorsOff": true
+        },
+        "missed": "The motors were still on when the code ran out."
+      }
+    ],
+    "help": [
+      {
+        "id": "stray-semicolon",
+        "when": {
+          "code": {
+            "has": "while\\s*\\([^;{]*\\)\\s*;"
+          }
+        },
+        "say": "There is a ; right after your while ( ). That makes a loop with nothing in it, so the robot sat there asking and never drove.",
+        "attempt": "Take away the ; between the ) and the {.",
+        "idea": "while"
+      },
+      {
+        "id": "error",
+        "when": {
+          "error": {
+            "has": "."
+          }
+        },
+        "say": "Java stopped at line {errorLine}, so the robot never started.",
+        "attempt": "The shape is: while (question) { lines to repeat }. Check that each ( ) and { } has its partner.",
+        "idea": "while"
+      },
+      {
+        "id": "unchanged",
+        "when": {
+          "unchanged": true
+        },
+        "say": "A set time cannot fit both spots. From here it ended {wallAheadCm} cm from the wall.",
+        "attempt": "Swap the sleep( ) for a while loop that asks the distance sensor.",
+        "idea": "while"
+      },
+      {
+        "id": "fixed-time",
+        "when": {
+          "code": {
+            "lacks": "while|if"
+          }
+        },
+        "say": "Your robot still drives for a set time. It ended {wallAheadCm} cm from the wall here, and somewhere else from the other spot.",
+        "attempt": "Use while, and ask the sensor how far away the wall is.",
+        "idea": "while"
+      },
+      {
+        "id": "if-once",
+        "when": {
+          "code": {
+            "has": "if\\s*\\(",
+            "lacks": "while"
+          },
+          "wallAheadCm": {
+            "gt": 39
+          }
+        },
+        "say": "An if asks one time. The answer was yes, the motors came on, and the next lines turned them off right away.",
+        "attempt": "Write while instead of if, so it goes back and asks again.",
+        "idea": "while"
+      },
+      {
+        "id": "never",
+        "when": {
+          "movedCm": {
+            "lt": 3
+          }
+        },
+        "say": "Your robot did not move. The first answer was no, so the lines in the { } never ran.",
+        "attempt": "It should drive while the wall is far away. That is the > sign.",
+        "idea": "compare"
+      },
+      {
+        "id": "hit",
+        "when": {
+          "wallAheadCm": {
+            "lt": 2
+          }
+        },
+        "say": "Your robot drove into the wall. The answer never turned to no in time.",
+        "attempt": "Stop while there is still some room. Ask if the distance is more than 30.",
+        "idea": "while"
+      },
+      {
+        "id": "too-soon",
+        "when": {
+          "wallAheadCm": {
+            "gt": 39
+          }
+        },
+        "say": "It stopped {wallAheadCm} cm from the wall, which is too far away.",
+        "attempt": "A smaller number in the while line lets it drive closer. Try 30.",
+        "idea": "compare"
+      },
+      {
+        "id": "no-stop",
+        "when": {
+          "motorsOff": false
+        },
+        "say": "The loop ended, but the motors were never told to stop.",
+        "attempt": "After the last } of the loop, set both motors to 0.",
+        "idea": "order"
+      }
+    ],
+    "hints": [
+      "The question is: is the wall still more than 30 cm away? While the answer is yes, keep driving.",
+      "The sensor line is distanceSensor.getDistance(DistanceUnit.CM). Put it in the ( ) with > 30 after it.",
+      "while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 30) { } and the two motor lines go inside the { }."
+    ],
+    "done": "It worked from both spots, because your code asks the sensor instead of guessing a time."
+  },
+  "say": {
+    "ask": "What is the difference between if and while?",
+    "options": [
+      {
+        "text": "An if asks its question once. A while goes back and asks again after its lines have run.",
+        "correct": true,
+        "says": "That is all a loop is: ask, do, go back, ask again."
+      },
+      {
+        "text": "An if can hold only one line. A while can hold as many lines as you like inside its { }.",
+        "says": "Both can hold as many lines as you like. The difference is what happens after the last one."
+      },
+      {
+        "text": "An if waits until its answer is yes. A while runs its lines straight away without asking.",
+        "says": "An if never waits. And a while asks first: if the answer is no at the start, its lines never run."
+      }
+    ]
+  },
+  "use": {
+    "says": "Our robot is full of loops. While the driver is driving, one loop goes around many times each second: read the controls, check the sensors, set the motors.",
+    "simplified": "The question opModeIsActive( ) is in almost every loop, so the robot stops when the match does."
+  },
+  "lines": [
+    {
+      "match": "while(opModeIsActive()&&distanceSensor.getDistance(DistanceUnit.CM)>*);{",
+      "says": "The ; after the ) ends this loop early. It repeats nothing until the match is over."
+    },
+    {
+      "match": "while(opModeIsActive()&&distanceSensor.getDistance(DistanceUnit.CM)>*){",
+      "says": "Asks: is the match still on, and is the wall more than $1 cm away? Yes: run the lines below, then ask again. No: skip past the }."
+    },
+    {
+      "match": "while(distanceSensor.getDistance(DistanceUnit.CM)>*){",
+      "says": "Asks: is the wall more than $1 cm away? Yes: run the lines below, then ask again. No: skip past the }."
+    },
+    {
+      "match": "while(opModeIsActive()&&flywheelPollen.getVelocity()<*){",
+      "says": "Asks: is the match still on, and is the flywheel slower than $1? Yes: run the line below, then ask again."
+    },
+    {
+      "match": "leftDrive.setPower(0);",
+      "says": "Turns the left motor off."
+    },
+    {
+      "match": "rightDrive.setPower(0);",
+      "says": "Turns the right motor off."
+    }
+  ],
+  "review": {
+    "ask": "The code says while (distance > 30) { drive }. The wall is 20 cm away when it starts. What happens?",
+    "options": [
+      {
+        "text": "It never drives, as the first answer is no",
+        "correct": true,
+        "says": "20 is not more than 30, so the lines in the { } are skipped."
+      },
+      {
+        "text": "It drives until it reaches the wall",
+        "says": "The question comes first. 20 is not more than 30, so it never starts."
+      },
+      {
+        "text": "It drives one time, then it stops",
+        "says": "A while asks before the first time around too. The answer is no, so its lines never run."
+      }
+    ]
+  },
+  "ideas": [
+    "while",
+    "sensor",
+    "compare",
+    "if-else"
+  ]
+}

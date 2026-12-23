@@ -16,7 +16,7 @@
       "title": "Read it like a story",
       "can": "Follow code from top to bottom",
       "mission": "Explain a short auto",
-      "ready": false
+      "ready": true
     },
     {
       "n": 3,
@@ -34,7 +34,7 @@
       "title": "Turn and stop",
       "can": "Put moves in the right order",
       "mission": "Drive to the LOADING ZONE",
-      "ready": false
+      "ready": true
     },
     {
       "n": 5,
@@ -43,7 +43,7 @@
       "title": "Name your numbers",
       "can": "Use named numbers and tune them",
       "mission": "Make parking reliable",
-      "ready": false
+      "ready": true
     },
     {
       "n": 6,
@@ -61,7 +61,7 @@
       "title": "Keep checking",
       "can": "Use a loop that repeats until something changes",
       "mission": "Drive until the sensor sees a wall",
-      "ready": false
+      "ready": true
     },
     {
       "n": 8,

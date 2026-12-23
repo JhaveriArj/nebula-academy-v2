@@ -89,13 +89,46 @@
   },
   {
     "id": "value-name",
-    "title": "A name can hold a number",
+    "title": "A name can hold a sensor reading",
     "says": [
-      "You can give a number a name and use the name later.",
-      "Here the robot reads a sensor and keeps the answer under the name speed."
+      "In lesson 5 you picked the number that goes with a name. A sensor can supply it instead.",
+      "Here the robot reads the flywheel and keeps the answer under the name speed."
     ],
     "code": "double speed = flywheelPollen.getVelocity();",
     "reads": "Read the flywheel's speed and call it speed.",
     "lesson": "club-06-make-a-decision"
+  },
+  {
+    "id": "named-number",
+    "title": "A number with a name",
+    "says": [
+      "You can give a number a name at the top of the code, and use the name everywhere below.",
+      "Change the number in that one place, and every line that uses the name gets the new number. Use int for whole numbers, and double for numbers with a point."
+    ],
+    "code": "int parkTime = 2000;\n\nsleep(parkTime);",
+    "reads": "Call 2000 parkTime. Wait for parkTime milliseconds.",
+    "lesson": "club-05-name-your-numbers"
+  },
+  {
+    "id": "while",
+    "title": "How a while loop works",
+    "says": [
+      "A while is an if that goes back. It asks its question. If the answer is yes, it runs the lines in the { }, then asks again.",
+      "When the answer is no, it skips past the } and the program carries on."
+    ],
+    "code": "while (distance > 30) {\n    leftDrive.setPower(0.4);\n}\nleftDrive.setPower(0);",
+    "reads": "Still more than 30 away? Keep driving, then ask again. If not, stop.",
+    "lesson": "club-07-keep-checking"
+  },
+  {
+    "id": "sensor",
+    "title": "What a sensor tells you",
+    "says": [
+      "A sensor measures something and hands your code a number. The distance sensor measures the gap ahead, in centimeters.",
+      "The number changes as the robot moves. So you have to keep asking, not ask once."
+    ],
+    "code": "distanceSensor.getDistance(DistanceUnit.CM)",
+    "reads": "How many centimeters away is the wall right now?",
+    "lesson": "club-07-keep-checking"
   }
 ]

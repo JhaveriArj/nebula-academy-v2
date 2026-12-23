@@ -1,7 +1,7 @@
 import { runJava } from '../runtime/java/interpreter';
 import { firstProblem } from '../runtime/testRunner';
-import { Simulation, type SimFrame } from '../sim/simulation';
-import { chooseHelp, fill, holds, measure } from './facts';
+import { emptyGamepad, Simulation, type SimFrame } from '../sim/simulation';
+import { chooseHelp, fill, holds, measure, type Seen } from './facts';
 import type { Activity, ClubRun, Facts, MotorView, Scene, Step, Trial, Verdict } from './types';
 
 /* Runs a program once at full speed and keeps a recording: the robot 25 times a second, and every
@@ -15,18 +15,24 @@ export const MAX_STEPS = 6000;
 export function buildScene(scene: Scene, trial?: Trial): Simulation {
   return new Simulation({
     robot: scene.robot,
-    start: scene.start,
+    start: trial?.start ?? scene.start,
     withElements: false,
-    ...(scene.field === 'biobuzz' ? { game: { name: 'biobuzz' as const, alliance: 'red' as const, period: 'auto' as const, ...(scene.preload !== undefined ? { preload: scene.preload } : {}) } } : {}),
+    ...(scene.field === 'biobuzz' ? { game: { name: 'biobuzz' as const, alliance: 'red' as const, period: scene.period ?? 'auto' as const, ...(scene.preload !== undefined ? { preload: scene.preload } : {}) } } : {}),
     ...(trial?.battery !== undefined ? { battery: trial.battery } : {}),
   });
 }
 
 export function runClub(source: string, scene: Scene, starter = source, trial?: Trial): ClubRun {
   const sim = buildScene(scene, trial);
-  const frames: SimFrame[] = [sim.frame()];
+  const at = trial?.start ? { ...scene, start: trial.start } : scene;
+  const pad = trial?.pad ?? scene.pad;
+  const snap = (): SimFrame => (pad ? { ...sim.frame(), pad: { ...sim.gamepad1 } } : sim.frame());
+  const frames: SimFrame[] = [snap()];
   const steps: Step[] = [];
-  const firstDrive = { left: 0, right: 0 };
+  const seen: Seen = { left: 0, right: 0, farthestCm: 0, stillMs: 0, intakeRan: false };
+  const facing = (at.start.headingDeg * Math.PI) / 180;
+  let rest = 0;
+  let moved = false;
   const LEFT = scene.robot === 'tank' ? 'leftDrive' : 'frontLeft';
   const RIGHT = scene.robot === 'tank' ? 'rightDrive' : 'frontRight';
   let ticks = 0;
@@ -37,11 +43,15 @@ export function runClub(source: string, scene: Scene, starter = source, trial?: 
 
   const run = runJava(source, {
     sim,
-    periodMs: scene.periodMs,
+    periodMs: trial?.seconds ? trial.seconds * 1000 : scene.periodMs,
     onTick: (s) => {
-      firstDrive.left ||= s.motor(LEFT)?.power ?? 0;
-      firstDrive.right ||= s.motor(RIGHT)?.power ?? 0;
-      if (++ticks % FRAME_EVERY === 0) frames.push(s.frame());
+      if (pad) Object.assign(s.gamepad1, emptyGamepad(), ...pad.filter((m) => s.timeMs >= m.from * 1000 && s.timeMs < m.to * 1000).map((m) => m.hold));
+      seen.left ||= s.motor(LEFT)?.power ?? 0;
+      seen.right ||= s.motor(RIGHT)?.power ?? 0;
+      seen.farthestCm = Math.max(seen.farthestCm, (at.start.x - s.pose.x) * Math.sin(facing) + (s.pose.y - at.start.y) * Math.cos(facing));
+      seen.intakeRan ||= Math.abs(s.motor('intake')?.shaftTicksS ?? 0) > 200;
+      if (s.isMoving()) { if (moved) seen.stillMs = Math.max(seen.stillMs, rest); moved = true; rest = 0; } else rest += 20;
+      if (++ticks % FRAME_EVERY === 0) frames.push(snap());
     },
     onAnswer: (line, yes) => { const step = asking.get(line); if (step) step.answer = yes; asking.delete(line); },
     onStatement: (line, vars) => {
@@ -58,25 +68,25 @@ export function runClub(source: string, scene: Scene, starter = source, trial?: 
       asking.set(line, step);
     },
   });
-  frames.push(sim.frame());
+  frames.push(snap());
 
   // Reaching the end of the period is how a match ends, not a loop that got stuck.
   const error = firstProblem(run, sim, source);
   return {
     error, frames, steps, stepsCut,
     endedAtMs: sim.atProgramEnd?.timeMs ?? sim.timeMs,
-    facts: measure(run, sim, scene, source, starter, firstDrive),
+    facts: measure(run, sim, at, source, starter, seen),
   };
 }
 
 export function judge(source: string, scene: Scene, activity: Activity, starter: string): Verdict {
   const trials: (Trial | undefined)[] = activity.trials ?? [undefined];
   const runs = trials.map((trial) => ({ trial, run: runClub(source, scene, starter, trial) }));
-  const met = (facts: Facts) => activity.goals.map((g) => holds(g.when, facts));
-  const failed = runs.find(({ run }) => run.error || met(run.facts).includes(false));
+  const met = (facts: Facts, trial?: Trial) => activity.goals.map((g) => (g.trial !== undefined && g.trial !== trial?.name) || holds(g.when, facts));
+  const failed = runs.find(({ run, trial }) => run.error || met(run.facts, trial).includes(false));
   const shown = failed ?? runs[0]!;
-  const all = runs.map(({ run }) => (run.error ? activity.goals.map(() => false) : met(run.facts)));
-  let help = failed ? chooseHelp(activity.goals, activity.help, shown.run.facts) : null;
+  const all = runs.map(({ run, trial }) => (run.error ? activity.goals.map(() => false) : met(run.facts, trial)));
+  let help = failed ? chooseHelp(activity.goals, activity.help, shown.run.facts, shown.trial?.name) : null;
   // A loop that never ends hides everything after it. Other errors fall back to their own fix.
   const problem = shown.run.error;
   if (help && problem?.fix && (problem.kind === 'limit' || help.id === 'goal')) help = { id: 'error', say: problem.headline, attempt: problem.fix, idea: null };
