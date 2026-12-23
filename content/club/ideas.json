@@ -1,0 +1,101 @@
+[
+  {
+    "id": "order",
+    "title": "Code runs from top to bottom",
+    "says": [
+      "The robot reads one line, does it, then goes to the next line.",
+      "It never jumps ahead, and it never looks at the whole program at once."
+    ],
+    "code": "leftDrive.setPower(0.5);\nsleep(1000);\nleftDrive.setPower(0);",
+    "reads": "Motor on. Wait one second. Motor off.",
+    "lesson": "club-01-make-it-move"
+  },
+  {
+    "id": "power",
+    "title": "What a power number means",
+    "says": [
+      "Power goes from -1 to 1. At 0 the motor is off, and at 1 it pushes as hard as it can.",
+      "0.5 is half power. A minus sign spins the wheel backwards."
+    ],
+    "code": "leftDrive.setPower(0.5);",
+    "reads": "Left motor, push at half power.",
+    "lesson": "club-01-make-it-move"
+  },
+  {
+    "id": "two-sides",
+    "title": "Why robots turn",
+    "says": [
+      "Think of rowing a boat. Pull both oars the same and you go straight. Pull one and you turn.",
+      "The robot is the same. Equal power on both sides goes straight. Different power turns."
+    ],
+    "code": "leftDrive.setPower(0.5);\nrightDrive.setPower(0);",
+    "reads": "Left side pushes, right side does not. The robot turns right.",
+    "lesson": "club-01-make-it-move"
+  },
+  {
+    "id": "sleep",
+    "title": "What sleep( ) really does",
+    "says": [
+      "sleep( ) makes the program wait. It does not make the robot wait.",
+      "If the motors were on, they stay on the whole time. The number is in milliseconds, and 1000 is one second."
+    ],
+    "code": "leftDrive.setPower(0.5);\nrightDrive.setPower(0.5);\nsleep(2000);",
+    "reads": "Both motors on. Keep driving for two seconds.",
+    "lesson": "club-01-make-it-move"
+  },
+  {
+    "id": "line-numbers",
+    "title": "Reading an error message",
+    "says": [
+      "An error message has three parts: the file, the line number, and what confused Java.",
+      "Go to that line first. If it looks fine, check the end of the line above it."
+    ],
+    "code": "BrokenLeave.java:18: error: ';' expected",
+    "reads": "In the file BrokenLeave, near line 18, Java expected a semicolon.",
+    "lesson": "club-03-when-it-breaks"
+  },
+  {
+    "id": "names",
+    "title": "Names have to match exactly",
+    "says": [
+      "When you give a part a name, Java remembers every letter.",
+      "A capital letter and a small letter count as different, so leftDrive and leftdrive are two different names."
+    ],
+    "code": "DcMotor leftDrive = hardwareMap.get(DcMotor.class, \"leftDrive\");\nleftDrive.setPower(0.5);",
+    "reads": "Make a name, then use that same name.",
+    "lesson": "club-03-when-it-breaks"
+  },
+  {
+    "id": "if-else",
+    "title": "How if and else work",
+    "says": [
+      "An if asks a yes or no question. When the answer is yes, the first group of lines runs.",
+      "When the answer is no, the lines after else run. Only one of the two groups ever runs."
+    ],
+    "code": "if (speed > 1900) {\n    pollenServo.setPower(1);\n} else {\n    pollenServo.setPower(0);\n}",
+    "reads": "Fast enough? Feed a ball. If not, stop the feeder.",
+    "lesson": "club-06-make-a-decision"
+  },
+  {
+    "id": "compare",
+    "title": "More than and less than",
+    "says": [
+      "The sign > means more than, and < means less than. The open side faces the bigger number.",
+      "speed > 1900 is a question. The answer changes while the robot runs, because speed changes."
+    ],
+    "code": "speed > 1900",
+    "reads": "Is speed more than 1900 right now?",
+    "lesson": "club-06-make-a-decision"
+  },
+  {
+    "id": "value-name",
+    "title": "A name can hold a number",
+    "says": [
+      "You can give a number a name and use the name later.",
+      "Here the robot reads a sensor and keeps the answer under the name speed."
+    ],
+    "code": "double speed = flywheelPollen.getVelocity();",
+    "reads": "Read the flywheel's speed and call it speed.",
+    "lesson": "club-06-make-a-decision"
+  }
+]

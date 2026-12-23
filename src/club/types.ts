@@ -1,0 +1,126 @@
+import type { FriendlyError } from '../runtime/errorTranslator';
+import type { RobotKind, RobotPose, SimFrame } from '../sim/simulation';
+import type { VarView } from '../runtime/java/interpreter';
+
+/* The Club Path's lesson format. One lesson is a folder in content/club/ holding lesson.json and
+   the .java files it names. docs/ADDING_A_LESSON.md explains it for lesson writers. */
+
+export interface Zone { x0: number; y0: number; x1: number; y1: number; label: string }
+
+/** Where a program runs. */
+export interface Scene {
+  robot: RobotKind;
+  field: 'plain' | 'biobuzz';
+  start: RobotPose;
+  /** How long the match period lasts. */
+  periodMs: number;
+  zone?: Zone;
+  preload?: number;
+}
+
+/** The same code run again with something different, so a lucky number does not pass. */
+export interface Trial { name: string; battery?: number }
+
+/** What a fact must be. A bare value means "equal to". */
+export type Test = number | string | boolean | { lt?: number; gt?: number; has?: string; lacks?: string };
+/** Every named fact must pass. The facts are listed in src/club/facts.ts. */
+export type When = Record<string, Test>;
+
+export interface Goal {
+  label: string;
+  when: When;
+  /** What to say when it is not met and no help fits. {factName} is filled in. */
+  missed: string;
+}
+
+export interface Help {
+  id: string;
+  when: When;
+  /** What the robot did and why, from the learner's own run. {factName} is filled in. */
+  say: string;
+  /** What to try next. */
+  attempt: string;
+  /** The idea to go back to, from ideas.json. */
+  idea?: string;
+}
+
+export interface Option { text: string; correct?: boolean; says: string }
+export interface Question { ask: string; code?: string; options: Option[] }
+
+export interface Activity {
+  title: string;
+  ask: string;
+  /** File names in the lesson's folder. */
+  code: string;
+  /** A finished program for a different robot job, to adapt. Offered after the hints. */
+  worked?: { code: string; says: string };
+  goals: Goal[];
+  help: Help[];
+  hints: string[];
+  trials?: Trial[];
+  done: string;
+}
+
+export interface LineNote { match: string; says: string }
+
+export interface ClubLesson {
+  id: string;
+  title: string;
+  /** "You can now ..." */
+  can: string;
+  minutes: number;
+  mission: { name: string; brief: string };
+  scene: Scene;
+  words: { word: string; means: string }[];
+  predict: Question & { intro: string };
+  watch: { right: string; wrong: string; look: string };
+  change: Activity;
+  build: Activity;
+  say: Question;
+  use: { says: string; simplified: string };
+  lines: LineNote[];
+  review: Question;
+  ideas: string[];
+}
+
+export interface Idea { id: string; title: string; says: string[]; code: string; reads: string; lesson: string }
+
+export interface PathStop { n: number; id: string; dir: string; title: string; can: string; mission: string; ready: boolean }
+export interface ClubPath { path: PathStop[] }
+
+/* ------------------------------------------------------------- a run */
+
+export interface MotorView { power: number; speed: number; asked: number | null }
+
+/** The moment one line of code was about to run. */
+export interface Step {
+  line: number;
+  t: number;
+  vars: VarView[];
+  motors: Record<string, MotorView>;
+  servos: Record<string, { position: number; power: number }>;
+}
+
+export interface ClubRun {
+  error: FriendlyError | null;
+  frames: SimFrame[];
+  steps: Step[];
+  /** True when the program ran more lines than slow motion keeps. */
+  stepsCut: boolean;
+  endedAtMs: number;
+  facts: Facts;
+}
+
+export type Facts = Record<string, number | string | boolean>;
+
+export interface Verdict {
+  passed: boolean;
+  goals: { label: string; met: boolean }[];
+  /** The one thing to say, chosen from this lesson's help. Null when everything passed. */
+  help: { id: string; say: string; attempt: string; idea: string | null } | null;
+  /** What to say when it passed. */
+  done: string;
+  /** The trial to play back: the first that failed, or the first of all. */
+  run: ClubRun;
+  trial: string | null;
+}

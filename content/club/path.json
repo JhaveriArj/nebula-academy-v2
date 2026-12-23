@@ -1,0 +1,94 @@
+{
+  "path": [
+    {
+      "n": 1,
+      "id": "club-01-make-it-move",
+      "dir": "01-make-it-move",
+      "title": "Make it move",
+      "can": "Change a number and predict the result",
+      "mission": "Leave the wall",
+      "ready": true
+    },
+    {
+      "n": 2,
+      "id": "club-02-read-it-like-a-story",
+      "dir": "02-read-it-like-a-story",
+      "title": "Read it like a story",
+      "can": "Follow code from top to bottom",
+      "mission": "Explain a short auto",
+      "ready": false
+    },
+    {
+      "n": 3,
+      "id": "club-03-when-it-breaks",
+      "dir": "03-when-it-breaks",
+      "title": "When it breaks",
+      "can": "Use an error's line number to fix it",
+      "mission": "Repair a broken LEAVE auto",
+      "ready": true
+    },
+    {
+      "n": 4,
+      "id": "club-04-turn-and-stop",
+      "dir": "04-turn-and-stop",
+      "title": "Turn and stop",
+      "can": "Put moves in the right order",
+      "mission": "Drive to the LOADING ZONE",
+      "ready": false
+    },
+    {
+      "n": 5,
+      "id": "club-05-name-your-numbers",
+      "dir": "05-name-your-numbers",
+      "title": "Name your numbers",
+      "can": "Use named numbers and tune them",
+      "mission": "Make parking reliable",
+      "ready": false
+    },
+    {
+      "n": 6,
+      "id": "club-06-make-a-decision",
+      "dir": "06-make-a-decision",
+      "title": "Make a decision",
+      "can": "Use if to make the robot choose",
+      "mission": "Launch only when ready",
+      "ready": true
+    },
+    {
+      "n": 7,
+      "id": "club-07-keep-checking",
+      "dir": "07-keep-checking",
+      "title": "Keep checking",
+      "can": "Use a loop that repeats until something changes",
+      "mission": "Drive until the sensor sees a wall",
+      "ready": false
+    },
+    {
+      "n": 8,
+      "id": "club-08-drive-it-yourself",
+      "dir": "08-drive-it-yourself",
+      "title": "Drive it yourself",
+      "can": "Connect the gamepad to the motors",
+      "mission": "Drive and run the intake",
+      "ready": false
+    },
+    {
+      "n": 9,
+      "id": "club-09-give-it-a-name",
+      "dir": "09-give-it-a-name",
+      "title": "Give it a name",
+      "can": "Read and use methods",
+      "mission": "Leave, park and launch by name",
+      "ready": false
+    },
+    {
+      "n": 10,
+      "id": "club-10-your-first-team-job",
+      "dir": "10-your-first-team-job",
+      "title": "Your first team job",
+      "can": "Change a team program safely",
+      "mission": "A full auto: leave, launch, park",
+      "ready": false
+    }
+  ]
+}

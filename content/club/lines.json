@@ -1,0 +1,110 @@
+[
+  {
+    "match": "//",
+    "says": "A note for people. The robot skips it."
+  },
+  {
+    "match": "package *;",
+    "says": "Says which folder this file belongs in. Every team program starts with this."
+  },
+  {
+    "match": "import *;",
+    "says": "Lets this program use a part of the FTC toolbox. You rarely need to touch these."
+  },
+  {
+    "match": "@Autonomous(*)",
+    "says": "Puts this program in the auto list on the driver's phone or tablet."
+  },
+  {
+    "match": "@TeleOp(*)",
+    "says": "Puts this program in the driver control list on the driver's phone or tablet."
+  },
+  {
+    "match": "public class * extends LinearOpMode{",
+    "says": "Gives the program its name. LinearOpMode means it runs from top to bottom."
+  },
+  {
+    "match": "@Override",
+    "says": "A note to Java that the next line fills in something every program must have."
+  },
+  {
+    "match": "public void runOpMode(){",
+    "says": "The robot's instructions start here."
+  },
+  {
+    "match": "* * = hardwareMap.get(*, \"*\");",
+    "says": "Finds the real part named \"$4\" on the robot, so the code can use it."
+  },
+  {
+    "match": "waitForStart();",
+    "says": "The program stops here until the match starts."
+  },
+  {
+    "match": "while(opModeIsActive()){",
+    "says": "Repeats everything inside its { } until time runs out."
+  },
+  {
+    "match": "while(*){",
+    "says": "Repeats the lines inside its { } for as long as this is true: $1."
+  },
+  {
+    "match": "if(*){",
+    "says": "Asks a question: $1. If the answer is yes, the lines inside its { } run."
+  },
+  {
+    "match": "}else{",
+    "says": "The lines below run when the answer was no."
+  },
+  {
+    "match": "else{",
+    "says": "The lines below run when the answer was no."
+  },
+  {
+    "match": "sleep(*);",
+    "says": "The program waits here for $1 milliseconds. The motors keep doing what you last told them."
+  },
+  {
+    "match": "*.setPower(0);",
+    "says": "Turns $1 off."
+  },
+  {
+    "match": "*.setPower(*);",
+    "says": "Tells $1 to run with power $2. It keeps going until another line changes it."
+  },
+  {
+    "match": "*.setVelocity(*);",
+    "says": "Asks $1 to spin at a speed of $2."
+  },
+  {
+    "match": "*.getVelocity();",
+    "says": "Reads how fast a motor is spinning."
+  },
+  {
+    "match": "telemetry.addData(*);",
+    "says": "Gets a line ready to show on the driver's screen."
+  },
+  {
+    "match": "telemetry.update();",
+    "says": "Sends the lines to the driver's screen."
+  },
+  {
+    "match": "boolean *=*;",
+    "says": "Keeps a yes or no answer under the name $1."
+  },
+  {
+    "match": "double *=*;",
+    "says": "Keeps a number under the name $1."
+  },
+  {
+    "match": "int *=*;",
+    "says": "Keeps a whole number under the name $1."
+  },
+  {
+    "match": "{",
+    "says": "Opens a group of lines that belong together."
+  },
+  {
+    "match": "}",
+    "says": "Closes the group of lines that the matching { opened."
+  }
+]

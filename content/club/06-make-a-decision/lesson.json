@@ -1,0 +1,406 @@
+{
+  "id": "club-06-make-a-decision",
+  "title": "Make a decision",
+  "can": "Use if to make the robot choose",
+  "minutes": 14,
+  "mission": {
+    "name": "Launch when ready",
+    "brief": "In BIOBUZZ, each team has a HIVE that tilts like a seesaw. Launch enough POLLEN balls into its raised end, called a CELL, and it tips for 20 points. The launcher is two spinning wheels. They need time to speed up, and a ball launched too early falls short."
+  },
+  "scene": {
+    "robot": "club",
+    "field": "biobuzz",
+    "start": {
+      "x": 150.505,
+      "y": 60,
+      "headingDeg": 0
+    },
+    "periodMs": 12000
+  },
+  "words": [
+    {
+      "word": "flywheel",
+      "means": "A heavy wheel that spins fast. It throws the ball."
+    },
+    {
+      "word": "feeder",
+      "means": "A small wheel that pushes one ball at a time into the flywheels. In the code it is pollenServo."
+    },
+    {
+      "word": "if",
+      "means": "A question in the code. When the answer is yes, the lines in its { } run."
+    }
+  ],
+  "predict": {
+    "intro": "The code asks for a flywheel speed of 2000. The part inside while repeats many times each second. You will learn how that works in lesson 7. For now, look at the if.",
+    "ask": "What will the robot do?",
+    "options": [
+      {
+        "text": "Wait until the flywheels are fast, then feed the balls",
+        "correct": true,
+        "says": "Each time around, the code asks if the speed is more than 1900. While the answer is no, the feeder stays off."
+      },
+      {
+        "text": "Feed all four balls right away",
+        "says": "The feeder only gets power 1 when speed is more than 1900. At the start the speed is 0."
+      },
+      {
+        "text": "Never feed a ball",
+        "says": "The speed starts at 0, but it climbs toward 2000. Once it passes 1900, the answer changes to yes."
+      }
+    ]
+  },
+  "watch": {
+    "look": "Watch the speed. See what it does right after each ball leaves.",
+    "right": "The robot waited, as you said. Each ball slows the wheels down, so it waits again before the next one.",
+    "wrong": "The robot waited for the speed before every ball. Each ball slows the wheels down, so it had to wait again."
+  },
+  "change": {
+    "title": "Ask a different question",
+    "ask": "Change 1900 to 1000. Before you press Run, guess where the balls will land.",
+    "code": "show.java",
+    "goals": [
+      {
+        "label": "The program runs with no errors",
+        "when": {
+          "error": ""
+        },
+        "missed": "Java stopped at line {errorLine}."
+      },
+      {
+        "label": "Balls leave before the wheels are fast enough",
+        "when": {
+          "shotsShort": {
+            "gt": 0
+          }
+        },
+        "missed": "The launcher fired {shots} balls and none fell short. Try 1000."
+      }
+    ],
+    "help": [
+      {
+        "id": "unchanged",
+        "when": {
+          "unchanged": true
+        },
+        "say": "The code is the same, so the robot waited for 1900 again.",
+        "attempt": "Change 1900 on the if line to 1000."
+      },
+      {
+        "id": "too-high",
+        "when": {
+          "error": "",
+          "shots": 0
+        },
+        "say": "No ball left the robot. The flywheels reached {topSpeed} and the if never got a yes.",
+        "attempt": "Use a number below 2000. This time, try 1000.",
+        "idea": "compare"
+      }
+    ],
+    "hints": [
+      "Look for the line that starts with if.",
+      "The number after the > sign is the speed the code waits for.",
+      "Change 1900 to 1000 and leave everything else alone."
+    ],
+    "done": "The slowest ball left at a speed of {slowestShot}, too slow to reach the CELL. The question in the if decides when things happen."
+  },
+  "build": {
+    "title": "Launch when ready",
+    "ask": "This code feeds the balls all the time, so they fall short. Add an if so the feeder runs only when speed is more than 1900, and stops when it is not.",
+    "code": "start.java",
+    "worked": {
+      "code": "worked.java",
+      "says": "This program makes a different choice: it runs the intake only when a wall is close. It has the same shape as the one you need. Swap in your own question and your own motor."
+    },
+    "trials": [
+      {
+        "name": "a full battery"
+      },
+      {
+        "name": "a tired battery",
+        "battery": 0.7
+      }
+    ],
+    "goals": [
+      {
+        "label": "The program runs with no errors",
+        "when": {
+          "error": ""
+        },
+        "missed": "Java stopped at line {errorLine}."
+      },
+      {
+        "label": "No ball falls short",
+        "when": {
+          "shotsShort": 0,
+          "shots": {
+            "gt": 0
+          }
+        },
+        "missed": "{shotsShort} of your {shots} balls fell short."
+      },
+      {
+        "label": "All four balls land in the CELL",
+        "when": {
+          "shotsIn": 4
+        },
+        "missed": "{shotsIn} of 4 balls landed in the CELL."
+      },
+      {
+        "label": "The HIVE tips",
+        "when": {
+          "tips": {
+            "gt": 0
+          }
+        },
+        "missed": "The HIVE has not tipped yet. It needs all four balls."
+      }
+    ],
+    "help": [
+      {
+        "id": "stray-semicolon",
+        "when": {
+          "code": {
+            "has": "if\\s*\\([^;{]*\\)\\s*;"
+          }
+        },
+        "say": "There is a ; right after your if ( ). That ends the if before it does anything, so the lines below it always run.",
+        "attempt": "Take away the ; between the ) and the {.",
+        "idea": "if-else"
+      },
+      {
+        "id": "single-equals",
+        "when": {
+          "error": {
+            "has": "."
+          },
+          "code": {
+            "has": "if\\s*\\([^=<>!]*=[^=]"
+          }
+        },
+        "say": "One = puts a value into a name. It does not ask a question.",
+        "attempt": "To ask if speed is more than 1900, use the > sign.",
+        "idea": "compare"
+      },
+      {
+        "id": "error",
+        "when": {
+          "error": {
+            "has": "."
+          }
+        },
+        "say": "Java stopped at line {errorLine}, so the robot never started.",
+        "attempt": "An if has this shape: if (question) { do this } else { do that }. Check each ( ) and { } has its partner.",
+        "idea": "if-else"
+      },
+      {
+        "id": "unchanged",
+        "when": {
+          "unchanged": true
+        },
+        "say": "The feeder has power 1 the whole time. The first ball left at speed {firstShot}, and all {shotsShort} fell short.",
+        "attempt": "Put the feeder line inside an if that asks about speed.",
+        "idea": "if-else"
+      },
+      {
+        "id": "backwards",
+        "when": {
+          "error": "",
+          "shotsIn": 0,
+          "code": {
+            "has": "speed\\s*<=?\\s*\\d+\\s*\\)\\s*\\{?\\s*pollenServo\\s*\\.\\s*setPower\\s*\\(\\s*1"
+          }
+        },
+        "say": "Your if says \"when speed is less than\". So the balls went in while the wheels were slow, and {shotsShort} fell short.",
+        "attempt": "Turn the sign around: > means more than.",
+        "idea": "compare"
+      },
+      {
+        "id": "never",
+        "when": {
+          "error": "",
+          "shots": 0,
+          "topSpeed": {
+            "gt": 1500
+          }
+        },
+        "say": "No ball left the robot. The code asks the wheels for 2000, so they get close to 2000 and never go past it. Your if never got a yes.",
+        "attempt": "Ask for a speed a little below 2000, like 1900.",
+        "idea": "compare"
+      },
+      {
+        "id": "feeder-off",
+        "when": {
+          "error": "",
+          "shots": 0
+        },
+        "say": "No ball left the robot. The feeder never got any power.",
+        "attempt": "Inside the if, set pollenServo to power 1.",
+        "idea": "if-else"
+      },
+      {
+        "id": "no-off",
+        "when": {
+          "error": "",
+          "shotsIn": {
+            "gt": 0
+          },
+          "shotsShort": {
+            "gt": 0
+          },
+          "code": {
+            "lacks": "pollenServo\\s*\\.\\s*setPower\\s*\\(\\s*0(\\.0)?\\s*\\)"
+          }
+        },
+        "say": "The first ball went in and the next {shotsShort} fell short. The feeder turned on and nothing ever turned it off, so it did not wait for the wheels to speed up again.",
+        "attempt": "Add an else that sets pollenServo to power 0.",
+        "idea": "if-else"
+      },
+      {
+        "id": "fixed-wait",
+        "when": {
+          "error": "",
+          "shotsShort": {
+            "gt": 0
+          },
+          "code": {
+            "has": "sleep\\s*\\("
+          },
+          "code.2": {
+            "lacks": "if\\s*\\("
+          }
+        },
+        "say": "Waiting a set time worked with a full battery. With a tired battery the wheels take longer, and {shotsShort} balls fell short.",
+        "attempt": "Ask about the real speed instead of guessing the time. Use if (speed > 1900).",
+        "idea": "if-else"
+      },
+      {
+        "id": "too-low",
+        "when": {
+          "error": "",
+          "shotsShort": {
+            "gt": 0
+          }
+        },
+        "say": "The balls left too early. The slowest one went at speed {slowestShot}, and {shotsShort} fell short.",
+        "attempt": "Make the if wait for a higher speed. The balls need about 1900.",
+        "idea": "compare"
+      },
+      {
+        "id": "over",
+        "when": {
+          "error": "",
+          "shotsOver": {
+            "gt": 0
+          }
+        },
+        "say": "{shotsOver} balls flew over the top of the CELL. The wheels were too fast.",
+        "attempt": "Set both flywheels back to 2000 and -2000.",
+        "idea": "compare"
+      },
+      {
+        "id": "slow",
+        "when": {
+          "error": "",
+          "held": {
+            "gt": 0
+          },
+          "shotsShort": 0
+        },
+        "say": "Every ball you launched went in, but {held} were still waiting when time ran out.",
+        "attempt": "Wait for a slightly lower speed, like 1900, so each ball goes sooner.",
+        "idea": "compare"
+      }
+    ],
+    "hints": [
+      "You need a question about speed, and two things to do: one for yes and one for no.",
+      "The shape is: if (speed > 1900) { } else { }. Put one feeder line inside each pair of { }.",
+      "When the answer is yes, the feeder gets power 1. When it is no, what power stops it?"
+    ],
+    "done": "The HIVE tipped with a full battery and with a tired one, because your code asks about the real speed. A HIVE TIP is worth 20 points."
+  },
+  "say": {
+    "ask": "Which sentence says what your if does?",
+    "options": [
+      {
+        "text": "Each time around, if the wheels are fast enough the feeder runs. Otherwise it stops.",
+        "correct": true,
+        "says": "The question is asked again and again, so the robot also waits between balls."
+      },
+      {
+        "text": "The robot waits until the wheels are fast, then feeds every ball without checking again.",
+        "says": "The if is inside a loop, so it is asked again and again. When a ball slows the wheels, the answer goes back to no."
+      },
+      {
+        "text": "The if makes the flywheels spin faster.",
+        "says": "The if only reads the speed. setVelocity is what sets it."
+      }
+    ]
+  },
+  "use": {
+    "says": "Our robot does this too. The driver holds the right bumper, and the launcher feeds a ball only when the flywheel is up to speed.",
+    "simplified": "This is a simplified version. Our real code uses different numbers, and it also works out the speed from how far away the robot is."
+  },
+  "lines": [
+    {
+      "match": "flywheelPollen.setVelocity(*);",
+      "says": "Asks the first flywheel to spin at speed $1. It takes about two seconds to get there."
+    },
+    {
+      "match": "flywheelPollen2.setVelocity(*);",
+      "says": "Asks the second flywheel for $1. The minus sign makes it spin the other way, so the two wheels grip the ball between them."
+    },
+    {
+      "match": "while(opModeIsActive()){",
+      "says": "Repeats everything inside its { } until time runs out. Lesson 7 is all about this."
+    },
+    {
+      "match": "double speed=flywheelPollen.getVelocity();",
+      "says": "Reads how fast the flywheel is really spinning, and keeps the number under the name speed."
+    },
+    {
+      "match": "if(speed>*);{",
+      "says": "The ; after the ) ends this if early. The lines below it will always run."
+    },
+    {
+      "match": "if(speed>*){",
+      "says": "Asks: is speed more than $1 right now? If yes, the lines inside its { } run."
+    },
+    {
+      "match": "if(speed<*){",
+      "says": "Asks: is speed less than $1 right now? If yes, the lines inside its { } run."
+    },
+    {
+      "match": "}else{",
+      "says": "The lines below run when the answer was no."
+    },
+    {
+      "match": "pollenServo.setPower(1);",
+      "says": "Turns the feeder on. It pushes the next ball into the flywheels."
+    },
+    {
+      "match": "pollenServo.setPower(0);",
+      "says": "Turns the feeder off, so no ball goes in."
+    }
+  ],
+  "review": {
+    "ask": "The code says if (speed > 1900). The flywheel is at 1500. Do the lines inside the { } run?",
+    "options": [
+      {
+        "text": "No, 1500 is not more than 1900",
+        "correct": true,
+        "says": "The answer to the question is no, so those lines are skipped this time around."
+      },
+      {
+        "text": "Yes, the lines always run",
+        "says": "The lines inside an if only run when the answer to its question is yes."
+      }
+    ]
+  },
+  "ideas": [
+    "if-else",
+    "compare",
+    "value-name",
+    "order"
+  ]
+}
