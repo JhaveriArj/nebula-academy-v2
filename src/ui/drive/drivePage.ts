@@ -79,7 +79,11 @@ export function drivePage(): HTMLElement {
 
   const first = buildScene(SCENE).frame();
   const stage = createStage(SCENE, first);
-  const hud = el('div', { class: 'score drive-hud' });
+  /* On a very short phone the score is one line above the field, and a tap shows the rest. */
+  const hudLine = el('button', { type: 'button', class: 'score-line', 'aria-expanded': 'false', onclick: (e: MouseEvent) => { showRest(hudLine.getAttribute('aria-expanded') !== 'true'); if (e.detail) toField(); } });
+  const hudFull = el('div', { class: 'score-full' });
+  const hud = el('div', { class: 'score drive-hud' }, hudLine, hudFull);
+  const showRest = (on: boolean) => hudLine.setAttribute('aria-expanded', String(on));
   const deaf = el('p', { class: 'drive-flag', hidden: true, text: 'Your code is waiting in a sleep, so it is not reading the controls.' });
   const card = el('div', { class: 'drive-card', hidden: true });
   const telemetry = el('pre', { class: 'drive-telemetry', 'aria-label': 'Telemetry from your code', hidden: true });
@@ -99,13 +103,18 @@ export function drivePage(): HTMLElement {
     if (key !== hudKey) {
       hudKey = key;
       const row = (name: string, n: number) => el('div', { class: n ? 'score-row is-scored' : 'score-row' }, el('dt', { text: name }), el('dd', { text: String(n) }));
-      if (mode === 'match') mount(hud,
-        el('p', { class: 'score-clock' }, el('span', { text: 'Time left' }), el('strong', { text: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` })),
+      const clock = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+      const facts = mode === 'match' ? [clock, `${mine} ${mine === 1 ? 'point' : 'points'}`, `${g.held} of 4 balls`] : [`${g.held} of 4 balls`, `HIVE TIPS ${s.tips}`];
+      // Only a match has more to show.
+      hudLine.disabled = mode !== 'match';
+      mount(hudLine, ...facts.map((text) => el('span', { text })));
+      if (mode === 'match') mount(hudFull,
+        el('p', { class: 'score-clock' }, el('span', { text: 'Time left' }), el('strong', { text: clock })),
         el('dl', { class: 'score-rows' }, row('HIVE TIPS', s.tipPoints), row('In the CELL', s.cell - s.already.cell), row('FLOWERS', s.flowers), row('GARDEN', s.garden - s.already.garden), row('PARK', s.park)),
         el('p', { class: 'score-total' }, el('span', { text: 'Points' }), el('strong', { text: String(mine) })),
         el('p', { class: 'score-already' }, el('span', { text: 'Already on the field' }), el('span', { text: String(s.total - mine) })),
         el('p', { class: 'score-total' }, el('span', { text: 'Balls held' }), el('strong', { text: `${g.held} of 4` })));
-      else mount(hud, el('dl', { class: 'score-rows' }, row('Balls held', g.held), row('HIVE TIPS', s.tips)));
+      else mount(hudFull, el('dl', { class: 'score-rows' }, row('Balls held', g.held), row('HIVE TIPS', s.tips)));
     }
     const lines = f.telemetry.map((t) => (t.key ? `${t.key}: ${t.value}` : t.value)).join('\n');
     if (telemetry.textContent !== lines) { telemetry.textContent = lines; telemetry.hidden = !lines; }
@@ -345,6 +354,7 @@ export function drivePage(): HTMLElement {
     slot = s;
     hints = 0;
     hudKey = '';
+    showRest(false);
     modes.forEach((b, i) => b.setAttribute('aria-pressed', String((['free', 'fix', 'match'] as const)[i] === m)));
     checkButton.hidden = hintButton.hidden = m !== 'fix';
     page.dataset.mode = m;
