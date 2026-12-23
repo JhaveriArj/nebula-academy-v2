@@ -160,3 +160,24 @@ says what is wrong. The common ones:
 `npm run dev`, open the URL it prints, and go through all six steps in both Explorer and Builder.
 Press Check with the starter code (it should fail kindly) and with the solution (it should
 pass).
+
+## Club Path lessons
+
+The ten Club Path lessons live in `content/club/<nn>-<slug>/` and use a different format, because
+every one follows the same six steps. Copy `01-make-it-move` to start.
+
+| File | What goes in it |
+|---|---|
+| `lesson.json` | All the words, goals, hints and mistake-specific help |
+| `show.java` | The short program for Predict, Watch and Change |
+| `start.java` or `broken-*.java` | What Fix or build begins with |
+| `worked.java` | An example that is close to the answer, to adapt |
+| `solution*.java` | Correct answers. Every one must pass |
+| `wrong-*.java` | Mistakes people make. Every one must fail and get help that fits |
+
+In `lesson.json`, `help` is a list read from top to bottom. The first entry whose `when` matches the
+run is shown, so put the most specific mistakes first. `{left}`-style blanks are filled in with
+measured numbers. Set `"ready": true` in `content/club/path.json` when the lesson is finished.
+
+Then run `npm run check` and `npm run verify:javac`. A `broken-*.java` file must fail on the line
+listed for it in `tests/broken-lines.json`.

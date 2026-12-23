@@ -174,6 +174,8 @@ content/            Markdown + Java + JSON only. Never imports from src/.
   tiers/<n>-<name>/<nn>-<slug>/   lesson.md starter.java solution.java
                                   tests.json watch.json hints.json
   glossary.md       every bolded term in every Learn section
+  club/             the Club Path: path, start questions, ideas, shared line notes, one folder per lesson
+  season/           this season's game facts and the scored practice run
   mentor/           tier-0.md … tier-5.md
   pathway.json      tier order, lesson order, unlocks
 src/
@@ -181,6 +183,7 @@ src/
   runtime/          JavaRuntime.ts (interface), testRunner.ts, errorTranslator.ts, worker.ts
   ftc-mock/         signatures.ts (source of truth) + native class implementations
   sim/              field, physics at fixed 50 Hz, robot models (tank, mecanum), sensors
+  club/             runs a Club Path program, judges it, picks the help that fits the mistake
   ui/               router, components, pages, theme
   progress/         localStorage + export/import
   classes/          optional mentor class codes over Supabase REST (docs/CLASSES.md)
@@ -248,12 +251,36 @@ CLAUDE.md requires a note here for anything over 100 KB. Current list:
 | Package | Size | Note |
 |---|---|---|
 | `codemirror` 6 + `@codemirror/lang-java` | ~380 KB min | Over budget, and justified: a real editor with read-only ranges, accessible keyboard handling and a Java grammar is the core of the product, and writing one is not a reasonable alternative. Loaded lazily — the Level Map and Home never pull it. |
-| `motion` (only `scroll` is imported) | 8.8 KB min, 3.9 KB gzip | Under budget. Supplies scroll progress for the home page's scrubbed scenes (`src/ui/homeMotion.ts`) and uses the browser's ScrollTimeline where it can. Its `animate()` is not imported (it would add about 25 KB gzip); one-shot animations use the Web Animations API instead. |
+| `three` 0.188 | ~650 KB min, 167 KB gzip | Over budget, and justified: the flight on the home page and the angled field view are real 3D, and WebGL by hand is not a reasonable alternative. Always behind a dynamic `import()`: a page with no 3D never downloads it, and neither does a phone, a browser without WebGL, or anyone who picked pictures in Settings (`src/ui/three/capable.ts`). |
 
 Everything else (`vite`, `typescript`, `vitest`, `eslint`) is dev-only and ships nothing. The art
 pipeline adds no package: `scripts/export-art.mjs` calls `cwebp` (Homebrew `webp`, a native tool
 on the mentor's machine, never shipped), and Blender is only used to make the pictures. The
-runtime bundle is first-party apart from Motion's `scroll`: interpreter, sim and UI. No framework, no CheerpJ CDN, no polyfills.
+runtime bundle is first-party apart from CodeMirror and Three.js: interpreter, sim and UI. No framework, no CheerpJ CDN, no polyfills.
+
+## The Club Path
+
+`content/club/` holds the lessons and `src/club/` runs them. One run works like this:
+
+1. `client.ts` sends the code to a worker, which stops it if it never ends.
+2. `run.ts` compiles it with the same Java interpreter the older lessons use and runs it against
+   the simulator, recording the field 25 times a second and every line that ran, with the motor
+   powers and named values at that moment. The same code always gives the same recording.
+3. `facts.ts` measures the run (how far, which way, where it ended, balls scored) and the code.
+   A lesson's goals are checks on those facts, so printing the right words passes nothing.
+4. If a goal is missed, the first entry in the lesson's `help` list whose `when` matches is shown.
+
+The page plays that recording back (`src/ui/club/playback.ts`), which is why slow motion can step
+backward: nothing is run again. `src/ui/club/stage.ts` shows a flat field at once and swaps in the
+3D one when it is ready. If frames stay slow, it swaps back.
+
+The BIOBUZZ field, its scoring and the launcher are in `src/sim/biobuzz.ts`. Sizes and points come from
+`content/season/biobuzz.json`. How many pieces tip a HIVE is our simplification and is labelled as one.
+
+## Old pages
+
+Pages from before the rebuild keep their styles in `src/ui/legacy.css`, scoped under `.legacy` and
+loaded only for those pages. It goes away once they are rebuilt.
 
 ## Mentor class codes (optional backend)
 

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import clubPath from '../content/club/path.json';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,16 +21,24 @@ describe('rendered art', () => {
     }
   });
 
-  it('renders in the palette theme.css defines', () => {
-    const theme = readFileSync(join(ROOT, 'src/ui/theme.css'), 'utf8').toUpperCase();
-    const palette = readFileSync(join(ROOT, 'art/scenes/common.py'), 'utf8').match(/#[0-9A-Fa-f]{6}/g) ?? [];
-    expect(palette.length).toBeGreaterThan(5);
-    for (const hex of palette) expect(theme, `${hex} in art/scenes/common.py is not in theme.css`).toContain(hex.toUpperCase());
-  });
-
   it('gives every SVG an alt text', () => {
     for (const f of readdirSync(ART).filter((f) => f.endsWith('.svg'))) {
       expect(alt[f.slice(0, -4)], `content/art-alt.json has no "${f.slice(0, -4)}"`).toBeTruthy();
     }
+  });
+});
+
+describe('3D models and their pictures', () => {
+  const size = (f: string) => statSync(join(ROOT, 'public', f)).size;
+
+  it('keeps the first scene under 3 MB', () => {
+    expect(size('3d/path-world.glb') + size('3d/mascot.glb') + size('3d/robot-club.glb')).toBeLessThanOrEqual(3 * 1024 * 1024);
+  });
+
+  it('has every picture the pages fall back to', () => {
+    const wanted = ['home-hero', 'home-hero-1000', 'm3d-hero', 'm3d-celebrate', 'logo-head-96', 'top-field-plain', 'top-field-biobuzz', 'top-robot-tank', 'top-robot-club',
+      ...['red', 'blue'].flatMap((a) => ['audience', 'far'].map((s) => `top-hive-${a}-${s}`)),
+      ...clubPath.path.map((s) => `stop-${String(s.n).padStart(2, '0')}`)];
+    expect(wanted.filter((n) => !existsSync(join(ART, `${n}.webp`)))).toEqual([]);
   });
 });

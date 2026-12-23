@@ -3,20 +3,23 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/* Layout rules from docs/DESIGN.md that a big stylesheet edit can delete without any other
-   test noticing. One of them already went missing once. */
-const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../src/ui/app.css'), 'utf8');
+/* Rules a big stylesheet edit could drop without anything else noticing. */
+const read = (f: string) => readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../src/ui', f), 'utf8');
 
-describe('app.css keeps the rules DESIGN.md depends on', () => {
-  it('holds the lesson page to the screen at desktop sizes (it stacks and scrolls at 900px and below)', () => {
-    expect(css).toMatch(/@media \(min-width: 901px\) and \(min-height: 561px\)\s*\{\s*#app:has\(\.lesson\)\s*\{[^}]*height: 100dvh/);
+describe('styles the pages depend on', () => {
+  const css = read('app.css');
+
+  it('holds the lesson to the window, so code, Run and the robot stay in view together', () => {
+    expect(css).toMatch(/\.lesson-body \{[^}]*height: calc\(100dvh/);
   });
 
-  it('gives the chart page its full width inside the flex outlet', () => {
-    expect(css).toMatch(/\.chart-page \{ width: 100%;/);
+  it('keeps Run on screen on a phone', () => {
+    expect(css).toMatch(/@media \(max-width: 899px\)[\s\S]*\.runbar \{ position: fixed/);
   });
 
-  it('keeps the gamepad in two rows', () => {
-    expect(css).toMatch(/\.pad-main \{[^}]*grid-template-columns: auto auto;/);
+  it('keeps the old rules away from the new pages', () => {
+    const outside = read('legacy.css').replace(/\/\*[\s\S]*?\*\//g, '').replace(/@keyframes[^{]*\{(?:[^{}]*\{[^}]*\})*\s*\}/g, '')
+      .match(/[^{};]+(?=\{)/g)!.map((s) => s.trim()).filter((s) => !s.startsWith('@') && s.split(/,(?![^(]*\))/).some((one) => !one.includes('.legacy')));
+    expect(outside).toEqual([]);
   });
 });

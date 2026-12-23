@@ -1,7 +1,7 @@
 # Nebula Academy — project rules
 
 ## What this is
-A static site teaching kids (9–18) FTC robot programming in Java. Two modes: Explorer (ages 9–12) and Builder (ages 13–18). Real Java runs in the browser against a mocked FTC SDK and a 2D virtual robot. Deployed to GitHub Pages.
+A static site for a robotics club: confused beginners, mostly 13 to 18, who want to help with this season's FTC game. The main route is the Club Path (content/club), ten short lessons on real Java. The older 42 lessons (content/tiers) are an optional library called Go deeper, with Explorer (9–12) and Builder (13–18) modes. Java runs in the browser against a mocked FTC SDK and a virtual robot. Deployed to GitHub Pages.
 
 ## Hard rules
 - Java only. Never add Python, Blocks, or any other language to lessons.
@@ -20,7 +20,11 @@ A static site teaching kids (9–18) FTC robot programming in Java. Two modes: E
 - Hardware names are fixed across all tiers: `leftDrive`, `rightDrive`, `frontLeft`, `frontRight`, `backLeft`, `backRight`, `armMotor`, `clawServo`, `distanceSensor`, `colorSensor`, `imu`.
 - Celebrations are brief: 1 second, then the next-lesson button. No paragraph of praise.
 
+## Design
+docs/DESIGN.md is the spec. When looking good and being easy to understand conflict, being easy to understand wins. Never put the team's own numbers, routes, comments or files in this repo; it is public.
+
 ## Lesson file contract
+Club Path lessons: see "Club Path lessons" in docs/ADDING_A_LESSON.md. Go deeper lessons:
 content/tiers/<tier>/<nn>-<slug>/
   lesson.md      frontmatter: id, title, tier, minutes, concept, robot (tank|mecanum), explorerLockedRanges
   starter.java   compiles as-is; contains // TODO markers
