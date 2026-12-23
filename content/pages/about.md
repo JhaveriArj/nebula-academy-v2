@@ -40,6 +40,8 @@ Explorer is for ages 9 to 12. More of the code is filled in and locked. Builder 
 
 There is a [plan for a one-hour club session](#/mentor/club), a [workshop kit](#/workshop) for events, and a guide for each part of Go deeper.
 
+<!-- about -->
+
 ## Who made this
 
 This site was built mostly with AI tools. That includes most of the code, the lesson text, the 3D models and the pictures.
