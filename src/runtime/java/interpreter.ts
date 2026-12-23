@@ -2,7 +2,7 @@ import { parse } from './parser';
 import type * as A from './ast';
 import {
   JNULL, JVOID, binaryOp, coerce, defaultValue, jbool, jchar, jdouble, jfloat, jint, jlong,
-  jstring, num, truth, typeNameOf, unaryOp, valuesEqual, ArithmeticDivideByZero,
+  jstring, num, toJavaString, truth, typeNameOf, unaryOp, valuesEqual, ArithmeticDivideByZero,
   PRIMITIVE_TYPES, type JArray, type JObject, type JValue,
 } from './values';
 import {
@@ -60,6 +60,16 @@ class Env {
     }
     return undefined;
   }
+
+  /** Every variable in reach, nearest scope first. */
+  *entries(): Generator<[string, Slot]> {
+    // eslint-disable-next-line @typescript-eslint/no-this-alias -- walking the scope chain
+    let e: Env | null = this;
+    while (e) {
+      yield* e.vars.entries();
+      e = e.parent;
+    }
+  }
 }
 
 /* ------------------------------------------------------------ class table */
@@ -88,11 +98,19 @@ export interface RunOptions {
   teleOpForMs?: number;
   /** Called before every loop() iteration so the host can feed gamepad input. */
   onTick?: (sim: Simulation) => void;
+  /** How long the match period lasts. After it opModeIsActive() is false and the run ends
+      normally, the way the Driver Station's timer ends an autonomous. */
+  periodMs?: number;
+  /** Called as each statement is about to run. Used by slow motion; costs nothing when absent. */
+  onStatement?: (line: number, vars: () => VarView[]) => void;
   /** Cooperative cancellation, e.g. the kid pressed Stop. */
   shouldStop?: () => boolean;
   /** Math.random() is seeded from this so a lesson can never be flaky. */
   seed?: number;
 }
+
+/** One variable as slow motion shows it. */
+export interface VarView { name: string; type: string; value: string }
 
 export type RunStopReason = 'finished' | 'time' | 'steps' | 'simTime' | 'stopped';
 
@@ -265,6 +283,7 @@ class Interpreter implements MockContext {
     this.deadline = Date.now() + this.limits.timeLimitMs;
     this.rngState = (options.seed ?? 20260101) | 0;
     this.simCap = this.limits.maxSimMs;
+    if (options.periodMs !== undefined) this.teleOpDeadlineMs = options.periodMs;
     for (const t of unit.types) this.registerType(t);
   }
 
@@ -412,8 +431,11 @@ class Interpreter implements MockContext {
   /** When an OpMode ends the real robot cuts every motor and the robot rolls to a stop.
       Without this a run that ends right after setPower(0) would freeze mid-brake. */
   private comeToRest(): void {
-    for (const m of this.sim.motors.values()) m.power = 0;
-    for (let i = 0; i < 40 && this.sim.isMoving(); i++) {
+    this.sim.markProgramEnd();
+    for (const m of this.sim.motors.values()) { m.power = 0; m.velocity = null; }
+    for (const s of this.sim.servos.values()) s.continuousPower = 0;
+    // Balls in the air and a HIVE on the move get to finish too.
+    for (let i = 0; i < 200 && ((i < 40 && this.sim.isMoving()) || this.sim.game?.isBusy()); i++) {
       this.options.onTick?.(this.sim);
       this.sim.step();
     }
@@ -870,6 +892,28 @@ class Interpreter implements MockContext {
 
   /* ------------------------------------------------------------- statements */
 
+  private announce(line: number, frame: Frame, env: Env): void {
+    this.options.onStatement?.(line, () => this.visibleVars(frame, env));
+  }
+
+  /** Numbers, text and true/false values the running line can see. Robot parts are left out:
+      slow motion shows those as motors, not as variables. */
+  private visibleVars(frame: Frame, env: Env): VarView[] {
+    const out: VarView[] = [];
+    const seen = new Set<string>();
+    const add = (name: string, type: string, v: JValue) => {
+      if (seen.has(name)) return;
+      seen.add(name);
+      if (v.k === 'obj' ? v.ref.enumName === undefined : v.k === 'array' || v.k === 'null' || v.k === 'void') return;
+      const text = toJavaString(v);
+      out.push({ name, type, value: v.k === 'string' ? `"${text}"` : text });
+    };
+    for (const [name, slot] of env.entries()) add(name, slot.type, slot.value);
+    for (const [name, value] of frame.thisObj?.fields ?? []) add(name, typeNameOf(value), value);
+    for (const [name, value] of frame.cls?.statics ?? []) add(name, typeNameOf(value), value);
+    return out;
+  }
+
   private execBlock(block: A.Block, frame: Frame, env: Env): void {
     for (const s of block.stmts) this.exec(s, frame, env);
   }
@@ -890,6 +934,7 @@ class Interpreter implements MockContext {
   private execStmt(stmt: A.Stmt, frame: Frame, env: Env): void {
     this.spend();
     frame.line = stmt.line;
+    if (stmt.t !== 'block' && stmt.t !== 'empty') this.announce(stmt.line, frame, env);
 
     switch (stmt.t) {
       case 'block':
@@ -929,8 +974,9 @@ class Interpreter implements MockContext {
         return;
 
       case 'while':
-        for (;;) {
+        for (let again = false; ; again = true) {
           this.spend();
+          if (again) this.announce(stmt.line, frame, env);
           if (!truth(this.condition(stmt.cond, frame, env))) return;
           try {
             this.exec(stmt.body, frame, new Env(env));
@@ -956,8 +1002,9 @@ class Interpreter implements MockContext {
       case 'for': {
         const outer = new Env(env);
         for (const init of stmt.init) this.exec(init, frame, outer);
-        for (;;) {
+        for (let again = false; ; again = true) {
           this.spend();
+          if (again) this.announce(stmt.line, frame, outer);
           if (stmt.cond && !truth(this.condition(stmt.cond, frame, outer))) return;
           try {
             this.exec(stmt.body, frame, new Env(outer));

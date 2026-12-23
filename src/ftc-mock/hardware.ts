@@ -3,7 +3,7 @@ import { nativeOf } from './types';
 import type { JObject } from '../runtime/java/values';
 import { cmTo } from './navigation';
 import { jbool, jdouble, jfloat, jint, jstring, JVOID, num } from '../runtime/java/values';
-import type { RunMode, ZeroPowerBehavior, GamepadState } from '../sim/simulation';
+import type { RunMode, ZeroPowerBehavior, GamepadState, ButtonName } from '../sim/simulation';
 
 /* com.qualcomm.robotcore.hardware */
 
@@ -181,7 +181,7 @@ export const DC_MOTOR_EX: NativeClass = {
   simple: 'DcMotorEx',
   kind: 'interface',
   extends: 'DcMotor',
-  doc: 'A motor with velocity control, used in the Tier 5 proportional-control lesson.',
+  doc: 'A motor with speed control: setVelocity asks for ticks per second, getVelocity reads the real speed.',
   methods: [
     {
       name: 'setVelocity',
@@ -196,7 +196,8 @@ export const DC_MOTOR_EX: NativeClass = {
       name: 'getVelocity',
       params: [],
       returns: 'double',
-      call: (ctx, self) => jdouble(ctx.sim.motor(dev(self, ctx))?.velocity ?? 0),
+      tick: true,
+      call: (ctx, self) => jdouble(ctx.sim.motorVelocity(dev(self, ctx))),
     },
   ],
 };
@@ -366,6 +367,13 @@ const BUTTON_FIELDS = [
   'dpad_up', 'dpad_down', 'dpad_left', 'dpad_right', 'start', 'back',
 ] as const satisfies readonly (keyof GamepadState)[];
 
+const WAS_PRESSED: [string, ButtonName][] = [
+  ['aWasPressed', 'a'], ['bWasPressed', 'b'], ['xWasPressed', 'x'], ['yWasPressed', 'y'],
+  ['dpadUpWasPressed', 'dpad_up'], ['dpadDownWasPressed', 'dpad_down'],
+  ['dpadLeftWasPressed', 'dpad_left'], ['dpadRightWasPressed', 'dpad_right'],
+  ['leftBumperWasPressed', 'left_bumper'], ['rightBumperWasPressed', 'right_bumper'],
+];
+
 export const GAMEPAD: NativeClass = {
   fqn: 'com.qualcomm.robotcore.hardware.Gamepad',
   simple: 'Gamepad',
@@ -387,12 +395,20 @@ export const GAMEPAD: NativeClass = {
       }),
     ),
   ],
-  methods: [],
+  // Each one answers true once per press, then false until the button is let go and pressed again.
+  methods: WAS_PRESSED.map(([name, button]) => ({
+    name,
+    params: [],
+    returns: 'boolean',
+    call: (ctx: MockContext, self: JObject | null) => jbool(ctx.sim.wasPressed(which(self), button)),
+  })),
 };
 
+const which = (self: JObject | null): 1 | 2 =>
+  (self?.native as { which?: number } | undefined)?.which === 2 ? 2 : 1;
+
 function pad(ctx: MockContext, self: JObject | null): GamepadState {
-  const which = (self?.native as { which?: number } | undefined)?.which ?? 1;
-  return which === 2 ? ctx.sim.gamepad2 : ctx.sim.gamepad1;
+  return which(self) === 2 ? ctx.sim.gamepad2 : ctx.sim.gamepad1;
 }
 
 /** What hardwareMap.get can hand back, keyed by the requested class. */
@@ -432,7 +448,7 @@ export const HARDWARE_MAP: NativeClass = {
         if (!kind) {
           ctx.fail(
             'IllegalArgumentException',
-            `Nebula's robot has no ${wanted || 'device'} to hand out. See docs/FTC_MOCK_COVERAGE.md for the devices it has.`,
+            `Nebula's robot has no ${wanted || 'device'} to hand out. Check the name between the quotes.`,
           );
         }
 
@@ -451,7 +467,7 @@ export const HARDWARE_MAP: NativeClass = {
             kind === 'motor'
               ? ctx.sim.knownMotors().join(', ')
               : kind === 'servo' || kind === 'crservo'
-                ? 'clawServo'
+                ? [...ctx.sim.servos.keys()].join(', ')
                 : kind === 'imu'
                   ? 'imu'
                   : 'distanceSensor, colorSensor';

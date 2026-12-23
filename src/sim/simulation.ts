@@ -7,6 +7,7 @@ import {
   TILE_RGB,
   type FieldElement,
 } from './field';
+import { BioBuzz, pushOutOfObstacles, type Alliance, type GameFrame, type Period } from './biobuzz';
 
 /* A deterministic 2D sim. It steps at a fixed 20 ms and never reads wall-clock time,
    so the same Java source produces bit-identical robot state on a Chromebook and in CI.
@@ -29,13 +30,16 @@ export const TICKS_PER_REV = 537.7; // goBILDA 5203 312 rpm, the common FTC choi
 export const WHEEL_CIRC_CM = 30.16; // 96 mm wheel
 export const TICKS_PER_CM = TICKS_PER_REV / WHEEL_CIRC_CM;
 
-export type RobotKind = 'tank' | 'mecanum';
+/** `club` is the team-style robot: mecanum drive plus an intake, a two-wheel launcher, a feeder
+    and a flap, with the names the team's own code uses. */
+export type RobotKind = 'tank' | 'mecanum' | 'club';
 
 /* Round, teachable numbers. A kid should be able to predict that half power for two
    seconds is about a metre. */
 const TUNING = {
   tank: { maxWheelCmS: 100, trackCm: 50, strafeEff: 0 },
   mecanum: { maxWheelCmS: 120, trackCm: 40, strafeEff: 0.85 },
+  club: { maxWheelCmS: 120, trackCm: 40, strafeEff: 0.85 },
 } as const;
 
 export const TANK_MOTORS = ['leftDrive', 'rightDrive'] as const;
@@ -59,6 +63,17 @@ export const MECANUM_MOTORS = ['frontLeft', 'frontRight', 'backLeft', 'backRight
 export const RESPONSE_MS = 60;
 export const COAST_MS = 120;
 export const STALL_POWER = 0.06;
+
+/* The club robot's mechanisms. A flywheel is heavy: it chases its commanded speed over about
+   FLYWHEEL_MS, and each ball that goes through takes a bite out of it. That is the whole reason
+   to check the speed before feeding. `battery` below 1 makes it slower to spin up, so code that
+   waits a fixed time fails where code that checks the speed does not.
+   FREE_SPEED is a bare motor's published top speed: 6000 rpm at 28 ticks a turn. */
+export const FREE_SPEED = 2800;
+export const FLYWHEEL_MS = 600;
+export const FLYWHEEL_LOSS = 0.16;
+export const FLAP_MAX_TICKS = 300;
+export const CLUB_MOTORS = ['intake', 'flywheelPollen', 'flywheelPollen2', 'flap'] as const;
 
 export const ARM_MIN_TICKS = 0;
 export const ARM_MAX_TICKS = 1200;
@@ -95,6 +110,9 @@ export interface MotorState {
   /** How fast this wheel's rim is actually moving, cm/s in the robot's frame. It chases
       the commanded speed; see RESPONSE_MS. */
   wheelCmS: number;
+  /** Mechanism motors only: how fast the shaft is really turning, in ticks per second. */
+  shaftTicksS: number;
+  peakShaft: number;
 }
 
 export interface ServoState {
@@ -126,6 +144,9 @@ export interface GamepadState {
   back: boolean;
 }
 
+/** Buttons whose press an OpMode can ask about once, with aWasPressed() and friends. */
+export type ButtonName = { [K in keyof GamepadState]: GamepadState[K] extends boolean ? K : never }[keyof GamepadState];
+
 export function emptyGamepad(): GamepadState {
   return {
     left_stick_x: 0, left_stick_y: 0, right_stick_x: 0, right_stick_y: 0,
@@ -149,6 +170,10 @@ export interface SimOptions {
   start?: RobotPose;
   /** Elements can be left out for lessons that do not need them. */
   withElements?: boolean;
+  /** Puts the BIOBUZZ field, pieces and scoring around the robot. */
+  game?: { name: 'biobuzz'; alliance?: Alliance; period?: Period; preload?: number };
+  /** 1 is a fresh battery. Lower spins the flywheels up more slowly. */
+  battery?: number;
 }
 
 export interface TelemetryLine {
@@ -184,6 +209,28 @@ export class Simulation {
 
   gamepad1 = emptyGamepad();
   gamepad2 = emptyGamepad();
+  /** Presses each pad has had since the code last asked, for aWasPressed(). The SDK counts a
+      press when the button goes down, even if the code asks later. */
+  private pressSeen: Record<1 | 2, Partial<Record<ButtonName, boolean>>> = { 1: {}, 2: {} };
+  private wasDown: Record<1 | 2, Partial<Record<ButtonName, boolean>>> = { 1: {}, 2: {} };
+
+  private watchButtons(): void {
+    for (const id of [1, 2] as const) {
+      for (const [b, down] of Object.entries(id === 1 ? this.gamepad1 : this.gamepad2)) {
+        if (typeof down !== 'boolean') continue;
+        const button = b as ButtonName;
+        if (down && !this.wasDown[id][button]) this.pressSeen[id][button] = true;
+        this.wasDown[id][button] = down;
+      }
+    }
+  }
+
+  wasPressed(id: 1 | 2, button: ButtonName): boolean {
+    this.watchButtons();
+    const seen = this.pressSeen[id][button] === true;
+    this.pressSeen[id][button] = false;
+    return seen;
+  }
 
   /** System.out lines. */
   output: string[] = [];
@@ -199,19 +246,30 @@ export class Simulation {
   trail: { x: number; y: number }[] = [];
 
   readonly startPose: RobotPose;
+  readonly game: BioBuzz | null;
+  readonly battery: number;
+  /** What the robot was doing at the moment the program ended, before the motors were cut. */
+  atProgramEnd: { drivePowers: number[]; timeMs: number } | null = null;
 
   constructor(opts: SimOptions = {}) {
     this.kind = opts.robot ?? 'mecanum';
     this.startPose = { ...(opts.start ?? DEFAULT_START) };
     this.pose = { ...this.startPose };
-    this.elements = opts.withElements === false ? [] : startingElements();
+    this.elements = opts.withElements === false || opts.game ? [] : startingElements();
+    this.battery = opts.battery ?? 1;
+    this.game = opts.game ? new BioBuzz(opts.game.alliance, opts.game.period, opts.game.preload) : null;
 
     const names = this.kind === 'tank' ? TANK_MOTORS : MECANUM_MOTORS;
     for (const n of names) {
-      this.motors.set(n, newMotor(this.kind === 'mecanum' && (n === 'frontRight' || n === 'backRight')));
+      this.motors.set(n, newMotor(this.kind !== 'tank' && (n === 'frontRight' || n === 'backRight')));
     }
-    this.motors.set('armMotor', newMotor());
-    this.servos.set('clawServo', { position: 0, min: 0, max: 1, continuousPower: 0 });
+    if (this.kind === 'club') {
+      for (const n of CLUB_MOTORS) this.motors.set(n, newMotor());
+      this.servos.set('pollenServo', { position: 0, min: 0, max: 1, continuousPower: 0 });
+    } else {
+      this.motors.set('armMotor', newMotor());
+      this.servos.set('clawServo', { position: 0, min: 0, max: 1, continuousPower: 0 });
+    }
     this.trail.push({ x: this.pose.x, y: this.pose.y });
   }
 
@@ -243,9 +301,25 @@ export class Simulation {
     const m = this.motors.get(name);
     if (!m) return;
     m.velocity = ticksPerSecond;
-    const asPower = ticksPerSecond / (TICKS_PER_CM * this.tuning.maxWheelCmS);
+    // The real hub switches a motor into encoder mode when it is given a speed.
+    if (m.mode === 'RUN_WITHOUT_ENCODER') m.mode = 'RUN_USING_ENCODER';
+    const top = this.isMechanism(name) ? FREE_SPEED : TICKS_PER_CM * this.tuning.maxWheelCmS;
+    const asPower = ticksPerSecond / top;
     m.power = Math.max(-1, Math.min(1, asPower));
     m.peakAbsPower = Math.max(m.peakAbsPower, Math.abs(m.power));
+  }
+
+  private isMechanism(name: string): boolean {
+    return this.kind === 'club' && (CLUB_MOTORS as readonly string[]).includes(name);
+  }
+
+  /** How fast a motor is really turning, in ticks per second, as getVelocity() reports it. */
+  motorVelocity(name: string): number {
+    const m = this.motors.get(name);
+    if (!m) return 0;
+    if (this.isMechanism(name)) return m.shaftTicksS;
+    if (name === 'armMotor') return m.power * ARM_TICKS_PER_S * (m.reversed ? -1 : 1);
+    return m.wheelCmS * TICKS_PER_CM * (m.reversed ? -1 : 1) * (m.mountInverted ? -1 : 1);
   }
 
   setMotorMode(name: string, mode: RunMode): void {
@@ -386,6 +460,7 @@ export class Simulation {
 
   /** One fixed 20 ms step. */
   step(): void {
+    this.watchButtons();
     const dt = TICK_MS / 1000;
     const { maxWheelCmS, trackCm, strafeEff } = this.tuning;
 
@@ -448,6 +523,8 @@ export class Simulation {
       arm.ticks = clamp(arm.ticks + p * ARM_TICKS_PER_S * dt, ARM_MIN_TICKS, ARM_MAX_TICKS);
     }
 
+    if (this.kind === 'club') this.stepMechanisms(dt);
+
     const beforeX = this.pose.x;
     const beforeY = this.pose.y;
     const beforeHeading = this.pose.headingDeg;
@@ -491,6 +568,20 @@ export class Simulation {
 
     this.distanceTravelledCm += Math.hypot(this.pose.x - beforeX, this.pose.y - beforeY);
     this.headingChangeDeg += angleDelta(beforeHeading, this.pose.headingDeg);
+    if (this.game) {
+      const wheel = (n: string) => this.motors.get(n)?.shaftTicksS ?? 0;
+      this.game.step({
+        x: this.pose.x, y: this.pose.y, headingDeg: this.pose.headingDeg, half: ROBOT_HALF,
+        touchingWall: this.touchingWall(),
+        intake: wheel('intake') / FREE_SPEED,
+        feeder: this.servos.get('pollenServo')?.continuousPower ?? 0,
+        // The two wheels face each other, so the ball only flies when they turn opposite ways.
+        flywheel: Math.max(0, (wheel('flywheelPollen') - wheel('flywheelPollen2')) / 2),
+      }, dt, this.timeMs);
+      if (this.game.launched) {
+        for (const n of ['flywheelPollen', 'flywheelPollen2']) this.motors.get(n)!.shaftTicksS *= 1 - FLYWHEEL_LOSS;
+      }
+    }
     this.timeMs += TICK_MS;
 
     const tail = this.trail[this.trail.length - 1];
@@ -498,6 +589,40 @@ export class Simulation {
       this.trail.push({ x: this.pose.x, y: this.pose.y });
       if (this.trail.length > 2000) this.trail.shift();
     }
+  }
+
+  /** Moves the club robot's intake, flywheels and flap toward what the code asked for. */
+  private stepMechanisms(dt: number): void {
+    for (const n of CLUB_MOTORS) {
+      const m = this.motors.get(n)!;
+      if (n === 'flap') {
+        const error = m.targetTicks - m.ticks;
+        const p = m.mode === 'RUN_TO_POSITION' ? (Math.abs(error) < 4 ? 0 : Math.sign(error) * Math.abs(m.power)) : m.power;
+        const before = m.ticks;
+        m.ticks = clamp(m.ticks + p * 1200 * dt, 0, FLAP_MAX_TICKS);
+        m.shaftTicksS = (m.ticks - before) / dt;
+        continue;
+      }
+      const top = FREE_SPEED * (0.4 + 0.6 * this.battery);
+      const wanted = clamp(m.velocity ?? m.power * top, -top, top);
+      const ms = (n === 'intake' ? 90 : FLYWHEEL_MS) / this.battery;
+      m.shaftTicksS += (wanted - m.shaftTicksS) * (1 - Math.exp(-TICK_MS / ms));
+      m.peakShaft = Math.max(m.peakShaft, Math.abs(m.shaftTicksS));
+      m.ticks += m.shaftTicksS * dt;
+    }
+  }
+
+  /** Touching the field's edge, which is where a robot starts a match and what LEAVE is about. */
+  touchingWall(): boolean {
+    const near = ROBOT_HALF + 0.5;
+    const { x, y } = this.pose;
+    return x < near || y < near || x > FIELD_CM - near || y > FIELD_CM - near;
+  }
+
+  /** Called when the program finishes, before the robot's motors are cut. */
+  markProgramEnd(): void {
+    const drive = this.kind === 'tank' ? TANK_MOTORS : MECANUM_MOTORS;
+    this.atProgramEnd ??= { drivePowers: drive.map((n) => this.motors.get(n)!.power), timeMs: this.timeMs };
   }
 
   /** True while any drive wheel is still turning, so a run can let the robot come to rest. */
@@ -532,6 +657,11 @@ export class Simulation {
   private clampToField(): void {
     this.pose.x = clamp(this.pose.x, ROBOT_HALF, FIELD_CM - ROBOT_HALF);
     this.pose.y = clamp(this.pose.y, ROBOT_HALF, FIELD_CM - ROBOT_HALF);
+    if (this.game) {
+      const free = pushOutOfObstacles(this.pose.x, this.pose.y, ROBOT_HALF);
+      this.pose.x = free.x;
+      this.pose.y = free.y;
+    }
   }
 
   /** Elements are pushable, so a kid who drives into one sees it move. */
@@ -549,6 +679,20 @@ export class Simulation {
       e.x = clamp(e.x, e.r, FIELD_CM - e.r);
       e.y = clamp(e.y, e.r, FIELD_CM - e.r);
     }
+  }
+
+  /** The small per-moment record the club lessons play back. No trail, no history. */
+  frame(): SimFrame {
+    return {
+      t: this.timeMs,
+      kind: this.kind,
+      x: this.pose.x, y: this.pose.y, headingDeg: this.pose.headingDeg,
+      motors: Object.fromEntries([...this.motors].map(([n, m]) => [n, { power: m.power, speed: Math.round(this.motorVelocity(n)), ticks: Math.round(m.ticks) }])),
+      servos: Object.fromEntries([...this.servos].map(([n, s]) => [n, { position: s.position, power: s.continuousPower }])),
+      telemetry: this.telemetry.map((l) => ({ ...l })),
+      hitWall: this.hitWall,
+      game: this.game?.frame() ?? null,
+    };
   }
 
   /** A plain snapshot, for tests, the telemetry panel and watch.json playback. */
@@ -573,6 +717,7 @@ export class Simulation {
             mode: m.mode,
             reversed: m.reversed,
             peakAbsPower: m.peakAbsPower,
+            speed: Math.round(this.motorVelocity(n)),
           },
         ]),
       ),
@@ -587,6 +732,17 @@ export class Simulation {
 
 export type SimSnapshot = ReturnType<Simulation['snapshot']>;
 
+export interface SimFrame {
+  t: number;
+  kind: RobotKind;
+  x: number; y: number; headingDeg: number;
+  motors: Record<string, { power: number; speed: number; ticks: number }>;
+  servos: Record<string, { position: number; power: number }>;
+  telemetry: TelemetryLine[];
+  hitWall: boolean;
+  game: GameFrame | null;
+}
+
 function newMotor(mountInverted = false): MotorState {
   return {
     power: 0,
@@ -599,6 +755,8 @@ function newMotor(mountInverted = false): MotorState {
     velocity: null,
     peakAbsPower: 0,
     wheelCmS: 0,
+    shaftTicksS: 0,
+    peakShaft: 0,
   };
 }
 

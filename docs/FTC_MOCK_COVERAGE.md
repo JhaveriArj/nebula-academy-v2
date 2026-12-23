@@ -155,14 +155,14 @@ Constants: `UNKNOWN`, `BRAKE`, `FLOAT`
 
 ### DcMotorEx <sub>interface</sub>
 
-A motor with velocity control, used in the Tier 5 proportional-control lesson.
+A motor with speed control: setVelocity asks for ticks per second, getVelocity reads the real speed.
 
 Extends `DcMotor`.
 
 | Method | Returns | |
 |---|---|---|
 | `setVelocity(double)` | `void` |  |
-| `getVelocity()` | `double` |  |
+| `getVelocity()` | `double` | **clock** |
 
 ### DcMotorSimple <sub>interface</sub>
 
@@ -213,6 +213,19 @@ Driver Station controller state. left_stick_y is negative when pushed forward.
 | `dpad_right` | `boolean` |
 | `start` | `boolean` |
 | `back` | `boolean` |
+
+| Method | Returns | |
+|---|---|---|
+| `aWasPressed()` | `boolean` |  |
+| `bWasPressed()` | `boolean` |  |
+| `xWasPressed()` | `boolean` |  |
+| `yWasPressed()` | `boolean` |  |
+| `dpadUpWasPressed()` | `boolean` |  |
+| `dpadDownWasPressed()` | `boolean` |  |
+| `dpadLeftWasPressed()` | `boolean` |  |
+| `dpadRightWasPressed()` | `boolean` |  |
+| `leftBumperWasPressed()` | `boolean` |  |
+| `rightBumperWasPressed()` | `boolean` |  |
 
 ### HardwareMap <sub>class</sub>
 

@@ -23,4 +23,14 @@ public class Gamepad {
     public boolean start;
     public boolean back;
 
+    public boolean aWasPressed() { return false; }
+    public boolean bWasPressed() { return false; }
+    public boolean xWasPressed() { return false; }
+    public boolean yWasPressed() { return false; }
+    public boolean dpadUpWasPressed() { return false; }
+    public boolean dpadDownWasPressed() { return false; }
+    public boolean dpadLeftWasPressed() { return false; }
+    public boolean dpadRightWasPressed() { return false; }
+    public boolean leftBumperWasPressed() { return false; }
+    public boolean rightBumperWasPressed() { return false; }
 }

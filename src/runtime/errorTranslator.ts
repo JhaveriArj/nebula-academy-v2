@@ -144,14 +144,14 @@ export function translateDiagnostic(d: Diagnostic, source: string): FriendlyErro
       const suggestion = suggest(symbol, source);
       const isMethod = /method/.test(what);
       const isClass = /class/.test(what);
-      const noun = isMethod ? 'anything it can do called' : isClass ? 'a kind of thing called' : 'anything called';
+      const noun = isMethod ? 'a command called' : isClass ? 'a kind of thing called' : 'anything called';
       return {
         ...base,
         headline: `The robot does not know ${noun} ${symbol} on line ${at}.`,
         fix: suggestion
           ? `Did you mean ${suggestion}? Java notices capital letters, so setPower and setpower are different names.`
           : isMethod
-            ? 'Check the spelling, and check that this is something that kind of part can actually do. docs/FTC_MOCK_COVERAGE.md lists everything each part knows.'
+            ? 'Check the spelling. Then compare the line with one that works, because each robot part only knows certain commands.'
             : `Make sure ${symbol} is created above this line, and that it is spelled the same in both places.`,
       };
     }
@@ -342,7 +342,7 @@ export function translateLimit(reason: RunStopReason, simMs: number, line: numbe
       return {
         ...base,
         headline: `The loop around line ${line} never finishes, so the robot is still waiting.`,
-        fix: 'Check that something inside the loop changes the value the loop is testing. A loop counting down needs its counter to get smaller every time.',
+        fix: 'Something inside the loop has to change the answer to its question, or it repeats forever. If you did not mean to repeat anything, take the loop out.',
       };
     case 'simTime':
       return {
