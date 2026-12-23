@@ -37,7 +37,7 @@ content/tiers/<tier>/<nn>-<slug>/
 src/runtime/errorTranslator.ts maps javac/runtime errors to kid-friendly messages WITH the line number and the likely fix. Add a case for every new error kids will hit in a lesson. Keep the original error visible behind a "Show the real error" toggle.
 
 ## Commands
-npm run dev · npm run check · npm run build · npm run new-lesson <tier> <slug> (scaffolds the six files)
+npm run dev · npm run check · npm run test:browser (real Chrome, after a build: page shake, blank field, playback speed) · npm run build · npm run new-lesson <tier> <slug> (scaffolds the six files)
 
 ## When unsure
 Prefer the choice that is simpler for a 10-year-old over the choice that is more "correct" for an engineer. Do not add a dependency over 100 KB without a note in docs/ARCHITECTURE.md saying why.

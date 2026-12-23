@@ -114,13 +114,15 @@ export function createField2d(host: HTMLElement, scene: Scene): StageView {
     }
   }
 
-  const resize = new ResizeObserver(again);
+  // Paint at once: setting the canvas size clears it, and playback already asks once a frame.
+  const now = () => { if (last) paint(...last); };
+  const resize = new ResizeObserver(now);
   resize.observe(host);
   addEventListener('nebula:appearance', again);
 
   return {
     is3d: false,
-    show(frame, path) { last = [frame, path]; again(); },
+    show(frame, path) { last = [frame, path]; now(); },
     setView() { /* There is one flat view. */ },
     destroy() { cancelAnimationFrame(queued); resize.disconnect(); removeEventListener('nebula:appearance', again); canvas.remove(); },
   };

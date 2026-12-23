@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { dispose, makeRenderer, model, reflections, shadows, sun, watchFrameRate } from './base';
+import { dispose, fit, makeRenderer, model, reflections, shadows, sun, watchDrawTime } from './base';
 
 /* The flight behind the home page: one camera moving through one place, from the hangar (0) past
    ten lessons to the station (10). Scrolling is the throttle. */
@@ -71,7 +71,7 @@ export async function createWorld(host: HTMLElement, onGiveUp: () => void): Prom
   mixer.addEventListener('finished', () => act('idle'));
 
   const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 900);
-  const watch = watchFrameRate(renderer, onGiveUp);
+  const timeIt = watchDrawTime(renderer, () => renderer.render(scene, camera), onGiveUp);
   let want = 0;
   let now = 0;
   let last = 0;
@@ -94,22 +94,20 @@ export async function createWorld(host: HTMLElement, onGiveUp: () => void): Prom
     key.target.position.copy(look);
     key.position.copy(look).add(offset);
     if (now < 1) mixer.update(dt);
-    watch(t);
     renderer.render(scene, camera);
+    timeIt();
     raf = requestAnimationFrame(frame);
   }
   const wake = () => { if (!raf && !gone && !document.hidden && seen) { last = performance.now(); raf = requestAnimationFrame(frame); } };
 
-  const resize = new ResizeObserver(() => {
-    if (!host.clientWidth) return;
-    renderer.setSize(host.clientWidth, host.clientHeight);
-    camera.aspect = host.clientWidth / host.clientHeight;
+  const unfit = fit(host, renderer, (w, h) => {
+    camera.aspect = w / h;
     // Narrow windows see less to each side, so widen the lens to keep the subject in.
     camera.fov = 38 * Math.min(1.5, Math.max(1, 1.6 / camera.aspect));
     camera.updateProjectionMatrix();
+    renderer.render(scene, camera);
     wake();
   });
-  resize.observe(host);
   document.addEventListener('visibilitychange', wake);
   const near = new IntersectionObserver(([e]) => { seen = e!.isIntersecting; wake(); });
   near.observe(host);
@@ -124,6 +122,6 @@ export async function createWorld(host: HTMLElement, onGiveUp: () => void): Prom
   return {
     goTo(n) { want = Math.max(0, Math.min(10, n)); wake(); },
     act,
-    destroy() { gone = true; cancelAnimationFrame(raf); resize.disconnect(); near.disconnect(); document.removeEventListener('visibilitychange', wake); dispose(scene, renderer); },
+    destroy() { gone = true; cancelAnimationFrame(raf); unfit(); near.disconnect(); document.removeEventListener('visibilitychange', wake); dispose(scene, renderer); },
   };
 }

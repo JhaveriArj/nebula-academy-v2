@@ -16,7 +16,8 @@
     "verify:javac": "node scripts/verify-javac.mjs",
     "gen:coverage": "vite-node scripts/gen-coverage.ts",
     "gen:stubs": "vite-node scripts/gen-stubs.ts",
-    "art": "node scripts/art.mjs"
+    "art": "node scripts/art.mjs",
+    "test:browser": "node scripts/test-browser.mjs"
   },
   "dependencies": {
     "@codemirror/commands": "^6.7.1",
@@ -33,6 +34,7 @@
     "@types/three": "^0.188.0",
     "eslint": "^9.17.0",
     "globals": "^15.14.0",
+    "puppeteer-core": "^26.3.0",
     "typescript": "^5.7.2",
     "typescript-eslint": "^8.18.1",
     "vite": "^6.0.5",

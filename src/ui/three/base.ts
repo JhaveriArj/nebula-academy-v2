@@ -2,14 +2,14 @@ import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { giveUpOn3d } from './capable';
 
-/* What both 3D scenes share: a renderer, one hard sun, model loading, and a frame-rate watch. */
+/* What both 3D scenes share: a renderer, one hard sun, model loading, sizing, and a watch on how long drawing takes. */
 
 const loader = new GLTFLoader();
 export const model = (name: string): Promise<GLTF> => loader.loadAsync(`${import.meta.env.BASE_URL}3d/${name}.glb`);
 
 export function makeRenderer(host: HTMLElement): THREE.WebGLRenderer {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.domElement.setAttribute('aria-hidden', 'true');
@@ -61,21 +61,73 @@ export function dispose(scene: THREE.Scene, renderer: THREE.WebGLRenderer): void
   renderer.domElement.remove();
 }
 
-/** Counts frames while a scene is moving. Drops the resolution first, then asks for pictures. */
-export function watchFrameRate(renderer: THREE.WebGLRenderer, onGiveUp: () => void) {
-  let from = 0;
-  let frames = 0;
-  let slow = 0;
-  return (now: number): void => {
-    if (now - from > 1200) {
-      const fps = from && now - from < 1500 ? (frames * 1000) / (now - from) : 60;
-      (globalThis as { nebulaFps?: number }).nebulaFps = Math.round(fps);
-      slow = fps < 30 ? slow + 1 : 0;
-      if (fps < 45 && renderer.getPixelRatio() > 1) renderer.setPixelRatio(1);
-      if (slow >= 3) { giveUpOn3d(); onGiveUp(); }
-      from = now;
-      frames = 0;
-    }
-    frames++;
+/**
+ * Keeps the drawing buffer the size of its host. CSS alone sizes the canvas (app.css), and the host
+ * clips it: a canvas even a fraction of a pixel too big can add a scrollbar, which resizes the page,
+ * which resizes the canvas, for ever. Setting a buffer's size also clears it, so sizes that have not
+ * changed are ignored and `drawNow` must draw before it returns.
+ */
+export function fit(host: HTMLElement, renderer: THREE.WebGLRenderer, drawNow: (width: number, height: number) => void): () => void {
+  let width = 0;
+  let height = 0;
+  const observer = new ResizeObserver(([entry]) => {
+    const w = Math.floor(entry!.contentRect.width);
+    const h = Math.floor(entry!.contentRect.height);
+    if (!w || !h || (w === width && h === height)) return;
+    width = w;
+    height = h;
+    renderer.setSize(w, h, false);
+    drawNow(w, h);
+  });
+  observer.observe(host);
+  return () => observer.disconnect();
+}
+
+/** Longer than this and 60 frames a second is out of reach. */
+const SMOOTH_MS = 14;
+/** Longer than this and it cannot manage 30, so pictures are better. */
+const TOO_SLOW_MS = 30;
+const SAMPLES = 9;
+
+/**
+ * Times how long drawing takes, from handing a frame to the graphics chip until it is done. How
+ * often frames are asked for says nothing: a scene that is standing still is not slow.
+ * Call it right after rendering. It lowers the resolution first, then asks for pictures.
+ */
+export function watchDrawTime(renderer: THREE.WebGLRenderer, redraw: () => void, onGiveUp: () => void): () => void {
+  const gl = renderer.getContext() as WebGL2RenderingContext;
+  let waiting = false;
+  let skip = 3; // The first frames also compile and upload, which happens once.
+  let times: number[] = [];
+  let slowRounds = 0;
+
+  function judge(): void {
+    const typical = times.sort((a, b) => a - b)[SAMPLES >> 1]!;
+    times = [];
+    (globalThis as { nebulaDrawMs?: number }).nebulaDrawMs = Math.round(typical * 10) / 10;
+    if (typical <= SMOOTH_MS) { slowRounds = 0; return; }
+    if (++slowRounds < 2) return;
+    slowRounds = 0;
+    const ratio = renderer.getPixelRatio();
+    if (ratio > 1) { renderer.setPixelRatio(Math.max(1, ratio * 0.75)); redraw(); }
+    else if (typical > TOO_SLOW_MS) { giveUpOn3d(); onGiveUp(); }
+  }
+
+  return () => {
+    if (waiting) return;
+    if (skip > 0) { skip--; return; }
+    const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    if (!sync) return;
+    gl.flush();
+    waiting = true;
+    const from = performance.now();
+    const look = () => {
+      if (gl.isContextLost()) return;
+      if (gl.getSyncParameter(sync, gl.SYNC_STATUS) !== gl.SIGNALED && performance.now() - from < 500) { setTimeout(look, 1); return; }
+      gl.deleteSync(sync);
+      waiting = false;
+      if (times.push(performance.now() - from) >= SAMPLES) judge();
+    };
+    setTimeout(look, 0);
   };
 }

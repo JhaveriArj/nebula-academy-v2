@@ -4,7 +4,7 @@ import { FLAP_MAX_TICKS } from '../../sim/simulation';
 import { radiusOf, type PieceKind } from '../../sim/biobuzz';
 import type { Scene as ClubScene } from '../../club/types';
 import type { StageView, ViewName } from '../club/stage';
-import { dispose, makeRenderer, model, reflections, shadows, sun, watchFrameRate } from './base';
+import { dispose, fit, makeRenderer, model, reflections, shadows, sun, watchDrawTime } from './base';
 
 /* The practice field in 3D. It draws only when something changed, so it costs nothing while
    someone reads or types. Metres; the simulator's centimetres go through at(). */
@@ -66,10 +66,10 @@ export async function createField3d(host: HTMLElement, scene: ClubScene, onGiveU
 
   const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 40);
   let view: ViewName = 'angled';
-  const watch = watchFrameRate(renderer, onGiveUp);
+  const timeIt = watchDrawTime(renderer, draw, onGiveUp);
   const m = new THREE.Matrix4();
-  let queued = 0;
   let gone = false;
+  let sized = false;
 
   function aim(): void {
     const aspect = Math.max(0.5, host.clientWidth / Math.max(1, host.clientHeight));
@@ -98,21 +98,13 @@ export async function createField3d(host: HTMLElement, scene: ClubScene, onGiveU
   }
 
   function draw(): void {
-    if (queued || gone) return;
-    queued = requestAnimationFrame((now) => {
-      queued = 0;
-      watch(now);
-      if (!gone) renderer.render(world, camera);
-    });
+    // In the caller's own frame: waiting for another would halve the rate during playback.
+    if (gone || !sized) return;
+    renderer.render(world, camera);
+    timeIt();
   }
 
-  const resize = new ResizeObserver(() => {
-    if (!host.clientWidth || !host.clientHeight) return;
-    renderer.setSize(host.clientWidth, host.clientHeight);
-    aim();
-    draw();
-  });
-  resize.observe(host);
+  const unfit = fit(host, renderer, () => { sized = true; aim(); draw(); });
 
   return {
     is3d: true,
@@ -151,7 +143,7 @@ export async function createField3d(host: HTMLElement, scene: ClubScene, onGiveU
       draw();
     },
     setView(next) { view = next; aim(); draw(); },
-    destroy() { gone = true; cancelAnimationFrame(queued); resize.disconnect(); dispose(world, renderer); },
+    destroy() { gone = true; unfit(); dispose(world, renderer); },
   };
 }
 
