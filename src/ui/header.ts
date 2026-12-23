@@ -5,7 +5,7 @@ import { getAppearance, getBigType, getDetail, getMode, getStill, setAppearance,
 
 export interface Header { element: HTMLElement; refresh(): void }
 
-const LINKS = [['Club Path', '#/'], ['Scored run', '#/match'], ['Go deeper', '#/chart'], ['Mentors', '#/mentor'], ['Progress', '#/progress']] as const;
+const LINKS = [['Club Path', '#/'], ['Drive', '#/drive'], ['Scored run', '#/match'], ['Go deeper', '#/chart'], ['Mentors', '#/mentor'], ['Progress', '#/progress']] as const;
 
 export function createHeader(onModeChange: () => void): Header {
   const redraw: (() => void)[] = [];

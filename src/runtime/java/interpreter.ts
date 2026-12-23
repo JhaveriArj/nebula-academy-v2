@@ -664,8 +664,8 @@ class Interpreter implements MockContext {
     return session;
   }
 
-  /** Steps through the lines of runOpMode. A while loop there gives one trip round per step, so
-      whatever is steering can change between trips. */
+  /** Steps through runOpMode. Every loop gives one trip round per step, so whatever is steering can
+      change between trips. */
   openDriving(parseDiagnostics: Diagnostic[]): DriveSession | RunResult {
     let result: RunResult | null = null;
     const settle = (stopReason: RunStopReason, thrown: JavaThrow | null): RunResult => (result = {
@@ -685,23 +685,7 @@ class Interpreter implements MockContext {
       this.frames.push(frame);
     } catch (e) { return this.settleFrom(e, settle); }
 
-    let at = 0;
-    const one = (): boolean => {
-      const s = body.stmts[at];
-      if (!s) return false;
-      if (s.t !== 'while') { this.exec(s, frame, env); at++; return true; }
-      this.loopLines.push(s.line);
-      try {
-        this.spend();
-        this.announce(s.line, frame, env);
-        if (!this.ask(s.cond, s.line, frame, env)) { at++; return true; }
-        this.exec(s.body, frame, new Env(env));
-      } catch (e) {
-        if (e instanceof BreakSignal && e.label === null) at++;
-        else if (!(e instanceof ContinueSignal && e.label === null)) throw e;
-      } finally { this.loopLines.pop(); }
-      return true;
-    };
+    const lines = this.live(body, frame, env, true);
     return {
       sim: this.sim,
       step: () => {
@@ -712,13 +696,67 @@ class Interpreter implements MockContext {
         try {
           while (this.sim.timeMs === before) {
             this.spend();
-            if (!one()) { settle('finished', null); return false; }
+            if (lines.next().done) { settle('finished', null); return false; }
           }
           return true;
         } catch (e) { this.settleFrom(e, settle); return false; }
       },
       finish: () => result ?? settle('finished', null),
     };
+  }
+
+  /** Runs a statement and pauses after each trip round a loop. It looks inside blocks, ifs and calls to
+      the program's own methods. Anything else runs in one go, as it does in exec. */
+  private *live(s: A.Stmt, frame: Frame, env: Env, sameScope = false): Generator<void, void, void> {
+    if (s.t === 'block') {
+      const inner = sameScope ? env : new Env(env);
+      for (const x of s.stmts) yield* this.live(x, frame, inner);
+    } else if (s.t === 'if') {
+      this.spend();
+      frame.line = s.line;
+      this.announce(s.line, frame, env);
+      if (this.ask(s.cond, s.line, frame, env)) yield* this.live(s.then, frame, new Env(env));
+      else if (s.otherwise) yield* this.live(s.otherwise, frame, new Env(env));
+    } else if (s.t === 'while' || s.t === 'doWhile') {
+      this.loopLines.push(s.line);
+      try {
+        for (let round = 0; ; round++) {
+          this.spend();
+          frame.line = s.line;
+          this.announce(s.line, frame, env);
+          if ((s.t === 'while' || round > 0) && !this.ask(s.cond, s.line, frame, env)) return;
+          try {
+            yield* this.live(s.body, frame, new Env(env));
+          } catch (e) {
+            if (e instanceof BreakSignal && e.label === null) return;
+            if (!(e instanceof ContinueSignal && e.label === null)) throw e;
+          }
+          yield;
+        }
+      } finally { this.loopLines.pop(); }
+    } else {
+      const own = this.ownCall(s, frame);
+      if (!own) { this.exec(s, frame, env); return; }
+      this.spend();
+      frame.line = s.line;
+      this.announce(s.line, frame, env);
+      if (this.frames.length > 400) { this.exec(s, frame, env); return; }
+      const scope = new Env(null);
+      const inside: Frame = { env: scope, thisObj: frame.thisObj, cls: own.cls, method: own.decl.name, line: own.decl.line };
+      this.frames.push(inside);
+      try {
+        yield* this.live(own.decl.body!, inside, scope);
+      } catch (e) {
+        if (!(e instanceof ReturnSignal)) throw e;
+      } finally { this.frames.pop(); }
+    }
+  }
+
+  /** The method behind a line such as `launch();`, when the program wrote it and it takes nothing. */
+  private ownCall(s: A.Stmt, frame: Frame): { cls: ClassInfo; decl: A.MethodDecl } | null {
+    if (s.t !== 'expr' || s.expr.t !== 'call' || s.expr.target || s.expr.args.length || !frame.cls) return null;
+    const found = this.findUserMethod(frame.cls, s.expr.name, 0);
+    return found?.decl.body ? found : null;
   }
 
   private settleFrom(

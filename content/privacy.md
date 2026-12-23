@@ -27,7 +27,9 @@ storage. It holds:
 
 - which lessons are passed, and when;
 - the code written in each lesson;
-- display choices, such as Explorer or Builder mode and text size.
+- display choices, such as Explorer or Builder mode and text size;
+- on the Drive page: the code, the keys someone picked, which challenges are fixed, and the best
+  practice score. These are never in a saved progress file.
 
 This never leaves the computer unless you choose to save it to a file. The file is yours: you
 can keep it, move it to another computer, or delete it.

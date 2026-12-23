@@ -1,0 +1,815 @@
+{
+  "title": "Drive your code",
+  "intro": "This Java drives the robot. Change a number, run it again, and feel the difference.",
+  "scene": {
+    "robot": "club",
+    "field": "biobuzz",
+    "period": "driver",
+    "start": {
+      "x": 150.505,
+      "y": 33,
+      "headingDeg": 0
+    },
+    "periodMs": 120000,
+    "zone": {
+      "x0": 118,
+      "y0": 28,
+      "x1": 183,
+      "y1": 94,
+      "label": "Launch from here"
+    }
+  },
+  "challenges": [
+    {
+      "title": "It drives backward",
+      "ask": "Push the stick forward and the robot comes toward you. Fix the code so forward means forward.",
+      "code": "start-1.java",
+      "trials": [
+        {
+          "name": "the stick pushed forward",
+          "seconds": 2.5,
+          "pad": [
+            {
+              "from": 0.3,
+              "to": 1.2,
+              "hold": {
+                "left_stick_y": -1
+              }
+            }
+          ],
+          "start": {
+            "x": 75,
+            "y": 60,
+            "headingDeg": 0
+          }
+        },
+        {
+          "name": "the stick pushed right",
+          "seconds": 2,
+          "pad": [
+            {
+              "from": 0.3,
+              "to": 0.7,
+              "hold": {
+                "left_stick_x": 1
+              }
+            }
+          ],
+          "start": {
+            "x": 75,
+            "y": 60,
+            "headingDeg": 0
+          }
+        }
+      ],
+      "goals": [
+        {
+          "label": "Your code runs all the way through",
+          "when": {
+            "error": ""
+          },
+          "missed": "Java stopped at line {errorLine}."
+        },
+        {
+          "label": "Forward on the stick drives forward",
+          "trial": "the stick pushed forward",
+          "when": {
+            "forwardCm": {
+              "gt": 15
+            },
+            "turnedDeg": {
+              "lt": 12
+            }
+          },
+          "missed": "The robot went {forwardCm} cm forward. A minus number means backward."
+        },
+        {
+          "label": "Right on the stick still turns right",
+          "trial": "the stick pushed right",
+          "when": {
+            "turnedLeft": false,
+            "turnedDeg": {
+              "gt": 10
+            }
+          },
+          "missed": "It turned the wrong way, or not at all."
+        }
+      ],
+      "help": [
+        {
+          "id": "error",
+          "when": {
+            "error": {
+              "has": "."
+            }
+          },
+          "say": "Java stopped at line {errorLine}, so the robot never started.",
+          "attempt": "Look closely at that line and the one above it."
+        },
+        {
+          "id": "unchanged",
+          "when": {
+            "unchanged": true
+          },
+          "say": "The stick went forward and the robot went backward. Forward on a stick gives -1.",
+          "attempt": "Find the line that starts with double forward. Turn the number around with a minus sign."
+        },
+        {
+          "id": "still",
+          "trial": "the stick pushed forward",
+          "when": {
+            "movedCm": {
+              "lt": 5
+            }
+          },
+          "say": "The robot did not move when the stick was pushed.",
+          "attempt": "Keep gamepad1.left_stick_y in the line, and add only a minus sign in front of it."
+        }
+      ],
+      "hints": [
+        "A stick gives -1 when you push it forward. The wheels take 1 as forward.",
+        "Look at the line that starts with double forward.",
+        "double forward = -gamepad1.left_stick_y * driveSpeed;"
+      ],
+      "done": "Forward is forward again. One minus sign did it."
+    },
+    {
+      "title": "It is too fast to control",
+      "ask": "This robot always drives at full speed. Add a slow mode: while the left bumper is held, it drives at about a third of the speed. When you let go, it is fast again.",
+      "code": "start-2.java",
+      "trials": [
+        {
+          "name": "no bumper held",
+          "seconds": 2.5,
+          "pad": [
+            {
+              "from": 0.3,
+              "to": 1.2,
+              "hold": {
+                "left_stick_y": -1
+              }
+            }
+          ],
+          "start": {
+            "x": 75,
+            "y": 60,
+            "headingDeg": 0
+          }
+        },
+        {
+          "name": "the left bumper held",
+          "seconds": 2.5,
+          "pad": [
+            {
+              "from": 0.2,
+              "to": 1.4,
+              "hold": {
+                "left_bumper": true
+              }
+            },
+            {
+              "from": 0.3,
+              "to": 1.2,
+              "hold": {
+                "left_stick_y": -1
+              }
+            }
+          ],
+          "start": {
+            "x": 75,
+            "y": 60,
+            "headingDeg": 0
+          }
+        },
+        {
+          "name": "the left bumper held, then let go",
+          "seconds": 3,
+          "pad": [
+            {
+              "from": 0.1,
+              "to": 0.6,
+              "hold": {
+                "left_bumper": true
+              }
+            },
+            {
+              "from": 0.9,
+              "to": 1.8,
+              "hold": {
+                "left_stick_y": -1
+              }
+            }
+          ],
+          "start": {
+            "x": 75,
+            "y": 60,
+            "headingDeg": 0
+          }
+        }
+      ],
+      "goals": [
+        {
+          "label": "Your code runs all the way through",
+          "when": {
+            "error": ""
+          },
+          "missed": "Java stopped at line {errorLine}."
+        },
+        {
+          "label": "Fast when no bumper is held",
+          "trial": "no bumper held",
+          "when": {
+            "forwardCm": {
+              "gt": 55
+            }
+          },
+          "missed": "With no bumper held it went only {forwardCm} cm."
+        },
+        {
+          "label": "Slow while the left bumper is held",
+          "trial": "the left bumper held",
+          "when": {
+            "forwardCm": {
+              "gt": 5,
+              "lt": 45
+            }
+          },
+          "missed": "With the bumper held it went {forwardCm} cm. That is not a slow robot."
+        },
+        {
+          "label": "Fast again after you let go",
+          "trial": "the left bumper held, then let go",
+          "when": {
+            "forwardCm": {
+              "gt": 55
+            }
+          },
+          "missed": "After the bumper was let go it went only {forwardCm} cm."
+        }
+      ],
+      "help": [
+        {
+          "id": "error",
+          "when": {
+            "error": {
+              "has": "."
+            }
+          },
+          "say": "Java stopped at line {errorLine}, so the robot never started.",
+          "attempt": "Look closely at that line and the one above it."
+        },
+        {
+          "id": "unchanged",
+          "when": {
+            "unchanged": true
+          },
+          "say": "The bumper was held and the robot still drove at full speed. Nothing in the code reads the left bumper.",
+          "attempt": "Inside the loop, add an if that asks about gamepad1.left_bumper and sets driveSpeed to 0.3."
+        },
+        {
+          "id": "always",
+          "trial": "no bumper held",
+          "when": {
+            "forwardCm": {
+              "lt": 56
+            }
+          },
+          "say": "It is slow all the time now, even with no bumper held.",
+          "attempt": "Set the slow number inside if (gamepad1.left_bumper) { }."
+        },
+        {
+          "id": "sticks",
+          "trial": "the left bumper held, then let go",
+          "when": {
+            "forwardCm": {
+              "lt": 56
+            }
+          },
+          "say": "The bumper was let go, and the robot stayed slow. Nothing set driveSpeed back.",
+          "attempt": "Add an else that sets driveSpeed back to 1."
+        }
+      ],
+      "hints": [
+        "The code needs a question: is the left bumper held right now?",
+        "The question goes inside the loop, above the line that starts with double forward.",
+        "if (gamepad1.left_bumper) { driveSpeed = 0.3; turnSpeed = 0.3; } else { driveSpeed = 1; turnSpeed = 1; }"
+      ],
+      "done": "One button now changes how the whole robot feels. Try it: hold the left bumper and line up a shot."
+    },
+    {
+      "title": "It launches too early",
+      "ask": "Hold A right after the start. The first balls fall short, because the launcher wheels are still speeding up. Make the code wait until they are fast enough.",
+      "code": "start-3.java",
+      "trials": [
+        {
+          "name": "a full battery",
+          "seconds": 9,
+          "pad": [
+            {
+              "from": 0.1,
+              "to": 8.5,
+              "hold": {
+                "a": true
+              }
+            }
+          ],
+          "start": {
+            "x": 150.505,
+            "y": 45,
+            "headingDeg": 0
+          }
+        },
+        {
+          "name": "a tired battery",
+          "seconds": 12,
+          "battery": 0.7,
+          "pad": [
+            {
+              "from": 0.1,
+              "to": 11.5,
+              "hold": {
+                "a": true
+              }
+            }
+          ],
+          "start": {
+            "x": 150.505,
+            "y": 45,
+            "headingDeg": 0
+          }
+        }
+      ],
+      "goals": [
+        {
+          "label": "Your code runs all the way through",
+          "when": {
+            "error": ""
+          },
+          "missed": "Java stopped at line {errorLine}."
+        },
+        {
+          "label": "No ball falls short",
+          "when": {
+            "shots": {
+              "gt": 2
+            },
+            "shotsShort": 0
+          },
+          "missed": "{shots} balls left the robot, and {shotsShort} fell short."
+        },
+        {
+          "label": "The HIVE tips",
+          "when": {
+            "tips": {
+              "gt": 0
+            }
+          },
+          "missed": "The HIVE did not tip."
+        }
+      ],
+      "help": [
+        {
+          "id": "error",
+          "when": {
+            "error": {
+              "has": "."
+            }
+          },
+          "say": "Java stopped at line {errorLine}, so the robot never started.",
+          "attempt": "Look closely at that line and the one above it."
+        },
+        {
+          "id": "unchanged",
+          "when": {
+            "unchanged": true
+          },
+          "say": "A ball left while the wheels were turning at only {slowestShot}. They need about 1900.",
+          "attempt": "In the if that asks about gamepad1.a, also ask if flywheelPollen.getVelocity() is more than 1900."
+        },
+        {
+          "id": "none",
+          "when": {
+            "shots": 0
+          },
+          "say": "No ball left the robot. The wheels reached {topSpeed}, and the if never got a yes.",
+          "attempt": "Ask for a number a little below 2000. Try 1900."
+        },
+        {
+          "id": "sleep",
+          "when": {
+            "code": {
+              "has": "sleep"
+            }
+          },
+          "say": "The code waits a set time, but the wheels do not always need the same time. The slowest ball left at {slowestShot}.",
+          "attempt": "Ask the wheels how fast they are: flywheelPollen.getVelocity() > 1900."
+        },
+        {
+          "id": "short",
+          "when": {
+            "shotsShort": {
+              "gt": 0
+            }
+          },
+          "say": "{shotsShort} balls fell short. The slowest left at {slowestShot}, and that is not fast enough.",
+          "attempt": "Ask for more speed before feeding. Try 1900."
+        }
+      ],
+      "hints": [
+        "Two things must both be true: A is held, and the wheels are fast.",
+        "&& means and. It joins two questions into one.",
+        "if (gamepad1.a && flywheelPollen.getVelocity() > 1900) {"
+      ],
+      "done": "Now you can hold A whenever you like. The code picks the right moment for each ball."
+    },
+    {
+      "title": "One button, two jobs",
+      "ask": "Right now B spins the launcher wheels and A feeds the balls, so you need two fingers. Make A do both jobs. When nobody holds A, the wheels should rest.",
+      "code": "start-4.java",
+      "trials": [
+        {
+          "name": "only A held",
+          "seconds": 9,
+          "pad": [
+            {
+              "from": 0.2,
+              "to": 8.5,
+              "hold": {
+                "a": true
+              }
+            }
+          ],
+          "start": {
+            "x": 150.505,
+            "y": 45,
+            "headingDeg": 0
+          }
+        },
+        {
+          "name": "no button held",
+          "seconds": 2.5,
+          "pad": [],
+          "start": {
+            "x": 150.505,
+            "y": 45,
+            "headingDeg": 0
+          }
+        }
+      ],
+      "goals": [
+        {
+          "label": "Your code runs all the way through",
+          "when": {
+            "error": ""
+          },
+          "missed": "Java stopped at line {errorLine}."
+        },
+        {
+          "label": "Holding only A tips the HIVE",
+          "trial": "only A held",
+          "when": {
+            "tips": {
+              "gt": 0
+            }
+          },
+          "missed": "{shots} balls left the robot, and the HIVE did not tip."
+        },
+        {
+          "label": "The wheels rest when nothing is held",
+          "trial": "no button held",
+          "when": {
+            "topSpeed": {
+              "lt": 300
+            }
+          },
+          "missed": "Nobody touched a button, and the wheels got up to {topSpeed}."
+        }
+      ],
+      "help": [
+        {
+          "id": "error",
+          "when": {
+            "error": {
+              "has": "."
+            }
+          },
+          "say": "Java stopped at line {errorLine}, so the robot never started.",
+          "attempt": "Look closely at that line and the one above it."
+        },
+        {
+          "id": "unchanged",
+          "when": {
+            "unchanged": true
+          },
+          "say": "A was held and nothing left the robot. The wheels were waiting for B.",
+          "attempt": "Find the if that asks about gamepad1.b. Make it ask about gamepad1.a."
+        },
+        {
+          "id": "other",
+          "trial": "only A held",
+          "when": {
+            "shots": 0
+          },
+          "say": "A was held and no ball left. The wheels got up to {topSpeed}.",
+          "attempt": "Both ifs should ask about gamepad1.a: the one that spins the wheels and the one that feeds."
+        },
+        {
+          "id": "always",
+          "trial": "no button held",
+          "when": {
+            "topSpeed": {
+              "gt": 299
+            }
+          },
+          "say": "A works, but the wheels spin all the time. That drains the battery.",
+          "attempt": "Set the wheel speed inside an if that asks about gamepad1.a, with an else that sets it to 0."
+        }
+      ],
+      "hints": [
+        "The code may ask about the same button in more than one place.",
+        "Which if turns the wheels on? Look at the button it asks about.",
+        "Change gamepad1.b to gamepad1.a. Both ifs now listen to the same button."
+      ],
+      "done": "One button, two jobs: spin up, then feed when ready. That leaves B free for something else."
+    },
+    {
+      "title": "Slide sideways",
+      "ask": "These wheels have small rollers, so the robot can slide sideways without turning. Make the right stick slide it. Read the stick into slide, then use slide for all four wheels.",
+      "code": "start-5.java",
+      "trials": [
+        {
+          "name": "the right stick pushed right",
+          "seconds": 2.5,
+          "pad": [
+            {
+              "from": 0.3,
+              "to": 1.2,
+              "hold": {
+                "right_stick_x": 1
+              }
+            }
+          ],
+          "start": {
+            "x": 75,
+            "y": 60,
+            "headingDeg": 0
+          }
+        },
+        {
+          "name": "the right stick pushed left",
+          "seconds": 2.5,
+          "start": {
+            "x": 120,
+            "y": 60,
+            "headingDeg": 0
+          },
+          "pad": [
+            {
+              "from": 0.3,
+              "to": 1.2,
+              "hold": {
+                "right_stick_x": -1
+              }
+            }
+          ]
+        },
+        {
+          "name": "the left stick pushed forward",
+          "seconds": 2.5,
+          "pad": [
+            {
+              "from": 0.3,
+              "to": 1.2,
+              "hold": {
+                "left_stick_y": -1
+              }
+            }
+          ],
+          "start": {
+            "x": 75,
+            "y": 60,
+            "headingDeg": 0
+          }
+        }
+      ],
+      "goals": [
+        {
+          "label": "Your code runs all the way through",
+          "when": {
+            "error": ""
+          },
+          "missed": "Java stopped at line {errorLine}."
+        },
+        {
+          "label": "Right on the right stick slides right",
+          "trial": "the right stick pushed right",
+          "when": {
+            "sidewaysCm": {
+              "gt": 15
+            },
+            "turnedDeg": {
+              "lt": 15
+            }
+          },
+          "missed": "It went {sidewaysCm} cm to the right and turned {turnedDeg} degrees."
+        },
+        {
+          "label": "Left on the right stick slides left",
+          "trial": "the right stick pushed left",
+          "when": {
+            "sidewaysCm": {
+              "lt": -15
+            },
+            "turnedDeg": {
+              "lt": 15
+            }
+          },
+          "missed": "It went {sidewaysCm} cm to the right and turned {turnedDeg} degrees. A minus number means left."
+        },
+        {
+          "label": "The left stick still drives forward",
+          "trial": "the left stick pushed forward",
+          "when": {
+            "forwardCm": {
+              "gt": 15
+            },
+            "turnedDeg": {
+              "lt": 12
+            }
+          },
+          "missed": "It went {forwardCm} cm forward and turned {turnedDeg} degrees."
+        }
+      ],
+      "help": [
+        {
+          "id": "error",
+          "when": {
+            "error": {
+              "has": "."
+            }
+          },
+          "say": "Java stopped at line {errorLine}, so the robot never started.",
+          "attempt": "Look closely at that line and the one above it."
+        },
+        {
+          "id": "unchanged",
+          "when": {
+            "unchanged": true
+          },
+          "say": "The right stick was pushed and the robot stayed still. slide is always 0.",
+          "attempt": "Change that line to: double slide = gamepad1.right_stick_x * driveSpeed;"
+        },
+        {
+          "id": "unused",
+          "trial": "the right stick pushed right",
+          "when": {
+            "movedCm": {
+              "lt": 5
+            },
+            "turnedDeg": {
+              "lt": 5
+            }
+          },
+          "say": "The code reads the right stick, but no wheel uses the number.",
+          "attempt": "Add slide to frontLeft and backRight. Take it away from backLeft and frontRight."
+        },
+        {
+          "id": "spins",
+          "trial": "the right stick pushed right",
+          "when": {
+            "turnedDeg": {
+              "gt": 14
+            }
+          },
+          "say": "It turned {turnedDeg} degrees instead of sliding. For a slide, the two wheels on one side must push against each other.",
+          "attempt": "Use + slide for frontLeft and backRight, and - slide for backLeft and frontRight."
+        },
+        {
+          "id": "mirror",
+          "trial": "the right stick pushed right",
+          "when": {
+            "sidewaysCm": {
+              "lt": -5
+            }
+          },
+          "say": "It slides, but the wrong way: right on the stick went left.",
+          "attempt": "Swap every + slide and - slide."
+        }
+      ],
+      "hints": [
+        "Start with the line double slide = 0; and read gamepad1.right_stick_x there.",
+        "Two wheels get + slide and two get - slide. The two that match sit at opposite corners.",
+        "frontLeft: forward + turn + slide. backLeft: forward + turn - slide. frontRight: forward - turn - slide. backRight: forward - turn + slide."
+      ],
+      "done": "Now it can move any way at all without turning. Try pushing both sticks at once."
+    }
+  ],
+  "lines": [
+    {
+      "match": "double driveSpeed=*;",
+      "says": "How fast it drives: 0 is stopped and 1 is full speed. Change it and run your code again."
+    },
+    {
+      "match": "double turnSpeed=*;",
+      "says": "How fast it turns: 0 is no turn and 1 is full speed."
+    },
+    {
+      "match": "driveSpeed=*;",
+      "says": "Changes the drive speed to $1."
+    },
+    {
+      "match": "turnSpeed=*;",
+      "says": "Changes the turn speed to $1."
+    },
+    {
+      "match": "double forward=-gamepad1.left_stick_y*driveSpeed;",
+      "says": "Reads the left stick. Forward on a stick gives -1, so the minus sign turns it into 1."
+    },
+    {
+      "match": "double forward=gamepad1.left_stick_y*driveSpeed;",
+      "says": "Reads the left stick. Forward on a stick gives -1, and nothing here turns it around."
+    },
+    {
+      "match": "double turn=gamepad1.left_stick_x*turnSpeed;",
+      "says": "Reads how far the left stick leans to the side."
+    },
+    {
+      "match": "double slide=0;",
+      "says": "A number for sliding sideways. It is always 0 until you read a stick here."
+    },
+    {
+      "match": "double slide=*;",
+      "says": "Reads the stick that slides the robot sideways."
+    },
+    {
+      "match": "while(opModeIsActive()){",
+      "says": "Goes around about 50 times each second for as long as you drive."
+    },
+    {
+      "match": "if(gamepad1.right_bumper){",
+      "says": "Asks: is the right bumper held down right now?"
+    },
+    {
+      "match": "if(gamepad1.left_bumper){",
+      "says": "Asks: is the left bumper held down right now?"
+    },
+    {
+      "match": "if(gamepad1.a){",
+      "says": "Asks: is A held down right now?"
+    },
+    {
+      "match": "if(gamepad1.b){",
+      "says": "Asks: is B held down right now?"
+    },
+    {
+      "match": "if(gamepad1.a&&flywheelPollen.getVelocity()>*){",
+      "says": "Asks two things: is A held, and are the launcher wheels faster than $1? Both must be yes."
+    },
+    {
+      "match": "intake.setPower(1);",
+      "says": "Turns the intake on, pulling balls in."
+    },
+    {
+      "match": "intake.setPower(0);",
+      "says": "Turns the intake off."
+    },
+    {
+      "match": "frontLeft.setPower(*);",
+      "says": "Gives the front left wheel $1."
+    },
+    {
+      "match": "backLeft.setPower(*);",
+      "says": "Gives the back left wheel $1."
+    },
+    {
+      "match": "frontRight.setPower(*);",
+      "says": "Gives the front right wheel $1."
+    },
+    {
+      "match": "backRight.setPower(*);",
+      "says": "Gives the back right wheel $1."
+    },
+    {
+      "match": "*.setDirection(DcMotorSimple.Direction.REVERSE);",
+      "says": "Flips $1, since the right motors are mounted facing the other way."
+    }
+  ],
+  "match": {
+    "intro": "Two minutes, your code, as many points as you can get.",
+    "how": [
+      "Launch three balls into the raised red CELL and the HIVE tips: 20 points.",
+      "After a tip, the other end is up. Drive around and launch from that side.",
+      "Hold the right bumper and drive into balls to pick them up. You can hold four.",
+      "End in the LOADING ZONE, the small red box at the left wall: 5 points."
+    ],
+    "differs": [
+      "The score starts at 10, not 0. The rules count the NECTAR already in your raised CELL and the POLLEN already in your GARDEN.",
+      "This is a practice score from our own simulator. It is not an official score.",
+      "You are the only robot. A real match has four, two on each side.",
+      "There is no auto before it. You start with four POLLEN.",
+      "How much weight tips a HIVE is our estimate, picked to match the four examples in the official field guide.",
+      "People do not add NECTAR during the match, and there are no penalties.",
+      "Balls do not hit each other, and a missed shot passes the HIVE without touching it."
+    ]
+  }
+}

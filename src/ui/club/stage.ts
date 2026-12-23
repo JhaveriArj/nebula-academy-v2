@@ -12,14 +12,14 @@ export interface StageView {
   is3d: boolean;
   show(frame: SimFrame, path: { x: number; y: number }[]): void;
   setView(view: ViewName): void;
-  /** The box to stop in is only painted while stopping there is the goal. */
-  showZone(on: boolean): void;
+  /** The box to stop in is only painted while stopping there is the goal. `far` puts it in the same place on the far half. */
+  showZone(on: boolean, far?: boolean): void;
   destroy(): void;
 }
 export interface Stage {
   element: HTMLElement;
   show(frame: SimFrame, path: { x: number; y: number }[]): void;
-  showZone(on: boolean): void;
+  showZone(on: boolean, far?: boolean): void;
   destroy(): void;
 }
 
@@ -35,7 +35,7 @@ export function createStage(scene: Scene, first: SimFrame): Stage {
 
   let last: [SimFrame, { x: number; y: number }[]] = [first, []];
   let gone = false;
-  let zone = true;
+  let zone: [boolean, boolean] = [true, false];
   let view: StageView = createField2d(host, scene);
   host.setAttribute('aria-label', 'The practice field, seen from above');
   view.show(...last);
@@ -49,7 +49,7 @@ export function createStage(scene: Scene, first: SimFrame): Stage {
     if (gone || !view.is3d) return;
     view.destroy();
     view = createField2d(host, scene);
-    view.showZone(zone);
+    view.showZone(...zone);
     view.show(...last);
     angles.hidden = true;
   }
@@ -59,7 +59,7 @@ export function createStage(scene: Scene, first: SimFrame): Stage {
       if (gone) { live.destroy(); return; }
       view.destroy();
       view = live;
-      view.showZone(zone);
+      view.showZone(...zone);
       view.show(...last);
       angles.hidden = false;
       pick('angled');
@@ -69,7 +69,7 @@ export function createStage(scene: Scene, first: SimFrame): Stage {
   return {
     element,
     show(frame, path) { last = [frame, path]; view.show(frame, path); },
-    showZone(on) { zone = on; view.showZone(on); },
+    showZone(on, far = false) { if (on === zone[0] && far === zone[1]) return; zone = [on, far]; view.showZone(on, far); },
     destroy() { gone = true; view.destroy(); },
   };
 }

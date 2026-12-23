@@ -2,6 +2,7 @@
   "id": "club-10-your-first-team-job",
   "title": "Your first team job",
   "can": "Change a team program safely",
+  "drive": true,
   "minutes": 18,
   "mission": {
     "name": "A full auto: leave, launch, park",

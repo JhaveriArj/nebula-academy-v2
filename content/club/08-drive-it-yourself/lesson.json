@@ -2,6 +2,7 @@
   "id": "club-08-drive-it-yourself",
   "title": "Drive it yourself",
   "can": "Connect the gamepad to the motors",
+  "drive": true,
   "minutes": 15,
   "mission": {
     "name": "Drive and run the intake",

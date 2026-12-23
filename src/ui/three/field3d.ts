@@ -226,7 +226,10 @@ export async function createField3d(host: HTMLElement, scene: ClubScene, onGiveU
       ribbon.attributes.position!.needsUpdate = true;
       draw();
     },
-    showZone(on) { if (mark) mark.visible = on; draw(); },
+    showZone(on, far = false) {
+      if (mark && scene.zone) { mark.visible = on; mark.position.z = far ? (scene.zone.y0 + scene.zone.y1 - HALF * 2) / 100 : 0; }
+      draw();
+    },
     setView(next) { view = next; aim(); draw(); },
     destroy() { gone = true; cancelAnimationFrame(spring.raf); unfit(); dispose(world, renderer); },
   };

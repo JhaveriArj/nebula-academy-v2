@@ -84,6 +84,8 @@ export interface ClubLesson {
   minutes: number;
   mission: { name: string; brief: string };
   scene: Scene;
+  /** Ends with a link to the Drive page. */
+  drive?: boolean;
   words: { word: string; means: string }[];
   predict: Question & { intro: string };
   watch: { right: string; wrong: string; look: string };

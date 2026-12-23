@@ -365,6 +365,7 @@ function build({ lesson, code, ideas, lines }: LoadedLesson, review: { from: str
       el('p', { class: 'says says-yes' }, el('strong', { text: 'Lesson done. ' }), `You can now ${lesson.can[0]!.toLowerCase()}${lesson.can.slice(1)}.`),
       el('div', { class: 'task-next' },
         next ? el('a', { class: 'btn btn-go', href: clubHref(next.id), text: `Next lesson: ${next.title}` }) : el('a', { class: 'btn btn-go', href: '#/jobs', text: 'See the team jobs' }),
+        lesson.drive ? el('a', { class: 'btn', href: '#/drive', text: 'Drive your own code' }) : null,
         el('a', { class: 'btn', href: '#/', text: 'Back to the path' })));
   }
 

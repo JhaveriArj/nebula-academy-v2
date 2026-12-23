@@ -1,4 +1,5 @@
 import { pathway } from '../content/loader';
+import { clearDrive } from './driveStore';
 import clubPath from '../../content/club/path.json';
 
 /* Progress lives in localStorage with file export and import, because CLAUDE.md rules out
@@ -267,6 +268,7 @@ export function mergeProgress(here: ProgressFile, file: ProgressFile): ProgressF
 }
 
 export function reset(): void {
+  clearDrive();
   cache = empty();
   save();
 }

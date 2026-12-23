@@ -35,6 +35,8 @@ export function measure(run: RunResult, sim: Simulation, scene: Scene, source: s
 
     movedCm: Math.round(Math.hypot(dx, dy)),
     forwardCm: Math.round(-dx * Math.sin(rad) + dy * Math.cos(rad)),
+    /** To the robot's right is a plus. */
+    sidewaysCm: Math.round(dx * Math.cos(rad) + dy * Math.sin(rad)),
     turnedDeg: Math.round(Math.abs(normalizeDeg(sim.pose.headingDeg - start.headingDeg))),
     turnedLeft: normalizeDeg(sim.pose.headingDeg - start.headingDeg) > 0,
     leftPower: seen.left,

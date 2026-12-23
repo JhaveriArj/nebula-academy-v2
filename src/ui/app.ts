@@ -80,6 +80,7 @@ export function startApp(root: HTMLElement): void {
         break;
       }
       case 'club':
+      case 'drive':
       case 'match': {
         const ticket = ++renderTicket;
         if (route.name === 'club' && !stopFor(route.param ?? '')?.ready) {
@@ -90,6 +91,7 @@ export function startApp(root: HTMLElement): void {
         mount(outlet, el('p', { class: 'loading', role: 'status', text: route.name === 'club' ? 'Opening the lesson' : 'Opening the field' }));
         void (route.name === 'club'
           ? import('./club/lesson').then((m) => m.clubLessonPage(route.param!))
+          : route.name === 'drive' ? import('./drive/drivePage').then((m) => m.drivePage())
           : import('./club/match').then((m) => m.matchPage())
         ).then((page) => {
           if (ticket !== renderTicket) { page.dispatchEvent(new CustomEvent('nebula:leave')); return; }
@@ -211,6 +213,7 @@ function titleFor(route: Route): string {
   const base = 'Nebula Academy';
   switch (route.name) {
     case 'club': return `${stopFor(route.param ?? '')?.title ?? 'Lesson'} · ${base}`;
+    case 'drive': return `Drive your code · ${base}`;
     case 'match': return `A scored run · ${base}`;
     case 'chart': return `Go deeper · ${base}`;
     case 'lesson': {

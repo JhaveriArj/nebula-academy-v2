@@ -33,6 +33,7 @@ export function createField2d(host: HTMLElement, scene: Scene): StageView {
   let last: [SimFrame, { x: number; y: number }[]] | null = null;
   let queued = 0;
   let zoneOn = true;
+  let zoneFar = false;
 
   const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   const again = () => { if (!queued) queued = requestAnimationFrame(() => { queued = 0; if (last) paint(...last); }); };
@@ -58,7 +59,7 @@ export function createField2d(host: HTMLElement, scene: Scene): StageView {
     else { ctx.fillStyle = token('--line-strong'); ctx.fillRect(0, 0, side, side); }
 
     if (scene.zone && zoneOn) {
-      const z = scene.zone;
+      const z = zoneFar ? { ...scene.zone, y0: FIELD - scene.zone.y1, y1: FIELD - scene.zone.y0 } : scene.zone;
       ctx.strokeStyle = token('--field-mark');
       ctx.lineWidth = Math.max(3, 4 * k);
       ctx.strokeRect(X(z.x0) + ctx.lineWidth / 2, Y(z.y1) + ctx.lineWidth / 2, (z.x1 - z.x0) * k - ctx.lineWidth, (z.y1 - z.y0) * k - ctx.lineWidth);
@@ -124,7 +125,7 @@ export function createField2d(host: HTMLElement, scene: Scene): StageView {
   return {
     is3d: false,
     show(frame, path) { last = [frame, path]; now(); },
-    showZone(on) { zoneOn = on; now(); },
+    showZone(on, far = false) { zoneOn = on; zoneFar = far; now(); },
     setView() { /* There is one flat view. */ },
     destroy() { cancelAnimationFrame(queued); resize.disconnect(); removeEventListener('nebula:appearance', again); canvas.remove(); },
   };

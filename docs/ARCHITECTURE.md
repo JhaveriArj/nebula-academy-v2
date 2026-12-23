@@ -295,6 +295,20 @@ Unset `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` and the feature does not re
 are queued locally and sent after a lesson passes, after a progress import, and once the
 browser is idle on start-up. Details, data list and setup: docs/CLASSES.md.
 
+## Drive your code
+
+`#/drive` (`src/ui/drive/`) runs the learner's program live while they hold the controls. Its programs,
+challenges and words are in `content/drive/`. A challenge is a lesson activity, so `src/club/run.ts`
+judges it the same way.
+
+Live driving (`src/ui/club/drive.ts`) runs on the page, not in a worker, so a key is on the field in the
+next frame or two. `openDriving` in the interpreter pauses after each trip round a loop. A `sleep` runs
+at once, and its robot time is then shown at normal speed. A loop that never ends is stopped after a
+quarter of a second. A hidden tab stops the robot.
+
+The code, keys, fixed challenges and best score are in `nebula.drive.v1` in this browser. They are not in
+the progress file.
+
 ## Booth mode and working offline
 
 `#/booth` (`src/ui/booth/`) is a three-minute visit for a passer-by. Its programs and words are in
