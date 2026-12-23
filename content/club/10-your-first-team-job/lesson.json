@@ -1,0 +1,428 @@
+{
+  "id": "club-10-your-first-team-job",
+  "title": "Your first team job",
+  "can": "Change a team program safely",
+  "minutes": 18,
+  "mission": {
+    "name": "A full auto: leave, launch, park",
+    "brief": "The team gives you a program that is almost right. It has to leave the wall, tip the HIVE and park for 28 points. Other people use this file too. So you find the lines that matter, change those, test, and leave the rest alone."
+  },
+  "scene": {
+    "robot": "club",
+    "field": "biobuzz",
+    "start": {
+      "x": 150.505,
+      "y": 26.21,
+      "headingDeg": 0
+    },
+    "periodMs": 30000
+  },
+  "words": [
+    {
+      "word": "getRuntime( )",
+      "means": "The number of seconds since the program began."
+    },
+    {
+      "word": "safely",
+      "means": "Change one thing, test it, then change the next. If something breaks, you know which change did it."
+    }
+  ],
+  "predict": {
+    "intro": "The numbers to tune are at the top of the file, above the part you see first. launchSeconds is 3. The flywheels need about two seconds to speed up, and the HIVE needs all four balls.",
+    "ask": "How will this auto end?",
+    "options": [
+      {
+        "text": "It launches some of the balls, then parks, and the HIVE stays up",
+        "correct": true,
+        "says": "Three seconds is enough for about two balls. Then the code moves on and parks, with balls still on board."
+      },
+      {
+        "text": "It launches all four balls, tips the HIVE, then runs out of time to park",
+        "says": "launchSeconds decides when launching ends. After 3 seconds it moves on, whether or not the balls are gone."
+      },
+      {
+        "text": "It keeps launching until all of the balls are gone, and then it parks",
+        "says": "Nothing in the loop counts the balls. It only checks the clock."
+      }
+    ]
+  },
+  "watch": {
+    "look": "Count the balls that leave the robot, and read the score.",
+    "right": "Time ran out after a couple of balls. The robot parked, but the HIVE did not tip.",
+    "wrong": "Time ran out after a couple of balls. The robot parked, but the HIVE did not tip."
+  },
+  "change": {
+    "title": "One change, one test",
+    "ask": "Open the set-up lines at the top and find launchSeconds. Give the robot enough time to launch all four balls. Change only that line.",
+    "code": "show.java",
+    "goals": [
+      {
+        "label": "The program runs with no errors",
+        "when": {
+          "error": ""
+        },
+        "missed": "Java stopped at line {errorLine}."
+      },
+      {
+        "label": "The HIVE tips",
+        "when": {
+          "tips": {
+            "gt": 0
+          }
+        },
+        "missed": "Only {shots} balls were launched."
+      },
+      {
+        "label": "You changed one line",
+        "when": {
+          "linesChanged": 1
+        },
+        "missed": "You changed {linesChanged} lines."
+      }
+    ],
+    "help": [
+      {
+        "id": "error",
+        "when": {
+          "error": {
+            "has": "."
+          }
+        },
+        "say": "Java stopped at line {errorLine}, so the robot never started.",
+        "attempt": "Change only the number, and keep the ; at the end of the line.",
+        "idea": "named-number"
+      },
+      {
+        "id": "unchanged",
+        "when": {
+          "unchanged": true
+        },
+        "say": "The code is the same, so launching stopped after 3 seconds again.",
+        "attempt": "Press the button that shows the set-up lines. launchSeconds is near the top.",
+        "idea": "named-number"
+      },
+      {
+        "id": "too-many",
+        "when": {
+          "linesChanged": {
+            "gt": 1
+          }
+        },
+        "say": "You changed {linesChanged} lines. If the robot does something odd now, it is hard to tell which one did it.",
+        "attempt": "Press Start again, then change only launchSeconds.",
+        "idea": "small-change"
+      },
+      {
+        "id": "still-short",
+        "when": {
+          "tips": 0
+        },
+        "say": "It launched {shots} balls and then ran out of time.",
+        "attempt": "Give launchSeconds a bigger number, then test again. Try 7.",
+        "idea": "named-number"
+      }
+    ],
+    "hints": [
+      "The numbers to tune are above runOpMode, in the part that is folded away.",
+      "The line is double launchSeconds = 3;",
+      "Change the 3 to 7."
+    ],
+    "done": "All four balls went in and the HIVE tipped. One line changed, so you know that line did it."
+  },
+  "build": {
+    "title": "Finish the job",
+    "ask": "The team found two problems. 1: the balls leave before the flywheels are ready. 2: with a tired battery the robot stops short of the LOADING ZONE. Fix both, and leave the rest of the file alone.",
+    "code": "start.java",
+    "worked": {
+      "code": "worked.java",
+      "says": "This program has the shape of both fixes: a number tuned at the top, and an if that waits for the flywheel. Yours go in launchPollen and in the numbers."
+    },
+    "trials": [
+      {
+        "name": "a full battery"
+      },
+      {
+        "name": "a tired battery",
+        "battery": 0.8
+      }
+    ],
+    "goals": [
+      {
+        "label": "The program runs with no errors",
+        "when": {
+          "error": ""
+        },
+        "missed": "Java stopped at line {errorLine}."
+      },
+      {
+        "label": "The HIVE tips with both batteries",
+        "when": {
+          "tips": {
+            "gt": 0
+          }
+        },
+        "missed": "{shotsIn} of 4 balls landed in the CELL."
+      },
+      {
+        "label": "The robot parks with both batteries",
+        "when": {
+          "parked": true
+        },
+        "missed": "It did not end in the LOADING ZONE."
+      },
+      {
+        "label": "You left the rest of the file alone",
+        "when": {
+          "linesChanged": {
+            "lt": 10
+          }
+        },
+        "missed": "You changed {linesChanged} lines. This job needs about five."
+      }
+    ],
+    "help": [
+      {
+        "id": "error",
+        "when": {
+          "error": {
+            "has": "."
+          }
+        },
+        "say": "Java stopped at line {errorLine}, so the robot never started.",
+        "attempt": "Undo your last change with Command Z or Control Z, and test. Then make it again, one line at a time.",
+        "idea": "small-change"
+      },
+      {
+        "id": "unchanged",
+        "when": {
+          "unchanged": true
+        },
+        "say": "The program is as the team left it. {shotsShort} balls fell short.",
+        "attempt": "Start with problem 1. In launchPollen, the feeder should only run when the flywheel is fast enough.",
+        "idea": "if-else"
+      },
+      {
+        "id": "no-else",
+        "when": {
+          "shotsShort": {
+            "gt": 0
+          },
+          "shotsIn": {
+            "gt": 0
+          }
+        },
+        "say": "Some balls went in and {shotsShort} fell short. The feeder came on and nothing turned it off again.",
+        "attempt": "Add an else that sets pollenServo to 0, like you did in lesson 6.",
+        "idea": "if-else"
+      },
+      {
+        "id": "launch",
+        "when": {
+          "tips": 0
+        },
+        "say": "The balls still leave too early. {shotsShort} of them fell short.",
+        "attempt": "In launchPollen, put the feeder inside if (flywheelPollen.getVelocity() > 1900) { } and add an else.",
+        "idea": "if-else"
+      },
+      {
+        "id": "past",
+        "when": {
+          "parked": false,
+          "forwardCm": {
+            "gt": 290
+          }
+        },
+        "say": "Your robot drove past the LOADING ZONE.",
+        "attempt": "Make forwardTime a little smaller. The number has to work for both batteries.",
+        "idea": "named-number"
+      },
+      {
+        "id": "park",
+        "when": {
+          "parked": false
+        },
+        "say": "The HIVE tipped. With this battery the wheels turn more slowly, and the robot stopped short of the LOADING ZONE.",
+        "attempt": "At the top, give forwardTime a bigger number. Add a few hundred, test, and see.",
+        "idea": "named-number"
+      },
+      {
+        "id": "too-many",
+        "when": {
+          "linesChanged": {
+            "gt": 9
+          }
+        },
+        "say": "The robot does the job, but you changed {linesChanged} lines. A teammate would have to check every one.",
+        "attempt": "Press Start again. Then change only launchPollen and forwardTime.",
+        "idea": "small-change"
+      }
+    ],
+    "hints": [
+      "Do one problem at a time, and press Run after each. Which method feeds the balls?",
+      "Problem 1 is lesson 6 again: if the flywheel is above 1900, feeder on. Else, feeder off.",
+      "Problem 2 is lesson 5 again: forwardTime is too short for a tired battery. Try 3700."
+    ],
+    "done": "{points} points with a full battery and with a tired one: LEAVE, a HIVE TIP and PARK. You changed {linesChanged} lines and left the rest alone."
+  },
+  "say": {
+    "ask": "You want to change two things in a file the whole team uses. What is a safe way to do it?",
+    "options": [
+      {
+        "text": "Change one, test it, then change the other, and tell the team what you changed.",
+        "correct": true,
+        "says": "If something breaks, you know which change did it. And nobody is surprised at the next practice."
+      },
+      {
+        "text": "Change both together, then test, so that the robot is only run the one time.",
+        "says": "If it goes wrong, you cannot tell which change did it. Two short tests save time."
+      },
+      {
+        "text": "Copy the whole file, and rewrite it in your own way, so that nothing is lost.",
+        "says": "Then the team has two files, and nobody knows which one is right."
+      }
+    ]
+  },
+  "use": {
+    "says": "This is how a first job on our code team looks: a small change with a clear reason, tested on the robot. A code lead checks it before a match.",
+    "simplified": "The numbers here are made up for this simulator. Our real ones are private, and a code lead will show you the real file."
+  },
+  "lines": [
+    {
+      "match": "leaveWall();",
+      "says": "Goes to the lines called leaveWall, runs them, then comes back here."
+    },
+    {
+      "match": "launchPollen();",
+      "says": "Goes to the lines called launchPollen, runs them, then comes back here."
+    },
+    {
+      "match": "park();",
+      "says": "Goes to the lines called park, runs them, then comes back here."
+    },
+    {
+      "match": "slideOver();",
+      "says": "Goes to the lines called slideOver, runs them, then comes back here."
+    },
+    {
+      "match": "findParts();",
+      "says": "Goes to the findParts lines at the bottom, which look up every motor."
+    },
+    {
+      "match": "driveForward();",
+      "says": "Runs the driveForward lines, which turn on all four wheels."
+    },
+    {
+      "match": "slideLeft();",
+      "says": "Runs the slideLeft lines. This robot has special wheels, so it can slide sideways."
+    },
+    {
+      "match": "stopDriving();",
+      "says": "Runs the stopDriving lines, which turn all four wheels off."
+    },
+    {
+      "match": "void *(){",
+      "says": "Gives the lines inside its { } the name $1. They wait there until some line says $1( )."
+    },
+    {
+      "match": "double endTime=getRuntime()+*;",
+      "says": "Works out the time $1 seconds from now, so launching cannot go on forever."
+    },
+    {
+      "match": "while(opModeIsActive()&&getRuntime()<endTime){",
+      "says": "Repeats until that time comes, or the match period ends."
+    },
+    {
+      "match": "if(flywheelPollen.getVelocity()>*){",
+      "says": "Asks: is the flywheel faster than $1 right now?"
+    },
+    {
+      "match": "pollenServo.setPower(1);",
+      "says": "Turns the feeder on. It pushes the next ball into the flywheels."
+    },
+    {
+      "match": "pollenServo.setPower(0);",
+      "says": "Turns the feeder off, so no ball goes in."
+    },
+    {
+      "match": "flywheelPollen.setVelocity(0);",
+      "says": "Lets the first flywheel stop."
+    },
+    {
+      "match": "flywheelPollen2.setVelocity(0);",
+      "says": "Lets the second flywheel stop."
+    },
+    {
+      "match": "*.setDirection(DcMotorSimple.Direction.REVERSE);",
+      "says": "Flips $1, since the right motors are mounted facing the other way."
+    },
+    {
+      "match": "* = hardwareMap.get(*, \"*\");",
+      "says": "Finds the real part named \"$3\" on the robot."
+    },
+    {
+      "match": "DcMotor *;",
+      "says": "Makes names for the four drive motors."
+    },
+    {
+      "match": "DcMotorEx *;",
+      "says": "Makes names for the two flywheel motors."
+    },
+    {
+      "match": "CRServo *;",
+      "says": "Makes a name for the feeder."
+    },
+    {
+      "match": "sleep(leaveTime);",
+      "says": "Waits for leaveTime while the robot drives."
+    },
+    {
+      "match": "sleep(slideTime);",
+      "says": "Waits for slideTime while the robot slides."
+    },
+    {
+      "match": "sleep(forwardTime);",
+      "says": "Waits for forwardTime while the robot drives."
+    },
+    {
+      "match": "double launchSeconds=*;",
+      "says": "How long launching may take: $1 seconds."
+    },
+    {
+      "match": "int leaveTime=*;",
+      "says": "How long to drive off the wall: $1 milliseconds."
+    },
+    {
+      "match": "int slideTime=*;",
+      "says": "How long to slide left: $1 milliseconds."
+    },
+    {
+      "match": "int forwardTime=*;",
+      "says": "How long to drive up to the LOADING ZONE: $1 milliseconds."
+    }
+  ],
+  "review": {
+    "ask": "You changed three things at once, and now the robot drives into the wall. What do you do first?",
+    "options": [
+      {
+        "text": "Undo them, then add them back one at a time",
+        "correct": true,
+        "says": "After each one, test. The one that breaks it is the one to look at."
+      },
+      {
+        "text": "Change a fourth thing and hope that it helps",
+        "says": "Now there are four things that could be wrong, and you still do not know which."
+      },
+      {
+        "text": "Ask someone else to write the whole file again",
+        "says": "The file worked before. Going back to that is much faster than starting over."
+      }
+    ]
+  },
+  "ideas": [
+    "small-change",
+    "method",
+    "named-number",
+    "if-else",
+    "order"
+  ]
+}

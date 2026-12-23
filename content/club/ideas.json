@@ -130,5 +130,38 @@
     "code": "distanceSensor.getDistance(DistanceUnit.CM)",
     "reads": "How many centimeters away is the wall right now?",
     "lesson": "club-07-keep-checking"
+  },
+  {
+    "id": "stick",
+    "title": "Reading a stick or a button",
+    "says": [
+      "A stick gives your code a number from -1 to 1. In the middle it is 0. Pushed forward it is -1, so the code adds a minus sign.",
+      "A button is true while you hold it, so you can put it straight into an if."
+    ],
+    "code": "double left = -gamepad1.left_stick_y;\n\nif (gamepad1.right_bumper) {\n    intake.setPower(1);\n}",
+    "reads": "How far forward is the left stick? Is the right bumper held?",
+    "lesson": "club-08-drive-it-yourself"
+  },
+  {
+    "id": "method",
+    "title": "Lines with a name",
+    "says": [
+      "A method is a group of lines with a name. Writing it tells the robot how. The lines wait there until some line calls the name.",
+      "A call is the name with ( ) after it. The robot runs those lines, then comes back and carries on."
+    ],
+    "code": "park();\n\nvoid park() {\n    slideLeft();\n    sleep(2100);\n    stopDriving();\n}",
+    "reads": "Do the park lines now. And here is how to park.",
+    "lesson": "club-09-give-it-a-name"
+  },
+  {
+    "id": "small-change",
+    "title": "One change, one test",
+    "says": [
+      "Change one thing and run it. If it works, go on to the next. If it breaks, you know exactly what did it.",
+      "Changing five things at once feels faster, until something goes wrong."
+    ],
+    "code": "int forwardTime = 3700;  // was 3000, stopped short",
+    "reads": "The new number, the old number, and the reason.",
+    "lesson": "club-10-your-first-team-job"
   }
 ]

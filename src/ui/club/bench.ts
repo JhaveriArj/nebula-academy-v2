@@ -4,7 +4,10 @@ import { buildScene } from '../../club/run';
 import { el, mount } from '../dom';
 import { createCodeView, type CodeView, type LineTag } from './codeView';
 import { Playback, type Moment } from './playback';
+import { drive, type Drive } from './drive';
+import { createPad, TWO_STICKS, type Pad } from './pad';
 import { createStage, type Stage } from './stage';
+import type { FriendlyError } from '../../runtime/errorTranslator';
 
 /* The working part of a screen: code with a plain sentence about the current line, the field, and
    slow motion with what every motor and named value is doing. Lessons and the practice match both
@@ -22,6 +25,9 @@ export interface Bench {
   slow(): void;
   /** Forgets the last run and puts the robot back at the start. */
   reset(): void;
+  /** Hands the controls to the learner, running the code as it is now. */
+  drive(onStop: (error: FriendlyError | null) => void): void;
+  driving(): boolean;
   /** Call after changing the code from outside, so nothing talks about the old lines. */
   fresh(): void;
   showZone(on: boolean): void;
@@ -48,6 +54,7 @@ export function createBench(options: {
   let playback: Playback | null = null;
   let moment: Moment | null = null;
   let onEnd: (() => void) | null = null;
+  let live: { drive: Drive | null; pad: Pad } | null = null;
 
   /* ---- the sentence under the code */
   const says = el('p', { class: 'explain-says' });
@@ -92,7 +99,9 @@ export function createBench(options: {
         const s = steps[i]!;
         if (s.answer === undefined || seen.has(s.line)) continue;
         seen.add(s.line);
-        if (/^\s*(\}\s*else\s*)?if\b/.test(code.lineText(s.line))) list.push({ line: s.line, text: s.answer ? 'yes' : 'no', kind: s.answer ? 'yes' : 'no' });
+        const text = code.lineText(s.line);
+        const later = (options.notYet ?? []).some((n) => explainLine(text, [n]) !== null);
+        if (!later && /^\s*(\}\s*else\s*)?(if|while)\b/.test(text)) list.push({ line: s.line, text: s.answer ? 'yes' : 'no', kind: s.answer ? 'yes' : 'no' });
       }
     }
     const source = code.getCode().split('\n');
@@ -117,7 +126,7 @@ export function createBench(options: {
 
   /* ---- the field */
   const stage: Stage = createStage(scene, start);
-  const score = el('div', { class: 'score', hidden: scene.field !== 'biobuzz' });
+  const score = el('div', { class: 'score', hidden: scene.field !== 'biobuzz' || scene.period === 'driver' });
 
   /* ---- slow motion */
   const button = (text: string, onclick: () => void, extra = {}) => el('button', { type: 'button', class: 'btn', text, onclick, ...extra });
@@ -135,7 +144,21 @@ export function createBench(options: {
 
   function setBar(on: boolean): void { slowBar.classList.toggle('is-off', !on); for (const b of [back, forward, skip, playPause, slider]) b.disabled = !on; }
 
+  const padBox = el('div', { class: 'pad-box', hidden: true });
+  function stopDriving(): void {
+    if (!live) return;
+    live.drive?.stop();
+    live.pad.destroy();
+    live = null;
+    padBox.hidden = true;
+    mount(padBox);
+    slowBar.hidden = readout.hidden = false;
+    code.running(null);
+    stage.show(start, []);
+  }
+
   function stopShowing(): void {
+    stopDriving();
     if (!playback) return;
     playback.destroy();
     playback = null;
@@ -153,7 +176,7 @@ export function createBench(options: {
   }
 
   function paintScore(m: Moment | null): void {
-    if (scene.field !== 'biobuzz') return;
+    if (score.hidden) return;
     const s = m?.frame.game?.score;
     const left = Math.max(0, scene.periodMs - (m?.frame.t ?? 0)) / 1000;
     const row = (name: string, points: number) => el('div', { class: points ? 'score-row is-scored' : 'score-row' }, el('dt', { text: name }), el('dd', { text: String(points) }));
@@ -197,7 +220,7 @@ export function createBench(options: {
   return {
     code,
     codePanel: el('div', { class: 'code-panel' }, code.element, explain),
-    viewPanel: el('div', { class: 'view-panel' }, el('div', { class: 'view-field' }, stage.element, score), lit, slowBar, readout),
+    viewPanel: el('div', { class: 'view-panel' }, el('div', { class: 'view-field' }, stage.element, score), lit, slowBar, readout, padBox),
     load(run) {
       stopShowing();
       playback = new Playback(run, paint);
@@ -215,10 +238,23 @@ export function createBench(options: {
       options.onFirstSlow?.();
     },
     reset: stopShowing,
+    driving: () => live !== null,
+    drive(onStop) {
+      stopShowing();
+      const pad = createPad(TWO_STICKS);
+      live = { drive: null, pad };
+      mount(padBox, pad.element, el('p', { class: 'quiet', text: 'You are driving with your own code. A real controller works too.' }));
+      padBox.hidden = false;
+      slowBar.hidden = readout.hidden = true;
+      live.drive = drive(code.getCode(), buildScene(scene), pad, {
+        frame: (f, path) => stage.show(f, path),
+        end: (error) => { stopDriving(); onStop(error); },
+      });
+    },
     fresh,
     showZone: (on) => stage.showZone(on),
     hasRun: () => playback !== null,
-    destroy() { playback?.destroy(); stage.destroy(); code.destroy(); },
+    destroy() { stopDriving(); playback?.destroy(); stage.destroy(); code.destroy(); },
   };
 }
 
@@ -229,6 +265,9 @@ function reading(m: Moment, source: string): HTMLElement[] {
   const end = now === null;
   const motors: Record<string, MotorView> = now?.motors ?? Object.fromEntries(Object.entries(m.frame.motors).map(([n, v]) => [n, { power: 0, speed: v.speed, asked: null }]));
   const used = (name: string) => new RegExp(`\\b${name}\\b`).test(source);
+  const pad = m.frame.pad;
+  const stick = (label: string, field: 'left_stick_y' | 'right_stick_y') => (pad && used(field) ? [row(label, pad[field] === 0 ? 'in the middle' : pad[field] < 0 ? 'pushed forward' : 'pulled back', Math.abs(pad[field]), pad[field] !== 0)] : []);
+  const hands = pad ? [...stick('left stick', 'left_stick_y'), ...stick('right stick', 'right_stick_y'), ...(used('right_bumper') ? [row('right bumper', pad.right_bumper ? 'held' : 'not held', pad.right_bumper ? 1 : 0, pad.right_bumper)] : [])] : [];
   const rows = Object.entries(motors).filter(([n]) => used(n)).map(([n, v]) => row(n, v.asked !== null ? speedText(m.frame.motors[n]?.speed ?? v.speed, v.asked) : powerText(v.power), v.asked !== null ? Math.abs((m.frame.motors[n]?.speed ?? 0) / (v.asked || 1)) : Math.abs(v.power), v.power !== 0 || !!v.asked));
   if (used('pollenServo')) {
     const p = now?.servos.pollenServo?.power ?? 0;
@@ -236,7 +275,8 @@ function reading(m: Moment, source: string): HTMLElement[] {
   }
   const vars = (end ? [] : now!.vars).map((v) => el('div', { class: 'value' }, el('dt', { text: v.name }), el('dd', { text: /^-?\d+\.\d+$/.test(v.value) ? String(Math.round(Number(v.value) * 100) / 100) : v.value })));
   return [
-    el('div', { class: rows.length > 5 ? 'motors is-many' : 'motors' }, ...rows),
+    ...(hands.length ? [el('div', { class: 'motors is-hands', 'aria-label': 'The controller' }, ...hands)] : []),
+    el('div', { class: rows.length + hands.length > 5 ? 'motors is-many' : 'motors' }, ...rows),
     ...(vars.length ? [el('dl', { class: 'values', 'aria-label': 'Named values' }, ...vars)] : []),
   ];
 }

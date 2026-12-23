@@ -1,0 +1,446 @@
+{
+  "id": "club-09-give-it-a-name",
+  "title": "Give it a name",
+  "can": "Read and use methods",
+  "minutes": 15,
+  "mission": {
+    "name": "Leave, park and launch by name",
+    "brief": "A whole auto is a lot of lines. Teams sort them into groups and give each group a name, like leaveWall or park. Then the main part of the program reads like a plan: leave the wall, launch, park."
+  },
+  "scene": {
+    "robot": "club",
+    "field": "biobuzz",
+    "start": {
+      "x": 150.505,
+      "y": 26.21,
+      "headingDeg": 0
+    },
+    "periodMs": 30000
+  },
+  "words": [
+    {
+      "word": "method",
+      "means": "A group of lines with a name."
+    },
+    {
+      "word": "call",
+      "means": "Writing the name with ( ) after it, like park( );. The robot runs those lines, then comes back."
+    },
+    {
+      "word": "void",
+      "means": "Goes in front of the name when you write a method. You can read it as \"here is how to\"."
+    }
+  ],
+  "predict": {
+    "intro": "This file is long, so do not read all of it. Start at waitForStart. Two names are called there. The park lines come right below, but look at who calls them.",
+    "ask": "Will this robot park?",
+    "options": [
+      {
+        "text": "No, because nothing in the main part calls park( )",
+        "correct": true,
+        "says": "A method waits until some line calls it by name. Here the main part only calls leaveWall and launchPollen."
+      },
+      {
+        "text": "Yes, because park( ) is the first method in the list",
+        "says": "The order in the file does not matter. A method runs when it is called, and nobody calls park( )."
+      },
+      {
+        "text": "Yes, because the robot reads every line in the file",
+        "says": "It only reads the main part from top to bottom. A method is skipped until a line calls it."
+      }
+    ]
+  },
+  "watch": {
+    "look": "Watch the lit line jump down into a method, and come back to the line after the call.",
+    "right": "It left the wall and launched. The park lines never ran, because nobody called them.",
+    "wrong": "It left the wall and launched. The park lines never ran, because nobody called them."
+  },
+  "change": {
+    "title": "Call it",
+    "ask": "Add one line to the main part so the robot parks after it launches.",
+    "code": "show.java",
+    "goals": [
+      {
+        "label": "The program runs with no errors",
+        "when": {
+          "error": ""
+        },
+        "missed": "Java stopped at line {errorLine}."
+      },
+      {
+        "label": "The HIVE tips",
+        "when": {
+          "tips": {
+            "gt": 0
+          }
+        },
+        "missed": "The HIVE has not tipped."
+      },
+      {
+        "label": "The robot parks",
+        "when": {
+          "parked": true
+        },
+        "missed": "It did not end in the LOADING ZONE."
+      }
+    ],
+    "help": [
+      {
+        "id": "no-brackets",
+        "when": {
+          "error": {
+            "has": "."
+          },
+          "code": {
+            "has": "\\bpark\\s*;"
+          }
+        },
+        "say": "A name on its own does not call anything.",
+        "attempt": "Put ( ) after the name: park();",
+        "idea": "method"
+      },
+      {
+        "id": "error",
+        "when": {
+          "error": {
+            "has": "."
+          }
+        },
+        "say": "Java stopped at line {errorLine}, so the robot never started.",
+        "attempt": "A call is the name, then ( ), then a ; like the two lines above it.",
+        "idea": "method"
+      },
+      {
+        "id": "unchanged",
+        "when": {
+          "unchanged": true
+        },
+        "say": "The code is the same. The park lines are written, but no line calls them.",
+        "attempt": "Under launchPollen(); add park();",
+        "idea": "method"
+      },
+      {
+        "id": "order",
+        "when": {
+          "error": "",
+          "code": {
+            "has": "park\\(\\);[^}]*launchPollen\\(\\);"
+          }
+        },
+        "say": "The robot went to park first. The calls run from top to bottom, like any other lines.",
+        "attempt": "Move park(); below launchPollen();",
+        "idea": "order"
+      }
+    ],
+    "hints": [
+      "Look at the two calls under waitForStart.",
+      "A call is the name, then ( ), then a ;",
+      "Add park(); on the line below launchPollen();"
+    ],
+    "done": "One new line, and the robot did six more things. It scored {points} points."
+  },
+  "build": {
+    "title": "Write your own method",
+    "ask": "This program has no park method yet. Write one below launchPollen: slide left for 2100, stop, drive forward for 3400, stop. Then call it.",
+    "code": "start.java",
+    "worked": {
+      "code": "worked.java",
+      "says": "This program has its own method called slideOver. It starts with void and a name, and the lines go inside the { }. The main part calls it by name."
+    },
+    "goals": [
+      {
+        "label": "The program runs with no errors",
+        "when": {
+          "error": ""
+        },
+        "missed": "Java stopped at line {errorLine}."
+      },
+      {
+        "label": "The robot leaves the wall and tips the HIVE",
+        "when": {
+          "tips": {
+            "gt": 0
+          }
+        },
+        "missed": "The HIVE has not tipped."
+      },
+      {
+        "label": "There is a method called park",
+        "when": {
+          "code": {
+            "has": "void\\s+park\\s*\\(\\s*\\)"
+          }
+        },
+        "missed": "There is no method called park yet."
+      },
+      {
+        "label": "The robot parks",
+        "when": {
+          "parked": true
+        },
+        "missed": "It did not end in the LOADING ZONE."
+      }
+    ],
+    "help": [
+      {
+        "id": "not-written",
+        "when": {
+          "error": {
+            "has": "."
+          },
+          "errorName": "park",
+          "code": {
+            "lacks": "park\\s*\\(\\s*\\)\\s*\\{"
+          }
+        },
+        "say": "The main part calls park, but there are no lines with that name yet.",
+        "attempt": "Below launchPollen, write void park() { } and put the moves inside.",
+        "idea": "method"
+      },
+      {
+        "id": "no-void",
+        "when": {
+          "error": {
+            "has": "."
+          },
+          "code": {
+            "has": "(^|[;}])\\s*park\\s*\\(\\s*\\)\\s*\\{"
+          }
+        },
+        "say": "Java found park( ) { } and did not know what it was.",
+        "attempt": "When you write a method, put void in front: void park() {",
+        "idea": "method"
+      },
+      {
+        "id": "error",
+        "when": {
+          "error": {
+            "has": "."
+          }
+        },
+        "say": "Java stopped at line {errorLine}, so the robot never started.",
+        "attempt": "Check that your method starts with void park() { and ends with its own }. It goes below the last } of launchPollen.",
+        "idea": "method"
+      },
+      {
+        "id": "unchanged",
+        "when": {
+          "unchanged": true
+        },
+        "say": "The robot left the wall and launched, then the plan ran out.",
+        "attempt": "Write void park() { } below launchPollen. leaveWall shows you the shape.",
+        "idea": "method"
+      },
+      {
+        "id": "never-called",
+        "when": {
+          "code.2": {
+            "lacks": "[^d]\\s+park\\s*\\(\\s*\\)\\s*;"
+          },
+          "code": {
+            "has": "void\\s+park"
+          }
+        },
+        "say": "You wrote the park lines, but the main part never calls them. So the robot stayed where it was.",
+        "attempt": "Under launchPollen(); add park();",
+        "idea": "method"
+      },
+      {
+        "id": "park-first",
+        "when": {
+          "tips": 0
+        },
+        "say": "The robot parked before it launched, so the balls did not reach the HIVE.",
+        "attempt": "In the main part, park(); goes last.",
+        "idea": "order"
+      },
+      {
+        "id": "no-slide-time",
+        "when": {
+          "parked": false,
+          "code": {
+            "has": "slideLeft\\(\\);\\s*driveForward"
+          }
+        },
+        "say": "Your robot started to slide, then drove forward right away. It needs time for each move.",
+        "attempt": "After slideLeft(); add sleep(2100); and stopDriving(); before you drive forward.",
+        "idea": "sleep"
+      },
+      {
+        "id": "missed",
+        "when": {
+          "parked": false
+        },
+        "say": "Your robot ran the park lines but missed the LOADING ZONE.",
+        "attempt": "Check the order and the times: slideLeft, 2100, stop. Then driveForward, 3400, stop.",
+        "idea": "order"
+      }
+    ],
+    "hints": [
+      "Look at leaveWall. It has a first line with void, moves inside { }, and a } at the end. Yours has the same shape.",
+      "Inside: slideLeft(); sleep(2100); stopDriving(); and then driveForward(); sleep(3400); stopDriving();",
+      "After you write it, call it. The main part needs park(); as its last line."
+    ],
+    "done": "{points} points: LEAVE, a HIVE TIP and PARK. The main part is three words long, and anyone on the team can read it."
+  },
+  "say": {
+    "ask": "A teammate sees void park() { ... } in the file and asks when it runs. What do you say?",
+    "options": [
+      {
+        "text": "When a line calls it. Writing it only tells the robot how to park.",
+        "correct": true,
+        "says": "One line says how, and another line says when."
+      },
+      {
+        "text": "Right after the method above it. Methods run in the order they are written.",
+        "says": "They run in the order they are called. You can write them in any order."
+      },
+      {
+        "text": "At the very end. The robot runs the main part, then every method below.",
+        "says": "The methods below only run if some line calls them by name."
+      }
+    ]
+  },
+  "use": {
+    "says": "Our auto is a list of names like these. When something goes wrong in a match, we can tell from the name which group of lines to open.",
+    "simplified": "Our real methods do more, and some take a number inside the ( )."
+  },
+  "lines": [
+    {
+      "match": "leaveWall();",
+      "says": "Goes to the lines called leaveWall, runs them, then comes back here."
+    },
+    {
+      "match": "launchPollen();",
+      "says": "Goes to the lines called launchPollen, runs them, then comes back here."
+    },
+    {
+      "match": "park();",
+      "says": "Goes to the lines called park, runs them, then comes back here."
+    },
+    {
+      "match": "slideOver();",
+      "says": "Goes to the lines called slideOver, runs them, then comes back here."
+    },
+    {
+      "match": "findParts();",
+      "says": "Goes to the findParts lines at the bottom, which look up every motor."
+    },
+    {
+      "match": "driveForward();",
+      "says": "Runs the driveForward lines, which turn on all four wheels."
+    },
+    {
+      "match": "slideLeft();",
+      "says": "Runs the slideLeft lines. This robot has special wheels, so it can slide sideways."
+    },
+    {
+      "match": "stopDriving();",
+      "says": "Runs the stopDriving lines, which turn all four wheels off."
+    },
+    {
+      "match": "void *(){",
+      "says": "Gives the lines inside its { } the name $1. They wait there until some line says $1( )."
+    },
+    {
+      "match": "double endTime=getRuntime()+*;",
+      "says": "Works out the time $1 seconds from now, so launching cannot go on forever."
+    },
+    {
+      "match": "while(opModeIsActive()&&getRuntime()<endTime){",
+      "says": "Repeats until that time comes, or the match period ends."
+    },
+    {
+      "match": "if(flywheelPollen.getVelocity()>*){",
+      "says": "Asks: is the flywheel faster than $1 right now?"
+    },
+    {
+      "match": "pollenServo.setPower(1);",
+      "says": "Turns the feeder on. It pushes the next ball into the flywheels."
+    },
+    {
+      "match": "pollenServo.setPower(0);",
+      "says": "Turns the feeder off, so no ball goes in."
+    },
+    {
+      "match": "flywheelPollen.setVelocity(0);",
+      "says": "Lets the first flywheel stop."
+    },
+    {
+      "match": "flywheelPollen2.setVelocity(0);",
+      "says": "Lets the second flywheel stop."
+    },
+    {
+      "match": "*.setDirection(DcMotorSimple.Direction.REVERSE);",
+      "says": "Flips $1, since the right motors are mounted facing the other way."
+    },
+    {
+      "match": "* = hardwareMap.get(*, \"*\");",
+      "says": "Finds the real part named \"$3\" on the robot."
+    },
+    {
+      "match": "DcMotor *;",
+      "says": "Makes names for the four drive motors."
+    },
+    {
+      "match": "DcMotorEx *;",
+      "says": "Makes names for the two flywheel motors."
+    },
+    {
+      "match": "CRServo *;",
+      "says": "Makes a name for the feeder."
+    },
+    {
+      "match": "sleep(leaveTime);",
+      "says": "Waits for leaveTime while the robot drives."
+    },
+    {
+      "match": "sleep(slideTime);",
+      "says": "Waits for slideTime while the robot slides."
+    },
+    {
+      "match": "sleep(forwardTime);",
+      "says": "Waits for forwardTime while the robot drives."
+    },
+    {
+      "match": "double launchSeconds=*;",
+      "says": "How long launching may take: $1 seconds."
+    },
+    {
+      "match": "int leaveTime=*;",
+      "says": "How long to drive off the wall: $1 milliseconds."
+    },
+    {
+      "match": "int slideTime=*;",
+      "says": "How long to slide left: $1 milliseconds."
+    },
+    {
+      "match": "int forwardTime=*;",
+      "says": "How long to drive up to the LOADING ZONE: $1 milliseconds."
+    }
+  ],
+  "review": {
+    "ask": "A program has a method called spinUp, but no line says spinUp( );. What happens to its lines?",
+    "options": [
+      {
+        "text": "They never run",
+        "correct": true,
+        "says": "A method waits to be called. If nobody calls it, its lines are skipped."
+      },
+      {
+        "text": "They run last",
+        "says": "Being at the bottom does not make them run. A call does."
+      },
+      {
+        "text": "They run first",
+        "says": "Methods are not run up front. Each one waits for a call."
+      }
+    ]
+  },
+  "ideas": [
+    "method",
+    "order",
+    "sleep",
+    "while"
+  ]
+}

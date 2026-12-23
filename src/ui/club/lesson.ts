@@ -47,7 +47,23 @@ function build({ lesson, code, ideas, lines }: LoadedLesson, review: { from: str
   const again = el('button', { type: 'button', class: 'btn', text: 'Start again', onclick: startAgain });
   const hint = el('button', { type: 'button', class: 'btn', text: 'Hint', onclick: giveHint });
   const lost = el('button', { type: 'button', class: 'btn', text: "I'm lost", onclick: () => openIdeas(null) });
-  const bar = el('div', { class: 'runbar' }, runButton, slowButton, again, hint, lost);
+  /** Lesson 8 ends with their hands on the controls. */
+  const driveButton = el('button', { type: 'button', class: 'btn', text: 'Drive it', hidden: lesson.scene.period !== 'driver', onclick: () => toggleDrive() });
+  function toggleDrive(): void {
+    const b = bench!;
+    if (b.driving()) { b.reset(); driveButton.textContent = 'Drive it'; return; }
+    b.code.error(null);
+    slowButton.disabled = true;
+    driveButton.textContent = 'Stop driving';
+    show('field');
+    b.drive((error) => {
+      driveButton.textContent = 'Drive it';
+      if (!error) return;
+      b.code.error(error.line);
+      mount(message, el('div', { class: 'error' }, el('p', { class: 'error-says', text: error.headline }), error.fix ? el('p', { text: error.fix }) : null));
+    });
+  }
+  const bar = el('div', { class: 'runbar' }, runButton, driveButton, slowButton, again, hint, lost);
 
   const tabs = (['code', 'field'] as const).map((name) => el('button', { type: 'button', class: 'tab', 'aria-pressed': String(name === 'code'), text: name === 'code' ? 'Code' : 'Field', onclick: () => show(name) }));
   const tabBar = el('div', { class: 'tabs', role: 'group', 'aria-label': 'Show' }, ...tabs);
@@ -69,7 +85,7 @@ function build({ lesson, code, ideas, lines }: LoadedLesson, review: { from: str
       label: `Java code for ${lesson.title}`,
       foldAbove: 'waitForStart',
       ...(lesson.notYet ? { notYet: lesson.notYet } : {}),
-      onChange: (text) => { if (step === 3 || step === 4) setClubDraft(lesson.id, part(), text); bench!.code.error(null); slowButton.disabled = true; },
+      onChange: (text) => { driveButton.textContent = 'Drive it'; if (step === 3 || step === 4) setClubDraft(lesson.id, part(), text); bench!.code.error(null); slowButton.disabled = true; },
       onRun: () => void run(),
     });
     mount(page,
@@ -274,7 +290,7 @@ function build({ lesson, code, ideas, lines }: LoadedLesson, review: { from: str
       v.run.error ? errorCard(v.run, lesson.change.code.startsWith('broken') ? 'open' : 'closed') : null,
       el('div', { class: 'help note' },
         stuck ? el('img', { class: 'help-friend', src: `${import.meta.env.BASE_URL}art/m3d-think.webp`, alt: '', width: '84', height: '96' }) : null,
-        v.trial && lesson.build.trials?.[0]?.name !== v.trial ? el('p', { class: 'quiet', text: `Your code ran twice. This is the run with ${v.trial}.` }) : null,
+        v.trial && lesson.build.trials?.[0]?.name !== v.trial ? el('p', { class: 'quiet', text: `Your code ran ${lesson.build.trials!.length === 2 ? 'twice' : `${lesson.build.trials!.length} times`}. This is the run with ${v.trial}.` }) : null,
         h.id === 'error' ? null : el('p', { class: 'help-says', text: h.say }),
         el('p', {}, el('strong', { text: 'Try this: ' }), h.attempt),
         el('div', { class: 'task-next' },
@@ -300,7 +316,8 @@ function build({ lesson, code, ideas, lines }: LoadedLesson, review: { from: str
     status.textContent = done;
     if (at === 4) { const first = !built; built = true; if (first) await celebrate(); if (step !== 4) return; }
     mount(message, el('div', { class: 'won' }, el('p', { class: 'says says-yes' }, el('strong', { text: 'It worked. ' }), done),
-      el('div', { class: 'task-next' }, onward(at === 3 ? `Next: ${lesson.build.title.toLowerCase()}` : 'Next: say it', at + 1))));
+      el('div', { class: 'task-next' }, onward(at === 3 ? `Next: ${lesson.build.title.toLowerCase()}` : 'Next: say it', at + 1),
+        at === 4 && lesson.scene.period === 'driver' ? el('button', { type: 'button', class: 'btn', text: 'Drive it', onclick: toggleDrive }) : null)));
     task.scrollTop = 0;
   }
 

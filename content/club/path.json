@@ -70,7 +70,7 @@
       "title": "Drive it yourself",
       "can": "Connect the gamepad to the motors",
       "mission": "Drive and run the intake",
-      "ready": false
+      "ready": true
     },
     {
       "n": 9,
@@ -79,7 +79,7 @@
       "title": "Give it a name",
       "can": "Read and use methods",
       "mission": "Leave, park and launch by name",
-      "ready": false
+      "ready": true
     },
     {
       "n": 10,
@@ -88,7 +88,7 @@
       "title": "Your first team job",
       "can": "Change a team program safely",
       "mission": "A full auto: leave, launch, park",
-      "ready": false
+      "ready": true
     }
   ]
 }
