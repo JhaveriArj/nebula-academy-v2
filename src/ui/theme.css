@@ -139,14 +139,16 @@
   --print-ink:      #000000;
   --print-rule:     #555555;
 
-  --mascot-line:    #06063D;
-  --mascot-helmet:  #5351F9;
-  --mascot-visor:   #A08DC9;
-  --mascot-rim:     #C3B9E3;
-  --mascot-eye:     #8061C3;
-  --mascot-suit:    #553B8C;
-  --mascot-hand:    #DDA8DB;
-  --mascot-badge:   #C66BC2;
+  --mascot-line:    #060822;
+  --mascot-helmet:  #4352EE;
+  --mascot-visor:   #A587CF;
+  --mascot-rim:     #A587CF;
+  --mascot-eye:     #7E51C1;
+  --mascot-suit:    #563183;
+  --mascot-hand:    #EF82BF;
+  --mascot-badge:   #C33270;
+  --mascot-shine:   #C8AFE5;
+  --mascot-fin:     #1B2072;
   --alert:        #B3261E;  /* the robot got confused */
 
   /* --- Space: the dark working screens. Same in both modes. -------------- */

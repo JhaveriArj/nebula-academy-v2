@@ -22,14 +22,14 @@ PALETTE = {
     "space_mute": "#B3ACD6",     # --space-mute
     "space_ink": "#ECE8FA",      # --space-ink
     "star": "#FEBC02",           # --star
-    "line": "#06063D",           # --mascot-line
-    "helmet": "#5351F9",         # --mascot-helmet
-    "visor": "#A08DC9",          # --mascot-visor
-    "rim": "#C3B9E3",            # --mascot-rim
-    "eye": "#8061C3",            # --mascot-eye
-    "suit": "#553B8C",           # --mascot-suit
-    "hand": "#DDA8DB",           # --mascot-hand
-    "badge": "#C66BC2",          # --mascot-badge
+    "line": "#060822",           # --mascot-line
+    "helmet": "#4352EE",         # --mascot-helmet
+    "visor": "#A587CF",          # --mascot-visor
+    "rim": "#A587CF",            # --mascot-rim
+    "eye": "#7E51C1",            # --mascot-eye
+    "suit": "#563183",           # --mascot-suit
+    "hand": "#EF82BF",           # --mascot-hand
+    "badge": "#C33270",          # --mascot-badge
     "go": "#5FD4BE",             # --space-go
 }
 

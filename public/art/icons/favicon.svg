@@ -3,18 +3,20 @@
        from theme.css written out because a favicon cannot read CSS, on a navy tile so it reads
        on light and dark browser tabs alike. -->
   <rect width="64" height="64" rx="14" fill="#0E0D2C"/>
-  <g transform="translate(-6.54 -6.56) scale(0.0528)" stroke="#06063D" stroke-width="26">
-    <path d="M330 300 L430 420 M1150 250 L1010 420" fill="none" stroke="#5351F9" stroke-width="40" stroke-linecap="round"/>
-    <circle cx="312" cy="281" r="64" fill="#FEBC02"/>
-    <circle cx="1163" cy="231" r="72" fill="#FEBC02"/>
-    <path d="M262 640 C 262 470, 420 372, 640 360 C 860 352, 1040 470, 1050 640 Z" fill="#5351F9"/>
-    <path d="M560 372 L590 232 L840 232 L860 360 Z" fill="#5351F9"/>
-    <circle cx="624" cy="863" r="378" fill="#C3B9E3"/>
-    <circle cx="650" cy="868" r="342" fill="#A08DC9" stroke="none"/>
-    <ellipse cx="480" cy="800" rx="72" ry="134" fill="#8061C3"/>
-    <circle cx="822" cy="822" r="126" fill="#8061C3"/>
-    <circle cx="468" cy="700" r="38" fill="#C3B9E3" stroke="none"/>
-    <circle cx="775" cy="727" r="38" fill="#C3B9E3" stroke="none"/>
-    <ellipse cx="1082" cy="832" rx="104" ry="178" transform="rotate(-14 1082 832)" fill="#FEBC02"/>
+  <g transform="translate(6.3 6.67) scale(0.0465)" stroke="#060822" stroke-width="26" stroke-linejoin="round">
+    <path d="M105 180 L195 285 M905 150 L760 305" fill="none" stroke="#4352EE" stroke-width="40" stroke-linecap="round"/>
+    <circle cx="70" cy="128" r="60" fill="#FEBC02"/>
+    <circle cx="955" cy="95" r="73" fill="#FEBC02"/>
+    <path d="M290 88 L345 195 L262 228 Z" fill="#1B2072"/>
+    <path d="M872 432 L1100 245 L972 508 L978 578 L915 625 Z" fill="#1B2072"/>
+    <circle cx="385" cy="690" r="378" fill="#A587CF"/>
+    <circle cx="423" cy="700" r="318" fill="none" stroke-width="20"/>
+    <ellipse cx="250" cy="685" rx="72" ry="132" fill="#7E51C1"/>
+    <circle cx="595" cy="695" r="132" fill="#7E51C1"/>
+    <circle cx="248" cy="585" r="35" fill="#C8AFE5" stroke="none"/>
+    <circle cx="543" cy="608" r="38" fill="#C8AFE5" stroke="none"/>
+    <path d="M28 528 L118 322 C250 215 420 185 560 185 C760 190 850 330 878 540 L550 420 L170 405 Z" fill="#4352EE"/>
+    <path d="M385 105 L635 97 L665 182 L480 285 L320 248 Z" fill="#4352EE"/>
+    <ellipse cx="850" cy="735" rx="103" ry="183" transform="rotate(-8 850 735)" fill="#FEBC02"/>
   </g>
 </svg>

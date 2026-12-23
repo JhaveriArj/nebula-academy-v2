@@ -54,13 +54,17 @@
 .mascot-head .mh-tip,
 .mascot-head .mh-helmet,
 .mascot-head .mh-rim,
-.mascot-head .mh-eye { stroke: var(--mascot-line); stroke-width: 26; }
+.mascot-head .mh-ring,
+.mascot-head .mh-fin,
+.mascot-head .mh-eye { stroke: var(--mascot-line); stroke-width: 26; stroke-linejoin: round; }
+.mascot-head .mh-ring { fill: none; stroke-width: 20; }
+.mascot-head .mh-fin { fill: var(--mascot-fin); }
 .mascot-head .mh-tip { fill: var(--star); }
 .mascot-head .mh-helmet { fill: var(--mascot-helmet); }
 .mascot-head .mh-rim { fill: var(--mascot-rim); }
 .mascot-head .mh-visor { fill: var(--mascot-visor); }
 .mascot-head .mh-eye { fill: var(--mascot-eye); }
-.mascot-head .mh-shine { fill: var(--mascot-rim); }
+.mascot-head .mh-shine { fill: var(--mascot-shine); }
 /* Hierarchy in the header: the brand is the loudest thing, then the mode switch, then the
    quiet text links, then Display. */
 /* The display face at the nav links' weight, one step larger than they are. */

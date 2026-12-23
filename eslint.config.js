@@ -3,7 +3,7 @@ import tseslint from 'typescript-eslint';
 import globals from 'globals';
 
 export default tseslint.config(
-  { ignores: ['dist/**', 'node_modules/**', 'content/**', 'ftc-stubs/**', 'public/**', '.claude/**'] },
+  { ignores: ['dist/**', 'node_modules/**', 'content/**', 'ftc-stubs/**', 'public/**', '.claude/**', 'brag-output*/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
