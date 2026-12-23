@@ -154,21 +154,6 @@ body .legacy {
   display: flex;
   flex-direction: column;
 }
-.legacy .mascot-head .mh-line-stroke { fill: none; stroke: var(--mascot-helmet); stroke-width: 34; stroke-linecap: round; }
-.legacy .mascot-head .mh-tip,
-.legacy .mascot-head .mh-helmet,
-.legacy .mascot-head .mh-rim,
-.legacy .mascot-head .mh-ring,
-.legacy .mascot-head .mh-fin,
-.legacy .mascot-head .mh-eye { stroke: var(--mascot-line); stroke-width: 26; stroke-linejoin: round; }
-.legacy .mascot-head .mh-ring { fill: none; stroke-width: 20; }
-.legacy .mascot-head .mh-fin { fill: var(--mascot-fin); }
-.legacy .mascot-head .mh-tip { fill: var(--star); }
-.legacy .mascot-head .mh-helmet { fill: var(--mascot-helmet); }
-.legacy .mascot-head .mh-rim { fill: var(--mascot-rim); }
-.legacy .mascot-head .mh-visor { fill: var(--mascot-visor); }
-.legacy .mascot-head .mh-eye { fill: var(--mascot-eye); }
-.legacy .mascot-head .mh-shine { fill: var(--mascot-shine); }
 @media (min-width: 901px) and (min-height: 561px) {
   .legacy #app:has(.deep-lesson) { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
 }
@@ -463,7 +448,6 @@ html .legacy { scrollbar-gutter: stable; }
 .legacy .class-input.is-code { font-family: var(--face-code); letter-spacing: 0.12em; text-transform: uppercase; max-width: 12rem; }
 .legacy .class-panel.is-paper .btn { color: var(--paper-ink); border-color: var(--paper-ink-2); }
 .legacy .class-panel.is-paper .btn:focus-visible { outline-color: var(--paper-ink); }
-.legacy .class-panel.is-paper .class-input { background: var(--print-paper); color: var(--paper-ink); border-color: var(--paper-ink-2); }
 .legacy .class-hint { margin: 0; font-size: var(--size-label); color: var(--ink-mid); }
 .legacy .class-panel.is-paper .class-hint { color: var(--paper-ink-2); }
 .legacy .class-status { margin: var(--s3) 0 0; color: var(--ink-mid); }
@@ -737,10 +721,8 @@ html .legacy { scrollbar-gutter: stable; }
 .legacy .lesson-mascot.is-puzzled { animation: lesson-tilt 640ms var(--ease-out) 1; }
 @keyframes lesson-hop { 0%, 100% { translate: 0 0; } 40% { translate: 0 -5px; } 70% { translate: 0 1px; } }
 @keyframes lesson-tilt { 0%, 100% { rotate: 0deg; } 35% { rotate: -12deg; } 70% { rotate: 4deg; } }
-.legacy .mascot-head.is-blinking .mh-tip { animation: tip-blink 700ms var(--ease-out) 1; }
 @keyframes tip-blink { 0%, 100% { filter: none; } 35% { filter: brightness(1.6) saturate(0.7); } }
 @media (prefers-reduced-motion: reduce) {
-  .legacy .lesson-mascot, .legacy .mascot-head .mh-tip { animation: none !important; }
 }
 
 .legacy .mission-layout { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s5) var(--s6); align-items: start; }
@@ -748,8 +730,7 @@ html .legacy { scrollbar-gutter: stable; }
 .legacy .mission-target figcaption { font-family: var(--face-code); font-size: var(--size-label); color: var(--ink-mid); }
 .legacy .mission-watch-title { margin-top: var(--s5); }
 .legacy .boost-layout { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: var(--s5); align-items: end; }
-.legacy .boost-peek { position: relative; height: 150px; overflow: hidden; border-bottom: 2px solid var(--line-strong); }
-.legacy .boost-peek .kit-mascot { position: absolute; bottom: -48px; left: 8px; }
+.legacy .boost-peek img { display: block; width: 150px; height: auto; }
 @media (max-width: 760px) {
   .legacy .mission-layout, .legacy .boost-layout { grid-template-columns: minmax(0, 1fr); }
   .legacy .boost-peek { display: none; }
@@ -1068,6 +1049,8 @@ html .legacy { scrollbar-gutter: stable; }
 .legacy .mentor-rubric .md-table tbody th { width: 28%; }
 .legacy .mentor-rubric .md-table td { color: var(--paper-ink-2); }
 .legacy .mentor-index { list-style: none; margin: var(--s5) 0 var(--s4); padding: 0; }
+.legacy .mentor-sheet:has(.is-kit) .mentor-head { border-bottom: 0; padding-bottom: 0; }
+.legacy .mentor-sheet:has(.is-kit) .is-kit { margin-top: var(--s4); }
 .legacy .mentor-index li { max-width: none; border-top: var(--seam-w) solid var(--paper-line); }
 .legacy .mentor-index li:last-child { border-bottom: var(--seam-w) solid var(--paper-line); }
 .legacy .mentor-index-link { display: grid; grid-template-columns: 32px 72px 10rem minmax(0, 1fr); align-items: center; gap: var(--s4); min-height: 64px; color: var(--paper-ink); text-decoration: none; }

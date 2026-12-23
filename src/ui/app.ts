@@ -61,13 +61,6 @@ export function startApp(root: HTMLElement): void {
     // Let the page it replaces release timers, workers and the editor.
     outlet.firstElementChild?.dispatchEvent(new CustomEvent('nebula:leave', { bubbles: false }));
 
-    // The graphic kit's contact sheet, for review in development only; never in a build.
-    if (import.meta.env.DEV && location.hash.startsWith('#/kit')) {
-      document.title = `Graphic kit · Nebula Academy`;
-      document.body.dataset.route = 'kit';
-      void import('./pages/kitSheet').then(({ kitSheet }) => mount(outlet, kitSheet()));
-      return;
-    }
     document.title = titleFor(route);
     document.body.dataset.route = route.name;
     // Pages from before the rebuild keep their own styles, loaded only for them.
@@ -136,7 +129,7 @@ export function startApp(root: HTMLElement): void {
       }
       case 'mentor':
         if (route.param === 'club' || route.param === 'check') {
-          mount(outlet, docPage({ files: route.param === 'club' ? ['pages/club.md', 'pages/mistakes.md'] : ['pages/check.md'], print: true, back: { text: 'All mentor pages', href: '#/mentor' }, ...(route.param === 'club' ? { title: 'A club session', lede: 'Two sheets to print: the plan for the hour, and what goes wrong in each lesson.' } : {}) }));
+          mount(outlet, docPage({ files: route.param === 'club' ? ['pages/club.md', 'pages/mistakes.md'] : ['pages/check-a.md', 'pages/check-b.md', 'pages/check.md'], print: true, back: { text: 'All mentor pages', href: '#/mentor' }, ...(route.param === 'club' ? { title: 'A club session', lede: 'Two sheets to print: the plan for the hour, and what goes wrong in each lesson.' } : { title: 'Before-and-after check', lede: 'Two short quizzes and a sheet for you, with the answers. It shows what the group can do now that it could not do before.' }) }));
           break;
         }
         mount(outlet, mentorPage(route.param));

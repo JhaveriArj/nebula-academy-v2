@@ -19,7 +19,7 @@ import { buildSim } from '../../runtime/testRunner';
 import { translateDiagnostic, translateLimit, translateThrow } from '../../runtime/errorTranslator';
 import { getDraft, getMode, isPassed, isTierUnlocked, markPassed, setDraft } from '../../progress/store';
 import { lessonHref } from '../router';
-import { fieldThumb, inkCheck, mascot, paper, routeOf, stepIcon } from '../kit';
+import { fieldThumb, inkCheck, paper, routeOf, stepIcon } from '../kit';
 import { mascotHead } from '../mascot';
 import { ticksDue, type SimSnapshot } from '../../sim/simulation';
 import type { CheckOutcome } from '../../runtime/messages';
@@ -704,7 +704,7 @@ function buildLesson(lesson: Lesson, deps: LessonPageDeps): HTMLElement {
             el('h2', { text: 'Boost' }),
             renderMarkdown(lesson.sections.boost, { headingOffset: 2 }),
           ),
-          el('div', { class: 'boost-peek', 'aria-hidden': 'true' }, mascot('peek', { height: 170, shadow: false })),
+          el('div', { class: 'boost-peek', 'aria-hidden': 'true' }, el('img', { src: `${import.meta.env.BASE_URL}art/m3d-think.webp`, alt: '', width: '560', height: '640', loading: 'lazy' })),
         ),
       );
       const next = nextLessonId(lesson.frontmatter.id);

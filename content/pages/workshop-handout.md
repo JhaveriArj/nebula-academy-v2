@@ -7,7 +7,7 @@
 | motor | The part that turns a wheel |
 | power | How hard a motor pushes. 0 is off, 1 is full, and a minus goes backward |
 | `sleep(1000)` | Wait 1000 milliseconds, which is one second. The motors keep going |
-| `;` | The end of a line, like a full stop |
+| `;` | The end of a line, like a period |
 | Run | The button that starts your code |
 
 ## Read this out loud
@@ -28,15 +28,15 @@ One person is the robot and stands up. The other writes five orders, such as "fo
 
 My orders:
 
-1. ______________________________
+Order 1: ______________________________
 
-2. ______________________________
+Order 2: ______________________________
 
-3. ______________________________
+Order 3: ______________________________
 
-4. ______________________________
+Order 4: ______________________________
 
-5. ______________________________
+Order 5: ______________________________
 
 What did the robot do that I did not expect? ______________________________
 

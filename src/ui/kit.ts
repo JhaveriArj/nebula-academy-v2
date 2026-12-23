@@ -1,5 +1,4 @@
 import { el, svg } from './dom';
-import { mascotHead } from './mascot';
 import { playWatch, type WatchSpec } from '../sim/watch';
 import { FIELD_CM } from '../sim/field';
 
@@ -8,7 +7,6 @@ import { FIELD_CM } from '../sim/field';
    (night navy and cream paper) as the landing page. Colours come from tokens via the kit-*
    classes in app.css; nothing here writes a colour down.
 
-   1. mascot()        the character, from art-source/mascot-4x.png, in three crops
    2. fieldThumb()    any robot path, drawn on a 6x6 field
    3. tierEmblem()    six drawn tier marks on a 32px grid, 2px round strokes
    4. paper()         the cream card, plain, torn or pinned, with a faint grain
@@ -65,41 +63,6 @@ export function inkArrow(size = 48): SVGElement {
   ensureInk();
   return svg('svg', { class: 'kit-arrow', viewBox: '0 0 48 32', width: String(size), height: String((size * 2) / 3), 'aria-hidden': 'true' },
     svg('path', { d: 'M4 26 C 14 8, 30 6, 42 12 M34 6 L43 12 L35 19', pathLength: '1', ...ink }));
-}
-
-// ------------------------------------------------------------------ 1. the mascot
-
-export type MascotPose = 'full' | 'head' | 'peek';
-const ART = `${import.meta.env.BASE_URL}art`;
-
-/** The character. `full` stands on its own feet (with a cast shadow when it has ground to
-    stand on), `head` is the head alone (vector under 48px, so it stays crisp in a header),
-    `peek` is head and shoulders, cut off by whatever edge it is placed behind. Decorative by
-    default; pass `alt` when the picture says something the text does not. */
-export function mascot(pose: MascotPose, options: { height?: number; shadow?: boolean; alt?: string } = {}): HTMLElement {
-  const { height = 160, shadow = pose === 'full', alt = '' } = options;
-  const a11y = alt ? {} : { 'aria-hidden': 'true' };
-  if (pose === 'head' && height <= 48) {
-    return el('span', { class: 'kit-mascot is-head is-vector', style: `--h:${height}px`, ...a11y }, mascotHead(height));
-  }
-  const src = {
-    full: { file: 'mascot-hero-560.webp', srcset: `${ART}/mascot-hero-560.webp 560w, ${ART}/mascot-hero-1108.webp 1108w`, w: 560, h: 1233 },
-    head: { file: 'mascot-head-512.webp', srcset: `${ART}/mascot-head-512.webp 512w`, w: 512, h: 522 },
-    peek: { file: 'mascot-peek-560.webp', srcset: `${ART}/mascot-peek-560.webp 560w`, w: 560, h: 718 },
-  }[pose];
-  const width = Math.round((height * src.w) / src.h);
-  return el('span', { class: `kit-mascot is-${pose}${shadow ? ' has-shadow' : ''}`, style: `--h:${height}px` },
-    el('img', {
-      src: `${ART}/${src.file}`,
-      srcset: src.srcset,
-      sizes: `${width}px`,
-      width: String(src.w),
-      height: String(src.h),
-      alt,
-      loading: 'lazy',
-      decoding: 'async',
-    }),
-  );
 }
 
 // ------------------------------------------------------------------ 2. field thumbnails
