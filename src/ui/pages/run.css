@@ -1,0 +1,93 @@
+/* The home page: words over the robot run. The 3D is behind everything and never takes a click. */
+
+.trip { position: relative; color: var(--sky-ink); --focus: var(--sky-ink); --focus-gap: var(--sky); }
+.trip-sky { position: fixed; inset: 0; overflow: clip; z-index: 0; pointer-events: none; visibility: hidden; }
+.is-coming .trip-sky, .is-live .trip-sky { visibility: visible; }
+.trip-sky canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; opacity: 0; }
+.trip.is-live .trip-sky canvas { opacity: 1; transition: opacity 500ms linear; }
+.trip-still, .trip-still img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.trip-still img { object-fit: cover; }
+/* A calm, dark side for the words. */
+.trip-sky::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--sky) 88%, transparent) 0%, color-mix(in srgb, var(--sky) 66%, transparent) 26%, transparent 52%), linear-gradient(0deg, color-mix(in srgb, var(--sky) 80%, transparent) 0, transparent 120px); }
+
+.trip-place { position: relative; isolation: isolate; display: flex; align-items: center; min-height: calc(100dvh - 56px); padding: var(--s-6) var(--s-7) 112px; }
+.trip-place:focus { outline: none; }
+.trip-place > .trip-still { z-index: -2; }
+.trip:not(.is-coming) .trip-place::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, color-mix(in srgb, var(--sky) 92%, transparent) 0%, color-mix(in srgb, var(--sky) 72%, transparent) 30%, transparent 58%); }
+.trip-words { position: relative; width: min(600px, 44%); }
+.trip-words > * + * { margin-top: var(--s-4); }
+.trip h1 { font-size: clamp(2.25rem, 3.9vw, var(--t-8)); font-weight: 800; font-stretch: 125%; line-height: 1; letter-spacing: -0.03em; text-wrap: balance; }
+.trip h2 { font-size: clamp(2rem, 3.4vw, var(--t-7)); font-weight: 800; font-stretch: 125%; line-height: 1.02; letter-spacing: -0.025em; text-wrap: balance; }
+.trip-part { color: var(--dark-flare); font-weight: 650; font-size: var(--t-4); }
+.trip-says { font-size: var(--t-4); max-width: 38ch; }
+.trip-go { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-4); }
+.trip-hint { color: var(--sky-ink-2); }
+.trip:not(.is-coming) .trip-hint { display: none; }
+.trip-code { width: max-content; max-width: 100%; min-width: min(420px, 100%); margin-bottom: 0; padding: var(--s-3) 0; border: 1px solid var(--sky-line); border-radius: var(--radius); background: color-mix(in srgb, var(--sky-2) 88%, transparent); color: var(--sky-ink); font-family: var(--mono); font-size: 1rem; line-height: 1.8; overflow: hidden; }
+.trip-line { display: block; min-height: 1.8em; padding: 0 var(--s-4); white-space: pre-wrap; transition: background-color 120ms linear; }
+.trip-line.is-on { background: var(--flare); color: var(--on-flare); font-weight: 650; }
+.trip-line.is-typing::after { content: ''; display: inline-block; width: 0.55em; height: 1.1em; margin-inline-start: 2px; vertical-align: -0.18em; background: var(--dark-flare); }
+
+.trip-gap { position: absolute; z-index: 2; left: 0; top: 0; padding: 2px var(--s-2); border-radius: 4px; background: var(--flare); color: var(--on-flare); font-weight: 750; font-size: var(--t-4); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.trip-gap.is-far { background: var(--sky-ink); color: var(--sky); }
+.trip-gap[hidden] { display: none; }
+
+/* The six parts, and the way in. */
+.trip-bar { position: sticky; z-index: 3; bottom: 0; display: flex; align-items: center; gap: var(--s-4); padding: var(--s-2) var(--s-7) var(--s-3); background: linear-gradient(transparent, color-mix(in srgb, var(--sky) 92%, transparent) 40%); }
+.trip-bar ol { flex: 1; display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--s-2); margin: 0; padding: 0; list-style: none; }
+.trip-jump { position: relative; display: flex; align-items: center; width: 100%; min-height: var(--tap); padding: 6px 0 0; border: 0; background: none; color: var(--sky-ink-2); font: inherit; font-size: 1rem; text-align: start; }
+button.trip-jump { cursor: pointer; }
+.trip-jump::before, .trip-fill { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--sky-ink) 26%, transparent); }
+.trip-fill { background: var(--flare); transform: scaleX(0); transform-origin: left; }
+.trip-name { display: flex; gap: 0.45em; white-space: nowrap; }
+.trip-name b { color: var(--sky-ink); }
+.trip-jump[aria-current] { color: var(--sky-ink); font-weight: 650; }
+.trip-jump.is-soon { opacity: 0.62; }
+
+.trip-dash { display: none; }
+.trip.is-live .trip-dash { position: fixed; z-index: 2; right: var(--s-5); top: 72px; display: flex; gap: var(--s-5); padding: var(--s-2) var(--s-4); border-radius: var(--radius); background: color-mix(in srgb, var(--sky) 72%, transparent); color: var(--sky-ink-2); font-size: 1rem; }
+.trip-dash p { display: flex; align-items: baseline; gap: var(--s-2); font-variant-numeric: tabular-nums; }
+.trip-dash strong { min-width: 2.2em; text-align: end; color: var(--sky-ink); }
+.trip-meter { align-self: center; width: 84px; height: 10px; border-radius: 2px; background: var(--sky-line); overflow: hidden; }
+.trip-meter span { display: block; height: 100%; background: var(--flare); transform-origin: left; transform: scaleX(0); transition: transform 160ms var(--ease-out); }
+
+/* With the 3D running, the words stay put and take turns. */
+.is-coming .trip-hero { min-height: 0; height: calc(100dvh - 56px); }
+.is-coming #trip-1 { height: 175dvh; }
+.is-coming #trip-2 { height: 215dvh; }
+.is-coming #trip-3 { height: 195dvh; }
+.is-coming .trip-end { height: 100dvh; }
+.is-coming .trip-words { position: fixed; z-index: 2; left: var(--s-7); top: calc(50dvh - 4px); translate: 0 -50%; opacity: 0; transform: translateY(16px); visibility: hidden; transition: opacity 200ms linear, transform 300ms var(--ease-out), visibility 0s 200ms; }
+.is-coming .is-up .trip-words { opacity: 1; transform: none; visibility: visible; transition-delay: 0s; }
+.is-coming .trip-bar { position: fixed; left: 0; right: 0; bottom: 0; transition: opacity 200ms linear, visibility 0s 200ms; opacity: 0; visibility: hidden; }
+.is-coming .trip-bar.is-shown { opacity: 1; visibility: visible; transition-delay: 0s; }
+body[data-route='home'] .site-footer { z-index: 4; }
+/* Without the 3D the buttons are already in the page, so the bar only says where you are. */
+.trip:not(.is-coming) .trip-bar { background: var(--sky); }
+.trip:not(.is-coming) .trip-start { display: none; }
+
+@media (max-width: 1240px) { .trip-name span { display: none; } .trip-jump[aria-current] .trip-name span { display: inline; } .trip-bar ol { grid-template-columns: repeat(6, auto); } .trip-jump { min-width: 44px; } }
+@media (max-width: 1100px) { .trip-place { padding-inline: var(--s-5); } .is-coming .trip-words { left: var(--s-5); } .trip-words { width: 44%; } .trip-code { font-size: 0.9375rem; } .trip-line { padding-inline: var(--s-3); } .trip-bar { padding-inline: var(--s-5); } }
+
+/* A phone: the picture on top, the words under it. */
+@media (max-aspect-ratio: 85/100) {
+  .trip-sky::after { background: linear-gradient(0deg, var(--sky) 34%, color-mix(in srgb, var(--sky) 78%, transparent) 50%, transparent 64%); }
+  .trip-place { align-items: flex-end; padding: 0 var(--s-4) 84px; }
+  .trip:not(.is-coming) .trip-place { padding-top: 46dvh; }
+  .trip:not(.is-coming) .trip-place::before { background: linear-gradient(0deg, var(--sky) 34%, color-mix(in srgb, var(--sky) 78%, transparent) 50%, transparent 64%); }
+  .trip-words { width: 100%; }
+  .is-coming .trip-words { left: var(--s-4); right: var(--s-4); width: auto; top: auto; bottom: 84px; translate: none; }
+  .is-coming .trip-hero .trip-words { bottom: 40px; }
+  .trip-words > * + * { margin-top: var(--s-3); }
+  .trip h1 { font-size: 2.125rem; }
+  .trip h2 { font-size: 1.75rem; }
+  .trip-says { font-size: 1.0625rem; line-height: 1.45; }
+  .trip-code { width: 100%; font-size: 0.875rem; line-height: 1.6; }
+  .trip-bar { padding: var(--s-2) var(--s-4) var(--s-3); gap: var(--s-3); }
+  .trip-jump { min-width: 0; }
+  .trip-jump[aria-current] .trip-name span { display: none; }
+  .trip-bar ol { grid-template-columns: repeat(6, 1fr); gap: 4px; }
+  .trip.is-live .trip-dash { right: var(--s-3); top: 64px; padding: var(--s-1) var(--s-3); }
+  .trip-dash p:not(:nth-child(2)) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .trip-meter span, .trip-line { transition: none; } }

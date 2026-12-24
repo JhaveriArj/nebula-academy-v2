@@ -23,8 +23,8 @@ export const currentLevel = (): 'high' | 'medium' => {
   return picked === 'auto' ? level : picked;
 };
 
-export function can3d(): boolean {
-  if (tooSlow || getStill() || innerWidth < MIN_WIDTH) return false;
+export function can3d(least = MIN_WIDTH): boolean {
+  if (tooSlow || getStill() || innerWidth < least) return false;
   return (answer ??= check());
 }
 

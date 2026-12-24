@@ -1,6 +1,6 @@
 import type { Scene } from '../../club/types';
 import type { SimFrame } from '../../sim/simulation';
-import { el } from '../dom';
+import { el, prefersReducedMotion } from '../dom';
 import { can3d } from '../three/capable';
 import { createField2d } from './field2d';
 
@@ -60,12 +60,20 @@ export function createStage(scene: Scene, first: SimFrame, views: readonly ViewN
   if (can3d()) {
     void import('../three/field3d').then(({ createField3d }) => createField3d(host, scene, goFlat)).then((live) => {
       if (gone) { live.destroy(); return; }
-      view.destroy();
+      const flat = view;
       view = live;
       view.showZone(...zone);
       view.show(...last);
       angles.hidden = false;
       pick(views[0]!);
+      // The flat picture stays until the 3D is really on the screen, then the 3D fades in over it.
+      const canvas = host.querySelector<HTMLCanvasElement>(':scope > canvas[data-live]');
+      const wipe = () => flat.destroy();
+      if (!canvas) { wipe(); return; }
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        canvas.style.opacity = '';
+        void canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: prefersReducedMotion() ? 0 : 280 }).finished.then(wipe, wipe);
+      }));
     }).catch(() => undefined); // The flat field is already showing and does the same job.
   }
 

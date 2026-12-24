@@ -15,8 +15,18 @@ vec4 surfaceRead(vec3 p, vec3 w, out vec3 tilt) {
   return vec4(x.z * w.x + y.z * w.y + z.z * w.z);
 }`;
 
-/** `body`: a model that bends. Its surface is laid on in its resting shape, so it moves with it. */
-export function weather(material: THREE.MeshStandardMaterial, s: Surface, body = false): void {
+const ONE = HEAD.slice(0, HEAD.indexOf('vec4 surfaceRead')) + /* glsl */ `
+vec4 surfaceRead(vec3 p, vec3 w, out vec3 tilt) {
+  vec3 dx = dFdx(p), dy = dFdy(p), t;
+  if (w.y > w.x && w.y > w.z) { t = textureGrad(surfaceMap, p.xz, dx.xz, dy.xz).xyz; tilt = vec3(t.x * 2.0 - 1.0, 0.0, t.y * 2.0 - 1.0); }
+  else if (w.x > w.z) { t = textureGrad(surfaceMap, p.zy, dx.zy, dy.zy).xyz; tilt = vec3(0.0, t.y * 2.0 - 1.0, t.x * 2.0 - 1.0); }
+  else { t = textureGrad(surfaceMap, p.xy, dx.xy, dy.xy).xyz; tilt = vec3(t.xy * 2.0 - 1.0, 0.0); }
+  return vec4(t.z);
+}`;
+
+/** `body`: a model that bends. Its surface is laid on in its resting shape, so it moves with it.
+    `flat`: made of flat sides, so one side's picture is enough. It costs a third as much to draw. */
+export function weather(material: THREE.MeshStandardMaterial, s: Surface, body = false, flat = false): void {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.surfaceMap = { value: s.map };
     shader.uniforms.surfaceLook = { value: new THREE.Vector4(1 / s.size, s.bump, s.tone, s.rough) };
@@ -25,7 +35,7 @@ export function weather(material: THREE.MeshStandardMaterial, s: Surface, body =
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\nvSurfaceUp = ${body ? 'normal' : 'mat3(modelMatrix) * objectNormal'};`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvSurfaceAt = ${body ? 'position' : '(modelMatrix * vec4(transformed, 1.0)).xyz'};`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n${HEAD}`)
+      .replace('#include <common>', `#include <common>\n${flat ? ONE : HEAD}`)
       .replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
         vec3 sW = pow(abs(normalize(vSurfaceUp)), vec3(4.0)); sW /= sW.x + sW.y + sW.z;
         vec3 sTilt, sFine;
@@ -39,7 +49,7 @@ export function weather(material: THREE.MeshStandardMaterial, s: Surface, body =
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + sMix * surfaceLook.w, 0.05, 1.0);')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(normal + (viewMatrix * vec4(sTilt * surfaceLook.y, 0.0)).xyz);');
   };
-  material.customProgramCacheKey = () => `weather-${body}`;
+  material.customProgramCacheKey = () => `weather-${body}-${flat}`;
 }
 
 /** Clear glass that shows only what it reflects, so the face behind it stays bright. */

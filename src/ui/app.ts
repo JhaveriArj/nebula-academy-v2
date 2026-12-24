@@ -62,7 +62,7 @@ export function startApp(root: HTMLElement): void {
     outlet.firstElementChild?.dispatchEvent(new CustomEvent('nebula:leave', { bubbles: false }));
 
     document.title = titleFor(route);
-    document.body.dataset.route = route.name;
+    document.body.dataset.route = route.name === 'run' ? 'home' : route.name;
     // Pages from before the rebuild keep their own styles, loaded only for them.
     const old = ['chart', 'lesson', 'class', 'progress'].includes(route.name) || (route.name === 'mentor' && !/^(club|check|watch)$/.test(route.param ?? ''));
     outlet.classList.toggle('legacy', old);
@@ -82,6 +82,7 @@ export function startApp(root: HTMLElement): void {
       case 'club':
       case 'drive':
       case 'play':
+      case 'run':
       case 'match': {
         const ticket = ++renderTicket;
         if (route.name === 'club' && !stopFor(route.param ?? '')?.ready) {
@@ -89,10 +90,11 @@ export function startApp(root: HTMLElement): void {
           mount(outlet, plainPage(stop ? `Lesson ${stop.n} is still being built` : 'There is no lesson at this address', 'The finished lessons are on the path.', el('a', { class: 'btn btn-go', href: '#/', text: 'See the path' })));
           break;
         }
-        mount(outlet, el('p', { class: 'loading', role: 'status', text: route.name === 'club' ? 'Opening the lesson' : route.name === 'play' ? 'Opening the arena' : 'Opening the field' }));
+        mount(outlet, el('p', { class: 'loading', role: 'status', text: route.name === 'club' ? 'Opening the lesson' : route.name === 'play' ? 'Opening the arena' : route.name === 'run' ? 'Opening the robot run' : 'Opening the field' }));
         void (route.name === 'club'
           ? import('./club/lesson').then((m) => m.clubLessonPage(route.param!))
           : route.name === 'drive' ? import('./drive/drivePage').then((m) => m.drivePage())
+          : route.name === 'run' ? import('./pages/run').then((m) => m.runPage())
           : route.name === 'play' ? import('./arena/page').then((m) => m.arenaPage())
           : import('./club/match').then((m) => m.matchPage())
         ).then((page) => {
@@ -145,7 +147,7 @@ export function startApp(root: HTMLElement): void {
       case 'sample': {
         const ticket = ++renderTicket;
         mount(outlet, el('p', { class: 'loading', role: 'status', text: 'Opening the sample' }));
-        document.body.dataset.route = route.param === 'home' ? 'home' : route.param === 'lesson' ? 'club' : route.param === 'drive' ? 'drive' : 'sample';
+        document.body.dataset.route = route.param === 'lesson' ? 'club' : route.param === 'drive' ? 'drive' : 'sample';
         void import('./samples/index').then((m) => m.samplePage(route.param)).then((page) => {
           if (ticket !== renderTicket) { page.dispatchEvent(new CustomEvent('nebula:leave')); return; }
           mount(outlet, page);
@@ -232,6 +234,7 @@ function titleFor(route: Route): string {
     case 'club': return `${stopFor(route.param ?? '')?.title ?? 'Lesson'} · ${base}`;
     case 'drive': return `Drive your code · ${base}`;
     case 'play': return `The arena · ${base}`;
+    case 'run': return `The robot run · ${base}`;
     case 'match': return `A scored run · ${base}`;
     case 'chart': return `Go deeper · ${base}`;
     case 'lesson': {

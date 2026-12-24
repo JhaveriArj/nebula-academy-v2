@@ -21,6 +21,9 @@ export async function createField3d(host: HTMLElement, scene: ClubScene, onGiveU
   const robotName = scene.robot === 'club' || scene.look === 'club' ? 'robot-club' : 'robot-tank';
   const fieldName = `field-${scene.field}`;
   const renderer = makeRenderer(host);
+  // Out of sight until stage.ts fades it in over the flat field.
+  renderer.domElement.dataset.live = '';
+  renderer.domElement.style.opacity = '0';
   renderer.toneMappingExposure = 1.0;
   let loaded;
   try {

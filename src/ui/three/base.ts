@@ -17,8 +17,9 @@ const loader = new GLTFLoader();
 loader.setMeshoptDecoder({ supported: true, ready: Promise.resolve(), decodeGltfBufferAsync: MeshoptDecoder.decodeGltfBufferAsync } as unknown as Parameters<GLTFLoader['setMeshoptDecoder']>[0]);
 export const model = (name: string): Promise<GLTF> => loader.loadAsync(`${import.meta.env.BASE_URL}3d/${name}.glb`);
 
-export function makeRenderer(host: HTMLElement): THREE.WebGLRenderer {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+/** `smooth`: smooth edges on the screen itself, which a scene drawn with bloom does for itself. */
+export function makeRenderer(host: HTMLElement, smooth = true): THREE.WebGLRenderer {
+  const renderer = new THREE.WebGLRenderer({ antialias: smooth, powerPreference: 'high-performance' });
   // The same colour curve the Blender pictures use, so stills and live scenes match.
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.shadowMap.enabled = true;
@@ -202,7 +203,7 @@ export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
     if (composer) { composer.dispose(); composer = null; lowerLevel(); }
     else if (renderer.shadowMap.enabled) { saved.shadows = false; dropShadows(); }
     else if (scale * 0.75 > LEAST_SCALE) saved.scale = scale *= 0.75;
-    else { if (badly) { stopped = true; giveUpOn3d(); onGiveUp(); } return; }
+    else { if (badly && !stopped) { stopped = true; giveUpOn3d(); onGiveUp(); } return; }
     Object.assign(globalThis, { nebulaDetail: `${renderer.shadowMap.enabled ? 'shadows' : 'no shadows'}, dots ${Math.round(scale * 100)}%` });
     applySize();
     paint();
