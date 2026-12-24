@@ -45,6 +45,7 @@ lines.push('on a real robot.', '');
 lines.push('| Robot | Names |', '|---|---|');
 lines.push('| tank (Tiers 0-2) | `leftDrive`, `rightDrive`, `armMotor`, `clawServo`, `distanceSensor`, `colorSensor`, `imu` |');
 lines.push('| mecanum (Tiers 3-5) | `frontLeft`, `frontRight`, `backLeft`, `backRight`, `armMotor`, `clawServo`, `distanceSensor`, `colorSensor`, `imu` |');
+lines.push('| arena (`#/play`) | the club robot, and `pinpoint` for its position |');
 lines.push('', `All names: ${fixedNames.map((n) => '`' + n + '`').join(', ')}.`, '');
 
 for (const [pkg, classes] of [...byPackage].sort()) {

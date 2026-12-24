@@ -144,7 +144,7 @@ export interface Painter {
  * processor. Too slow: first medium, then no shadows, then fewer dots, then pictures. A quality the
  * person picked in Settings is kept.
  */
-export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, onGiveUp: () => void): Painter {
+export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, onGiveUp: () => void, { strength = 0.06, radius = 0.2, above = 1.6, lines = BLOOM_LINES, dots = MOST_DOTS, light = false, most = SMOOTH_MS } = {}): Painter {
   const gl = renderer.getContext() as WebGL2RenderingContext;
   const chosen = posing() || getDetail() !== 'auto';
   let size = { w: 1, h: 1 };
@@ -152,23 +152,23 @@ export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
   if (!chosen && !saved.shadows) dropShadows();
   let composer: EffectComposer | null = null;
   if (currentLevel() === 'high') {
-    composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
+    composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { samples: 4, ...(light ? { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat } : { type: THREE.HalfFloatType }) }));
     // Only things brighter than white glow, which is lamps and their reflections.
     composer.addPass(new RenderPass(scene, camera));
-    const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.06, 0.2, 1.6);
+    const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), strength, radius, above);
     // A glint on polished metal can be hundreds of times brighter than white. Without a limit, one
     // such dot fills half the screen with haze.
     const bright = bloom.materialHighPassFilter;
     bright.fragmentShader = bright.fragmentShader.replace('texture2D( tDiffuse, vUv )', 'min( texture2D( tDiffuse, vUv ), vec4( 5.0 ) )');
     // Its blur is so many dots wide, so on a fixed number of dots the glow is the same size on every screen.
     const setSize = bloom.setSize.bind(bloom);
-    bloom.setSize = (w, h) => setSize(Math.round((BLOOM_LINES * w) / h), BLOOM_LINES);
+    bloom.setSize = (w, h) => setSize(Math.round((lines * w) / h), lines);
     composer.addPass(bloom);
     composer.addPass(new OutputPass());
   }
 
   function applySize(): void {
-    const most = Math.sqrt(MOST_DOTS / (size.w * size.h));
+    const most = Math.sqrt(dots / (size.w * size.h));
     const ratio = posing() ? devicePixelRatio : Math.min(devicePixelRatio, 2, Math.max(1, most)) * scale;
     renderer.setPixelRatio(ratio);
     renderer.setSize(size.w, size.h, false);
@@ -185,7 +185,7 @@ export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
     const typical = times.sort((a, b) => a - b)[SAMPLES >> 1]!;
     times = [];
     Object.assign(globalThis, { nebulaDrawMs: Math.round(typical * 10) / 10, nebulaQuality: composer ? 'high' : 'medium' });
-    if (typical <= SMOOTH_MS) { slowRounds = 0; return; }
+    if (typical <= most) { slowRounds = 0; return; }
     if (++slowRounds < 2 || chosen) return;
     slowRounds = 0;
     lighten(typical > TOO_SLOW_MS);

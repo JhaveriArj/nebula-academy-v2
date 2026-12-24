@@ -1,6 +1,6 @@
-import type { NativeClass, NativeCall, NativeMethod } from './types';
+import type { MockContext, NativeClass, NativeCall, NativeMethod } from './types';
 import { nativeOf } from './types';
-import { jdouble, jfloat, jint, jstring, num } from '../runtime/java/values';
+import { JVOID, jdouble, jfloat, jint, jstring, num } from '../runtime/java/values';
 
 /* org.firstinspires.ftc.robotcore.external.navigation and com.qualcomm.hardware.rev */
 
@@ -147,6 +147,36 @@ export const NORMALIZED_RGBA: NativeClass = {
   ],
 };
 
+export const UNNORMALIZED_ANGLE_UNIT: NativeClass = {
+  fqn: 'org.firstinspires.ftc.robotcore.external.navigation.UnnormalizedAngleUnit',
+  simple: 'UnnormalizedAngleUnit',
+  kind: 'enum',
+  enumConstants: ['DEGREES', 'RADIANS'],
+  doc: 'Degrees or radians for an angle, or a turning speed, that may pass a full circle.',
+};
+
+type Placed = MockContext['sim']['pinpoint'];
+const length = (name: string, key: keyof Placed): NativeMethod => ({
+  name, params: ['DistanceUnit'], returns: 'double',
+  call: (ctx, _self, args) => jdouble(cmTo(args[0]?.k === 'obj' ? args[0].ref.enumName ?? 'CM' : 'CM', ctx.sim.pinpoint[key])),
+});
+const angle = (name: string, key: keyof Placed, unit: string): NativeMethod => ({
+  name, params: [unit], returns: 'double',
+  call: (ctx, _self, args) => jdouble(ctx.sim.pinpoint[key] * (args[0]?.k === 'obj' && args[0].ref.enumName === 'RADIANS' ? Math.PI / 180 : 1)),
+});
+
+export const PINPOINT: NativeClass = {
+  fqn: 'com.qualcomm.hardware.gobilda.GoBildaPinpointDriver',
+  simple: 'GoBildaPinpointDriver',
+  kind: 'class',
+  doc: 'Knows where the robot is on the field, from two small wheels that roll along the floor. Every getter answers with what update() last read.',
+  methods: [
+    { name: 'update', params: [], returns: 'void', tick: true, call: (ctx) => { ctx.sim.updatePinpoint(); return JVOID; } },
+    length('getPosX', 'x'), length('getPosY', 'y'), length('getVelX', 'vx'), length('getVelY', 'vy'),
+    angle('getHeading', 'headingDeg', 'AngleUnit'), angle('getHeadingVelocity', 'turning', 'UnnormalizedAngleUnit'),
+  ],
+};
+
 export const NAVIGATION_CLASSES: NativeClass[] = [
   ANGLE_UNIT,
   DISTANCE_UNIT,
@@ -155,4 +185,5 @@ export const NAVIGATION_CLASSES: NativeClass[] = [
   LOGO_FACING,
   USB_FACING,
   NORMALIZED_RGBA,
+  UNNORMALIZED_ANGLE_UNIT, PINPOINT,
 ];

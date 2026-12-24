@@ -7,7 +7,7 @@ import {
   TILE_RGB,
   type FieldElement,
 } from './field';
-import { Drivetrain } from './drivetrain';
+import { Drivetrain, type WheelAsk } from './drivetrain';
 import { BioBuzz, INSIDE, pushOutOfObstacles, type Alliance, type GameFrame, type Period } from './biobuzz';
 
 /* A deterministic 2D sim. It steps at a fixed 20 ms and never reads wall-clock time,
@@ -166,7 +166,19 @@ export interface RobotPose {
   headingDeg: number;
 }
 
+/** Something else moves the robot: the arena's 3D physics. It takes what the motors were asked to do for
+    one TICK_MS, and says where the robot ended up. */
+export interface Plant {
+  readonly pose: RobotPose;
+  readonly ticksPerCm: number;
+  readonly flywheel: { spinMs: number; loss: number };
+  tick(wheels: WheelAsk[], parts: { intake: number; feeder: number; flywheel: number }): { rimsCmS: readonly number[]; launched: boolean; hitWall: boolean };
+  /** Centimetres and degrees, and how fast each changes in a second, on the field's own axes. */
+  position(): { x: number; y: number; vx: number; vy: number; turning: number };
+}
+
 export interface SimOptions {
+  plant?: Plant;
   robot?: RobotKind;
   start?: RobotPose;
   /** Elements can be left out for lessons that do not need them. */
@@ -256,15 +268,25 @@ export class Simulation {
   readonly startPose: RobotPose;
   readonly game: BioBuzz | null;
   readonly battery: number;
+  readonly plant: Plant | null;
+  /** What a goBILDA Pinpoint knew the last time the code called update(). It was set on the field before the
+      match, and it keeps its place while the robot has power. Distances from the middle of the field, in cm:
+      x away from the audience, y toward the red side. */
+  pinpoint = { x: 0, y: 0, headingDeg: 0, vx: 0, vy: 0, turning: 0 };
+  updatePinpoint(): void {
+    const p = this.plant?.position() ?? { ...this.pose, vx: 0, vy: 0, turning: 0 };
+    this.pinpoint = { x: p.y - FIELD_CM / 2, y: FIELD_CM / 2 - p.x, headingDeg: this.pose.headingDeg, vx: p.vy, vy: -p.vx, turning: p.turning };
+  }
   /** What the robot was doing at the moment the program ended, before the motors were cut. */
   atProgramEnd: { drivePowers: number[]; timeMs: number } | null = null;
 
   constructor(opts: SimOptions = {}) {
     this.kind = opts.robot ?? 'mecanum';
     this.corners = opts.corners === true;
-    this.startPose = { ...(opts.start ?? DEFAULT_START) };
+    this.plant = opts.plant ?? null;
+    this.startPose = { ...(this.plant?.pose ?? opts.start ?? DEFAULT_START) };
     this.pose = { ...this.startPose };
-    this.elements = opts.withElements === false || opts.game ? [] : startingElements();
+    this.elements = opts.withElements === false || opts.game || opts.plant ? [] : startingElements();
     this.battery = opts.battery ?? 1;
     this.heavy = opts.weight && this.kind === 'club' ? new Drivetrain(this.battery) : null;
     this.game = opts.game ? new BioBuzz(opts.game.alliance, opts.game.period, opts.game.preload, opts.game.loose) : null;
@@ -330,7 +352,7 @@ export class Simulation {
     if (!m) return 0;
     if (this.isMechanism(name)) return m.shaftTicksS;
     if (name === 'armMotor') return m.power * ARM_TICKS_PER_S * (m.reversed ? -1 : 1);
-    return m.wheelCmS * TICKS_PER_CM * (m.reversed ? -1 : 1) * (m.mountInverted ? -1 : 1);
+    return m.wheelCmS * (this.plant?.ticksPerCm ?? TICKS_PER_CM) * (m.reversed ? -1 : 1) * (m.mountInverted ? -1 : 1);
   }
 
   setMotorMode(name: string, mode: RunMode): void {
@@ -502,6 +524,8 @@ export class Simulation {
       return m.wheelCmS;
     };
 
+    if (this.plant) { this.stepPlant(this.plant, asked, dt); return; }
+
     let vForward = 0;
     let vStrafe = 0;
     let omega = 0;
@@ -509,10 +533,7 @@ export class Simulation {
     const wheels = Object.fromEntries(drive.map((n) => [n, this.heavy ? 0 : wheel(n)])) as Record<string, number>;
 
     if (this.heavy) {
-      const v = this.heavy.step(MECANUM_MOTORS.map((n) => {
-        const m = this.motors.get(n)!;
-        return { power: asked(m), coast: m.zeroPower === 'FLOAT', steady: m.mode !== 'RUN_WITHOUT_ENCODER' };
-      }), dt);
+      const v = this.heavy.step(this.wheelAsks(asked), dt);
       vForward = v.forward * 100;
       vStrafe = v.right * 100;
       omega = v.turn;
@@ -620,6 +641,33 @@ export class Simulation {
     }
   }
 
+  private wheelAsks(asked: (m: MotorState) => number): WheelAsk[] {
+    return MECANUM_MOTORS.map((n) => {
+      const m = this.motors.get(n)!;
+      return { power: asked(m), coast: m.zeroPower === 'FLOAT', steady: m.mode !== 'RUN_WITHOUT_ENCODER' };
+    });
+  }
+
+  private stepPlant(plant: Plant, asked: (m: MotorState) => number, dt: number): void {
+    this.stepMechanisms(dt);
+    const shaft = (n: string) => this.motors.get(n)?.shaftTicksS ?? 0;
+    const did = plant.tick(this.wheelAsks(asked), {
+      intake: shaft('intake') / FREE_SPEED,
+      feeder: this.servos.get('pollenServo')?.continuousPower ?? 0,
+      flywheel: Math.max(0, (shaft('flywheelPollen') - shaft('flywheelPollen2')) / 2),
+    });
+    MECANUM_MOTORS.forEach((n, i) => {
+      this.motors.get(n)!.wheelCmS = did.rimsCmS[i]!;
+      this.accumulateTicks(n, did.rimsCmS[i]!, dt, plant.ticksPerCm);
+    });
+    if (did.launched) for (const n of ['flywheelPollen', 'flywheelPollen2']) this.motors.get(n)!.shaftTicksS *= 1 - plant.flywheel.loss;
+    this.distanceTravelledCm += Math.hypot(plant.pose.x - this.pose.x, plant.pose.y - this.pose.y);
+    this.headingChangeDeg += angleDelta(this.pose.headingDeg, plant.pose.headingDeg);
+    this.pose = { ...plant.pose };
+    this.hitWall = did.hitWall;
+    this.timeMs += TICK_MS;
+  }
+
   /** Moves the club robot's intake, flywheels and flap toward what the code asked for. */
   private stepMechanisms(dt: number): void {
     for (const n of CLUB_MOTORS) {
@@ -634,7 +682,7 @@ export class Simulation {
       }
       const top = FREE_SPEED * (0.4 + 0.6 * this.battery);
       const wanted = clamp(m.velocity ?? m.power * top, -top, top);
-      const ms = (n === 'intake' ? 90 : FLYWHEEL_MS) / this.battery;
+      const ms = (n === 'intake' ? 90 : this.plant?.flywheel.spinMs ?? FLYWHEEL_MS) / this.battery;
       m.shaftTicksS += (wanted - m.shaftTicksS) * (1 - Math.exp(-TICK_MS / ms));
       m.peakShaft = Math.max(m.peakShaft, Math.abs(m.shaftTicksS));
       m.ticks += m.shaftTicksS * dt;
@@ -644,7 +692,7 @@ export class Simulation {
   /** Where the walls stop a robot. The season's field was measured, so it counts the walls' own
       thickness; the plain practice field is a round 12 ft. */
   private walls(): { lo: number; hi: number } {
-    return this.game ? INSIDE : { lo: 0, hi: FIELD_CM };
+    return this.game || this.plant ? INSIDE : { lo: 0, hi: FIELD_CM };
   }
 
   /** Touching the field's edge, which is where a robot starts a match and what LEAVE is about. */
@@ -673,7 +721,7 @@ export class Simulation {
     for (let i = 0; i < ticks; i++) this.step();
   }
 
-  private accumulateTicks(name: string, wheelCmS: number, dt: number): void {
+  private accumulateTicks(name: string, wheelCmS: number, dt: number, ticksPerCm = TICKS_PER_CM): void {
     const m = this.motors.get(name);
     if (!m) return;
     const travelled = wheelCmS * dt;
@@ -681,7 +729,7 @@ export class Simulation {
     // undo the mirrored mounting to get what the shaft turned, then the REVERSE flag, so a
     // reversed motor driving the robot forward on setPower(0.4) counts up, not down.
     const toMotorFrame = (m.reversed ? -1 : 1) * (m.mountInverted ? -1 : 1);
-    m.ticks += travelled * TICKS_PER_CM * toMotorFrame;
+    m.ticks += travelled * ticksPerCm * toMotorFrame;
   }
 
   isBusy(name: string): boolean {

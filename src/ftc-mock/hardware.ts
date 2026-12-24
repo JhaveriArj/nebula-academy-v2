@@ -412,7 +412,7 @@ function pad(ctx: MockContext, self: JObject | null): GamepadState {
 }
 
 /** What hardwareMap.get can hand back, keyed by the requested class. */
-const DEVICE_CLASSES: Record<string, 'motor' | 'servo' | 'crservo' | 'sensor' | 'imu'> = {
+const DEVICE_CLASSES: Record<string, 'motor' | 'servo' | 'crservo' | 'sensor' | 'imu' | 'pinpoint'> = {
   DcMotor: 'motor',
   DcMotorEx: 'motor',
   DcMotorSimple: 'motor',
@@ -422,6 +422,7 @@ const DEVICE_CLASSES: Record<string, 'motor' | 'servo' | 'crservo' | 'sensor' | 
   ColorSensor: 'sensor',
   NormalizedColorSensor: 'sensor',
   IMU: 'imu',
+  GoBildaPinpointDriver: 'pinpoint',
 };
 
 export const HARDWARE_MAP: NativeClass = {
@@ -458,8 +459,8 @@ export const HARDWARE_MAP: NativeClass = {
             ? ctx.sim.motor(name) !== undefined
             : kind === 'servo' || kind === 'crservo'
               ? ctx.sim.servo(name) !== undefined
-              : kind === 'imu'
-                ? name === 'imu'
+              : kind === 'imu' || kind === 'pinpoint'
+                ? name === kind && (kind === 'imu' || ctx.sim.plant !== null)
                 : name === 'distanceSensor' || name === 'colorSensor';
 
         if (!exists) {
@@ -468,8 +469,8 @@ export const HARDWARE_MAP: NativeClass = {
               ? ctx.sim.knownMotors().join(', ')
               : kind === 'servo' || kind === 'crservo'
                 ? [...ctx.sim.servos.keys()].join(', ')
-                : kind === 'imu'
-                  ? 'imu'
+                : kind === 'imu' || kind === 'pinpoint'
+                  ? (ctx.sim.plant ? 'imu, pinpoint' : 'imu')
                   : 'distanceSensor, colorSensor';
           ctx.fail(
             'IllegalArgumentException',

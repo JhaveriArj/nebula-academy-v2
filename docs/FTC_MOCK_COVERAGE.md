@@ -24,8 +24,25 @@ on a real robot.
 |---|---|
 | tank (Tiers 0-2) | `leftDrive`, `rightDrive`, `armMotor`, `clawServo`, `distanceSensor`, `colorSensor`, `imu` |
 | mecanum (Tiers 3-5) | `frontLeft`, `frontRight`, `backLeft`, `backRight`, `armMotor`, `clawServo`, `distanceSensor`, `colorSensor`, `imu` |
+| arena (`#/play`) | the club robot, and `pinpoint` for its position |
 
 All names: `leftDrive`, `rightDrive`, `frontLeft`, `frontRight`, `backLeft`, `backRight`, `armMotor`, `clawServo`, `distanceSensor`, `colorSensor`, `imu`.
+
+## `com.qualcomm.hardware.gobilda`
+
+### GoBildaPinpointDriver <sub>class</sub>
+
+Knows where the robot is on the field, from two small wheels that roll along the floor. Every getter answers with what update() last read.
+
+| Method | Returns | |
+|---|---|---|
+| `update()` | `void` | **clock** |
+| `getPosX(DistanceUnit)` | `double` |  |
+| `getPosY(DistanceUnit)` | `double` |  |
+| `getVelX(DistanceUnit)` | `double` |  |
+| `getVelY(DistanceUnit)` | `double` |  |
+| `getHeading(AngleUnit)` | `double` |  |
+| `getHeadingVelocity(UnnormalizedAngleUnit)` | `double` |  |
 
 ## `com.qualcomm.hardware.rev`
 
@@ -481,6 +498,12 @@ Colour with each channel scaled to 0..1, from NormalizedColorSensor.
 | Method | Returns | |
 |---|---|---|
 | `toColor()` | `int` |  |
+
+### UnnormalizedAngleUnit <sub>enum</sub>
+
+Degrees or radians for an angle, or a turning speed, that may pass a full circle.
+
+Constants: `DEGREES`, `RADIANS`
 
 ### YawPitchRollAngles <sub>class</sub>
 

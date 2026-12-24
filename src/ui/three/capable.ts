@@ -28,6 +28,9 @@ export function can3d(): boolean {
   return (answer ??= check());
 }
 
+/** Whether the arena can run at all, whatever the size of the screen. */
+export const hasGpu = (): boolean => (answer ??= check());
+
 function check(): boolean {
   const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
   if (nav.connection?.saveData || (nav.deviceMemory ?? 8) < 4 || (nav.hardwareConcurrency || 8) < 4) return false;

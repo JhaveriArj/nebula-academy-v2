@@ -1,0 +1,166 @@
+package org.firstinspires.ftc.teamcode;
+
+import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
+import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
+import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.robotcore.hardware.CRServo;
+import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.UnnormalizedAngleUnit;
+
+@TeleOp(name = "Nebula drive")
+public class NebulaDrive extends LinearOpMode {
+
+    // Change a number, then press Run.
+    double driveSpeed = 1.0;
+    double turnSpeed = 0.55;
+    double slowSpeed = 0.35;
+    double extraThrow = 1.07;
+
+    DcMotor frontLeft;
+    DcMotor frontRight;
+    DcMotor backLeft;
+    DcMotor backRight;
+    DcMotorEx intake;
+    DcMotorEx flywheelPollen;
+    DcMotorEx flywheelPollen2;
+    CRServo pollenServo;
+    GoBildaPinpointDriver pinpoint;
+
+    @Override
+    public void runOpMode() {
+        frontLeft = hardwareMap.get(DcMotor.class, "frontLeft");
+        frontRight = hardwareMap.get(DcMotor.class, "frontRight");
+        backLeft = hardwareMap.get(DcMotor.class, "backLeft");
+        backRight = hardwareMap.get(DcMotor.class, "backRight");
+        intake = hardwareMap.get(DcMotorEx.class, "intake");
+        flywheelPollen = hardwareMap.get(DcMotorEx.class, "flywheelPollen");
+        flywheelPollen2 = hardwareMap.get(DcMotorEx.class, "flywheelPollen2");
+        pollenServo = hardwareMap.get(CRServo.class, "pollenServo");
+        pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, "pinpoint");
+        frontRight.setDirection(DcMotorSimple.Direction.REVERSE);
+        backRight.setDirection(DcMotorSimple.Direction.REVERSE);
+        steady(frontLeft);
+        steady(frontRight);
+        steady(backLeft);
+        steady(backRight);
+
+        waitForStart();
+
+        boolean fieldDrive = false;
+        boolean aimHelp = true;
+        boolean intakeOn = true;
+
+        while (opModeIsActive()) {
+            pinpoint.update();
+
+            // The sticks. Up on a stick is minus, so turn it round.
+            double forward = -gamepad1.left_stick_y * driveSpeed;
+            double slide = gamepad1.left_stick_x * driveSpeed;
+            double turn = gamepad1.right_stick_x * turnSpeed;
+            if (gamepad1.left_trigger > 0.2) {
+                forward = forward * slowSpeed;
+                slide = slide * slowSpeed;
+                turn = turn * slowSpeed;
+            }
+
+            // Switches. One press changes each one.
+            if (gamepad1.yWasPressed()) {
+                fieldDrive = !fieldDrive;
+            }
+            if (gamepad1.xWasPressed()) {
+                aimHelp = !aimHelp;
+            }
+            if (gamepad1.rightBumperWasPressed()) {
+                intakeOn = !intakeOn;
+            }
+
+            // Field drive: up is always away from you, whichever way the robot faces.
+            double heading = pinpoint.getHeading(AngleUnit.RADIANS);
+            if (fieldDrive) {
+                double away = forward;
+                forward = away * Math.cos(heading) - slide * Math.sin(heading);
+                slide = away * Math.sin(heading) + slide * Math.cos(heading);
+            }
+
+            // Where the open end of the red HIVE is, seen from the robot.
+            double x = pinpoint.getPosX(DistanceUnit.METER);
+            double y = pinpoint.getPosY(DistanceUnit.METER);
+            double hiveX = 0.44;
+            if (x < 0) {
+                hiveX = -0.44;
+            }
+            double airTime = 0.85;
+            double toHiveX = hiveX - x - pinpoint.getVelX(DistanceUnit.METER) * airTime;
+            double toHiveY = 0.324 - y - pinpoint.getVelY(DistanceUnit.METER) * airTime;
+            double distance = Math.max(0.3, Math.hypot(toHiveX, toHiveY));
+
+            // A farther HIVE needs a faster throw.
+            double wheelSpeed = throwSpeed(distance) * extraThrow / 0.002565;
+            flywheelPollen.setVelocity(wheelSpeed);
+            flywheelPollen2.setVelocity(-wheelSpeed);
+
+            // Launch: turn to the HIVE, then feed a ball when everything is ready.
+            boolean launching = gamepad1.right_trigger > 0.2;
+            boolean ready = Math.abs(flywheelPollen.getVelocity() - wheelSpeed) < 90;
+            if (launching && aimHelp) {
+                double miss = Math.toDegrees(Math.atan2(toHiveY, toHiveX) - heading);
+                while (miss > 180) {
+                    miss = miss - 360;
+                }
+                while (miss < -180) {
+                    miss = miss + 360;
+                }
+                double turning = pinpoint.getHeadingVelocity(UnnormalizedAngleUnit.DEGREES);
+                turn = -miss * 0.04 + turning * 0.0024;
+                turn = Math.max(-0.8, Math.min(0.8, turn));
+                // Close enough: the ball would pass within 12 cm of the middle.
+                double wide = distance * Math.abs(Math.sin(Math.toRadians(miss)));
+                ready = ready && wide < 0.14 && Math.abs(miss) < 20;
+            }
+            if (launching && ready) {
+                pollenServo.setPower(1);
+            } else {
+                pollenServo.setPower(0);
+            }
+
+            // Pick up balls all the time, unless you switch it off.
+            if (gamepad1.left_bumper) {
+                intake.setPower(-1);
+            } else if (intakeOn) {
+                intake.setPower(1);
+            } else {
+                intake.setPower(0);
+            }
+
+            frontLeft.setPower(forward + slide + turn);
+            frontRight.setPower(forward - slide - turn);
+            backLeft.setPower(forward - slide + turn);
+            backRight.setPower(forward + slide - turn);
+
+            telemetry.addData("Drive", fieldDrive ? "field" : "robot");
+            telemetry.addData("Aim help", aimHelp ? "on" : "off");
+            telemetry.addData("Pick up", intakeOn ? "on" : "off");
+            telemetry.update();
+        }
+    }
+
+    // Hold the speed you ask for, and stop when you let go.
+    void steady(DcMotor motor) {
+        motor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+    }
+
+    // How fast a ball must leave to land in an opening this far away and 1.12 metres higher.
+    double throwSpeed(double distance) {
+        double angle = Math.toRadians(70);
+        double drop = 2 * Math.cos(angle) * Math.cos(angle) * (distance * Math.tan(angle) - 1.12);
+        if (drop < 0.1) {
+            drop = 0.1;
+        }
+        return Math.sqrt(9.81 * distance * distance / drop);
+    }
+}

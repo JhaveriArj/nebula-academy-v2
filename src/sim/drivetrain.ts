@@ -11,15 +11,20 @@
    The rest are round guesses, marked "guess". None of them comes from a team's robot. */
 
 const G = 9.81;
-const WHEEL_R = 0.048;
-const FREE_RAD_S = (312 * 2 * Math.PI) / 60;
-const STALL_NM = 24.3 * 0.0980665;
 const STALL_A = 9.2;
+export interface DriveSpec { freeRpm: number; stallNm: number; wheelR: number; massKg: number }
+const PRACTICE: DriveSpec = { freeRpm: 312, stallNm: 24.3 * 0.0980665, wheelR: 0.048, massKg: 12 }; // The weight is a guess.
+/* The quicker robot in the arena. Same motor family, 13.7:1: 435 rpm and 18.7 kg.cm.
+   https://www.gobilda.com/5203-series-yellow-jacket-planetary-gear-motor-13-7-1-ratio-24mm-length-8mm-rex-shaft-435-rpm-3-3-5v-encoder/
+   The 104 mm wheel and the weight are guesses. */
+export const ARENA_DRIVE: DriveSpec = { freeRpm: 435, stallNm: 18.7 * 0.0980665, wheelR: 0.052, massKg: 13 };
+/** Encoder ticks for one turn of that wheel's motor. */
+export const ARENA_TICKS_PER_REV = 384.5;
 /** Rim speed of an unloaded wheel at 12 V, m/s. */
-export const FREE_RIM = FREE_RAD_S * WHEEL_R;
-
-const MASS = 12; // guess, kg
-const SPIN_INERTIA = (MASS * 2 * 0.4572 ** 2) / 12; // An even 18 in square.
+export const freeRim = (s: DriveSpec): number => ((s.freeRpm * 2 * Math.PI) / 60) * s.wheelR;
+export const FREE_RIM = freeRim(PRACTICE);
+/** An even 18 in square turning about its middle, kg m^2. */
+export const spinInertia = (massKg: number): number => (massKg * 2 * 0.4572 ** 2) / 12;
 const REACH = 0.34; // guess: half the wheelbase plus half the track, m
 const GRIP = 0.8; // guess: rubber rollers on foam
 const RIM_MASS = 0.35; // guess: how hard one wheel, gearbox and motor are to spin up, kg at the rim
@@ -31,8 +36,6 @@ const FULL_V = 12.8; // guess: a charged battery at rest
 const BATTERY_OHM = 0.13; // guess: battery, switch and wires
 /** Slip speed at which a roller has nearly run out of grip, m/s. */
 const SLIP_SOFT = 0.08;
-/** Rollers sit at 45 degrees, so this much of their grip pushes along the wheel. */
-const MOST_PUSH = (GRIP * MASS * G) / 4 / Math.SQRT2;
 const SUB_S = 0.001;
 
 /** Front left, front right, back left, back right: what sliding right and turning left ask of each. */
@@ -56,10 +59,16 @@ export class Drivetrain {
   volts = FULL_V;
   amps = 0;
   /** The robot's own speed: forward, to its right, and turning left. m/s and rad/s. */
-  private v = { forward: 0, right: 0, turn: 0 };
+  v = { forward: 0, right: 0, turn: 0 };
+  private readonly top: number;
+  /** Rollers sit at 45 degrees, so this much of their grip pushes along the wheel. */
+  private readonly mostPush: number;
 
   /** `charge` 1 is a full battery. */
-  constructor(private readonly charge = 1) {}
+  constructor(private readonly charge = 1, private readonly spec: DriveSpec = PRACTICE) {
+    this.top = freeRim(spec);
+    this.mostPush = (GRIP * spec.massKg * G) / 4 / Math.SQRT2;
+  }
 
   step(wheels: readonly WheelAsk[], dt: number): { forward: number; right: number; turn: number } {
     const sum = { forward: 0, right: 0, turn: 0 };
@@ -78,6 +87,7 @@ export class Drivetrain {
 
   private sub(wheels: readonly WheelAsk[], dt: number): void {
     const { v } = this;
+    const { massKg: MASS, stallNm, wheelR } = this.spec;
     const rest = FULL_V - (1 - this.charge) * 3;
     let draw = 0;
     let push = 0;
@@ -86,19 +96,19 @@ export class Drivetrain {
     for (let i = 0; i < 4; i++) {
       const { power, coast, steady } = wheels[i]!;
       const rim = this.rims[i]!;
-      const speed = rim / FREE_RIM;
+      const speed = rim / this.top;
       const p = steady && power !== 0 ? clamp(power + 2 * (power - speed), -1, 1) : power;
       // Torque falls in a straight line from stall to top speed. At zero power on BRAKE the motor fights its own turning.
       const effort = p === 0 && coast ? 0 : (p * this.volts) / 12 - speed;
       draw += Math.max(0, effort * p) * STALL_A;
 
       const slip = rim - (v.forward + SIDE[i]! * v.right + TURN[i]! * REACH * v.turn);
-      const grip = MOST_PUSH * Math.tanh(slip / SLIP_SOFT);
+      const grip = this.mostPush * Math.tanh(slip / SLIP_SOFT);
       this.slip[i] = slip;
       push += grip;
       slide += SIDE[i]! * grip;
       twist += TURN[i]! * REACH * grip;
-      this.rims[i] = rim + ((effort * STALL_NM - RUB_NM * Math.tanh(rim / 0.02)) / WHEEL_R - grip) * (dt / RIM_MASS);
+      this.rims[i] = rim + ((effort * stallNm - RUB_NM * Math.tanh(rim / 0.02)) / wheelR - grip) * (dt / RIM_MASS);
     }
     this.amps = draw;
     // Eased, so the battery and the motors do not argue inside one step.
@@ -107,7 +117,7 @@ export class Drivetrain {
     const drag = SIDE_DRAG * MASS * G * Math.tanh(v.right / 0.05);
     v.forward += ((push - ROLL_DRAG * MASS * G * Math.tanh(v.forward / 0.02)) / MASS) * dt;
     v.right += ((slide - drag) / MASS) * dt;
-    v.turn += ((twist - drag * SIDE_DRAG_BACK) / SPIN_INERTIA) * dt;
+    v.turn += ((twist - drag * SIDE_DRAG_BACK) / spinInertia(MASS)) * dt;
 
     if (wheels.every((w) => w.power === 0) && Math.hypot(v.forward, v.right) < 0.004 && Math.abs(v.turn) < 0.01) {
       v.forward = v.right = v.turn = 0;

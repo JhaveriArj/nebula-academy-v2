@@ -22,7 +22,8 @@ function securityMeta(supabaseUrl: string | undefined) {
       const connect = ["'self'", supabaseUrl ? new URL(supabaseUrl).origin : ''].filter(Boolean).join(' ');
       const csp = [
         "default-src 'self'",
-        `script-src 'self' ${hashes.join(' ')}`.trim(),
+        // The arena's physics engine is WebAssembly. This allows that and still no eval of text.
+        `script-src 'self' 'wasm-unsafe-eval' ${hashes.join(' ')}`.trim(),
         // Style attributes are set from code, and CodeMirror adds <style> where a browser has no
         // constructable stylesheets. No untrusted HTML reaches the page, so this stays.
         "style-src 'self' 'unsafe-inline'",
@@ -52,7 +53,7 @@ const offlineList = () => ({
     if (!existsSync(dist)) return;
     const files = readdirSync(dist, { recursive: true, withFileTypes: true })
       .filter((f) => f.isFile()).map((f) => `${f.parentPath}/${f.name}`.slice(dist.length + 1).replaceAll('\\', '/'))
-      .filter((f) => !/^(sw\.js|offline\.json)$|\.txt$|(^|\/)\.|^3d\/(path-world|robot-hero|mascot|ground|worn|sky|planet)|@2x|^art\/(.*\.svg|logo\.png|mascot-.*)$/.test(f));
+      .filter((f) => !/^(sw\.js|offline\.json)$|\.txt$|(^|\/)\.|^assets\/(rapier|page-)|^3d\/(path-world|robot-hero|mascot|ground|worn|sky|planet)|@2x|^art\/(.*\.svg|logo\.png|mascot-.*)$/.test(f));
     writeFileSync(`${dist}/offline.json`, JSON.stringify(files));
   },
 });
