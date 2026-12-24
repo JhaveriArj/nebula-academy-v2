@@ -71,6 +71,7 @@ export function sampleHome(): HTMLElement {
     if (gone) { r.destroy(); return; }
     run = r;
     page.classList.add('is-live');
+    page.classList.add('is-coming');
     follow();
   }).catch(() => undefined); // The pictures and words are the whole page without it.
 

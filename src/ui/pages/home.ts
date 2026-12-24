@@ -3,7 +3,7 @@ import { clubHref, clubPath, stopFor } from '../../club/loader';
 import type { PathStop } from '../../club/types';
 import { clubPassed, clubStep } from '../../progress/store';
 import { el, mount, prefersReducedMotion } from '../dom';
-import { can3d } from '../three/capable';
+import { can3d, posing } from '../three/capable';
 import type { World } from '../three/world3d';
 
 /* The home page is the path map. It opens on one question, and scrolling flies along the ten
@@ -13,10 +13,20 @@ import type { World } from '../three/world3d';
 interface StartQuestion { ask: string; code: string; options: { text: string; correct?: boolean }[]; lesson: string; why: string }
 
 const art = (name: string) => `${import.meta.env.BASE_URL}art/${name}.webp`;
+const poster = (name: string, widths: number[]) => widths.map((w) => `${import.meta.env.BASE_URL}art/${name}-${w}.avif ${w}w`).join(', ');
+/** app.css fades .sky canvas in over the same time. */
+const FADE_MS = 500;
 const two = (n: number) => String(n).padStart(2, '0');
 
 export function homePage(): HTMLElement {
-  const sky = el('div', { class: 'sky', 'aria-hidden': 'true' });
+  // The loading picture is a photograph of the 3D's own first frame, in the same box, so the one can turn into the other unseen.
+  const live = can3d() && !prefersReducedMotion();
+  const first = el('picture', { class: live ? 'first-frame' : 'place-picture' },
+    ...(live ? [] : [el('source', { media: '(max-width: 1000px)', srcset: art('home-hero-1000') })]),
+    el('source', { type: 'image/avif', media: '(max-aspect-ratio: 8/5)', srcset: poster('home-tall', [1000, 1500, 2000]), sizes: 'max(100vw, 67vh)' }),
+    el('source', { type: 'image/avif', srcset: poster('home-wide', [1900, 2800, 4200, 5600]), sizes: 'max(100vw, 260vh)' }),
+    el('img', { src: art('home-wide'), alt: '', fetchpriority: 'high' }));
+  const sky = el('div', { class: 'sky', 'aria-hidden': 'true' }, live ? first : null);
   let world: World | null = null;
 
   const passed = clubPath.path.filter((s) => clubPassed(s.id)).length;
@@ -25,9 +35,7 @@ export function homePage(): HTMLElement {
 
   const resume = current ? el('a', { class: 'btn btn-go', href: clubHref(current.id), text: `Carry on: ${current.title}` }) : null;
   const hero = el('section', { class: 'hero', 'data-place': '0' },
-    el('picture', { class: 'place-picture' },
-      el('source', { media: '(max-width: 1000px)', srcset: art('home-hero-1000') }),
-      el('img', { src: art('home-hero'), alt: '', width: '1920', height: '1080', fetchpriority: 'high' })),
+    live ? null : first,
     el('div', { class: 'hero-words' },
       el('h1', { text: 'Learn the code that runs our robot' }),
       el('p', { class: 'hero-sub', text: 'Ten short lessons. You write real Java, and a robot shows you what it does.' }),
@@ -51,7 +59,7 @@ export function homePage(): HTMLElement {
         el('a', { class: 'btn btn-sky', href: '#/match', text: 'Watch a scored run' }),
         el('a', { class: 'btn btn-sky', href: '#/chart', text: 'Go deeper: 42 more lessons' }))));
 
-  const page = el('div', { class: 'home' }, sky, hero, rail, ...stops, arrive);
+  const page = el('div', { class: live ? 'home is-coming' : 'home' }, sky, hero, rail, ...stops, arrive);
 
   /* Where the page is on the flight, from which section is in the middle of the window. */
   const places = [hero, ...stops];
@@ -81,17 +89,20 @@ export function homePage(): HTMLElement {
   requestAnimationFrame(follow);
 
   let gone = false;
-  const goFlat = () => { world?.destroy(); world = null; page.classList.remove('is-live'); };
-  if (can3d() && !prefersReducedMotion()) {
+  const goFlat = () => { world?.destroy(); world = null; page.classList.remove('is-live', 'is-coming'); first.className = 'place-picture'; hero.prepend(first); };
+  if (live) {
     // After the first paint, so the words and buttons never wait for it.
     const begin = () => void import('../three/world3d').then(({ createWorld }) => createWorld(sky, goFlat)).then((w) => {
       if (gone) { w.destroy(); return; }
       world = w;
-      follow();
       page.classList.add('is-live');
-      setTimeout(() => world?.act('wave'), 700);
-    }).catch(() => undefined);
-    requestAnimationFrame(() => setTimeout(begin, 60));
+      if (posing()) return;
+      setTimeout(() => { if (gone || !world) return; world.begin(); follow(); }, FADE_MS);
+      setTimeout(() => world?.act('wave'), FADE_MS + 700);
+    }).catch(goFlat);
+    // Not before the picture is up: the first view gets the whole connection.
+    const picture = first.querySelector('img')!;
+    void picture.decode().catch(() => undefined).then(() => { if (!gone) requestAnimationFrame(() => setTimeout(begin, 60)); });
   }
 
   page.addEventListener('nebula:leave', () => {

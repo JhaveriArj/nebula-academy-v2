@@ -5,6 +5,9 @@ import { getDetail, getStill } from '../../progress/store';
 
 export const MIN_WIDTH = 700;
 
+/** Holds a scene on its first frame at full size, for scripts/posters.mjs to photograph. */
+export const posing = (): boolean => new URLSearchParams(location.search).has('still');
+
 let answer: boolean | null = null;
 /** Set when a scene ran too slowly, so no other scene tries again in this visit. */
 let tooSlow = false;

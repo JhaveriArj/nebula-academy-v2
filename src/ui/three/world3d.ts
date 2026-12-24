@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createPainter, dispose, fit, makeRenderer, model, shadows, studio, sun } from './base';
+import { createPainter, dispose, drawn, fit, makeRenderer, model, shadows, studio, sun } from './base';
 import { dress, loadGrain, loadPicture } from './materials';
 import { makePlanet, makeStars, visorGlass, weather, type Surface } from './weather';
 
@@ -9,6 +9,8 @@ import { makePlanet, makeStars, visorGlass, weather, type Surface } from './weat
 export interface World {
   /** 0 is the hangar, 1 to 10 are the lessons. */
   goTo(place: number): void;
+  /** Lets the first frame go. Until then it matches the picture shown while loading. */
+  begin(): void;
   act(clip: 'idle' | 'point' | 'think' | 'confused' | 'wave' | 'celebrate'): void;
   destroy(): void;
 }
@@ -133,6 +135,7 @@ export async function createWorld(host: HTMLElement, onGiveUp: () => void): Prom
   let raf = 0;
   let seen = true;
   let gone = false;
+  let held = true;
 
   const eye = new THREE.Vector3();
   const look = new THREE.Vector3();
@@ -148,9 +151,9 @@ export async function createWorld(host: HTMLElement, onGiveUp: () => void): Prom
     camera.lookAt(look);
     key.target.position.copy(look);
     key.position.copy(look).add(offset);
-    if (now < 1) mixer.update(dt);
+    if (now < 1 && !held) mixer.update(dt);
     painter.draw();
-    raf = requestAnimationFrame(frame);
+    if (!held || now !== want) raf = requestAnimationFrame(frame);
   }
   const wake = () => { if (!raf && !gone && !document.hidden && seen) { last = performance.now(); raf = requestAnimationFrame(frame); } };
 
@@ -158,7 +161,8 @@ export async function createWorld(host: HTMLElement, onGiveUp: () => void): Prom
     painter.resize(w, h);
     camera.aspect = w / h;
     // Narrow windows see less to each side, so widen the lens to keep the subject in.
-    camera.fov = 38 * Math.min(1.5, Math.max(1, 1.6 / camera.aspect));
+    // By width, so a picture cropped the same way lines up with it.
+    camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(19)) * Math.max(1, 1.6 / camera.aspect)));
     camera.updateProjectionMatrix();
     painter.draw();
     wake();
@@ -172,10 +176,13 @@ export async function createWorld(host: HTMLElement, onGiveUp: () => void): Prom
   scene.traverse((o) => { if (o.frustumCulled) { culled.push(o); o.frustumCulled = false; } });
   renderer.render(scene, camera);
   for (const o of culled) o.frustumCulled = true;
-  wake();
+  mixer.update(0);
+  frame(performance.now());
+  painter.draw();
+  await drawn(renderer);
 
   /* The rest of the models come after the first view is up: nobody sees them until they scroll. */
-  void Promise.all([
+  const rest = () => void Promise.all([
     model('robot-tank').then((g) => dress(g, 'robot-tank', renderer, grain)),
     model('field-biobuzz').then((g) => dress(g, 'field-biobuzz', renderer, grain, 'floor-biobuzz')),
   ]).then(([tank, field]) => {
@@ -191,6 +198,7 @@ export async function createWorld(host: HTMLElement, onGiveUp: () => void): Prom
 
   return {
     goTo(n) { want = Math.max(0, Math.min(10, n)); wake(); },
+    begin() { if (!held) return; held = false; wake(); rest(); },
     act,
     destroy() { gone = true; cancelAnimationFrame(raf); unfit(); near.disconnect(); document.removeEventListener('visibilitychange', wake); dispose(scene, renderer); },
   };

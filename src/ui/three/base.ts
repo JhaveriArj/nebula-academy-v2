@@ -7,7 +7,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder_reference.js';
 import { getDetail } from '../../progress/store';
-import { currentLevel, giveUpOn3d, lowerLevel, saved } from './capable';
+import { currentLevel, giveUpOn3d, lowerLevel, posing, saved } from './capable';
 
 /* What both 3D scenes share: a renderer, studio light, model loading, sizing, drawing quality, and a
    watch on how long drawing takes. */
@@ -103,6 +103,17 @@ export function fit(host: HTMLElement, resizeAndDraw: (width: number, height: nu
   return () => observer.disconnect();
 }
 
+/** Resolves once everything drawn so far is really on the graphics card and finished. */
+export function drawn(renderer: THREE.WebGLRenderer): Promise<void> {
+  const gl = renderer.getContext() as WebGL2RenderingContext;
+  const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  gl.flush();
+  return new Promise((done) => {
+    const look = () => { if (!sync || gl.isContextLost() || gl.getSyncParameter(sync, gl.SYNC_STATUS) === gl.SIGNALED) done(); else setTimeout(look, 4); };
+    look();
+  });
+}
+
 /** Longer than this and 60 frames a second is out of reach. */
 const SMOOTH_MS = 14;
 /** Longer than this and it cannot manage 30, so pictures are better. */
@@ -117,6 +128,8 @@ const HOPELESS_MS = 125;
 const LEAST_SCALE = 0.55;
 /** More dots than this look no sharper and cost a lot: it is what a 4K-ish window would ask for. */
 const MOST_DOTS = 5_600_000;
+
+const BLOOM_LINES = 1000;
 
 export interface Painter {
   draw(): void;
@@ -133,7 +146,7 @@ export interface Painter {
  */
 export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, onGiveUp: () => void): Painter {
   const gl = renderer.getContext() as WebGL2RenderingContext;
-  const chosen = getDetail() !== 'auto';
+  const chosen = posing() || getDetail() !== 'auto';
   let size = { w: 1, h: 1 };
   let scale = chosen ? 1 : saved.scale;
   if (!chosen && !saved.shadows) dropShadows();
@@ -147,13 +160,16 @@ export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
     // such dot fills half the screen with haze.
     const bright = bloom.materialHighPassFilter;
     bright.fragmentShader = bright.fragmentShader.replace('texture2D( tDiffuse, vUv )', 'min( texture2D( tDiffuse, vUv ), vec4( 5.0 ) )');
+    // Its blur is so many dots wide, so on a fixed number of dots the glow is the same size on every screen.
+    const setSize = bloom.setSize.bind(bloom);
+    bloom.setSize = (w, h) => setSize(Math.round((BLOOM_LINES * w) / h), BLOOM_LINES);
     composer.addPass(bloom);
     composer.addPass(new OutputPass());
   }
 
   function applySize(): void {
     const most = Math.sqrt(MOST_DOTS / (size.w * size.h));
-    const ratio = Math.min(devicePixelRatio, 2, Math.max(1, most)) * scale;
+    const ratio = posing() ? devicePixelRatio : Math.min(devicePixelRatio, 2, Math.max(1, most)) * scale;
     renderer.setPixelRatio(ratio);
     renderer.setSize(size.w, size.h, false);
     composer?.setPixelRatio(ratio);
