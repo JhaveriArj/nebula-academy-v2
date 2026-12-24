@@ -117,8 +117,6 @@ export function drawn(renderer: THREE.WebGLRenderer): Promise<void> {
 
 /** Longer than this and 60 frames a second is out of reach. */
 const SMOOTH_MS = 14;
-/** Longer than this and it cannot manage 30, so pictures are better. */
-const TOO_SLOW_MS = 30;
 const SAMPLES = 9;
 /** The page's own frames, while something moves. Slower than this is under 30 a second, whatever the cause. */
 const SLOW_BEAT_MS = 1000 / 30;
@@ -189,7 +187,9 @@ export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
     if (typical <= most) { slowRounds = 0; return; }
     if (++slowRounds < 2 || chosen) return;
     slowRounds = 0;
-    lighten(typical > TOO_SLOW_MS);
+    // Another program using the graphics chip makes this wait long while frames still arrive on time.
+    // So this may lower the detail, and only slow frames may end the 3D.
+    lighten(false);
   }
   function dropShadows(): void {
     renderer.shadowMap.enabled = false;
