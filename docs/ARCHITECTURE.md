@@ -236,7 +236,7 @@ CLAUDE.md requires a note here for anything over 100 KB. Current list:
 | Package | Size | Note |
 |---|---|---|
 | `codemirror` 6 + `@codemirror/lang-java` | ~380 KB min | Over budget, and justified: a real editor with accessible keyboard handling and a Java grammar is the core of the product, and writing one is not a reasonable alternative. Loaded lazily: Home and the lesson list never pull it. |
-| `three` 0.188 | ~650 KB min, 167 KB gzip | Over budget, and justified: the flight on the home page and the angled field view are real 3D, and WebGL by hand is not a reasonable alternative. Always behind a dynamic `import()`: a page with no 3D never downloads it, and neither does a phone, a browser without WebGL, or anyone who picked pictures in Settings (`src/ui/three/capable.ts`). |
+| `three` 0.188 | ~650 KB min, 167 KB gzip | Over budget, and justified: the robot run on the home page and the angled field view are real 3D, and WebGL by hand is not a reasonable alternative. Always behind a dynamic `import()`: a page with no 3D never downloads it, and neither does a phone, a browser without WebGL, or anyone who picked pictures in Settings (`src/ui/three/capable.ts`). |
 | `@dimforge/rapier3d-compat` 0.21 | 4.3 MB min, 1.65 MB gzip | Far over budget, and justified: the arena (`#/drive`) needs balls that collide, roll and pile up, a HIVE that tips from their weight, and robots that slide along walls. It is the physics engine compiled to WebAssembly. It is behind a dynamic `import()` in `src/sim/arena/world.ts`, so only the arena downloads it, and it is left out of the offline copy. Lessons keep their own small, exact physics. The page's security policy allows `'wasm-unsafe-eval'` for it, which permits WebAssembly and still forbids `eval`. |
 | `meshoptimizer` decoder | ~30 KB | Unpacks the 3D models, which would be about three times the size without it. Runs from this site, with no other server involved. |
 | `qrcode-generator` 2 | ~20 KB | Makes the join code on the booth page, in the browser. Loaded only there. |
@@ -313,7 +313,7 @@ the start after 45 seconds without a touch, a key or a gamepad press.
 Only the booth page turns on `public/sw.js`. That keeps a copy of the files listed in `offline.json`,
 which the build writes (`vite.config.ts`). With a connection, pages still come from the network, so
 nobody is stuck on an old version. With none, or after three seconds of waiting, the copy is used.
-The home page's 3D flight is left out of the copy; its pictures are in.
+The home page's 3D is left out of the copy; its pictures are in.
 
 The join code opens this site's own `#/join`. From `localhost` it uses the public address instead, as
 no phone can open a laptop's `localhost`.

@@ -179,6 +179,7 @@ export function makePlace(quiet: boolean): Place {
   /* The desks where drivers stand, one on each side. */
   for (const [side, color] of [[-1, 0xff4058], [1, 0x3f7dff]] as const) {
     const desk = new THREE.Group();
+    desk.name = 'desk';
     const top = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.05, 2.5), frame), front = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.86, 2.4), new THREE.MeshStandardMaterial({ color: 0x1d2434, roughness: 0.45, metalness: 0.5 }));
     top.position.y = 0.9; front.position.set(-side * 0.14, 0.44, 0);
     const line = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.05, 2.3), ink(color, 2.2));

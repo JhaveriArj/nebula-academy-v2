@@ -14,7 +14,7 @@ export interface Pictures { worn: THREE.Texture; ground: THREE.Texture; dots: nu
 const VIOLET = 0x8a5cff, FLARE = 0xff6b2c, TEAL = 0x35d3e6, WARM = 0xffc58a, GREEN = 0x4df09a;
 
 /** Floor plates with seams, screws and paint. */
-function plates(w: number, d: number, per: number, extra: (g: CanvasRenderingContext2D, k: number) => void): THREE.CanvasTexture {
+export function plates(w: number, d: number, per: number, extra: (g: CanvasRenderingContext2D, k: number) => void): THREE.CanvasTexture {
   const k = Math.min(200, 2048 / Math.max(w, d));
   return drawing(Math.round(w * k), Math.round(d * k), (g) => {
     g.fillStyle = 'rgb(150 156 172)'; g.fillRect(0, 0, w * k, d * k);
@@ -32,12 +32,12 @@ function plates(w: number, d: number, per: number, extra: (g: CanvasRenderingCon
     for (let i = 0; i < 130; i++) { g.strokeStyle = next() > 0.5 ? 'rgb(90 96 110)' : 'rgb(190 196 208)'; g.lineWidth = 0.5 + next(); const x = next() * w * k, y = next() * d * k, a = next() * 6.3, l = next() * 0.5 * k; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
   }).map;
 }
-const stripes = (g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, step: number) => {
+export const stripes = (g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, step: number) => {
   g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.fillStyle = 'rgb(28 30 38)'; g.fillRect(x, y, w, h); g.fillStyle = 'rgb(236 172 44)';
   for (let i = -h; i < w + h; i += step * 2) { g.beginPath(); g.moveTo(x + i, y + h); g.lineTo(x + i + step, y + h); g.lineTo(x + i + step + h, y); g.lineTo(x + i + h, y); g.fill(); }
   g.restore();
 };
-const floorOf = (w: number, d: number, at: At, map: THREE.Texture, worn: THREE.Texture, bars: Bar[]) => {
+export const floorOf = (w: number, d: number, at: At, map: THREE.Texture, worn: THREE.Texture, bars: Bar[]) => {
   const m = new THREE.MeshStandardMaterial({ color: 0x5b6379, map, roughness: 0.42, metalness: 0.35, envMapIntensity: 0.7 });
   weather(m, { map: worn, size: 1.6, bump: 0.16, tone: 0.25, rough: 0.5 }, false, true);
   const refresh = gloss(m, bars, 1.5);
@@ -48,7 +48,7 @@ const floorOf = (w: number, d: number, at: At, map: THREE.Texture, worn: THREE.T
   return { mesh, refresh };
 };
 /** Painted words on a wall. */
-function sign(text: string, high: number, color = 'rgb(225 230 245)'): THREE.Mesh {
+export function sign(text: string, high: number, color = 'rgb(225 230 245)'): THREE.Mesh {
   const size = 150;
   const measure = document.createElement('canvas').getContext('2d')!;
   const font = `850 ${size}px ${css('--face')}`;

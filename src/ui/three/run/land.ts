@@ -8,6 +8,12 @@ export const EDGE_Z = -9.4;
 export const CRATER = { x: TURN_X - 1.2, r: 13 };
 export const CRATER_Z = EDGE_Z - Math.sqrt(CRATER.r ** 2 - (TURN_X - CRATER.x) ** 2);
 
+/** The yard: a deck that floats over the crater, with a bridge from the edge to it and a door at its far end. */
+export const DECK = { near: EDGE_Z - 2.6, far: EDGE_Z - 11.6, wide: 3.7 };
+/** The middle of the round control room, which is also the middle of the arena. The robot stops at LAUNCH_Z, a little to the left of it. */
+export const HUB = { x: TURN_X + 0.3237, z: DECK.far - 3.9, r: 4.05 };
+export const LAUNCH_Z = HUB.z + 1.26;
+
 const lattice = (x: number, y: number) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
 function noise(x: number, y: number): number {
   const [i, j] = [Math.floor(x), Math.floor(y)], [u, v] = [x - i, y - j].map((f) => f * f * (3 - 2 * f)) as [number, number];

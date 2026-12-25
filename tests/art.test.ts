@@ -9,14 +9,16 @@ const ART = join(ROOT, 'public/art');
 describe('3D models and their pictures', () => {
   const size = (f: string) => statSync(join(ROOT, 'public', f)).size;
 
-  it('keeps the first scene under 3 MB', () => {
-    expect(size('3d/path-world.glb') + size('3d/mascot.glb') + size('3d/robot-club.glb')).toBeLessThanOrEqual(3 * 1024 * 1024);
+  it('keeps the home page and the arena under 4 MB of models each', () => {
+    const sum = (...names: string[]) => names.reduce((all, n) => all + size(`3d/${n}`), 0);
+    expect(sum('mascot.glb', 'robot-hero.glb')).toBeLessThanOrEqual(4 * 1024 * 1024);
+    expect(sum('field-biobuzz.glb', 'robot-club.glb', 'balls.glb')).toBeLessThanOrEqual(4 * 1024 * 1024);
   });
 
   it('has every picture the pages fall back to', () => {
-    const wanted = ['home-hero', 'home-hero-1000', 'm3d-hero', 'm3d-celebrate', 'logo-head-96', 'top-field-plain', 'top-field-biobuzz', 'top-robot-tank', 'top-robot-club',
+    const wanted = ['m3d-hero', 'm3d-celebrate', 'logo-head-96', 'top-field-plain', 'top-field-biobuzz', 'top-robot-tank', 'top-robot-club',
       ...['red', 'blue'].flatMap((a) => ['audience', 'far'].map((s) => `top-hive-${a}-${s}`)),
-      ...['01', '03', '05', '07', '09', '10'].map((n) => `stop-${n}`)];
+      ...Array.from({ length: 8 }, (_, i) => `run-${i}-wide`)];
     expect(wanted.filter((n) => !existsSync(join(ART, `${n}.webp`)))).toEqual([]);
   });
 });

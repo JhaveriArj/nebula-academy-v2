@@ -22,11 +22,11 @@ measurements only. None of it is here, and the numbers are in `content/season/bi
 | `public/3d/robot-hero.*`, `robot-club.*` | `forge.py`, `robot_club.py`. An original design, not a copy of the team's robot | Same as the repo |
 | `public/3d/robot-tank.*` | `forge.py`, `robot_tank.py` | Same as the repo |
 | `public/3d/field-*`, `floor-*`, `balls.*` | `field_detail.py`, from published sizes | Same as the repo |
-| `public/3d/path-world.glb`, `ground`, `sky`, `planet`, `cloth`, `worn` | `path_world.py`, `world_textures.py` | Same as the repo |
+| `public/3d/ground`, `cloth`, `worn` | `world_textures.py` | Same as the repo |
 | `public/3d/mascot.glb`, `public/art/m3d-*.webp` | `mascot.py`, `mascot_kit.py`, modelled after the team's own logo | Same as the repo |
 | `public/3d/grain-*.webp`, `studio.hdr` | `grain.py`, `light_room.py` | Same as the repo |
-| `public/art/home-hero*`, `stop-*`, `top-*` | `path_stills.py`, `field_detail.py`, `robot_club.py`, `robot_tank.py` | Same as the repo |
+| `public/art/run-*` | Pictures of the site's own 3D, taken by `scripts/posters.mjs` | Same as the repo |
+| `public/art/top-*` | `field_detail.py`, `robot_club.py`, `robot_tank.py` | Same as the repo |
 | `public/art/logo-head-*` | `logo.py` | Same as the repo |
 
-Not loaded by any page now, and kept as the team's earlier art: `mascot-*` and `logo.png` in
-`public/art`.
+Not loaded by any page, and kept as the logo as supplied: `public/art/logo.png`.

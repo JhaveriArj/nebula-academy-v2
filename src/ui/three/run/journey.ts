@@ -4,22 +4,25 @@ import { contactShadow, createPainter, dispose, drawn, fit, makeRenderer, model,
 import { dress, loadGrain, loadPicture } from '../materials';
 import { makeNebula } from '../nebula';
 import { makeActor, type Clip, type Pose } from './actor';
-import { DOOR_Z, ground } from './land';
+import { DOOR_Z, EDGE_Z, ground } from './land';
 import { bay, crater, workshop, type Now, type Place } from './places';
-import { BEATS, HALF, LINES, NEBULA, STEP, storyPose, type Stand } from './story';
+import { arena, control, makePrize, shotAt, yard } from './farther';
+import { BEATS, HALF, LAST, LINES, NEBULA, PRIZE, STEP, storyPose, type Stand } from './story';
 import { Kit, clamp, makePaints, motes, ramp } from './kit';
 
 /* Nebula's robot run: the 3D behind the home page. Everything the robot does is worked out from one number,
    `s`, the place in the story, so scrolling up undoes it exactly. 0 to 1 is the workshop, 1 to 2 the launch
-   bay, 2 to 3 the crater. Only small life, like dust, arms and breathing, runs on the clock. */
+   bay, 2 to 3 the crater, 3 to 4 the asteroid yard, 4 to 5 the control room and 5 to 6 the arena. Only small life, like dust, arms and breathing, runs on the clock. */
 
 export interface Told {
   s: number;
   power: number; speed: number; volts: number;
   /** What the distance sensor reads, and where on the screen to write it. */
   gap: { cm: number; x: number; y: number; far: boolean } | null;
+  /** Where the driver's stick is while the robot crosses the yard, -1 to 1. */
+  stick: { x: number; y: number } | null;
 }
-export interface Journey { goTo(s: number): void; begin(): void; destroy(): void }
+export interface Journey { goTo(s: number): void; begin(): void; act(clip: Clip): void; destroy(): void }
 
 const WHEEL_R = 0.048;
 /** Camera places. `on` says what they are measured from: the room, or the robot. */
@@ -48,6 +51,24 @@ const WIDE: Shot[] = [
   { s: 2.74, on: 'robot', eye: [2.6, 1.5, 0.9], look: [0.1, 0.35, -0.9], lens: 42 },
   { s: 2.86, on: 'robot', eye: [1.55, 1.95, 3.5], look: [0.15, 0.42, -2], lens: 44, slim: [0.1, 0, -1.4] },
   { s: 3, on: 'robot', eye: [1.0, 2.2, 4.0], look: [0.15, 0.5, -2.6], lens: 46, slim: [0.1, 0, -1.8] },
+  { s: 3.1, on: 'robot', eye: [2.0, 1.0, 1.7], look: [0, 0.25, -1.1], lens: 44, slim: [0, -0.1, -0.8] },
+  { s: 3.24, on: 'robot', eye: [2.5, 0.5, -0.9], look: [0, 0.3, -0.35], lens: 42, slim: [0, 0.1, -0.2] },
+  { s: 3.4, on: 'robot', eye: [1.1, 2.1, 2.7], look: [-0.1, 0.1, -1.2], lens: 44, slim: [-0.2, -0.2, -0.8], slimLens: 50 },
+  { s: 3.58, on: 'robot', eye: [1.2, 1.9, 2.6], look: [-0.1, 0.1, -1.2], lens: 44, slim: [-0.1, -0.2, -0.8], slimLens: 50 },
+  { s: 3.7, on: 'robot', eye: [1.3, 1.5, 2.3], look: [0, 0.15, -1.0], lens: 42, slim: [0, -0.1, -0.7], slimLens: 50 },
+  { s: 3.8, on: 'robot', eye: [1.35, 0.6, -1.25], look: [0, 0.24, -0.15], lens: 38, slim: [0, 0.12, -0.1], slimLens: 46 },
+  { s: 3.9, on: 'robot', eye: [0.9, 1.2, 2.8], look: [0, 0.75, -1.6], lens: 44, slim: [0, 0.3, -1.2] },
+  { s: 4.04, on: 'robot', eye: [0.5, 1.15, 2.3], look: [0, 0.9, -1.6], lens: 46, slim: [0, 0.45, -1.4] },
+  { s: 4.2, on: 'robot', eye: [0.95, 1.4, 2.35], look: [0.3, 1.1, -1.9], lens: 48, slim: [0, 0.75, -1.9], slimLens: 54 },
+  { s: 4.5, on: 'robot', eye: [0.75, 1.45, 2.0], look: [0.32, 1.2, -1.9], lens: 48, slim: [0, 0.85, -1.9], slimLens: 56 },
+  { s: 4.66, on: 'robot', eye: [1.0, 1.3, 1.2], look: [0.42, 1.12, -2.2], lens: 52, slim: [0, 0.75, -2.2], slimLens: 62 },
+  { s: 4.86, on: 'robot', eye: [1.15, 1.25, 1.6], look: [0.38, 1.08, -2.1], lens: 52, slim: [0, 0.7, -2.1], slimLens: 62 },
+  { s: 4.97, on: 'robot', eye: [1.0, 0.95, 2.1], look: [0, 0.85, -1.5], lens: 50, slim: [0, 0.4, -1.5] },
+  { s: 5.12, on: 'robot', eye: [1.0, 0.8, 2.2], look: [0, 1.15, -1.6], lens: 56, slim: [0, 0.75, -1.6] },
+  { s: 5.26, on: 'robot', eye: [1.75, 0.95, 1.5], look: [0, 0.85, -0.6], lens: 50, slim: [0, 0.55, -0.6], slimLens: 56 },
+  { s: 5.44, on: 'robot', eye: [1.6, 0.75, 1.1], look: [0, 1.15, -1.0], lens: 52, slim: [0, 0.8, -1.0], slimLens: 58 },
+  { s: 5.6, on: 'robot', eye: [1.25, 0.6, 1.8], look: [0, 1.2, -1.1], lens: 54, slim: [0, 0.8, -1.1] },
+  { s: 6, on: 'robot', eye: [1.5, 0.75, 2.35], look: [0, 1.3, -1.2], lens: 56, slim: [0, 0.8, -1.2], slimLens: 60 },
 ];
 
 /** The light in each place. It blends from one to the next as the robot goes through a door. */
@@ -56,7 +77,13 @@ const MOODS: Mood[] = [
   { key: 0xffd9ae, strength: 2.5, from: [1.6, 4.4, 2.6], sky: 0x8f86d8, soil: 0x3a2d2a, hemi: 0.55, room: 0.42, fog: 0x1a1430, thick: 0.03, dust: 0x9a7a62, lamps: [[[-1.7, 1.2, -1.2], 0xffa45c, 5], [[1.6, 1.7, -0.7], 0x8f6bff, 5], [[-0.9, 1.25, 1.5], 0xffeedd, 5.5]] },
   { key: 0xcfe4ff, strength: 1.9, from: [-1.6, 4.6, 2.8], sky: 0x6d9be8, soil: 0x1c2738, hemi: 0.55, room: 0.4, fog: 0x0a1a2c, thick: 0.035, dust: 0x4d7f9a, lamps: [[[-1.4, 1.5, 1.7], 0xcfeaff, 4], [[1.3, 1.5, -1], 0x3fd6ea, 5], [[0.5, 0.5, 1.9], 0xff8a52, 1.6]] },
   { key: 0xffb98c, strength: 2.9, from: [-4.2, 2.1, -1.6], sky: 0x6a55d0, soil: 0x30183a, hemi: 0.42, room: 0.4, fog: 0x24103a, thick: 0.024, dust: 0x9c6a8a, lamps: [[[1.5, 1.1, 1.3], 0xffd8c0, 4], [[0.4, -1.4, -3.4], 0xa64dff, 15], [[-1.4, 0.7, -0.6], 0xff5c9a, 3]] },
+  { key: 0xe9fff2, strength: 2.5, from: [2.6, 3.4, 1.4], sky: 0x4fc79a, soil: 0x0f3a30, hemi: 0.6, room: 0.42, fog: 0x06271f, thick: 0.03, dust: 0x4fc08e, lamps: [[[1.6, 1.0, 1.0], 0xd6ffe8, 3.5], [[-1.4, 0.4, -1.8], 0x2ee58f, 7], [[0.6, 1.2, -2.4], 0xffd36b, 3]] },
+  { key: 0xfff0d2, strength: 2.0, from: [0.8, 4.6, 2.2], sky: 0xfff3da, soil: 0x6b5a3c, hemi: 1.0, room: 0.6, fog: 0x3a2e18, thick: 0.012, dust: 0xb09a62, lamps: [[[0.2, 2.2, 0.6], 0xffe7b0, 7], [[-1.8, 1.4, -1.0], 0xffc14d, 5], [[1.8, 1.4, -1.0], 0xffe2a8, 5]] },
+  { key: 0xfff6ea, strength: 3.0, from: [-1.6, 5, 2.6], sky: 0xd8dcff, soil: 0x54406e, hemi: 1.1, room: 0.62, fog: 0x1a1236, thick: 0.006, dust: 0xffb48a, lamps: [[[-2.6, 1.8, -0.8], 0xff4a7c, 10], [[2.9, 1.8, -1.6], 0x4a86ff, 10], [[0.3, 2.4, -3.6], 0x9c6bff, 12]] },
 ];
+
+const RIMS = [0xb48cff, 0xb48cff, 0xb48cff, 0x9fffd0, 0xffd9a0, 0xc9b0ff];
+const DOORS: [number, number][] = [[0.93, 1.06], [1.86, 2.16], [2.98, 3.3], [3.95, 4.08], [4.98, 5.2]];
 
 export async function createJourney(host: HTMLElement, small: boolean, onGiveUp: () => void, tell: (now: Told) => void): Promise<Journey> {
   const renderer = makeRenderer(host, currentLevel() !== 'high');
@@ -75,7 +102,7 @@ export async function createJourney(host: HTMLElement, small: boolean, onGiveUp:
   const paints = makePaints(worn);
   const pics = { worn, ground: soil, dots: Math.min(2, devicePixelRatio), lite: small };
   const shop = workshop(paints, pics);
-  const places: (Place | null)[] = [shop, null, null];
+  const places: (Place | null)[] = [shop, null, null, null, null, null];
   scene.add(shop.group);
 
   /* Lamps. Always the same ones, moved from place to place, so nothing has to be built again. */
@@ -94,7 +121,9 @@ export async function createJourney(host: HTMLElement, small: boolean, onGiveUp:
     .tube('dark', 0.026, 0.02, [-0.09, 0.027, STEP.back + 0.06], [0, 0, Math.PI / 2]).tube('dark', 0.026, 0.02, [0.09, 0.027, STEP.back + 0.06], [0, 0, Math.PI / 2]).box('steel', [0.02, 0.04, 0.03], [-0.09, 0.055, STEP.back + 0.06]).box('steel', [0.02, 0.04, 0.03], [0.09, 0.055, STEP.back + 0.06])
     .box(paints.glow(0xff3b30, 2.4), [0.05, 0.012, 0.006], [-0.1, STEP.high - 0.012, STEP.back + 0.103]).box(paints.glow(0xff3b30, 2.4), [0.05, 0.012, 0.006], [0.1, STEP.high - 0.012, STEP.back + 0.103]).done();
   body.add(rider);
-  const wheels = bot.scene.children.filter((o) => o.name.startsWith('wheel')).map((node) => ({ node, right: node.name.endsWith('r') }));
+  const wheels = bot.scene.children.filter((o) => o.name.startsWith('wheel')).map((node) => ({ node, right: node.name.endsWith('r'), front: node.name.includes('_f'), spin: 0 }));
+  const [carried, roller] = ['ball', 'intake'].map((n) => body.getObjectByName(n));
+  const flywheels = ['flywheel_1', 'flywheel_2'].flatMap((n) => body.getObjectByName(n) ?? []);
   const shade = contactShadow(0.42, 0.6);
   shade.position.set(0, 0.004, 0.06);
   robot.add(body, ...wheels.map((w) => w.node), shade);
@@ -111,6 +140,9 @@ export async function createJourney(host: HTMLElement, small: boolean, onGiveUp:
   hit.rotation.x = Math.PI / 2;
   scene.add(ray, hit);
 
+  const prize = makePrize();
+  scene.add(prize);
+
   const dust = motes(small ? 160 : 420, pics.dots);
   scene.add(dust.points);
 
@@ -120,8 +152,8 @@ export async function createJourney(host: HTMLElement, small: boolean, onGiveUp:
   let size = { w: 1, h: 1 };
   let want = 0, now = 0, last = 0, clock = 0, raf = 0;
   let gone = false, held = true;
-  let spinR = 0, spinL = 0, rateR = 0, rateL = 0;
-  let was = storyPose(0), pace = 0, sway = 0, swayRate = 0, tapping = 0;
+  let rateR = 0, rateL = 0;
+  let was = storyPose(0), pace = 0, sway = 0, swayRate = 0, tapping = 0, roll = 0;
   let before = 0;
   const eye = new THREE.Vector3(), look = new THREE.Vector3(), tmp = new THREE.Vector3(), mark = new THREE.Vector3();
   const reader = new THREE.Vector3();
@@ -162,8 +194,9 @@ export async function createJourney(host: HTMLElement, small: boolean, onGiveUp:
   const mixColor = (to: THREE.Color, a: number, b: number, k: number) => to.copy(colorA.set(a)).lerp(colorB.set(b), k);
   const dustColor = new THREE.Color();
   function lightUp(s: number, at: Stand): void {
-    const first = s < 1.5, k = first ? ramp(s, 0.93, 1.06) : ramp(s, 1.86, 2.16);
-    const a = MOODS[first ? 0 : 1]!, b = MOODS[first ? 1 : 2]!;
+    // Which door the robot is nearest, and how far through it the light has changed.
+    const i = Math.min(DOORS.length - 1, DOORS.findIndex(([, to], n) => s < to || n === DOORS.length - 1)), k = ramp(s, ...DOORS[i]!);
+    const a = MOODS[i]!, b = MOODS[i + 1]!;
     const mid = (p: V, q: V) => tmp.set(...p).lerp(mark.set(...q), k);
     mixColor(key.color, a.key, b.key, k); key.intensity = THREE.MathUtils.lerp(a.strength, b.strength, k);
     key.target.position.set(at.x, 0.2, at.z);
@@ -172,6 +205,9 @@ export async function createJourney(host: HTMLElement, small: boolean, onGiveUp:
     scene.environmentIntensity = THREE.MathUtils.lerp(a.room, b.room, k);
     mixColor(fog.color, a.fog, b.fog, k); fog.density = THREE.MathUtils.lerp(a.thick, b.thick, k);
     mixColor(dustColor, a.dust, b.dust, k);
+    scene.backgroundIntensity = 1 + 0.4 * ramp(s, 4.9, 5.2);
+    renderer.toneMappingExposure = 1.08 + 0.1 * ramp(s, 4.95, 5.2);
+    mixColor(rim.color, RIMS[i]!, RIMS[i + 1]!, k);
     rim.target.position.copy(key.target.position); rim.position.copy(key.target.position).add(tmp.set(-1.5, 2.2, -4));
     lamps.forEach((l, i) => { const [p, c, n] = a.lamps[i]!, [q, d, m] = b.lamps[i]!; l.position.copy(mid(p, q)).add(tmp.set(at.x, 0, at.z)); mixColor(l.color, c, d, k); l.intensity = THREE.MathUtils.lerp(n, m, k); });
     // The welding arm throws light too.
@@ -197,9 +233,10 @@ export async function createJourney(host: HTMLElement, small: boolean, onGiveUp:
       pose.lean = 0.12 * busy;
     } else {
       const grip = (x: number) => robot.localToWorld(new THREE.Vector3(x, 0.475 - 0.02, 0.3));
-      const hold = ramp(s, BEATS.hop[1] - 0.02, BEATS.hop[1] + 0.02);
+      const wild = ramp(s, BEATS.tip + 0.02, BEATS.tip + 0.05);
+      const hold = ramp(s, BEATS.hop[1] - 0.02, BEATS.hop[1] + 0.02) * (1 - wild);
       // Free hand: points down the bay, then at the far side of the crater.
-      const point = ramp(s, 1.77, 1.82) * (1 - ramp(s, 2.0, 2.05)) + ramp(s, 2.7, 2.78);
+      const point = ramp(s, 1.77, 1.82) * (1 - ramp(s, 2.0, 2.05)) + ramp(s, 2.7, 2.78) * (1 - ramp(s, 3.02, 3.08)) + ramp(s, 3.86, 3.9) * (1 - ramp(s, 4.0, 4.05));
       const ahead = robot.localToWorld(new THREE.Vector3(-0.35, 0.75, -0.45));
       const free = grip(-0.105).lerp(ahead, Math.min(1, point));
       pose.right = [grip(0.105), hold];
@@ -207,10 +244,14 @@ export async function createJourney(host: HTMLElement, small: boolean, onGiveUp:
       if (point > 0.01 && s > 2.6) pose.left = [free, hold];
       const scare = ramp(s, 2.49, 2.53) * (1 - ramp(s, 2.6, 2.68));
       const door = ramp(s, 2.05, 2.1) * (1 - ramp(s, 2.16, 2.22));
-      pose.duck = clamp(0.16 * moving + 0.9 * door + 0.95 * scare, 0, 1);
+      pose.duck = clamp((0.16 * moving + 0.9 * door + 0.95 * scare + 0.7 * (ramp(s, 3.44, 3.48) * (1 - ramp(s, 3.52, 3.56)) + ramp(s, 3.65, 3.68) * (1 - ramp(s, 3.71, 3.74)))) * (1 - wild), 0, 1);
       pose.lean = 0.1 * moving - 0.22 * scare;
+      pose.side = roll * 1.6;
       const front = robot.localToWorld(new THREE.Vector3(0, 0.45, -2.5));
-      pose.look = s < 0.83 || (s > 1.06 && s < 1.17) || s > 2.88 ? reader
+      pose.look = s < 0.83 || (s > 1.06 && s < 1.17) || (s > 2.88 && s < 2.97) || (s > 4.8 && s < 4.95) || s > 5.68 ? reader
+        : s > 5 ? robot.localToWorld(new THREE.Vector3(0, 1.5, -1))
+        : s > 4.1 ? robot.localToWorld(new THREE.Vector3(0.9 * Math.sin(clock * 0.7), 1.9, -2.4))
+        : s > 3.42 && s < 3.52 ? robot.localToWorld(new THREE.Vector3(-1.4, 0.6, -0.6)) : s > 3.63 && s < 3.72 ? robot.localToWorld(new THREE.Vector3(1.4, 0.6, -0.6))
         : s < 1.57 ? (moving > 0.05 ? robot.localToWorld(new THREE.Vector3(0.3, 1.5, -1.1)) : front)
           : s > 2.4 && s < 2.7 ? robot.localToWorld(new THREE.Vector3(0.1, -0.1, -0.7)) : front;
     }
@@ -218,12 +259,13 @@ export async function createJourney(host: HTMLElement, small: boolean, onGiveUp:
   }
 
   /** The big gestures, each at its own point, and only on the way forward. */
-  const CUES: [number, Clip][] = [[BEATS.run1 + 0.02, 'celebrate'], [BEATS.run2 + 0.015, 'celebrate']];
+  const CUES: [number, Clip][] = [[BEATS.run1 + 0.02, 'celebrate'], [BEATS.run2 + 0.015, 'celebrate'], [BEATS.tip + 0.02, 'celebrate'], [BEATS.tip + 0.3, 'wave']];
 
   function draw(dt: number): void {
     clock += dt;
     const s = now, at = storyPose(s);
-    const moved = Math.hypot(at.x - was.x, at.z - was.z) * Math.sign((at.x - was.x) - (at.z - was.z) || 1);
+    const [dx, dz] = [at.x - was.x, at.z - was.z], [cos, sin] = [Math.cos(at.turn), Math.sin(at.turn)];
+    const moved = dx * cos - dz * sin, slid = dx * sin + dz * cos;
     const speed = dt > 0 ? moved / dt : 0;
     robot.position.set(at.x, at.y, at.z);
     robot.rotation.y = -Math.PI / 2 + at.turn;
@@ -233,8 +275,9 @@ export async function createJourney(host: HTMLElement, small: boolean, onGiveUp:
     const goal = (on: number) => (free && s >= on ? 9.5 : 0);
     rateR += (goal(BEATS.run1) - rateR) * (1 - Math.exp(-dt * 5)); rateL += (goal(BEATS.run2) - rateL) * (1 - Math.exp(-dt * 5));
     const spun = (at.turn - was.turn) * 0.36;
-    spinR += rateR * dt * free + (moved + spun) / WHEEL_R; spinL += rateL * dt * free + (moved - spun) / WHEEL_R;
-    for (const w of wheels) w.node.rotation.x = -(w.right ? spinR : spinL);
+    // Going sideways, the wheels on each corner turn against each other.
+    for (const w of wheels) w.spin += (w.right ? rateR : rateL) * dt * free + (moved + (w.right ? spun : -spun) + (w.right === w.front ? -slid : slid)) / WHEEL_R;
+    for (const w of wheels) w.node.rotation.x = -w.spin;
 
     /* The body leans back as it speeds up and dips as it brakes. */
     if (dt > 0) {
@@ -242,8 +285,10 @@ export async function createJourney(host: HTMLElement, small: boolean, onGiveUp:
       pace = speed;
       for (let left = Math.min(dt, 0.05); left > 0; left -= 0.004) { const h = Math.min(0.004, left); swayRate += ((push - sway) * 240 - swayRate * 13) * h; sway += swayRate * h; }
       body.rotation.x = clamp(sway, -0.09, 0.09);
+      roll += (clamp(-slid / dt * 0.02, -0.05, 0.05) - roll) * (1 - Math.exp(-dt * 8));
+      body.rotation.z = roll;
       const buzz = free && s > BEATS.run1 ? 0.0012 : 0;
-      body.position.y = Math.sin(clock * 57) * buzz + (at.z < DOOR_Z - 1 ? Math.sin(at.z * 19) * 0.003 : 0);
+      body.position.y = Math.sin(clock * 57) * buzz + (at.z < DOOR_Z - 1 && at.z > EDGE_Z ? Math.sin(at.z * 19) * 0.003 : 0);
     }
     was = at;
     robot.updateMatrixWorld(true);
@@ -269,12 +314,12 @@ export async function createJourney(host: HTMLElement, small: boolean, onGiveUp:
     if (s < 1.1) { shop.type(LINES, typed, s >= BEATS.run2 ? 2 : s >= BEATS.run1 ? 1 : 0, clock); shop.lift(at.y); }
 
     const facts: Now = { s, t: clock, dt, robot: robot.position, turn: at.turn, speed: Math.abs(speed), power: 0.5 };
-    const near = [s < 1.4, s > 0.72 && s < 2.45, s > 1.72];
+    const near = [s < 1.4, s > 0.72 && s < 2.45, s > 1.72 && s < 4.16, s > BEATS.rise[0] - 0.02 && s < 4.16, s > 3.82 && s < BEATS.open[1] + 0.02, s > BEATS.open[0] - 0.01];
     places.forEach((p, i) => { if (!p) return; p.group.visible = near[i]!; if (near[i]) p.tick(facts); });
 
     /* The sensor looks down and ahead. While there is ground, the reading stays short. */
     let gap: Told['gap'] = null;
-    const seeing = s > 2.02;
+    const seeing = s > 2.02 && s < 3.02;
     ray.visible = hit.visible = seeing;
     if (seeing) {
       const nose = robot.localToWorld(new THREE.Vector3(0, 0.17, -HALF - 0.01));
@@ -289,24 +334,51 @@ export async function createJourney(host: HTMLElement, small: boolean, onGiveUp:
       if (s > 2.1 && s < 2.8) gap = { cm: Math.round(long * 100), x: ((label.x + 1) / 2) * size.w, y: ((1 - label.y) / 2) * size.h, far };
     }
 
+    /* The glowing ball: on the deck, then in the robot, then up into the HIVE. */
+    prize.visible = s > BEATS.rise[1] && s < BEATS.tip + 0.3;
+    if (prize.visible) {
+      const taken = ramp(s, BEATS.pick - 0.012, BEATS.pick + 0.012);
+      mark.copy(robot.localToWorld(tmp.set(0.03, 0.31 - 0.2 * Math.sin(taken * Math.PI), 0.04 - 0.3 * (1 - taken))));
+      prize.position.set(PRIZE.x, 0.1 + 0.02 * Math.sin(clock * 2.4), PRIZE.z).lerp(mark, taken);
+      if (s > BEATS.shots[3]) { shotAt(3, s, prize.position); const since = clamp((s - BEATS.tip) / 0.07, 0, 9); prize.position.y = Math.max(0.05, prize.position.y - Math.min(1, since) ** 2 * 0.42 - Math.max(0, since - 0.97) ** 2 * 0.7); prize.position.z += Math.min(0.95, Math.max(0, since - 0.97) * 0.22); }
+      prize.children[1]!.scale.setScalar(0.42 + 0.05 * Math.sin(clock * 5));
+    }
+    if (carried) carried.visible = s < BEATS.shots[2];
+    const push = s > 5.16 ? 1 : 0;
+    for (const f of flywheels) f.rotation.x -= push * 26 * dt;
+    if (roller) roller.rotation.x -= (s > 3.6 && s < 3.8 ? 16 : 0) * dt;
+
     dust.tick(clock, camera.position, dustColor);
     painter.draw();
     const spinning = free ? Math.max(rateR, rateL) * WHEEL_R : 0;
     const shown = Math.min(1.5, Math.max(Math.abs(speed), spinning));
-    tell({ s, power: shown > 0.03 ? 0.5 : 0, speed: shown, volts: 12.8 - shown * 0.5 - Math.min(0.3, Math.abs(sway) * 6), gap });
+    tell({ s, power: shown > 0.03 ? 0.5 : 0, speed: shown, volts: 12.8 - shown * 0.5 - Math.min(0.3, Math.abs(sway) * 6), gap, stick: s > 3.08 && s < 3.98 ? { x: dt > 0 ? clamp(slid / dt / 1.6, -1, 1) : 0, y: dt > 0 ? clamp(moved / dt / 1.6, -1, 1) : 0 } : null });
   }
 
   /* Each place is built just before the robot reaches it, and never in the middle of a frame that matters. */
-  const makers = [null, () => bay(paints, pics), () => crater(paints, pics)] as const;
-  const building = [true, false, false];
-  function prepare(i: number): void {
+  const makers: (() => Place | Promise<Place>)[] = [() => shop, () => bay(paints, pics), () => crater(paints, pics), () => yard(paints, pics), () => control(paints, pics),
+    async () => {
+      const [field, balls] = await Promise.all([model('field-biobuzz').then((g) => dress(g, 'field-biobuzz', renderer, grain, 'floor-biobuzz')), model('balls').then((g) => dress(g, 'balls', renderer, grain))]);
+      return arena(paints, pics, { field, balls });
+    }];
+  const building = [true, false, false, false, false, false];
+  async function prepare(i: number): Promise<void> {
     if (building[i] || gone) return;
     building[i] = true;
-    const p = makers[i]!()!;
+    const p = await makers[i]!();
+    if (gone) return;
     p.group.visible = true;
     p.tick({ s: i + 0.5, t: 0, dt: 0, robot: robot.position, turn: 0, speed: 0, power: 0 });
-    void renderer.compileAsync(p.group, camera, scene).then(() => { if (gone) return; p.group.visible = false; scene.add(p.group); places[i] = p; }, () => { scene.add(p.group); places[i] = p; });
+    await renderer.compileAsync(p.group, camera, scene).catch(() => undefined);
+    if (gone) return;
+    p.group.visible = false;
+    scene.add(p.group);
+    places[i] = p;
   }
+  /** The robot waits here if the next place is still being built. */
+  const WAIT = [0, 0.98, 1.78, BEATS.rise[0] - 0.05, 3.8, 4.92];
+  /** When to start building each place. */
+  const EARLY = [0, 0.12, 0.95, 1.9, 2.9, 3.4];
 
   function frame(t: number): void {
     raf = 0;
@@ -315,11 +387,11 @@ export async function createJourney(host: HTMLElement, small: boolean, onGiveUp:
     last = t;
     // The story trails the scroll a little, and a big jump is crossed quickly but not at once.
     let stop = want;
-    if (!places[1]) stop = Math.min(stop, 0.98);
-    if (!places[2]) stop = Math.min(stop, 1.78);
+    places.forEach((p, i) => { if (!p) stop = Math.min(stop, WAIT[i]!); });
     now += clamp((stop - now) * (1 - Math.exp(-dt * 6.5)), -1.1 * dt, 1.1 * dt);
     if (Math.abs(stop - now) < 0.00002) now = stop;
-    if (!held) { if (now > 0.12 || want > 0.3) prepare(1); if (now > 0.95 || want > 1.4) prepare(2); }
+    // One at a time, so a long jump down the page does not build them all in the same moment.
+    if (!held) { const i = places.findIndex((p) => !p); if (i > 0 && (now > EARLY[i]! || want > WAIT[i]! - 0.3)) prepare(i).catch(onGiveUp); }
     draw(held ? 0 : dt);
     if (!held) raf = requestAnimationFrame(frame);
   }
@@ -334,9 +406,7 @@ export async function createJourney(host: HTMLElement, small: boolean, onGiveUp:
     // For taking the still pictures: any moment of the story, held.
     const pick = Number(new URLSearchParams(location.search).get('still')) || 0;
     if (pick > 0) {
-      if (pick > 0.8) prepare(1);
-      if (pick > 1.7) prepare(2);
-      while ((pick > 0.8 && !places[1]) || (pick > 1.7 && !places[2])) await new Promise((r) => setTimeout(r, 30));
+      for (let i = 1; i < 6; i++) if (pick > WAIT[i]! - 0.2) await prepare(i);
       held = false;
       for (now = Math.max(0, pick - 0.05); now < pick; now += 0.001) { draw(1 / 60); }
       now = want = pick;
@@ -345,8 +415,9 @@ export async function createJourney(host: HTMLElement, small: boolean, onGiveUp:
     }
   }
   return {
-    goTo(s) { want = clamp(s, 0, 3); wake(); },
+    goTo(s) { want = clamp(s, 0, LAST); wake(); },
     begin() { if (!held || posing()) return; held = false; nebulaGuy.act('wave'); wake(); },
+    act(clip) { if (!held && now < 0.15) nebulaGuy.act(clip); },
     destroy() { gone = true; cancelAnimationFrame(raf); unfit(); document.removeEventListener('visibilitychange', wake); nebula.dispose(); dispose(scene, renderer); },
   };
 }

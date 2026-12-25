@@ -4,7 +4,7 @@ import { movedTo } from '../learn/course';
    thing that reliably deep-links. See docs/ARCHITECTURE.md. */
 
 export interface Route {
-  name: 'home' | 'match' | 'drive' | 'mentor' | 'about' | 'progress' | 'class' | 'jobs' | 'join' | 'teams' | 'workshop' | 'booth' | 'privacy' | 'glossary' | 'learn' | 'run' | 'notfound';
+  name: 'home' | 'match' | 'drive' | 'mentor' | 'about' | 'progress' | 'class' | 'jobs' | 'join' | 'teams' | 'workshop' | 'booth' | 'privacy' | 'glossary' | 'learn' | 'notfound';
   /** A lesson, a class code, or the name of a mentor sheet. */
   param: string | null;
 }
@@ -24,7 +24,7 @@ export function parseHash(hash: string): Route {
     case 'drive':
       return tail === undefined ? { name: 'drive', param: null } : tail === 'scored-run' ? { name: 'match', param: null } : { name: 'notfound', param: null };
     case 'run':
-      return { name: 'run', param: null };
+      return { name: 'home', param: null };
     case 'match':
       return { name: 'match', param: null };
     case 'mentor':
@@ -58,6 +58,7 @@ export function currentHash(hash: string): string | null {
   const head = hash.replace(/^#\/?/, '').split('/')[0]!;
   const route = parseHash(hash);
   if (['club', 'lesson', 'chart'].includes(head)) return route.param ? `#/learn/${route.param}` : '#/learn';
+  if (head === 'run') return '#/';
   if (head === 'play') return '#/drive';
   if (head === 'match') return '#/drive/scored-run';
   if (/^#\/?mentor\/\d$/.test(hash)) return '#/mentor';

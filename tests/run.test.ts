@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import content from '../content/home/run.json';
-import { BEATS, LINES, storyPose } from '../src/ui/three/run/story';
-import { DOOR_Z, EDGE_Z, TURN_X, ground } from '../src/ui/three/run/land';
+import content from '../content/home/home.json';
+import { BEATS, HALF, LAST, LINES, PRIZE, ROCKS, rockX, storyPose } from '../src/ui/three/run/story';
+import { DOOR_Z, EDGE_Z, HUB, LAUNCH_Z, TURN_X, ground } from '../src/ui/three/run/land';
 
 /* The home page's robot run: the words, the code and the robot have to agree. */
 
@@ -15,7 +15,7 @@ describe('the robot run', () => {
   });
   it('gives the same place whichever way the page is scrolled, with no jumps', () => {
     let last = storyPose(0);
-    for (let s = 0; s <= 3; s += 0.002) {
+    for (let s = 0; s <= LAST; s += 0.002) {
       const p = storyPose(s);
       expect(Math.hypot(p.x - last.x, p.y - last.y, p.z - last.z)).toBeLessThan(0.06);
       last = p;
@@ -38,6 +38,36 @@ describe('the robot run', () => {
   it('has flat ground on the road and a real drop past the edge', () => {
     for (let z = DOOR_Z - 1.2; z > EDGE_Z + 0.02; z -= 0.1) expect(Math.abs(ground(TURN_X, z))).toBeLessThan(0.03);
     expect(ground(TURN_X, EDGE_Z - 0.4)).toBeLessThan(-1.2);
+  });
+  it('slides between the rocks without touching one, and picks up the ball', () => {
+    for (let s = 3; s < 4; s += 0.002) {
+      const p = storyPose(s);
+      // Nebula rides a step behind the robot, so the pair is about a meter long.
+      ROCKS.forEach((r, i) => {
+        const dx = Math.max(0, Math.abs(rockX(i as 0 | 1, s) - p.x) - HALF), dz = Math.max(0, p.z - HALF - r.z, r.z - (p.z + 0.5));
+        expect(Math.hypot(dx, dz), `rock ${i + 1} at ${s.toFixed(3)}`).toBeGreaterThan(r.r * 0.95);
+      });
+    }
+    const at = storyPose(BEATS.pick);
+    expect(at.x).toBeCloseTo(PRIZE.x, 1);
+    expect(at.z - HALF - PRIZE.z).toBeLessThan(0.1);
+  });
+  it('stops where the arena says a launch goes in, before anything is launched', () => {
+    const stop = storyPose(BEATS.shots[0]);
+    expect(stop.z).toBeCloseTo(LAUNCH_Z, 3);
+    expect(stop.x - HUB.x).toBeCloseTo(-0.3237, 3);
+    expect(BEATS.shots[3] + BEATS.flight).toBeLessThan(BEATS.tip + 0.001);
+    expect(storyPose(LAST)).toEqual(stop);
+  });
+  it('has a picture and a lit line for every place', () => {
+    expect(content.stops).toHaveLength(6);
+    content.stops.forEach((stop, i) => {
+      expect(stop.picture).toBe(`run-${i + 1}`);
+      for (const l of stop.lines) if (l.on[0]! < 9) { expect(l.on[0]).toBeGreaterThanOrEqual(i); expect(l.on[1]).toBeLessThanOrEqual(i + 1.03); }
+    });
+  });
+  it('keeps every line of code whole on a phone', () => {
+    for (const s of content.stops) for (const l of s.lines) expect(l.code.length).toBeLessThanOrEqual(42);
   });
   it('keeps the words short', () => {
     for (const s of content.stops) expect(s.says.split(' ').length).toBeLessThan(26);

@@ -213,6 +213,8 @@ export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
   }
 
   let stopped = false;
+  // The browser can take the graphics chip away. The page shows its pictures instead of a black screen.
+  renderer.domElement.addEventListener('webglcontextlost', () => { if (!stopped && renderer.domElement.isConnected) { stopped = true; onGiveUp(); } });
   /** The first beats also load and compile, which happens once. */
   let warmUp = 2;
   let beats: number[] = [];

@@ -46,21 +46,19 @@ export function startApp(root: HTMLElement): void {
     outlet.firstElementChild?.dispatchEvent(new CustomEvent('nebula:leave', { bubbles: false }));
 
     document.title = titleFor(route);
-    document.body.dataset.route = route.name === 'run' ? 'home' : route.name === 'learn' && route.param ? 'lesson' : route.name;
+    document.body.dataset.route = route.name === 'learn' && route.param ? 'lesson' : route.name;
     switch (route.name) {
       case 'learn':
       case 'drive':
-      case 'run':
       case 'match': {
         if (route.name === 'learn' && !lessonFor(route.param ?? '')?.ready) {
           mount(outlet, route.param === null ? coursePage() : plainPage('There is no lesson at this address', 'All the lessons are on one page.', el('a', { class: 'btn btn-go', href: '#/learn', text: 'See the lessons' })));
           break;
         }
         const ticket = ++renderTicket;
-        mount(outlet, el('p', { class: 'loading', role: 'status', text: route.name === 'learn' ? 'Opening the lesson' : route.name === 'drive' ? 'Opening the arena' : route.name === 'run' ? 'Opening the robot run' : 'Opening the field' }));
+        mount(outlet, el('p', { class: 'loading', role: 'status', text: route.name === 'learn' ? 'Opening the lesson' : route.name === 'drive' ? 'Opening the arena' : 'Opening the field' }));
         void (route.name === 'learn' ? import('./learn/lessonPage').then((m) => m.learnLessonPage(route.param!))
           : route.name === 'drive' ? import('./arena/page').then((m) => m.arenaPage())
-          : route.name === 'run' ? import('./pages/run').then((m) => m.runPage())
           : import('./club/match').then((m) => m.matchPage())
         ).then((page) => {
           if (ticket !== renderTicket) { page.dispatchEvent(new CustomEvent('nebula:leave')); return; }
@@ -162,7 +160,6 @@ function titleFor(route: Route): string {
   const base = 'Nebula Academy';
   switch (route.name) {
     case 'drive': return `Drive · ${base}`;
-    case 'run': return `The robot run · ${base}`;
     case 'match': return `Watch a scored run · ${base}`;
     case 'mentor': return `For mentors · ${base}`;
     case 'jobs': return `Team jobs · ${base}`;

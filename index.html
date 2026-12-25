@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Nebula Academy: learn the code that runs our robot</title>
-    <meta name="description" content="Ten short lessons for robotics club beginners. Write real Java, watch a robot run it, and get ready to help with BIOBUZZ." />
+    <meta name="description" content="Free lessons for robotics club beginners. Write real Java, watch a robot run it, and get ready to help with BIOBUZZ." />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#F3F5F7" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0B0E13" media="(prefers-color-scheme: dark)" />
@@ -15,9 +15,11 @@
          run. This starts it early, only when the page opens on home. -->
     <script>
       if (location.hash === '' || location.hash === '#/' || location.hash === '#') {
-        var l = document.createElement('link');
-        l.rel = 'preload'; l.as = 'image'; l.type = 'image/webp'; l.fetchPriority = 'high';
-        l.href = innerWidth <= 1000 ? './art/home-hero-1000.webp' : './art/home-hero.webp';
+        var l = document.createElement('link'), r = innerWidth / innerHeight;
+        var cut = r <= 0.85 ? ['tall', [800, 1400], '100vw'] : r <= 1.5 ? ['mid', [1200, 2000], '100vw'] : ['wide', [1900, 2800, 4200], 'max(100vw, 260vh)'];
+        l.rel = 'preload'; l.as = 'image'; l.type = 'image/avif'; l.fetchPriority = 'high';
+        l.imageSrcset = cut[1].map(function (w) { return './art/run-0-' + cut[0] + '-' + w + '.avif ' + w + 'w'; }).join(', ');
+        l.imageSizes = cut[2];
         document.head.appendChild(l);
       }
     </script>

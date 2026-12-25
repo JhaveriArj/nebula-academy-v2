@@ -43,7 +43,7 @@ function securityMeta(supabaseUrl: string | undefined) {
   };
 }
 
-/* The files public/sw.js keeps for the booth page: everything but the home page's 3D flight, which
+/* The files public/sw.js keeps for the booth page: everything but the home page's 3D, which
    has pictures to fall back on. */
 const offlineList = () => ({
   name: 'nebula-offline-list',
@@ -53,7 +53,7 @@ const offlineList = () => ({
     if (!existsSync(dist)) return;
     const files = readdirSync(dist, { recursive: true, withFileTypes: true })
       .filter((f) => f.isFile()).map((f) => `${f.parentPath}/${f.name}`.slice(dist.length + 1).replaceAll('\\', '/'))
-      .filter((f) => !/^(sw\.js|offline\.json)$|\.txt$|(^|\/)\.|^assets\/(rapier|page-)|^3d\/(path-world|robot-hero|mascot|ground|worn|sky|planet)|@2x|^art\/(.*\.svg|logo\.png|mascot-.*)$/.test(f));
+      .filter((f) => !/^(sw\.js|offline\.json)$|\.txt$|(^|\/)\.|^assets\/(rapier|page-)|^3d\/(robot-hero|mascot|ground|worn|cloth)|@2x|^art\/(.*\.svg|logo\.png|mascot-.*)$/.test(f));
     writeFileSync(`${dist}/offline.json`, JSON.stringify(files));
   },
 });

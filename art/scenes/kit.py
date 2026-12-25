@@ -1,4 +1,4 @@
-"""Shared helpers for robots.py, fields.py and path_world.py: a small mesh builder, materials,
+"""Shared helpers for the scene scripts: a small mesh builder, materials,
 baked ambient occlusion, GLB export with packed normals and colours, and film-style rendering.
 Metres, Z up, +Y forward. See docs/ART_PIPELINE.md."""
 import json, math, os, random, struct, subprocess, sys

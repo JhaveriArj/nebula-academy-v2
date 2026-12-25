@@ -14,7 +14,7 @@ describe('old addresses', () => {
       expect(currentHash(hash)).toBe(`#/learn/${parseHash(hash).param}`);
     }
   });
-  it.each([['#/chart', '#/learn'], ['#/club', '#/learn'], ['#/lesson', '#/learn'], ['#/match', '#/drive/scored-run'], ['#/play', '#/drive'], ['#/mentor/0', '#/mentor'], ['#/mentor/5', '#/mentor']])('%s is now %s', (old, now) => {
+  it.each([['#/chart', '#/learn'], ['#/club', '#/learn'], ['#/lesson', '#/learn'], ['#/match', '#/drive/scored-run'], ['#/play', '#/drive'], ['#/run', '#/'], ['#/mentor/0', '#/mentor'], ['#/mentor/5', '#/mentor']])('%s is now %s', (old, now) => {
     expect(currentHash(old)).toBe(now);
     expect(parseHash(now).name).not.toBe('notfound');
   });

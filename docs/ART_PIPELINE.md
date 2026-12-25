@@ -39,7 +39,6 @@ Named parts are separate objects whose origin is their pivot. Everything else is
 | `field-plain.glb` | none |
 | `field-biobuzz.glb` | `hive_red` `hive_blue` (tilt on X about the pivot; modelled level, code sets plus or minus 30 degrees) |
 | `mascot.glb` | armature with clips `idle` `point` `think` `confused` `wave` `celebrate` |
-| `path-world.glb` | empties `stop_01` to `stop_10` (where each lesson is), `cam_00` to `cam_10` and `look_00` to `look_10` (camera places and targets), `mascot_spot`, `robot_spot` |
 
 Each robot and field is baked to two pictures: `<name>-color.webp`, and `<name>-orm.webp` (soft shadow in
 red, roughness in green, metal in blue). Fine surface grain comes from the shared `grain-*.webp`.
