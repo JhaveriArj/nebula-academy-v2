@@ -373,6 +373,7 @@
   "learned": "You just learned to test one motor at a time, slowly.",
   "next": "Next you will use it to finish a real job for the team.",
   "list": {
+   "names": true,
    "title": "Before you press start on a real robot",
    "says": "Go through this with the code lead or a mentor. Do every line, every time.",
    "items": [

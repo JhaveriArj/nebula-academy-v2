@@ -311,19 +311,20 @@ export async function arenaPage(from: string | null = null): Promise<HTMLElement
     volume.addEventListener('change', () => sound.play('gate'));
     const speedWords = () => `Speed: ${arenaSaved().half ? 'half' : 'full'}`;
     const helpWords = () => `Hold bad throws: ${arenaSaved().help ? 'on' : 'off'}`;
+    const { play, picks } = menuBody({ round: round.id, which: panel.which, begin: (id) => begin(id), openFix, robot: start, level: start });
     mount(dialog, el('div', { class: 'arena-menu-top' }, el('h2', { text: 'The arena' }), back),
       lesson ? el('div', { class: 'arena-buttons' }, el('a', { class: 'btn', href: learnHref(lesson.id), text: `Back to lesson ${lesson.n}` }), button(`Run my code from lesson ${lesson.n}`, () => begin('free', 'lesson'))) : null,
-      ...menuBody({ round: round.id, which: panel.which, begin: (id) => begin(id), openFix, robot: start, level: start }),
-      el('h3', { text: 'Settings' }),
+      ...play,
+      el('details', { class: 'arena-fold', name: 'arena-fold' }, el('summary', {}, el('strong', { text: 'Robots and settings' }), el('span', { text: 'Pick your robot, how well the computer drives, the camera, speed and sound.' })), picks,
       el('div', { class: 'arena-buttons' },
         button(helpWords(), (e) => { saveArena({ help: !arenaSaved().help }); game.careful(arenaSaved().help && typeof panel.which !== 'number' && panel.which !== 'lesson'); (e.currentTarget as HTMLElement).textContent = helpWords(); }),
         button(speedWords(), (e) => { saveArena({ half: !arenaSaved().half }); (e.currentTarget as HTMLElement).textContent = speedWords(); }),
         button(`Camera: ${CAMERA_NAMES[camera]}`, (e) => { turnCamera(); (e.currentTarget as HTMLElement).textContent = `Camera: ${CAMERA_NAMES[camera]}`; }),
         soundButton, el('label', { class: 'arena-volume' }, 'Volume', volume)),
       el('p', { text: 'Hold bad throws keeps a ball in the robot until it can go in. Turn it off when you want to aim by yourself. Half speed gives you more time to think. The Cup is always full speed.' }),
+        el('div', { class: 'arena-buttons' }, button('Change keys', openKeys))),
       el('div', { class: 'arena-buttons' },
         button('Show the Java', () => { leaving = !restart; dialog.close(); openCode(true); }),
-        button('Change keys', openKeys),
         el('a', { class: 'btn', href: '#/drive/scored-run', text: 'Watch a scored run' }),
         el('a', { class: 'btn', href: '#/', text: 'Leave the arena' })),
       el('details', { class: 'arena-all' }, el('summary', { text: 'All the controls' }), rows([...controlRows(kind, jobs), ...moreRows(kind, jobs)]),

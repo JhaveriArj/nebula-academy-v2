@@ -309,6 +309,7 @@
    "says": "Run the team auto with your change in it, in front of the crowd."
   },
   "list": {
+   "names": true,
    "title": "Share your change",
    "says": "Most teams keep their code on [[GitHub]]. You make a [[branch]], save a [[commit]], and open a [[pull request]]. Ask the code lead to do it with you once. The git lines go in the Terminal tab of Android Studio.",
    "items": [

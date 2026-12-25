@@ -296,6 +296,7 @@
   "learned": "You just learned to connect your code to the parts of a robot.",
   "next": "Next you will use it to test on a real robot, with care.",
   "list": {
+   "names": true,
    "title": "On your own computer",
    "says": "Do these with a mentor or the code lead. Tick each one as you go.",
    "items": [

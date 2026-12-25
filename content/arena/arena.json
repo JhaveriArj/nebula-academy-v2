@@ -2,16 +2,19 @@
   "modes": [
     {
       "id": "first",
+      "front": true,
       "name": "First drive",
       "says": "One minute. Learn to drive, pick up and launch by doing it."
     },
     {
       "id": "free",
+      "front": true,
       "name": "Free drive",
       "says": "No clock. Drive, launch and try things."
     },
     {
       "id": "match",
+      "front": true,
       "name": "2-minute match",
       "says": "You are red. One computer robot is blue. Tip your HIVE for 20 points."
     },

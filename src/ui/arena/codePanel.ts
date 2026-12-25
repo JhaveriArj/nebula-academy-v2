@@ -1,3 +1,4 @@
+import names from '../../../content/learn/names.json';
 import words from '../../../content/arena/arena.json';
 import fixWords from '../../../content/arena/fixes.json';
 import auto from '../../../content/arena/auto.java?raw';
@@ -90,7 +91,7 @@ export function createCodePanel(on: {
     mount(element,
       el('div', { class: 'arena-panel-top' }, title, button('Close', () => open(false, false))),
       tabRow, task, code.element, told,
-      el('div', { class: 'arena-panel-foot' }, el('button', { type: 'button', class: 'btn btn-go', onclick: run }, icon('run', 18), 'Run'), checkButton, hintButton, button('Copy my code', () => void copy()), button('Put it back', putBack)),
+      el('div', { class: 'arena-panel-foot' }, el('button', { type: 'button', class: 'btn btn-go', onclick: run }, icon('run', 18), 'Run'), checkButton, hintButton, button('Copy my code', () => void copy()), button('Put it back', putBack), el('p', { class: 'arena-names', text: names.note })),
       el('div', { class: 'arena-screen' }, el('p', { text: 'Driver’s screen' }), screen));
     show();
     return code;
@@ -139,7 +140,7 @@ export function createCodePanel(on: {
     const name = /\bclass\s+(\w+)/.exec(text)?.[1] ?? 'MyDrive';
     try {
       await navigator.clipboard.writeText(text);
-      mount(told, el('p', { text: problem ? `Copied, but line ${problem.line} still has a problem. Fix it before you use the code.` : `Copied. In Android Studio, paste it into a new file called ${name}.java in the teamcode folder.` }), problem ? null : el('p', { text: 'A real robot needs motors with the same names as this code. Ask your code lead before you run it.' }));
+      mount(told, el('p', { text: problem ? `Copied, but line ${problem.line} still has a problem. Fix it before you use the code.` : `Copied. In Android Studio, paste it into a new file called ${name}.java in the teamcode folder.` }), problem ? null : el('p', { text: 'Ask your code lead before you run it.' }));
     } catch { mount(told, el('p', { text: 'This browser did not allow copying. Click in the code, select all of it, and copy it by hand.' })); }
   }
 

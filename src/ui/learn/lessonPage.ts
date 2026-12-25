@@ -1,3 +1,4 @@
+import names from '../../../content/learn/names.json';
 import { check, TookTooLong } from '../../club/client';
 import { fill } from '../../club/facts';
 import { mixed } from '../../club/order';
@@ -240,7 +241,7 @@ function build({ stop, lesson, code, lines }: Loaded, review: { from: string; q:
   }
 
   function checklist(list: Checklist): HTMLElement {
-    return el('section', { class: 'extra ticks', 'aria-label': list.title }, el('h3', { text: list.title }), list.says ? words(list.says) : null,
+    return el('section', { class: 'extra ticks', 'aria-label': list.title }, el('h3', { text: list.title }), list.says ? words(list.says) : null, list.names ? el('p', { class: 'note', text: names.note }) : null,
       el('ul', {}, ...list.items.map((item) => el('li', {}, el('label', {}, el('input', { type: 'checkbox' }), el('span', { text: item }))))), list.note ? el('p', { class: 'note', text: list.note }) : null);
   }
 

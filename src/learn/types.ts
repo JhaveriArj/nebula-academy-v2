@@ -31,7 +31,7 @@ export interface SmallerStep { title: string; ask: string; code: string; done: s
 /** An optional job inside the lesson. `card` is what the last step says about it. */
 export interface Practice extends Task { card: string }
 /** Something to do away from the screen, ticked off by hand. Nothing is saved. */
-export interface Checklist { title: string; says?: string; items: string[]; note?: string }
+export interface Checklist { /** These steps use the real robot, so it warns that part names may differ (content/learn/names.json). */ names?: true; title: string; says?: string; items: string[]; note?: string }
 
 /** The finished program, driving the arena's robot. Left out where it would show nothing new. */
 export interface ArenaTry {

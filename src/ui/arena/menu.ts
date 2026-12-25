@@ -12,7 +12,7 @@ import { FIXES, fixDone, type Which } from './codePanel';
 /* What the arena's menu and results screens are made of. */
 
 export type Medal = 'gold' | 'silver' | 'bronze';
-export interface RoundWords { id: RoundId; name: string; says: string; next?: string; medals?: Record<Medal, number> }
+export interface RoundWords { id: RoundId; /** On show when the menu opens. The rest are under "More ways to play". */ front?: true; name: string; says: string; next?: string; medals?: Record<Medal, number> }
 const MODES = words.modes as RoundWords[], DRILL_WORDS = words.drills as (RoundWords & { id: DrillId; medals: Record<Medal, number> })[];
 export const ROUNDS: readonly RoundWords[] = [...MODES, ...DRILL_WORDS];
 const cap = (s: string) => s[0]!.toUpperCase() + s.slice(1);
@@ -25,7 +25,7 @@ function pick<T extends string>(label: string, from: readonly { id: string; name
   return el('div', { class: 'arena-pick', role: 'group', 'aria-label': label }, el('span', { text: label }), ...all);
 }
 
-export function menuBody(on: { round: RoundId; which: Which; begin(id: RoundId): void; openFix(n: number): void; robot(): void; level(): void }): HTMLElement[] {
+export function menuBody(on: { round: RoundId; which: Which; begin(id: RoundId): void; openFix(n: number): void; robot(): void; level(): void }): { play: HTMLElement[]; picks: HTMLElement } {
   const row = (r: RoundWords) => {
     const best = arenaSaved().best[r.id], medal = best === undefined ? null : medalFor(r, best);
     const mark = r.id === 'cup' ? `${arenaSaved().cups ? `Won: ${arenaSaved().cups}. ` : ''}Next: ${words.cup[arenaSaved().cup]}` : r.id === 'rush' && best !== undefined ? `Best: ${tipsWords(best)}` : r.medals ? (best === undefined ? `Gold: ${r.medals.gold} s` : `${medal ? cap(medal) + ', ' : ''}${secs(best)}`) : best === undefined ? null : `Best: ${best} points`;
@@ -35,17 +35,21 @@ export function menuBody(on: { round: RoundId; which: Which; begin(id: RoundId):
   const robotSays = el('p', { class: 'arena-robot-says' });
   const saySo = () => { robotSays.textContent = words.robots.find((r) => r.id === arenaSaved().make)!.says; };
   saySo();
-  return [
-    el('ul', { class: 'arena-rounds' }, ...MODES.map(row)),
-    el('div', { class: 'arena-picks' },
+  /** A row that opens. Only one is open at a time, so the menu stays short. */
+  const fold = (title: string, says: string, open: boolean, ...inside: (HTMLElement | null)[]) => el('details', { class: 'arena-fold', name: 'arena-fold', ...(open ? { open: true } : {}) }, el('summary', {}, el('strong', { text: title }), el('span', { text: says })), ...inside);
+  const more = MODES.filter((r) => !r.front), fixing = typeof on.which === 'number';
+  return { play: [
+    el('ul', { class: 'arena-rounds' }, ...MODES.filter((r) => r.front).map(row)),
+    fold('Drills', `Ten short ones. Each is timed, and your best run comes back as a ghost to race.${gold ? ` Gold medals: ${gold} of ${DRILL_WORDS.length}.` : ''}`, isDrill(on.round) && !fixing,
+      el('ul', { class: 'arena-rounds is-drills' }, ...DRILL_WORDS.map(row))),
+    fold('More ways to play', 'Longer matches, the Cup, two players, and code to fix.', fixing || more.some((r) => r.id === on.round),
+      el('ul', { class: 'arena-rounds' }, ...more.map(row)),
+      el('h3', { text: 'Fix the code' }), el('p', { text: 'Five programs with one thing wrong in each. Drive it, find it, fix it.' }),
+      el('ol', { class: 'arena-fixes' }, ...FIXES.map((f, i) => el('li', {}, el('button', { type: 'button', onclick: () => on.openFix(i), ...(i === on.which ? { 'aria-current': 'true' } : {}) }, el('strong', { text: `${i + 1}. ${f.title}` }), fixDone(i) ? el('span', { class: 'arena-best', text: 'Fixed' }) : null))))),
+  ], picks: el('div', { class: 'arena-picks' },
       pick<Make>('Your robot', words.robots, () => arenaSaved().make, (make) => { saveArena({ make }); saySo(); on.robot(); }), robotSays,
       pick<Make>('Player 2’s robot', words.robots, () => arenaSaved().make2, (make2) => { saveArena({ make2 }); if (hasTwo(on.round)) on.level(); }),
-      pick<Level>('The computer', words.levels, () => arenaSaved().level, (level) => { saveArena({ level }); if (isMatch(on.round)) on.level(); })),
-    el('h3', { text: 'Ten drills' }), el('p', { text: 'Each one is timed. Your best run comes back as a ghost to race.' + (gold ? ` Gold medals: ${gold} of ${DRILL_WORDS.length}.` : '') }),
-    el('ul', { class: 'arena-rounds is-drills' }, ...DRILL_WORDS.map(row)),
-    el('h3', { text: 'Fix the code' }), el('p', { text: 'Five programs with one thing wrong in each. Drive it, find it, fix it.' }),
-    el('ol', { class: 'arena-fixes' }, ...FIXES.map((f, i) => el('li', {}, el('button', { type: 'button', onclick: () => on.openFix(i), ...(i === on.which ? { 'aria-current': 'true' } : {}) }, el('strong', { text: `${i + 1}. ${f.title}` }), fixDone(i) ? el('span', { class: 'arena-best', text: 'Fixed' }) : null)))),
-  ];
+      pick<Level>('The computer', words.levels, () => arenaSaved().level, (level) => { saveArena({ level }); if (isMatch(on.round)) on.level(); })) };
 }
 
 export const tipsWords = (n: number): string => (n === 1 ? '1 TIP' : `${n} TIPs`);
