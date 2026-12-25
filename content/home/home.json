@@ -47,7 +47,7 @@
         { "code": "while (ground < 50) {", "on": [2.03, 2.52] },
         { "code": "  leftDrive.setPower(0.3);", "on": [2.03, 2.52] },
         { "code": "  rightDrive.setPower(0.3);", "on": [2.03, 2.52] },
-        { "code": "  ground = distanceSensor.getDistance(CM);", "on": [2.03, 2.52] },
+        { "code": "  ground = distanceSensor.getDistance(DistanceUnit.CM);", "on": [2.03, 2.52] },
         { "code": "}", "on": [9, 9] },
         { "code": "leftDrive.setPower(0);", "on": [2.52, 2.7] },
         { "code": "rightDrive.setPower(0);", "on": [2.52, 2.7] }

@@ -26,7 +26,8 @@
 .trip-go { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-4); }
 .trip-hint { color: var(--sky-ink-2); }
 .trip:not(.is-coming) .trip-hint { display: none; }
-.trip-code { width: max-content; max-width: 100%; min-width: min(420px, 100%); margin-bottom: 0; padding: var(--s-3) 0; border: 1px solid var(--sky-line); border-radius: var(--radius); background: color-mix(in srgb, var(--sky-2) 88%, transparent); color: var(--sky-ink); font-family: var(--mono); font-size: 1rem; line-height: 1.8; overflow: hidden; }
+/* The letters get smaller before a line of code is cut. `--longest` is how many letters the longest line has. */
+.trip-code { width: max-content; min-width: min(420px, 100%); margin-bottom: 0; padding: var(--s-3) 0; border: 1px solid var(--sky-line); border-radius: var(--radius); background: color-mix(in srgb, var(--sky-2) 88%, transparent); color: var(--sky-ink); font-family: var(--mono); font-size: min(1rem, (46vw - 2 * var(--s-4)) / (var(--longest) * 0.61)); line-height: 1.8; overflow: hidden; }
 .trip-line { display: block; min-height: 1.8em; padding: 0 var(--s-4); white-space: pre; transition: background-color 120ms linear; }
 .trip-line.is-on { background: var(--flare); color: var(--on-flare); font-weight: 650; }
 .trip-line.is-typing::after { content: ''; display: inline-block; width: 0.55em; height: 1.1em; margin-inline-start: 2px; vertical-align: -0.18em; background: var(--dark-flare); }
@@ -93,7 +94,7 @@ body[data-route='home'] .site-footer { z-index: 4; }
 .trip:not(.is-coming) .trip-start { display: none; }
 
 @media (max-width: 1240px) { .trip-name span { display: none; } .trip-jump[aria-current] .trip-name span { display: inline; } .trip-bar ol { grid-template-columns: repeat(6, auto); } .trip-jump { min-width: 44px; } }
-@media (max-width: 1100px) { .trip-place { padding-inline: var(--s-5); } .is-coming .trip-words { left: var(--s-5); } .trip-words { width: 44%; } .trip-code { font-size: 0.9375rem; } .trip-line { padding-inline: var(--s-3); } .trip-bar { padding-inline: var(--s-5); } }
+@media (max-width: 1100px) { .trip-place { padding-inline: var(--s-5); } .is-coming .trip-words { left: var(--s-5); } .trip-words { width: 44%; } .trip-code { font-size: min(0.9375rem, (46vw - 2 * var(--s-3)) / (var(--longest) * 0.61)); } .trip-line { padding-inline: var(--s-3); } .trip-bar { padding-inline: var(--s-5); } }
 
 /* A phone: the picture on top, the words under it. */
 @media (max-aspect-ratio: 85/100) {
@@ -110,8 +111,8 @@ body[data-route='home'] .site-footer { z-index: 4; }
   .trip h1 { font-size: 2.125rem; }
   .trip h2 { font-size: 1.75rem; }
   .trip-says { font-size: 1.0625rem; line-height: 1.45; }
-  .trip-code { width: 100%; font-size: min(0.875rem, 3.45vw); line-height: 1.6; }
-  .trip-line { padding-inline: 8px; }
+  .trip-code { width: auto; min-width: 0; margin-inline: calc(-1 * var(--s-4)); border-inline: 0; border-radius: 0; font-size: min(0.875rem, (100vw - 14px) / (var(--longest) * 0.562)); letter-spacing: -0.02em; line-height: 1.6; }
+  .trip-line { padding-inline: clamp(6px, (100vw - var(--longest) * 8.2px) / 2, var(--s-4)); }
   .trip-bar { padding: var(--s-2) var(--s-4) var(--s-3); gap: var(--s-3); }
   .trip-jump[aria-current] .trip-name span { display: none; }
   .trip-bar ol { grid-template-columns: repeat(6, 1fr); gap: 0; }

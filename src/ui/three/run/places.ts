@@ -413,7 +413,7 @@ export function crater(paints: Paints, pics: Pictures): Place {
   land.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3));
   land.setIndex(faces);
   land.computeVertexNormals();
-  const soil = new THREE.MeshStandardMaterial({ color: 0x67586a, vertexColors: true, roughness: 0.95, metalness: 0 });
+  const soil = new THREE.MeshStandardMaterial({ color: 0x57495f, vertexColors: true, roughness: 0.95, metalness: 0 });
   weather(soil, { map: pics.ground, size: 2.6, bump: 0.85, tone: 0.95, rough: 0.1 });
   const terrain = new THREE.Mesh(land, soil);
   terrain.receiveShadow = true;
@@ -441,23 +441,34 @@ export function crater(paints: Paints, pics: Pictures): Place {
 
   const k = new Kit(paints);
   /* The outside of the base, seen when the camera looks back or passes the door. */
-  k.box('hull', [4.8, 4.2, 0.4], [TURN_X - 4.2, 2.1, DOOR_Z - 0.35]).box('hull', [4.8, 4.2, 0.4], [TURN_X + 4.2, 2.1, DOOR_Z - 0.35]).box('hull', [3.8, 1.5, 0.4], [TURN_X, 3.6, DOOR_Z - 0.35]);
-  for (const x of [-6.2, -4.6, -3, -1.95, 1.95, 3, 4.6, 6.2]) k.box('dark', [0.2, 4.3, 0.3], [TURN_X + x, 2.15, DOOR_Z - 0.6], undefined, 0.04);
-  k.box('dark', [3.6, 0.03, 0.9], [TURN_X, 0.002, DOOR_Z - 0.62], undefined, 0.01);
+  k.box('panel', [4.8, 4.2, 0.4], [TURN_X - 4.2, 2.1, DOOR_Z - 0.35]).box('panel', [4.8, 4.2, 0.4], [TURN_X + 4.2, 2.1, DOOR_Z - 0.35]).box('panel', [3.8, 1.5, 0.4], [TURN_X, 3.6, DOOR_Z - 0.35]);
+  for (const side of [-1, 1]) {
+    for (const x of [2.5, 3.8, 5.3]) k.box(paints.glow(0xffcf96, 1.5), [0.6, 0.34, 0.03], [TURN_X + side * x, 2.35, DOOR_Z - 0.56]).box('dark', [0.7, 0.44, 0.02], [TURN_X + side * x, 2.35, DOOR_Z - 0.555]);
+    k.box('orange', [4.6, 0.1, 0.03], [TURN_X + side * 4.2, 1.5, DOOR_Z - 0.56]).box(paints.glow(GREEN, 1.6), [0.04, 2.5, 0.03], [TURN_X + side * 1.82, 1.3, DOOR_Z - 0.77]);
+  }
+  for (const x of [-6.2, -4.6, -3, -1.95, 1.95, 3, 4.6, 6.2]) k.box('hull', [0.2, 4.3, 0.3], [TURN_X + x, 2.15, DOOR_Z - 0.6], undefined, 0.04);
+  k.box('panel', [3.6, 0.03, 0.9], [TURN_X, 0.002, DOOR_Z - 0.62], undefined, 0.01); for (let x = -1.7; x < 1.75; x += 0.2) k.box('yellow', [0.09, 0.004, 0.12], [TURN_X + x, 0.019, DOOR_Z - 0.98], [0, 0.6, 0]);
   /* Marker lamps along the road, joined by cable. */
   const posts: At[] = [];
   for (let i = 0; i < 5; i++) for (const side of [-1, 1]) {
     const z = DOOR_Z - 1.6 - i * 1.05, x = TURN_X + side * 0.82, y = ground(x, z);
-    k.tube('dark', 0.035, 0.05, [x, y + 0.02, z]).tube('steel', 0.012, 0.2, [x, y + 0.13, z]).tube(paints.glow(side < 0 ? 0xffb46b : 0xb18cff, 3), 0.022, 0.05, [x, y + 0.25, z]);
+    k.tube('dark', 0.035, 0.05, [x, y + 0.02, z]).tube('steel', 0.012, side < 0 ? 0.2 : 0.05, [x, y + (side < 0 ? 0.13 : 0.06), z]).tube(paints.glow(side < 0 ? 0xffb46b : 0xb18cff, 2.4), 0.022, 0.05, [x, y + (side < 0 ? 0.25 : 0.1), z]);
     if (side > 0) posts.push([x, y + 0.02, z]);
   }
   for (let i = 0; i < posts.length - 1; i++) { const [a, b] = [posts[i]!, posts[i + 1]!]; k.line('cable', 0.009, [a, [a[0] + 0.09, 0.02 + ground(a[0] + 0.09, (a[2] + b[2]) / 2), (a[2] + b[2]) / 2], b]); }
-  /* A warning board by the edge. */
-  const wz = EDGE_Z + 0.75, wx = TURN_X - 1.3, wy = ground(wx, wz);
-  k.tube('steel', 0.018, 0.62, [wx, wy + 0.3, wz]).box('yellow', [0.4, 0.27, 0.02], [wx, wy + 0.66, wz], [0, 0.3, 0]);
-  const warn = sign('Edge ahead', 0.07, 'rgb(24 20 10)');
-  warn.position.set(wx, wy + 0.66, wz + 0.013); warn.rotation.y = 0.3; warn.translateZ(0.003);
-  group.add(warn);
+  /* A warning board by the edge, with its words on both sides. */
+  const words = drawing(1024, 560, (g) => {
+    g.fillStyle = 'rgb(255 200 48)'; g.fillRect(0, 0, 1024, 560); g.strokeStyle = 'rgb(20 16 10)'; g.lineWidth = 22; g.beginPath(); g.roundRect(24, 24, 976, 512, 36); g.stroke();
+    stripes(g, 46, 418, 932, 92, 64);
+    g.fillStyle = 'rgb(20 16 10)'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `850 168px ${css('--face')}`; g.fillText('Edge ahead', 512, 236, 880);
+  }).map;
+  const board = new THREE.MeshStandardMaterial({ map: words, roughness: 0.55, emissive: 0xffffff, emissiveMap: words, emissiveIntensity: 0.38 });
+  for (const [x, z, wide, up, turn] of [[TURN_X - 1.62, EDGE_Z + 0.95, 0.86, 0.74, 2.3]] as const) {
+    const y = ground(x, z), high = (wide * 560) / 1024, [c, s] = [Math.cos(turn), Math.sin(turn)];
+    for (const side of [-1, 1]) k.tube('steel', 0.02, up + 0.1, [x + c * side * wide * 0.36 - s * 0.03, y + up / 2, z - s * side * wide * 0.36 - c * 0.03]);
+    k.box('dark', [wide + 0.04, high + 0.04, 0.03], [x - s * 0.017, y + up, z - c * 0.017], [0, turn, 0]);
+    for (const back of [0, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(wide, high), board); m.position.set(x - s * back * 0.034, y + up, z - c * back * 0.034); m.rotation.y = turn + back * Math.PI; group.add(m); }
+  }
   /* A mast with a dish. */
   k.tube('steel', 0.05, 3.4, [TURN_X - 4.6, 1.8, -6.6]).ring('steel', 0.3, 0.02, [TURN_X - 4.6, 2.4, -6.6], [Math.PI / 2, 0, 0]).shape('white', new THREE.SphereGeometry(0.75, 32, 12, 0, 7, 0, 0.75), [TURN_X - 4.55, 2.95, -6.5], [2.2, 0.5, 0]).line('cable', 0.012, [[TURN_X - 4.6, 3.3, -6.6], [TURN_X - 3.4, 1.8, -5.4], [TURN_X - 2.4, 2.6, DOOR_Z - 0.6]]);
 
@@ -468,16 +479,18 @@ export function crater(paints: Paints, pics: Pictures): Place {
   for (let i = 0; i < 26; i++) { const x = fx - 13 + next() * 21, z = fz - 2 + next() * 4; if (Math.abs(x - fx) > 5) { const h = 0.7 + next() * 2.1; k.box('hull', [0.8 + next() * 0.9, h, 0.9], [x, ground(x, z) + h / 2, z], undefined, 0.04).box(paints.glow([WARM, VIOLET, TEAL][i % 3]!, 2), [0.5, 0.05, 0.02], [x, ground(x, z) + h * (0.4 + next() * 0.4), z + 0.47]); } }
 
   /* Crystals on the crater floor glow and light the haze. */
-  const crystal = new THREE.MeshStandardMaterial({ color: 0x5a2fc0, emissive: 0x7a3cff, emissiveIntensity: 1.7, roughness: 0.2, metalness: 0.1, flatShading: true });
-  const pink = new THREE.MeshStandardMaterial({ color: 0xb03078, emissive: 0xff3d8a, emissiveIntensity: 1.5, roughness: 0.2, flatShading: true });
+  const crystal = new THREE.MeshStandardMaterial({ color: 0x5a2fc0, emissive: 0x7a3cff, emissiveIntensity: 0.75, roughness: 0.2, metalness: 0.1, flatShading: true });
+  const pink = new THREE.MeshStandardMaterial({ color: 0xb03078, emissive: 0xff3d8a, emissiveIntensity: 0.65, roughness: 0.2, flatShading: true });
   for (let i = 0; i < 24; i++) {
     const a = turnTo + (next() - 0.5) * 2.7, r = CRATER.r - 1.6 - next() * 7, cx = CRATER.x + Math.sin(a) * r, cz = CRATER_Z + Math.cos(a) * r, size = 0.7 + next() * 1.1;
     for (let j = 0; j < 5; j++) { const h = size * (0.6 + next()), g = new THREE.ConeGeometry(0.16 * size, h, 6); k.shape(i % 3 ? crystal : pink, g, [cx + (next() - 0.5) * size * 0.8, ground(cx, cz) + h * 0.4, cz + (next() - 0.5) * size * 0.8], [(next() - 0.5) * 0.9, 0, (next() - 0.5) * 0.9]); }
   }
   group.add(k.done());
+  /* The base shuts its door behind the robot. */
+  const shut = [-1, 1].map((side) => { const d = new Kit(paints).box('tealslat', [1.72, 2.86, 0.08], [0, 1.43, 0], undefined, 0.02).box('hull', [1.72, 0.1, 0.11], [0, 0.95, 0]).box('hull', [1.72, 0.1, 0.11], [0, 1.95, 0]).box('yellow', [0.07, 2.86, 0.1], [-side * 0.82, 1.43, 0]).done(false); d.position.set(TURN_X + side * 2.62, 0, DOOR_Z - 0.62); group.add(d); return { d, side }; });
   const haze = drawing(256, 256, (g) => { const w = g.createRadialGradient(128, 128, 0, 128, 128, 128); w.addColorStop(0, 'rgb(255 255 255 / 0.5)'); w.addColorStop(0.5, 'rgb(255 255 255 / 0.16)'); w.addColorStop(1, 'rgb(255 255 255 / 0)'); g.fillStyle = w; g.fillRect(0, 0, 256, 256); }).map;
   const clouds = [[-3, -3.4, -6, 0x7a3cff, 13], [4, -3.2, -9, 0xff3d8a, 12], [-1, -3.8, -13, 0x4a4dff, 17], [6, -1.4, -24, 0xff7a4a, 15], [-8, -1.2, -26, 0x7a3cff, 18]].map(([x, y, z, c, size]) => {
-    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: haze, color: c!, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: haze, color: c!, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
     sprite.position.set(TURN_X + x!, y!, EDGE_Z + z!); sprite.scale.set(size!, size! * 0.42, 1); sprite.userData.x = sprite.position.x;
     group.add(sprite);
     return sprite;
@@ -510,16 +523,21 @@ export function crater(paints: Paints, pics: Pictures): Place {
   rover.add(ray);
   group.add(kick.points, rover);
 
+  let fell = 0;
   return {
     group,
-    tick({ s, t, robot, speed }) {
+    tick({ s, t, dt, robot, speed }) {
+      // Nudged loose by the scroll, and then they fall by themselves.
+      fell = s > 2.56 ? fell + dt * 0.9 : s < 2.54 ? 0 : fell;
       reach.value = robot.z + 0.14;
+      const closed = ramp(s, 2.27, 2.42);
+      for (const { d, side } of shut) d.position.x = TURN_X + side * (2.62 - 1.76 * closed);
       kick.from.set(robot.x, 0.03, robot.z + 0.16);
       kick.push.set(0, 0, speed * 0.25);
       kick.tick(t, robot.z < DOOR_Z - 1 ? clamp(speed * 0.7, 0, 0.9) : 0);
       for (const p of pebbles) {
         const d = p.userData as { x: number; z: number; late: number; turn: number };
-        const go = Math.max(0, (s - 2.535 - d.late) / 0.2), z = d.z - go * 0.42;
+        const go = Math.max(0, (s - 2.535 - d.late) / 0.2, fell - d.late * 12), z = d.z - go * 0.42;
         const drop = Math.max(0, go - 0.25);
         p.position.set(d.x, Math.max(0.012 - drop * drop * 5.2, -1.45), z);
         p.rotation.set(go * d.turn, go * 5, 0);

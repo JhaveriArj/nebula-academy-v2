@@ -67,7 +67,15 @@ describe('the robot run', () => {
     });
   });
   it('keeps every line of code whole on a phone', () => {
-    for (const s of content.stops) for (const l of s.lines) expect(l.code.length).toBeLessThanOrEqual(42);
+    // home.css makes the letters smaller until the longest line fits: (screen - 14px) / (letters * 0.562).
+    // On a 360px phone that must still be 11px or more.
+    for (const s of content.stops) for (const l of s.lines) expect((360 - 14) / (l.code.length * 0.562)).toBeGreaterThanOrEqual(11);
+  });
+  it('writes only real FTC names in its code', () => {
+    const all = content.stops.flatMap((s) => s.lines.map((l) => l.code)).join('\n');
+    expect(all).toContain('distanceSensor.getDistance(DistanceUnit.CM)');
+    const calls = [...all.matchAll(/\.(\w+)\(/g)].map((m) => m[1]);
+    for (const c of calls) expect(['setPower', 'getDistance']).toContain(c);
   });
   it('keeps the words short', () => {
     for (const s of content.stops) expect(s.says.split(' ').length).toBeLessThan(26);

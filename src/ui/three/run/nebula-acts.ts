@@ -150,14 +150,12 @@ export function makeActs(actor: Actor): Acts {
     const at = (x: number, y: number, z: number) => sc.body.localToWorld(V(x, y, z));
     const p = ride.pose(sc, shape);
     const wild = ramp(s, BEATS.tip + 0.02, BEATS.tip + 0.05);
-    const scare = ramp(s, 2.49, 2.53) * (1 - ramp(s, 2.6, 2.68));
-    const duck = clamp((0.95 * scare + 0.7 * (ramp(s, 3.44, 3.48) * (1 - ramp(s, 3.52, 3.56)) + ramp(s, 3.65, 3.68) * (1 - ramp(s, 3.71, 3.74)))) * (1 - wild), 0, 1);
-    p.shape.y -= 0.13 * duck; p.shape.z -= 0.05 * duck; p.shape.bend += 0.5 * duck - 0.22 * scare;
-    if (scare > 0.4) p.face = LOOKS.wow; else if (duck > 0.4) p.face = LOOKS.brave;
-    if (s < 0.9 || (s > 2.88 && s < 2.97) || (s > 4.8 && s < 4.95) || s > 5.68) p.look = sc.reader;
+    const duck = clamp((0.7 * (ramp(s, 3.44, 3.48) * (1 - ramp(s, 3.52, 3.56)) + ramp(s, 3.65, 3.68) * (1 - ramp(s, 3.71, 3.74)))) * (1 - wild), 0, 1);
+    p.shape.y -= 0.13 * duck; p.shape.z -= 0.05 * duck; p.shape.bend += 0.5 * duck;
+    if (duck > 0.4) p.face = LOOKS.brave;
+    if (s < 0.9 || (s > 4.8 && s < 4.95) || s > 5.68) p.look = sc.reader;
     else if (s > 5) p.look = at(0, 1.5, -1); else if (s > 4.1) p.look = at(0.9 * Math.sin(clock * 0.7), 1.9, -2.4);
     else if (s > 3.42 && s < 3.52) p.look = at(-1.4, 0.6, -0.6); else if (s > 3.63 && s < 3.72) p.look = at(1.4, 0.6, -0.6);
-    else if (s > 2.4 && s < 2.7) p.look = at(0.1, -0.1, -0.7);
     if (s < 0.9 && moving > 0.15) p.look = at(0, 0.45, -2.5);
     // Just landed: nearly tips back off the step, catches it, and hopes nobody saw.
     if (t < 1.4 && s < 1) {

@@ -16,7 +16,7 @@ const set = (name: string, widths: number[]) => widths.map((w) => `${art(name)}-
 /** home.css fades the 3D in over the same time. */
 const FADE_MS = 500;
 /** Which part of the story each block of words is up for: the opening, the six places, the end. */
-const UP: [number, number][] = [[-1, 0.15], [0.17, 0.99], [1.02, 1.93], [1.98, 2.74], [3.04, 3.92], [4.04, 4.92], [5.06, 5.6], [5.66, 9]];
+const UP: [number, number][] = [[-1, 0.15], [0.17, 0.99], [1.02, 1.93], [1.98, 2.7], [3.04, 3.92], [4.04, 4.92], [5.06, 5.6], [5.66, 9]];
 const END = UP.length - 1;
 
 /** The same picture cut for a wide window, a squarish one and a phone. The 3D frames itself the same way. */
@@ -49,7 +49,7 @@ export function homePage(): HTMLElement {
     const section = el('section', { class: 'trip-place trip-stop', id: `trip-${i + 1}`, tabindex: '-1' }, live ? null : still(s.picture, false),
       el('div', { class: 'trip-words' },
         el('p', { class: 'trip-part', text: `Part ${i + 1}: ${content.parts[i]}` }), el('h2', { text: s.title }), el('p', { class: 'trip-says', text: s.says }),
-        el('pre', { class: 'trip-code', 'aria-label': 'The Java that does this' }, el('code', {}, ...lines))));
+        el('pre', { class: 'trip-code', style: `--longest: ${Math.max(...s.lines.map((l) => l.code.length))}`, 'aria-label': 'The Java that does this' }, el('code', {}, ...lines))));
     return { section, lines };
   });
   const end = el('section', { class: 'trip-place trip-end' }, live ? null : still('run-7', false),

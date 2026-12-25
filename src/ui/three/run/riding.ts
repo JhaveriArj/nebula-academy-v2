@@ -90,12 +90,50 @@ export function makeRide(actor: Actor, air: Air) {
     } else p.face = LOOKS.wow;
   }
 
+  function crater(sc: Scene, p: Pose): void {
+    const { s, clock } = sc, { shape } = p;
+    const at = (x: number, y: number, z: number) => sc.body.localToWorld(V(x, y, z));
+    const edge = watch.since('edge', s > 2.52), rise = watch.since('rise', s > BEATS.rise[0] + 0.03);
+    if (edge < 0) {
+      /* Out of the door: a look back at us, then leaning out to one side and the other to see what is coming. */
+      const out = watch.since('out', s > 2.12);
+      if (out >= 0 && out < 0.9) { p.look = sc.reader; p.face = LOOKS.joy; return; }
+      const side = clock % 4.3 < 2.6 ? 1 : -1, near = ramp(s, 2.36, 2.5);
+      shape.x += 0.036 * side; shape.sway -= 0.17 * side; shape.tilt -= 0.09 * side; shape.bend += 0.05 + 0.05 * near; shape.y -= 0.015 * near;
+      p.look = at(-0.22 * side, 0.02 - 0.05 * near, -1.7 + 0.6 * near);
+      p.face = near > 0.5 ? { ...LOOKS.brave, brow: 0.2, pupil: 0.9 } : LOOKS.busy;
+      return;
+    }
+    if (rise < 0 || (edge < 1.1 && s < 2.9)) {
+      /* The code stops the robot, and the rider is a little late to stop. Then: how far down is that? */
+      p.quick = 1.5;
+      if (edge < 0.34) { shape.bend += 0.62; shape.z += 0.05; shape.y -= 0.03; shape.chin += 0.12; p.face = LOOKS.wow; p.look = at(0, 0, -1); }
+      else if (edge < 1.55) {
+        const k = ramp(edge, 0.34, 0.7);
+        shape.bend += 0.3 - 0.36 * k + 0.2 * ramp(edge, 0.8, 1.1); shape.x -= 0.062 * k; shape.sway += 0.4 * k; shape.tilt += 0.2 * k; shape.y -= 0.03; shape.chin += 0.06 * k;
+        p.face = LOOKS.oops; p.look = at(0.35, -0.9, -1.0); p.quick = 1.1;
+      } else if (edge < 2.15) { shape.y -= 0.05; shape.bend += 0.1; shape.stretch -= 0.05; p.face = { ...LOOKS.calm, up: 0.95, low: 0.1, smile: 0.4 }; p.look = at(0, 0.3, -1.4); }
+      else if (edge < 3.5) {
+        // Good robot: two pats on the handle.
+        const pat = Math.max(0, Math.sin((edge - 2.3) * 9)) * ramp(edge, 2.3, 2.4) * (1 - ramp(edge, 2.98, 3.05));
+        p.look = edge < 2.95 ? at(0, 0.3, 0.05) : sc.reader; p.face = edge < 2.95 ? LOOKS.joy : LOOKS.proud; shape.tilt += 0.08;
+        const h = p.hands[1]; h.at.y += 0.085 * pat; if (edge > 2.25 && edge < 3.05) { h.curl = 0.25; h.thumb = 0.1; }
+      } else { p.face = LOOKS.keen; p.look = Math.sin(clock * 0.7) > 0.2 ? sc.reader : at(0.2, -0.4, -1.6); }
+      return;
+    }
+    /* Something big comes up out of the crater. */
+    shape.bend -= 0.14 * Math.min(1, rise * 3); shape.chin -= 0.04;
+    p.look = at(0, 0.2 + 0.5 * ramp(s, BEATS.rise[0], BEATS.rise[1]), -3.6); p.face = rise < 1.8 ? LOOKS.wow : LOOKS.joy;
+    if (s > 2.9 && rise > 1.2 && rise < 2.4) p.look = sc.reader;
+  }
+
   return {
     fresh() { watch.fresh(); passed = 0; },
     pose(sc: Scene, shape: Shape): Pose {
       watch.tick(sc.dt);
       const p = base(sc, shape);
       if (sc.s > 1.02 && sc.s < 2.03) bay(sc, p);
+      if (sc.s >= 2.03 && sc.s < 3.09) crater(sc, p);
       watch.done();
       return p;
     },
