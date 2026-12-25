@@ -191,6 +191,21 @@ describe('rounds', () => {
   });
 });
 
+describe('parking', () => {
+  it('the last 10 seconds point at a place that really counts as parked', () => {
+    for (const make of MAKES) {
+      const a = new Arena(R, setupFor('match', { make, make2: 'steady', level: 'easy' })), r = new Round('match');
+      r.clock = 109; expect(r.marks(a).ring).toBeNull();
+      r.clock = 111; const ring = r.marks(a).ring!;
+      expect(ring.on).toBe(false);
+      a.me.x = ring.x; a.me.z = ring.z;
+      expect(r.marks(a).ring!.on).toBe(true);
+      expect(a.score().red.park).toBeGreaterThan(0);
+      a.free();
+    }
+  });
+});
+
 describe('arena words and saving', () => {
   it('every line note is about a line that is in the program', () => {
     for (const { match } of words.lines) expect(DRIVER, match).toContain(match);

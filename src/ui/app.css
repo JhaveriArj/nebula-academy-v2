@@ -427,7 +427,7 @@ body[data-route='booth'] .site-header, body[data-route='booth'] .site-footer { d
 .aside .options { margin-top: var(--s-3); }
 .lesson[data-step='1'] .lesson-body { grid-template-rows: minmax(0, 1fr) auto; }
 .lesson[data-step='1'] .work { grid-row: 1 / 3; }
-.lesson[data-step='1'] :is(.slow, .readout) { display: none; }
+.lesson[data-step='1'] :is(.slow, .readout), .lesson[data-step='4'][data-code='off'] :is(.slow, .readout) { display: none; }
 .motors.is-many { display: grid; grid-template-columns: 1fr 1fr; gap: 2px var(--s-4); }
 .is-many .motor { grid-template-columns: 8.5em 1fr; }
 .is-many .motor-bar { display: none; }

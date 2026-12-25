@@ -204,6 +204,13 @@ export function createCodeView(options: {
       if (range) view.dispatch({ effects: [range, more].filter((r) => r !== null).map((r) => foldEffect.of(r)), selection: { anchor: Math.min(view.state.doc.length, range.to + 1) } });
       // Only the code box: scrollIntoView would move the whole page on a phone.
       view.scrollDOM.scrollTop = 0;
+      // A long program opens where the work is, if that is below the edge of the box.
+      const todo = editable ? code.indexOf('// TODO') : -1;
+      if (todo >= 0) requestAnimationFrame(() => {
+        if (!element.isConnected || view.state.doc.toString() !== code) return;
+        const at = view.lineBlockAt(todo), high = view.scrollDOM.clientHeight;
+        if (at.bottom + 40 > high) view.scrollDOM.scrollTop = at.top - high * 0.4;
+      });
       quiet = false;
     },
     running(line) {

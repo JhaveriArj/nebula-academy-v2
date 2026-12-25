@@ -29,7 +29,9 @@ function still(name: string, first: boolean): HTMLElement {
 }
 
 export function homePage(): HTMLElement {
-  const live = can3d(0) && !prefersReducedMotion();
+  // The words stand still over the 3D, so they have to fit. A phone on its side, or a page zoomed to 200%, gets the plain page.
+  const low = matchMedia('(max-height: 479px)');
+  const live = can3d(0) && !prefersReducedMotion() && !low.matches;
   const at = nextLearn();
   const next = at?.begun ? lessonFor(at.id) : undefined;
   const start = next ?? course.lessons[0]!;
@@ -139,6 +141,7 @@ export function homePage(): HTMLElement {
       if (posing()) return;
       setTimeout(() => { if (gone || !trip) return; trip.begin(); resized(); }, FADE_MS);
     }).catch(goFlat);
+    low.addEventListener('change', () => { if (low.matches && !gone && page.classList.contains('is-coming')) goFlat(); }, { once: true });
     // The picture and the words get the whole connection to themselves at the start.
     void first.querySelector('img')!.decode().catch(() => undefined).then(() => { if (!gone) requestAnimationFrame(() => setTimeout(begin, 60)); });
   }

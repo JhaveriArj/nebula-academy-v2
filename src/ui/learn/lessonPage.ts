@@ -129,7 +129,10 @@ function build({ stop, lesson, code, lines }: Loaded, review: { from: string; q:
     task.querySelector('h2')?.focus({ preventScroll: true });
   }
 
+  /** The robot is standing where the winning run left it. */
+  let stood = false;
   function load(name: string, editable: boolean, text = code[name]!, trial?: Partial<Trial>): void {
+    stood = false;
     bench.reset();
     bench.stand(trial?.start);
     bench.code.setCode(text, editable);
@@ -205,12 +208,15 @@ function build({ stop, lesson, code, lines }: Loaded, review: { from: string; q:
 
   async function finish(): Promise<void> {
     const { end } = lesson;
-    load(lesson.build.code, false, learnDraft(stop.id, 'build') ?? code[lesson.build.code]!);
+    if (!stood) load(lesson.build.code, false, learnDraft(stop.id, 'build') ?? code[lesson.build.code]!);
     paintBar('none');
     if (!learnPassed(stop.id)) {
       mount(task, heading('Almost there'), el('p', { text: `One thing is left: "${lesson.build.title}".` }), el('div', { class: 'task-next' }, onward('Go and finish it', 3)));
       return;
     }
+    // The arena is the biggest download, so it begins while the learner reads this page.
+    const saving = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
+    if (end.arena && !saving) setTimeout(() => { void Promise.all([import('../arena/page'), import('@dimforge/rapier3d-compat')]).catch(() => undefined); }, 1500);
     const arena = end.arena ? el('section', { class: 'arena-try', 'aria-label': 'Try it in the arena' }, el('div', {}, el('h3', { text: 'Try it in the arena' }), el('p', { text: end.arena.says })), el('a', { class: 'btn', href: `#/drive/${stop.id}`, text: driver ? 'Drive my code' : 'Run my code there' })) : null;
     mount(task, ...(stop.project ? partEnd() : [heading('Lesson done'), el('p', { class: 'learned' }, end.learned, ' ', end.next)]),
       el('div', { class: 'task-next' },
@@ -289,6 +295,7 @@ function build({ stop, lesson, code, lines }: Loaded, review: { from: string; q:
   async function tellWon(p: LearnPart, v: Verdict): Promise<void> {
     const tries = misses + 1, helper = nebula(won(misses), { tries });
     misses = 0;
+    stood = p === 'build';
     runButton.classList.remove('btn-go');
     if (p === 'build' && markLearnPassed(stop.id)) {
       page.dispatchEvent(new CustomEvent('nebula:passed', { bubbles: true }));
@@ -315,6 +322,7 @@ function build({ stop, lesson, code, lines }: Loaded, review: { from: string; q:
   }
 
   function toggleDrive(): void {
+    stood = false;
     if (bench.driving()) { bench.reset(); driveButton.textContent = 'Drive it'; return; }
     bench.code.error(null);
     slowButton.disabled = true;

@@ -125,7 +125,7 @@ export const FLOWERS = season.field.flowers.map((f) => ({ x: (f.x - CENTRE) / 10
 const rect = (z: { x0: number; y0: number; x1: number; y1: number }) => ({ x0: (z.x0 - CENTRE) / 100, x1: (z.x1 - CENTRE) / 100, z0: -(z.y1 - CENTRE) / 100, z1: -(z.y0 - CENTRE) / 100 });
 export const GARDENS = { red: rect(season.field.gardens.red), blue: rect(season.field.gardens.blue) };
 export const PARKING = { red: rect(season.field.loadingZones.red), blue: rect(season.field.loadingZones.blue) };
-const touches = (x: number, z: number, r: number, a: ReturnType<typeof rect>) => x + r > a.x0 && x - r < a.x1 && z + r > a.z0 && z - r < a.z1;
+export const touches = (x: number, z: number, r: number, a: ReturnType<typeof rect>) => x + r > a.x0 && x - r < a.x1 && z + r > a.z0 && z - r < a.z1;
 export const ahead = (h: number): [x: number, z: number] => [-Math.sin(h), -Math.cos(h)];
 export const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 

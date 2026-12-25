@@ -190,7 +190,8 @@ export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
     Object.assign(globalThis, { nebulaDrawMs: Math.round(typical * 10) / 10, nebulaQuality: composer ? 'high' : 'medium' });
     // A wait can be another program using the graphics chip. It matters when frames come late too, or when it is long enough to feel.
     if (typical <= most || (pace <= LATE_MS && typical <= LAG_MS)) { slowRounds = 0; return; }
-    if (++slowRounds < 2 || chosen) return;
+    // Late frames are seen right away. A long wait alone gets a second look.
+    if (++slowRounds < (pace > LATE_MS ? 1 : 2) || chosen) return;
     slowRounds = 0;
     // This may lower the detail. Only very slow frames may end the 3D.
     lighten(false);

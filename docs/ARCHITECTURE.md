@@ -295,6 +295,11 @@ a loop that never ends is stopped after a quarter of a second.
 The programs to fix are in `content/arena/fix/`. Each one is a lesson activity, so `src/club/run.ts` judges
 it on the flat field, the same way as a lesson, in a worker.
 
+A lesson with `end.arena` also opens there, at `#/drive/<lesson id>`, with the learner's own Build code
+(`src/sim/arena/lesson.ts`). Its Done step starts downloading the arena, unless the browser asks to save data.
+In the last 10 seconds of a match, `Round.parking` puts the green ring on the LOADING ZONE.
+`#/what-i-can-do` (`src/ui/learn/canDo.ts`) is the page to print: the `can` line of every passed lesson.
+
 What is where in the arena:
 
 - `src/sim/arena/world.ts` holds any number of robots. A robot is driven by Java through a `Plant` (`seat(n)`

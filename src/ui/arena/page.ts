@@ -145,7 +145,7 @@ export async function arenaPage(from: string | null = null): Promise<HTMLElement
     if (e.by === 1 && two()) { if (e.kind === 'pickup' || e.kind === 'launch') hands2.rumble(0.3, 80); if (e.kind === 'tip') yell('+20'); return; }
     if (e.kind !== 'tip' && e.by !== 0) return;
     if (e.kind === 'tip') { yell('+20'); tell(e.by === 0 ? 'You tipped the HIVE' : round.id === 'full' ? 'Your partner tipped the HIVE' : 'Player 2 tipped the HIVE', 1800, 'good'); hands.rumble(1, 420); }
-    else if (e.kind === 'in') { tell('In', 900, 'good'); hands.rumble(0.35, 110); }
+    else if (e.kind === 'in') { tell('In the HIVE', 900, 'good'); hands.rumble(0.35, 110); }
     else if (e.kind === 'miss' && e.why) { const w = e.why; tell(`${words.misses[w]}. ${words.missFix[w]}`, 2300, 'bad'); }
     else if (e.kind === 'launch') hands.rumble(0.5, 90);
     else if (e.kind === 'pickup') hands.rumble(0.18, 60);
@@ -372,7 +372,7 @@ export async function arenaPage(from: string | null = null): Promise<HTMLElement
     const { arena } = game, me = arena.me, r = game.round, todo = whatNext(arena);
     const spot = launchSpot(arena);
     const speed = Math.hypot(me.vx, me.vz);
-    const marks = r.marks(arena), helping = r.phase === 'driver' && !marks.gates.length && !marks.ring && !marks.post;
+    const parking = r.parking, marks = r.marks(arena), helping = r.phase === 'driver' && !marks.gates.length && !marks.ring && !marks.post;
     const loose = helping && todo === 'collect' && !(r.id === 'first' && r.passed !== 1) ? nearest() : null;
     const aiming = helping && (todo === 'side' || todo === 'near' || todo === 'turn' || todo === 'launch') && !(r.id === 'first' && r.passed < 3);
     if (ghost && !r.over) { const n = Math.min(ghost.at.length / 3 - 1, r.clock / GHOST_S), i = Math.max(0, Math.floor(n)) * 3, j = Math.min(ghost.at.length - 3, i + 3), f = n - Math.floor(n), g = ghost.at, turn = Math.atan2(Math.sin((g[j + 2]! - g[i + 2]!) / 1000), Math.cos((g[j + 2]! - g[i + 2]!) / 1000));
@@ -402,7 +402,7 @@ export async function arenaPage(from: string | null = null): Promise<HTMLElement
     const time = match ? clock(Math.ceil(r.left)) : r.id === 'free' || r.id === 'first' ? '' : secs(r.clock);
     const fill = (t: string, n = names) => t.replace('{launch}', n.launch).replace('{drive}', n.drive).replace('{turn}', n.turn).replace('{slow}', n.slow);
     const held = me.holding && pad[jobs.launch as 'right_trigger'] ? words.holds[todo as 'side'] : null;
-    const step = r.phase !== 'driver' ? words.phases[r.phase] : r.id === 'first' ? words.steps[r.passed] ?? '' : held ?? (round.next || words.next[todo]);
+    const step = r.phase !== 'driver' ? words.phases[r.phase] : r.id === 'first' ? words.steps[r.passed] ?? '' : held ?? (round.next || (parking ? words.next[marks.ring!.on ? 'parked' : 'park'] : words.next[todo]));
     const text = fill(step), part = r.phase === 'auto' ? 'Auto' : r.phase === 'gap' ? 'Get ready' : p.of ? `${p.done} of ${p.of}` : r.id === 'full' ? 'You drive' : '';
     const now = [s.red.total, s.blue.total, time, part, p.done, me.held.length, text, r.id].join('|');
     if (now !== facts) {
@@ -421,7 +421,7 @@ export async function arenaPage(from: string | null = null): Promise<HTMLElement
     const mate = two() ? arena.robots[1]! : null;
     holding2.hidden = !mate;
     if (mate) {
-      const say2 = fill(words.next[whatNext(arena, 1)], { ...names, launch: hands2.kind() === 'keys' ? '/' : namesFor(hands2.kind(), jobs).launch });
+      const say2 = fill(words.next[parking ? 'park' : whatNext(arena, 1)], { ...names, launch: hands2.kind() === 'keys' ? '/' : namesFor(hands2.kind(), jobs).launch });
       if (next2.textContent !== say2) next2.textContent = say2;
       pips2.forEach((pip, i) => pip.classList.toggle('is-on', i < mate.held.length));
       stick(holding2, 1, at);

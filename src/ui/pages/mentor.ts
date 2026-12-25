@@ -16,7 +16,7 @@ export function mentorPage(): HTMLElement {
   return el('div', { class: 'doc-page' },
     el('header', { class: 'doc-head' },
       el('h1', { text: 'For mentors' }),
-      el('p', { text: 'You do not need to know Java to run a session. Start with the plan for the hour.' }),
+      el('p', { text: 'You do not need to know Java to run a session. Start with the plan for the hour. It also lists what goes wrong in each lesson.' }),
       el('p', {}, el('a', { class: 'btn btn-go', href: '#/mentor/club', text: 'Run a 60-minute session' }))),
     el('ul', { class: 'sheets' }, ...SHEETS.map(([href, name, says]) => el('li', {}, el('a', { href }, el('strong', { text: name }), el('span', { text: says }))))),
     mentorClassPanel());

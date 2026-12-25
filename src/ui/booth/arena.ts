@@ -64,7 +64,7 @@ export async function boothArena(onGiveUp: () => void): Promise<BoothArena> {
     view.happened(e);
     if (mode !== 'drive') return;
     sound.happened(e);
-    if (e.kind === 'in') { tell('In', 'good'); hands.rumble(0.35, 110); }
+    if (e.kind === 'in') { tell('In the HIVE', 'good'); hands.rumble(0.35, 110); }
     else if (e.kind === 'miss' && e.why) tell(`${words.misses[e.why]}. ${words.missFix[e.why]}`, 'bad');
     else if (e.kind === 'tip' && e.who === 'red') { hands.rumble(1, 420); const f = tipped; tipped = null; f?.(); }
   }

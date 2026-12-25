@@ -1,7 +1,7 @@
 import { BUILDS, MAKES, TURRET, type Make } from './builds';
 import { HIVE } from './hive';
 import { makeRival, SKILLS, type Level } from './rival';
-import { ahead, FLOWERS, INNER, wrap, type Arena, type Entry, type Setup } from './world';
+import { ahead, FLOWERS, INNER, PARKING, touches, wrap, type Arena, type Entry, type Setup } from './world';
 
 /* What there is to do in the arena. Each round sets out the field and says when it is over. */
 
@@ -15,6 +15,8 @@ export const hasTwo = (id: RoundId): boolean => id === 'versus' || id === 'toget
 export const MATCH_S = 120, AUTO_S = 30, GAP_S = 8;
 /** How long before the end the FLOWERS open. */
 const FLOWER_S = 60;
+/** How long before the end the screen says to park. */
+const PARK_S = 10;
 
 const LOOSE = [[-0.75, 0.62], [-1.12, 0.2], [-1.0, 1.55], [0.1, 1.25], [0.62, 1.3], [1.2, 0.95], [-1.25, -0.45], [-0.5, -1.2], [0.4, -1.1], [1.25, -0.5]] as const;
 type Spot = { x: number; z: number };
@@ -94,6 +96,9 @@ export class Round {
     return Math.max(0, this.phase === 'auto' ? AUTO_S - c : this.phase === 'gap' ? before - c : before + MATCH_S - c);
   }
 
+  /** The last seconds of a match, when the thing to do is park. */
+  get parking(): boolean { return isMatch(this.id) && this.phase === 'driver' && this.left <= PARK_S && !this.over; }
+
   /** Call after every tick. `touched` is true once the player has done something. */
   after(a: Arena, dt: number, touched: boolean): void {
     const { id } = this, me = a.me;
@@ -146,7 +151,11 @@ export class Round {
 
   /** What to draw on the floor for this round. */
   marks(a: Arena): Marks {
-    const n = this.passed, stop = STOPS[this.id]?.[n];
+    const n = this.passed, stop = STOPS[this.id]?.[n], me = a.me;
+    if (this.parking) {
+      const zone = PARKING[me.who], x = (zone.x0 + zone.x1) / 2, reach = INNER - me.build.half;
+      return { gates: [], post: null, ring: { x: Math.max(-reach, Math.min(reach, x)), z: (zone.z0 + zone.z1) / 2, on: touches(me.x, me.z, me.build.half, zone) } };
+    }
     return {
       gates: (GATES[this.id] ?? []).map((g, i) => ({ ...g, state: i < n ? 'done' : i === n ? 'next' : 'later' })),
       ring: stop ? { ...stop, on: Math.hypot(stop.x - a.me.x, stop.z - a.me.z) < (this.id === 'first' ? 0.3 : STOP_R) } : null,

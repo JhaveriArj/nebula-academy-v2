@@ -217,7 +217,9 @@
     "turn": "{turn} to turn. The launcher cannot reach behind the robot.",
     "launch": "Hold {launch} to launch",
     "tipping": "The HIVE is tipping",
-    "gates": "Drive through the orange gate"
+    "gates": "Drive through the orange gate",
+    "park": "Park for 5 points. Drive to the green ring",
+    "parked": "Parked. Stay here"
   },
   "code": {
     "lesson": "Tap a line to see what it does. What you change here stays here. Your lesson is safe.",

@@ -192,6 +192,8 @@ button.look-line:hover { background: var(--sky-line); }
 .arena-hold.is-launch { min-height: 76px; background: var(--flare); color: var(--on-flare); }
 .is-touch .arena-tool kbd { display: none; }
 .is-touch .arena-how { display: none; }
+/* Zoomed in or narrow, the list would cover the line that says what to do, which names the key anyway. */
+@media (max-width: 760px), (max-height: 480px) { .arena-how { display: none; } }
 
 @container (max-width: 1390px) {
   .arena-tool kbd { display: none; }

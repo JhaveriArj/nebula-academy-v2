@@ -118,4 +118,16 @@ body[data-route='home'] .site-footer { z-index: 4; }
   .trip.is-live .trip-dash { right: var(--s-3); top: 64px; padding: var(--s-1) var(--s-3); }
   .trip-dash p:not(:nth-child(3), .trip-stick) { display: none; }
 }
+/* A short phone: everything on the opening screen has to fit above the fold. */
+@media (max-aspect-ratio: 85/100) and (max-height: 640px) {
+  .trip h1 { font-size: 1.625rem; }
+  .is-coming .trip-hero .trip-words { bottom: 12px; }
+  .trip-hero .trip-words > * + * { margin-top: var(--s-2); }
+  .trip-hero .trip-says { font-size: 1rem; line-height: 1.35; }
+  .trip-hero h2 { font-size: 1.25rem; }
+  .trip.is-live .trip-dash { display: none; }
+  .trip-sky::after { background: linear-gradient(0deg, var(--sky) 40%, color-mix(in srgb, var(--sky) 78%, transparent) 64%, transparent 80%); }
+}
+@media (max-width: 374px) { .trip-bar { padding-inline: var(--s-3); gap: var(--s-1); } .trip-jump { min-width: 0; } }
+@media (max-height: 479px) and (min-aspect-ratio: 85/100) { .trip:not(.is-coming) .trip-words { width: 58%; } }
 @media (prefers-reduced-motion: reduce) { .trip-meter span, .trip-line { transition: none; } }
