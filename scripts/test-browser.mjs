@@ -73,6 +73,8 @@ async function run(name, hash, scale, visible = false) {
         extra = [1400 - iw, 900 - ih];
       }
       await cdp.send('Browser.setWindowBounds', { windowId, bounds: { width: w + extra[0], height: h + extra[1] } });
+      // On a busy computer the window gets there late, and that is not the page shaking.
+      await page.waitForFunction((a, b) => Math.abs(innerWidth - a) < 2 && Math.abs(innerHeight - b) < 2, { timeout: 5000 }, w, h);
       await wait(140);
     };
     const open = async () => {

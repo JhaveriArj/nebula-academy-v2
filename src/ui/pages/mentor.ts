@@ -8,7 +8,7 @@ const SHEETS = [
   ['#/mentor/watch', 'Watch a beginner', 'One page: five tasks, and what to write down'],
   ['#/jobs', 'Team jobs', 'Six real jobs, with checklists to print'],
   ['#/workshop', 'Workshop kit', 'For an event with people who have never coded'],
-  ['#/booth', 'Booth mode', 'A two-minute robot for a table at an event'],
+  ['#/booth', 'Booth mode', 'Three minutes with a robot, for a table at an event'],
   ['#/teams', 'For other teams', 'Train new programmers in two meetings'],
 ] as const;
 

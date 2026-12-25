@@ -1,7 +1,7 @@
 {
   "hook": {
     "title": "Program a robot in 3 minutes",
-    "says": "No typing. You do not need to know anything.",
+    "says": "Nobody is driving those robots. Code is. Change some yourself, with no typing.",
     "go": "Start"
   },
   "change": {
@@ -41,8 +41,7 @@
   },
   "drive": {
     "title": "Now you drive",
-    "ask": "Push the stick up and stop in the orange box. Then hold Launch. Throw balls into the HIVE, the big red seesaw, until it tips.",
-    "missed": "Those balls missed. Put the robot back, stop in the orange box, then hold Launch.",
+    "ask": "Get your robot to the green ring. Then hold the launch button until the big red seesaw tips. It is called the HIVE.",
     "rightTitle": "You tipped the HIVE!",
     "right": "That is worth 20 points in a real match.",
     "back": "Put the robot back",

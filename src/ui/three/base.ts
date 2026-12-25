@@ -120,7 +120,11 @@ const SMOOTH_MS = 14;
 const SAMPLES = 9;
 /** The page's own frames, while something moves. Slower than this is under 30 a second, whatever the cause. */
 const SLOW_BEAT_MS = 1000 / 30;
-const BEATS = 24;
+const BEATS = 16;
+/** Under 50 a second. */
+const LATE_MS = 20;
+/** Two frames behind the controls. */
+const LAG_MS = 34;
 /** Under 8 a second. Taking things away one by one would only make them wait. */
 const HOPELESS_MS = 125;
 /** Fewer dots than this and lines turn to mush. */
@@ -138,9 +142,9 @@ export interface Painter {
 /**
  * Draws a scene, and looks after its quality. High adds a gentle bloom on lights and smoother edges;
  * medium draws straight to the screen. It times how long drawing takes, from handing a frame to the
- * graphics chip until it is done. (How often frames are asked for says nothing: a scene standing
- * still is not slow.) It also times the page's frames while something moves, which catches a slow
- * processor. Too slow: first medium, then no shadows, then fewer dots, then pictures. A quality the
+ * graphics chip until it is done, and the page's own frames while something moves. A short wait with
+ * frames still on time is another program's work, and changes nothing. Late frames alone are a slow
+ * processor, and count when there are under 30 a second. Too slow: first medium, then no shadows, then fewer dots, then pictures. A quality the
  * person picked in Settings is kept.
  */
 export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, onGiveUp: () => void, { strength = 0.06, radius = 0.2, above = 1.6, lines = BLOOM_LINES, dots = MOST_DOTS, light = false, most = SMOOTH_MS } = {}): Painter {
@@ -184,11 +188,11 @@ export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
     const typical = times.sort((a, b) => a - b)[SAMPLES >> 1]!;
     times = [];
     Object.assign(globalThis, { nebulaDrawMs: Math.round(typical * 10) / 10, nebulaQuality: composer ? 'high' : 'medium' });
-    if (typical <= most) { slowRounds = 0; return; }
+    // A wait can be another program using the graphics chip. It matters when frames come late too, or when it is long enough to feel.
+    if (typical <= most || (pace <= LATE_MS && typical <= LAG_MS)) { slowRounds = 0; return; }
     if (++slowRounds < 2 || chosen) return;
     slowRounds = 0;
-    // Another program using the graphics chip makes this wait long while frames still arrive on time.
-    // So this may lower the detail, and only slow frames may end the 3D.
+    // This may lower the detail. Only very slow frames may end the 3D.
     lighten(false);
   }
   function dropShadows(): void {
@@ -219,6 +223,8 @@ export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
   let warmUp = 2;
   let beats: number[] = [];
   let beatAt = 0;
+  /** The average time between the page's frames, the last time something moved for long enough to tell. */
+  let pace = 0;
   /** Page frames since the scene last drew. */
   let still = 0;
   function beat(now: number): void {
@@ -227,12 +233,18 @@ export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
     if (warmUp > 0) warmUp--;
     else beats.push(now - beatAt);
     beatAt = now;
-    // A very slow machine gives few frames, so it is judged on a second of them.
-    if (beats.length >= BEATS || (beats.length >= 4 && beats.reduce((a, b) => a + b, 0) > 1000)) {
+    // A very slow machine gives few frames, so it is judged on a little over half a second of them.
+    if (beats.length >= BEATS || (beats.length >= 4 && beats.reduce((a, b) => a + b, 0) > 600)) {
+      pace = beats.reduce((a, b) => a + b, 0) / beats.length;
       const typical = beats.sort((a, b) => a - b)[beats.length >> 1]!;
       beats = [];
       if (typical > HOPELESS_MS) { stopped = true; giveUpOn3d(); onGiveUp(); return; }
-      if (typical > SLOW_BEAT_MS) { lighten(true); if (stopped) return; }
+      if (typical > SLOW_BEAT_MS) {
+        lighten(true);
+        // Far too slow: one step at a time would take seconds.
+        if (typical > SLOW_BEAT_MS * 1.5 && !stopped) lighten(false);
+        if (stopped) return;
+      }
     }
     requestAnimationFrame(beat);
   }

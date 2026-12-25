@@ -163,7 +163,7 @@ function plainPage(title: string, text: string, action: HTMLElement): HTMLElemen
 function titleFor(route: Route): string {
   const base = 'Nebula Academy';
   switch (route.name) {
-    case 'drive': return `Drive · ${base}`;
+    case 'drive': return `Arena · ${base}`;
     case 'match': return `Watch a scored run · ${base}`;
     case 'mentor': return `For mentors · ${base}`;
     case 'jobs': return `Team jobs · ${base}`;

@@ -1,6 +1,6 @@
 # Watch a beginner
 
-Pick someone who has never coded. Give them a laptop, open the home page, and sit where you can see the screen. About 25 minutes.
+Pick someone who has never coded. Use a private window, so nothing is saved from the last person. Open the home page, and sit where you can see the screen. About 30 minutes.
 
 **Say this first:** "I am testing the site, not you. Say what you are thinking. I can't help, but you can stop whenever you like."
 
@@ -11,10 +11,10 @@ Do not write a name on this sheet.
 | Task to read out loud | Did it alone? | Minutes | Where they stopped, and their exact words |
 |---|---|---|---|
 | 1. "Find out what this site is for, and tell me." | Yes / No | | |
-| 2. "Start the first lesson and get to the part where you change the code." | Yes / No | | |
-| 3. "Make the robot go half as far." | Yes / No | | |
-| 4. "Open the Drive page and tip the red HIVE." | Yes / No | | |
-| 5. "Make the robot drive slower by changing the code. Then drive it again." | Yes / No | | |
+| 2. "Do the first lesson, up to the part where you change the code." | Yes / No | | |
+| 3. "Make the robot stop in the box, and finish the lesson." | Yes / No | | |
+| 4. "Find the arena, drive the robot, and tip the red HIVE." | Yes / No | | |
+| 5. "Open the robot's code in the arena. Change it so the robot is slower. Then drive it again." | Yes / No | | |
 
 ## While they work, write down
 

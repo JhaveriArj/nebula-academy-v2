@@ -339,6 +339,7 @@ export async function arenaPage(from: string | null = null): Promise<HTMLElement
   hands.onMenu(() => { if (dialog.open) dialog.close(); else openMenu(); });
   hands.onCamera(turnCamera);
   stage.tabIndex = -1;
+  stage.setAttribute('role', 'group');
   stage.setAttribute('aria-label', 'The arena. Drive with the keyboard, a controller or touch.');
 
 

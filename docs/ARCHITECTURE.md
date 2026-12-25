@@ -162,7 +162,7 @@ program. The honest cost of a swap is the test suite, which would then need a he
 ```
 content/            Markdown + Java + JSON only. Never imports from src/.
   learn/            the course: order, old names, shared line notes, team jobs, one folder per lesson
-  arena/            the Drive page: its first program, rounds, words, and five programs to fix
+  arena/            the arena: its first program, rounds, words, and five programs to fix
   home/ booth/      words for the home page and for booth mode
   season/           this season's game facts and the scored practice run
   pages/            About, join, mentor and workshop sheets
@@ -319,7 +319,8 @@ becomes pictures of the same models. A quality picked in Settings is kept.
 ## Booth mode and working offline
 
 `#/booth` (`src/ui/booth/`) is a three-minute visit for a passer-by. Its programs and words are in
-`content/booth/`. It uses the same runner, field and pad as the lessons, saves nothing, and goes back to
+`content/booth/`. The first two steps use the lessons' runner and field. The waiting screen and the driving step are the
+arena (`src/ui/booth/arena.ts`), opened one time and kept, so nothing piles up over a day. It saves nothing, and goes back to
 the start after 45 seconds without a touch, a key or a gamepad press.
 
 Only the booth page turns on `public/sw.js`. That keeps a copy of the files listed in `offline.json`,

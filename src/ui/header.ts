@@ -6,7 +6,7 @@ import { getAppearance, getBigType, getDetail, getStill, learnPassedIds, setAppe
 
 export interface Header { element: HTMLElement; refresh(): void }
 
-const LINKS = [['Learn', '#/learn'], ['Drive', '#/drive'], ['For mentors', '#/mentor']] as const;
+const LINKS = [['Learn', '#/learn'], ['Arena', '#/drive'], ['For mentors', '#/mentor']] as const;
 
 export function createHeader(onQualityChange: () => void): Header {
   const redraw: (() => void)[] = [];

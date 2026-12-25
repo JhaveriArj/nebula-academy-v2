@@ -53,7 +53,7 @@ const offlineList = () => ({
     if (!existsSync(dist)) return;
     const files = readdirSync(dist, { recursive: true, withFileTypes: true })
       .filter((f) => f.isFile()).map((f) => `${f.parentPath}/${f.name}`.slice(dist.length + 1).replaceAll('\\', '/'))
-      .filter((f) => !/^(sw\.js|offline\.json)$|\.txt$|(^|\/)\.|^assets\/(rapier|page-)|^3d\/(robot-hero|mascot|ground|worn|cloth)|@2x|^art\/(.*\.svg|logo\.png|mascot-.*)$/.test(f));
+      .filter((f) => !/^(sw\.js|offline\.json)$|\.txt$|(^|\/)\.|^3d\/(robot-hero|ground|worn)|@2x|^art\/(.*\.svg|logo\.png|mascot-.*)$/.test(f));
     writeFileSync(`${dist}/offline.json`, JSON.stringify(files));
   },
 });

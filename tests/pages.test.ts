@@ -1,5 +1,8 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { createGame } from '../src/ui/arena/game';
+import { loadPhysics } from '../src/sim/arena/world';
+import { emptyGamepad } from '../src/sim/simulation';
 import boothStart from '../content/booth/start.json';
 import booth from '../content/booth/booth.json';
 import jobs from '../content/learn/jobs.json';
@@ -71,12 +74,17 @@ describe('booth mode', () => {
     expect(y(code('mistake').replace('-0.5', '0.5'))).toBeGreaterThan(y0);
   });
 
-  it.each([500, 700, 900, 1000])('tips the HIVE after a push of %i ms', (ms) => {
-    const scene: Scene = { robot: 'club', field: 'biobuzz', period: 'driver', start: { x: 150.505, y: 32, headingDeg: 0 }, periodMs: 12_000,
-      pad: [{ from: 0.5, to: 0.5 + ms / 1000, hold: { left_stick_y: -1 } }, { from: 3, to: 11, hold: { a: true } }] };
-    const run = runClub(code('drive'), scene, code('drive'));
-    expect(run.frames.at(-1)!.game!.score.tips).toBeGreaterThan(0);
-  });
+  // The real arena, with the program and the help a visitor gets.
+  it.each([0.5, 0.8, 1.1])('tips the HIVE after a slide of %f seconds, then holding launch', async (slide) => {
+    let tips = 0;
+    const game = createGame(await loadPhysics(), { event: (e) => { if (e.kind === 'tip' && e.who === 'red') tips++; }, count() {}, phase() {}, over() {}, broke() {} });
+    expect(game.run(readFileSync('content/arena/driver.java', 'utf8'))).toBeNull();
+    game.careful(true);
+    game.begin('free', { make: 'quick', make2: 'quick', level: 'easy' }, { start: boothStart.arena });
+    for (let t = 0; t < 14 && !tips; t += 0.02) game.advance(20, { ...emptyGamepad(), left_stick_x: t < slide ? 1 : 0, right_trigger: t > slide + 0.3 ? 1 : 0 });
+    game.free();
+    expect(tips).toBe(1);
+  }, 30_000);
 
   it('keeps an offline copy only when the booth asks for it', () => {
     expect(existsSync('public/sw.js')).toBe(true);

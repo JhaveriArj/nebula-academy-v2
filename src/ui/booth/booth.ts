@@ -1,19 +1,16 @@
 import words from '../../../content/booth/booth.json';
 import changeSource from '../../../content/booth/change.java?raw';
-import driveSource from '../../../content/booth/drive.java?raw';
 import mistakeSource from '../../../content/booth/mistake.java?raw';
-import demoSource from '../../../content/season/practice-match/PracticeAuto.java?raw';
-import match from '../../../content/season/practice-match/match.json';
 import qrcode from 'qrcode-generator';
 import { play } from '../../club/client';
 import { buildScene } from '../../club/run';
 import start from '../../../content/booth/start.json';
 import type { Scene } from '../../club/types';
-import { el, mount, prefersReducedMotion, svg } from '../dom';
-import { drive, type Drive } from '../club/drive';
-import { createPad, type Pad } from '../club/pad';
+import { el, mount, svg } from '../dom';
 import { Playback } from '../club/playback';
 import { createStage, type Stage } from '../club/stage';
+import { hasGpu } from '../three/capable';
+import type { BoothArena } from './arena';
 import { keepForOffline } from './offline';
 
 /* Booth mode: three minutes for a passer-by who has never coded. Everything is a tap, and it goes
@@ -24,8 +21,7 @@ const IDLE_MS = 45_000;
 const PUBLIC_SITE = 'https://nebula-academy-seven.vercel.app/';
 
 /** The robot starts clear of the near wall, so the wall does not hide it and it has room to spin. */
-const PLAIN: Scene = { ...start, robot: 'tank', field: 'plain', periodMs: 30_000 };
-const DRIVE: Scene = { robot: 'club', field: 'biobuzz', period: 'driver', start: { x: 150.505, y: 32, headingDeg: 0 }, periodMs: 600_000, zone: { x0: 118, y0: 28, x1: 183, y1: 94, label: 'Launch from here' } };
+const PLAIN: Scene = { start: start.start, zone: start.zone, robot: 'tank', field: 'plain', periodMs: 30_000 };
 
 export function boothPage(): HTMLElement {
   const left = el('section', { class: 'booth-words', 'aria-live': 'polite' });
@@ -36,7 +32,11 @@ export function boothPage(): HTMLElement {
   const page = el('div', { class: 'booth' }, el('div', { class: 'booth-top' }, el('p', { class: 'booth-name', text: 'Nebula Academy' }), at, over), left, right);
 
   /** Whatever the current step has running. Every step starts by stopping the last one's. */
-  let running: { stage?: Stage; playback?: Playback; drive?: Drive | null; pad?: Pad } = {};
+  let running: { stage?: Stage; playback?: Playback } = {};
+  /** Opened one time and kept. Null when this computer cannot draw it, and then the driving step is left out. */
+  let arena: BoothArena | null = null, gone = false;
+  const lost = () => { arena = null; if (page.dataset.step === 'drive') end(); };
+  const opening = hasGpu() ? import('./arena').then((m) => m.boothArena(lost)).then((a) => { if (gone) a.destroy(); else arena = a; }).catch(() => undefined) : Promise.resolve();
   /** Goes up on every change of step, so a late answer from an old one is ignored. */
   let turn = 0;
   let waiting = true;
@@ -44,8 +44,7 @@ export function boothPage(): HTMLElement {
 
   function clean(name: string, n: number): number {
     running.playback?.destroy();
-    running.drive?.stop();
-    running.pad?.destroy();
+    arena?.rest();
     running.stage?.destroy();
     running = {};
     mount(right);
@@ -69,7 +68,7 @@ export function boothPage(): HTMLElement {
   };
   const stageFor = (scene: Scene): Stage => { const stage = createStage(scene, buildScene(scene).frame()); running.stage = stage; mount(right, stage.element); return stage; };
 
-  async function show(source: string, scene: Scene, stage: Stage, mine: number, loop = false): Promise<{ x: number; y: number } | null> {
+  async function show(source: string, scene: Scene, stage: Stage, mine: number): Promise<{ x: number; y: number } | null> {
     const run = await play(source, scene);
     if (mine !== turn) return null;
     running.playback?.destroy();
@@ -78,8 +77,7 @@ export function boothPage(): HTMLElement {
         if (mine !== turn) return;
         stage.show(m.frame, m.path);
         if (!m.ended) return;
-        if (loop) setTimeout(() => { if (mine === turn) playback.play(); }, 2500);
-        else resolve({ x: m.frame.x, y: m.frame.y });
+        resolve({ x: m.frame.x, y: m.frame.y });
       });
       running.playback = playback;
       playback.play();
@@ -93,9 +91,8 @@ export function boothPage(): HTMLElement {
     mount(left, heading(words.hook.title), el('p', { text: words.hook.says }), big(words.hook.go, change), ready,
       el('a', { class: 'booth-leave', href: '#/', text: 'Go to the full site' }));
     focus();
-    const scene = match.scene as Scene;
-    const stage = stageFor(scene);
-    if (!prefersReducedMotion()) void show(demoSource, scene, stage, mine, true).catch(() => undefined);
+    mount(right, el('img', { class: 'booth-picture', src: `${import.meta.env.BASE_URL}art/run-5-mid-2000.avif`, alt: '' }));
+    void opening.then(() => { if (mine === turn && arena) { mount(right, arena.element); arena.demo(); } });
   }
 
   /* ----------------------------------------------------------- 1 and 2: code */
@@ -162,42 +159,15 @@ export function boothPage(): HTMLElement {
   function driving(): void {
     const mine = clean('drive', 3);
     const w = words.drive;
-    const stage = stageFor(DRIVE);
-    const pad = createPad({
-      sticks: [{ side: 'left', label: 'Drive', sideways: true, keys: { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' }, hint: 'Drag it, or use the arrow keys' }],
-      buttons: [{ key: 'a', label: 'Launch', code: ' ', hint: 'Hold it, or hold Space' }],
-    });
-    running.pad = pad;
-    const note = el('div', {});
-    let done = false;
-    function put(): void {
-      running.drive?.stop();
-      done = false;
-      mount(note);
-      const sim = buildScene(DRIVE);
-      let emptyAt: number | null = null;
-      running.drive = drive(driveSource, sim, pad, {
-        frame(f, path) {
-          if (mine !== turn) return;
-          stage.show(f, path);
-          const g = f.game!;
-          if (!done && g.score.tips > 0) {
-            done = true;
-            won(w, end);
-            return;
-          }
-          if (done) return;
-          // Out of balls, and the last one has had time to land.
-          emptyAt = g.held === 0 ? emptyAt ?? f.t : null;
-          if (emptyAt !== null && f.t - emptyAt > 2200 && !note.firstChild) mount(note, says(w.missed));
-        },
-        end: () => undefined,
-      });
-    }
-    mount(left, heading(w.title), el('p', { text: w.ask }), pad.element, note,
-      el('div', { class: 'booth-row' }, big(w.back, put, false), big('Skip this', end, false)));
+    const put = () => { arena!.drive(() => { if (mine === turn) won(w, end); }); left.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true }); };
+    mount(left, heading(w.title), el('p', { text: w.ask }), el('div', { class: 'booth-row' }, big(w.back, put, false), big('Skip this', end, false)));
     focus();
-    put();
+    void opening.then(() => {
+      if (mine !== turn) return;
+      if (!arena) { end(); return; }
+      mount(right, arena.element);
+      put();
+    });
   }
 
   /* ------------------------------------------------------------------- end */
@@ -231,7 +201,7 @@ export function boothPage(): HTMLElement {
       const free = page.dataset.step !== 'drive' || page.dataset.done === 'yes';
       if (now !== before) {
         // Start over sits above the step, so it comes last here.
-        const buttons = [...left.querySelectorAll('button'), over].filter((b) => b.offsetParent && !locked(b) && !b.closest('.pad'));
+        const buttons = [...left.querySelectorAll('button'), over].filter((b) => b.offsetParent && !locked(b));
         const i = buttons.indexOf(document.activeElement as HTMLButtonElement);
         if (free && press) (buttons[i] ?? buttons.find((b) => b.classList.contains('btn-go')) ?? buttons[0])?.click();
         else if (free && move) buttons[i < 0 ? 0 : (i + move + buttons.length) % buttons.length]?.focus();
@@ -244,6 +214,8 @@ export function boothPage(): HTMLElement {
 
   page.addEventListener('nebula:leave', () => {
     clean('gone', 0);
+    gone = true;
+    arena?.destroy();
     clearInterval(watch);
     NAMES.forEach((n) => removeEventListener(n, awake));
   });
