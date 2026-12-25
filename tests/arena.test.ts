@@ -7,6 +7,8 @@ import season from '../content/season/biobuzz.json';
 import { startDriving, type DriveSession } from '../src/runtime/java/interpreter';
 import { HIVE } from '../src/sim/arena/hive';
 import type { R } from '../src/sim/arena/hive';
+import { MAKES } from '../src/sim/arena/builds';
+import { DRILLS, Round, setupFor, type RoundId } from '../src/sim/arena/rounds';
 import { makeRival, SKILLS } from '../src/sim/arena/rival';
 import { Arena, INNER, loadPhysics, NECTAR_R, type Setup } from '../src/sim/arena/world';
 import { emptyGamepad, Simulation, type GamepadState } from '../src/sim/simulation';
@@ -86,8 +88,7 @@ describe('random driving', () => {
     const ask = (f: number, s: number, t: number) => [f + s + t, f - s - t, f - s + t, f + s - t].map((p) => ({ power: Math.max(-1, Math.min(1, p)), coast: false, steady: true }));
     const wrong: string[] = [];
     for (let n = 0; n < N; n++) {
-      const arena = new Arena(R, { rival: true, loose: [[0, 1.2], [-1.2, 0], [1.2, 0.2], [-0.4, 0.9]] });
-      arena.rival = makeRival(SKILLS.hard);
+      const arena = new Arena(R, { make: MAKES[n % 3]!, others: [{ who: 'blue', make: MAKES[(n + 1) % 3]!, start: { x: 0.95, z: -1.45, heading: Math.PI }, mind: makeRival(SKILLS.hard, n + 1) }], loose: [[0, 1.2], [-1.2, 0], [1.2, 0.2], [-0.4, 0.9]] });
       const total = arena.balls.length;
       let push = ask(0, 0, 0), feeder = 0, intake = 1;
       const check = () => {
@@ -101,7 +102,7 @@ describe('random driving', () => {
         if (wrong.length) break;
       }
       // Wherever it ended up, it can drive away.
-      arena.rival = null;
+      arena.robots[1]!.mind = null;
       let far = 0;
       for (const [f, s] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
         const { x, z } = arena.me;
@@ -118,9 +119,84 @@ describe('random driving', () => {
   }, 1_200_000);
 });
 
+describe('three robots', () => {
+  const push = (f: number, t = 0) => [f + t, f - t, f + t, f - t].map((p) => ({ power: p, coast: false, steady: true }));
+  const off = { intake: 0, feeder: 0, flywheel: 0 };
+  it('they drive differently: the quick one is fastest and the steady one is slowest', () => {
+    const top = MAKES.map((make) => { const a = new Arena(R, { make, bare: true, preload: 0, start: { x: -1.2, z: 1.4, heading: 0 } }); let v = 0; for (let i = 0; i < 70; i++) { a.tick(push(1), off); v = Math.max(v, Math.hypot(a.me.vx, a.me.vz)); } a.free(); return v; });
+    const [quick, steady, turret] = top as [number, number, number];
+    expect(quick).toBeGreaterThan(turret + 0.1);
+    expect(turret).toBeGreaterThan(steady + 0.2);
+  });
+  it('the first 30 seconds of Java tips the HIVE on all three', () => {
+    const text = readFileSync(new URL('../content/arena/auto.java', import.meta.url), 'utf8');
+    for (const make of MAKES) {
+      const arena = new Arena(R, setupFor('full', { make, make2: 'quick', level: 'easy' }));
+      arena.robots.forEach((r) => { r.mind = null; });
+      const sim = new Simulation({ robot: 'club', plant: arena });
+      const session = startDriving(text, { sim, maxSimMs: Number.MAX_SAFE_INTEGER, maxSteps: 200_000 }) as DriveSession;
+      let going = true;
+      for (let i = 0; i < 1500 && going; i++) going = session.step();
+      expect(arena.autoNow().red, make).toMatchObject({ leave: 3, tips: 1 });
+      arena.endAuto();
+      expect(arena.score().red.tipPoints, make).toBe(0);
+      expect(arena.score().red.total, make).toBeGreaterThanOrEqual(23);
+      arena.free();
+    }
+  });
+  it('help holds a throw that would miss, and lets it go when it is off', () => {
+    const launches = (careful: boolean) => {
+      const a = new Arena(R, { bare: true, preload: 4, start: { x: -0.32, z: 0.5, heading: 0 } });
+      a.me.careful = careful;
+      for (let i = 0; i < 250; i++) a.tick(push(0), { intake: 0, feeder: 1, flywheel: 2000 });
+      const out = { n: a.me.launches, held: a.me.holding };
+      a.free();
+      return out;
+    };
+    expect(launches(true)).toEqual({ n: 0, held: true });
+    expect(launches(false).n).toBe(4);
+  });
+  it('the same Java tips the HIVE for a second player on the blue side', () => {
+    const a = new Arena(R, setupFor('versus', { make: 'quick', make2: 'quick', level: 'easy' }));
+    const sim = new Simulation({ robot: 'club', plant: a.seat(1) });
+    const session = startDriving(DRIVER, { sim, maxSimMs: Number.MAX_SAFE_INTEGER, maxSteps: 200_000 }) as DriveSession;
+    Object.assign(sim.gamepad1, { left_stick_y: -0.5 });
+    for (let i = 0; i < 400; i++) { if (i === 15) Object.assign(sim.gamepad1, { left_stick_y: 0, right_trigger: 1 }); session.step(); a.tick(push(0), off); }
+    expect(a.score().blue.tips).toBe(1);
+    expect(a.score().red.tips).toBe(0);
+    a.free();
+  });
+  it('nobody moves between the two parts of a match', () => {
+    const a = new Arena(R, setupFor('full', { make: 'quick', make2: 'quick', level: 'hard' }));
+    a.halted = true;
+    const from = a.robots.map((r) => [r.x, r.z]);
+    for (let i = 0; i < 100; i++) a.tick(push(1), off);
+    a.robots.forEach((r, i) => expect(Math.hypot(r.x - from[i]![0]!, r.z - from[i]![1]!)).toBeLessThan(0.05));
+    a.free();
+  });
+});
+
+describe('rounds', () => {
+  const picks = { make: 'quick', make2: 'steady', level: 'easy' } as const;
+  it('every round in the menu can be set out, and every drill has three times that get longer', () => {
+    for (const id of [...words.modes, ...words.drills].map((r) => r.id as RoundId)) { const a = new Arena(R, setupFor(id, picks)); new Round(id).marks(a); a.free(); }
+    expect(words.drills.map((d) => d.id)).toEqual([...DRILLS]);
+    for (const { medals: m } of words.drills) expect(m.gold < m.silver && m.silver < m.bronze).toBe(true);
+  });
+  it('a full match is 30 seconds, then 8, then 2 minutes', () => {
+    const a = new Arena(R, setupFor('full', picks)), r = new Round('full'), seen: string[] = [];
+    for (let s = 0; !r.over; s++) { if (seen.at(-1)?.split(' ')[0] !== r.phase) seen.push(`${r.phase} ${s}`); r.after(a, 1, false); }
+    expect([...seen, r.clock]).toEqual(['auto 0', 'gap 30', 'driver 38', 158]);
+    a.free();
+  });
+});
+
 describe('arena words and saving', () => {
   it('every line note is about a line that is in the program', () => {
     for (const { match } of words.lines) expect(DRIVER, match).toContain(match);
+    const file = (name: string) => readFileSync(new URL(`../content/arena/${name}.java`, import.meta.url), 'utf8');
+    for (const { match } of words.turretLines) expect(file('driver-turret'), match).toContain(match);
+    for (const { match } of words.autoLines) expect(file('auto'), match).toContain(match);
   });
   it('a damaged save still opens', () => {
     expect(readArena({ camera: 7, muted: 'yes', code: 5, best: { gates: 'x', match: 40 } })).toMatchObject({ camera: 'chase', muted: false, code: null, best: { match: 40 } });

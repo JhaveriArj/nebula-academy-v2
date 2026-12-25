@@ -295,7 +295,19 @@ a loop that never ends is stopped after a quarter of a second.
 The programs to fix are in `content/arena/fix/`. Each one is a lesson activity, so `src/club/run.ts` judges
 it on the flat field, the same way as a lesson, in a worker.
 
-Keys, code, fixed programs and best scores are in `nebula.arena.v1` in this browser. They are not in the
+What is where in the arena:
+
+- `src/sim/arena/world.ts` holds any number of robots. A robot is driven by Java through a `Plant` (`seat(n)`
+  for a second player) or by a `Mind`, a function that looks at the field and says what the wheels do.
+  A blue robot's program measures the field from the blue wall, so the same Java works on both sides.
+- `builds.ts` is the three robots, `rival.ts` the computer's drivers and the three levels, and `rounds.ts` every
+  mode and drill.
+- `src/ui/arena/game.ts` steps it all, runs the 30 second auto and the 8 second gap, and keeps the last
+  12 seconds: the picture, the sticks, each motor's power and the line that last set it. `look.ts` shows them
+  ("Why did it do that?") and plays them back. A saved video is made in the browser and sent nowhere.
+- Easy, medium and hard are numbers in `SKILLS`. After changing them, play at least 50 matches per level by script.
+
+Keys, programs, robot, level, ghosts, fixed programs and best scores are in `nebula.arena.v1` in this browser. They are not in the
 progress file.
 
 ## Keeping 3D fast

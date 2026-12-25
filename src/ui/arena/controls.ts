@@ -16,10 +16,12 @@ const TURN: Control[] = ['right_left', 'right_right'];
 /** The first program reads the right trigger. The ones to fix, and most of the lessons', read other buttons. */
 const ours = (j: Jobs) => j.launch === 'right_trigger' && j.slow === 'left_trigger' && j.sticks.left && j.sticks.right;
 
-export function namesFor(kind: HandKind, jobs: Jobs): { launch: string; slow: string } {
-  if (kind === 'touch') return { launch: 'Launch', slow: 'Slow' };
-  if (kind === 'keys') return { launch: keyName(arenaKeys().right_trigger[0]!), slow: keyName(arenaKeys().left_trigger[0]!) };
-  return { launch: PADS[kind][jobs.launch as 'a'], slow: PADS[kind][jobs.slow as 'a'] };
+export interface Names { launch: string; slow: string; /** How to begin a sentence about driving forward or turning. */ drive: string; turn: string }
+export function namesFor(kind: HandKind, jobs: Jobs): Names {
+  if (kind === 'touch') return { launch: 'Launch', slow: 'Slow', drive: 'Push the left circle up', turn: 'Push the right circle sideways' };
+  const k = (c: Control) => keyName(arenaKeys()[c][0]!);
+  if (kind === 'keys') return { drive: `Hold ${k('left_up')}`, turn: `Hold ${k('right_right')}`, launch: keyName(arenaKeys().right_trigger[0]!), slow: keyName(arenaKeys().left_trigger[0]!) };
+  return { drive: 'Push the left stick up', turn: 'Push the right stick sideways', launch: PADS[kind][jobs.launch as 'a'], slow: PADS[kind][jobs.slow as 'a'] };
 }
 
 /** The four things everybody needs, first. */
@@ -40,5 +42,5 @@ export function moreRows(kind: HandKind, jobs: Jobs): Row[] {
   if (kind === 'touch') return [];
   const keys = arenaKeys(), b = (c: 'x' | 'y' | 'left_bumper' | 'right_bumper') => (kind === 'keys' ? keyName(keys[c][0]!) : PADS[kind][c]);
   const code: Row[] = ours(jobs) ? [[b('y'), 'Robot drive or field drive', ['y']], [b('x'), 'Aim help on or off', ['x']], [b('right_bumper'), 'Pick-up on or off', ['right_bumper']], [b('left_bumper'), 'Spit out a ball', ['left_bumper']]] : [];
-  return [...code, ...(kind === 'keys' ? [['C', 'Change camera'], ['M', 'Sound on or off'], ['Tab', 'Show the Java'], ['Esc', 'Menu']] as Row[] : [[PADS[kind].view, 'Change camera'], [PADS[kind].menu, 'Menu']] as Row[])];
+  return [...code, ...(kind === 'keys' ? [['C', 'Change camera'], ['M', 'Sound on or off'], ['V', 'Why did it do that?'], ['P', 'Replay'], ['Tab', 'Show the Java'], ['Esc', 'Menu']] as Row[] : [[PADS[kind].view, 'Change camera'], [PADS[kind].menu, 'Menu']] as Row[])];
 }

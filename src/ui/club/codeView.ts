@@ -11,6 +11,8 @@ import { tags as t } from '@lezer/highlight';
 
 export interface LineTag { line: number; text: string; kind: 'yes' | 'no' | 'later' }
 
+const hasAny = (line: string, of: string | string[]): boolean => [of].flat().some((x) => line.includes(x));
+
 export interface CodeView {
   element: HTMLElement;
   getCode(): string;
@@ -121,9 +123,9 @@ export function createCodeView(options: {
   onChange: (code: string) => void;
   onRun: () => void;
   /** Where the folded part ends: the lines above the first one containing this. */
-  foldAbove: string;
+  foldAbove: string | string[];
   /** Folds a second stretch too: from the line after the last one containing `after`, up to and with the one containing `to`. */
-  foldMore?: { after: string; to: string; text: string };
+  foldMore?: { after: string | string[]; to: string; text: string };
   /** Long lines run off the side and scroll, instead of wrapping. */
   whole?: boolean;
   label: string;
@@ -147,7 +149,7 @@ export function createCodeView(options: {
 
   const setup = (state: EditorState): { from: number; to: number } | null => {
     for (let n = 2; n <= state.doc.lines; n++) {
-      if (state.doc.line(n).text.includes(options.foldAbove)) return { from: 0, to: state.doc.line(n - 1).to };
+      if (hasAny(state.doc.line(n).text, options.foldAbove)) return { from: 0, to: state.doc.line(n - 1).to };
     }
     return null;
   };
@@ -158,7 +160,7 @@ export function createCodeView(options: {
     let from = 0;
     for (let n = 1; n <= state.doc.lines; n++) {
       const line = state.doc.line(n);
-      if (line.text.includes(foldMore.after)) from = n + 1;
+      if (hasAny(line.text, foldMore.after)) from = n + 1;
       if (from && n > from && line.text.includes(foldMore.to)) return { from: state.doc.line(from).from, to: line.to };
     }
     return null;

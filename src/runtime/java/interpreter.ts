@@ -734,6 +734,32 @@ class Interpreter implements MockContext {
           yield;
         }
       } finally { this.loopLines.pop(); }
+    } else if (s.t === 'for') {
+      this.loopLines.push(s.line);
+      try {
+        const outer = new Env(env);
+        for (const init of s.init) this.exec(init, frame, outer);
+        for (;;) {
+          this.spend();
+          frame.line = s.line;
+          this.announce(s.line, frame, outer);
+          if (s.cond && !this.ask(s.cond, s.line, frame, outer)) return;
+          try {
+            yield* this.live(s.body, frame, new Env(outer));
+          } catch (e) {
+            if (e instanceof BreakSignal && e.label === null) return;
+            if (!(e instanceof ContinueSignal && e.label === null)) throw e;
+          }
+          for (const u of s.update) this.eval(u, frame, outer);
+          yield;
+        }
+      } finally { this.loopLines.pop(); }
+    } else if (this.isSleep(s, frame)) {
+      this.spend();
+      frame.line = s.line;
+      this.announce(s.line, frame, env);
+      const ticks = Math.round(num(this.eval(((s as A.ExprStmt).expr as A.CallExpr).args[0]!, frame, env)) / TICK_MS);
+      for (let i = 0; i < ticks; i++) { this.sleep(TICK_MS); yield; }
     } else {
       const own = this.ownCall(s, frame);
       if (!own) { this.exec(s, frame, env); return; }
@@ -741,7 +767,9 @@ class Interpreter implements MockContext {
       frame.line = s.line;
       this.announce(s.line, frame, env);
       if (this.frames.length > 400) { this.exec(s, frame, env); return; }
+      const args = ((s as A.ExprStmt).expr as A.CallExpr).args.map((x) => this.eval(x, frame, env));
       const scope = new Env(null);
+      bindParams(own.decl, args, scope, (v, t) => this.coerceOrFail(v, t, own.decl));
       const inside: Frame = { env: scope, thisObj: frame.thisObj, cls: own.cls, method: own.decl.name, line: own.decl.line };
       this.frames.push(inside);
       try {
@@ -752,11 +780,16 @@ class Interpreter implements MockContext {
     }
   }
 
-  /** The method behind a line such as `launch();`, when the program wrote it and it takes nothing. */
+  /** `sleep(1000);` on a line of its own, unless the program wrote its own sleep. */
+  private isSleep(s: A.Stmt, frame: Frame): boolean {
+    return s.t === 'expr' && s.expr.t === 'call' && !s.expr.target && s.expr.name === 'sleep' && s.expr.args.length === 1 && !!frame.cls && !this.findUserMethod(frame.cls, 'sleep', 1);
+  }
+
+  /** The method behind a line such as `launch();`, when the program wrote it and only one method could be meant. */
   private ownCall(s: A.Stmt, frame: Frame): { cls: ClassInfo; decl: A.MethodDecl } | null {
-    if (s.t !== 'expr' || s.expr.t !== 'call' || s.expr.target || s.expr.args.length || !frame.cls) return null;
-    const found = this.findUserMethod(frame.cls, s.expr.name, 0);
-    return found?.decl.body ? found : null;
+    if (s.t !== 'expr' || s.expr.t !== 'call' || s.expr.target || !frame.cls) return null;
+    const { name, args } = s.expr, found = this.userMethodCandidates(frame.cls, name).filter((m) => m.decl.params.length === args.length && !hasVarargs(m.decl));
+    return found.length === 1 && found[0]!.decl.body ? found[0]! : null;
   }
 
   private settleFrom(

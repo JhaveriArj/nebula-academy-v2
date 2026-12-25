@@ -29,6 +29,8 @@ export const MAX_LINES = 2_000;
 export const MAX_LINE = 1_000;
 export const TICKS_PER_REV = 537.7; // goBILDA 5203 312 rpm, the common FTC choice
 export const WHEEL_CIRC_CM = 30.16; // 96 mm wheel
+/** Measured in the arena with the quick robot: at these gears it covers the same floor in a second as a lesson's robot. */
+const GENTLE = { pairs: { forward: 0.475, sideways: 0, turn: 0.64 }, four: { forward: 0.56, sideways: 0.57, turn: 0.5 } };
 export const TICKS_PER_CM = TICKS_PER_REV / WHEEL_CIRC_CM;
 
 /** `club` is the team-style robot: mecanum drive plus an intake, a two-wheel launcher, a feeder
@@ -172,13 +174,16 @@ export interface Plant {
   readonly pose: RobotPose;
   readonly ticksPerCm: number;
   readonly flywheel: { spinMs: number; loss: number };
-  tick(wheels: WheelAsk[], parts: { intake: number; feeder: number; flywheel: number }): { rimsCmS: readonly number[]; launched: boolean; hitWall: boolean };
+  tick(wheels: WheelAsk[], parts: { intake: number; feeder: number; flywheel: number; turret?: number }): { rimsCmS: readonly number[]; launched: boolean; hitWall: boolean };
   /** Centimetres and degrees, and how fast each changes in a second, on the field's own axes. */
   position(): { x: number; y: number; vx: number; vy: number; turning: number };
 }
 
 export interface SimOptions {
   plant?: Plant;
+  /** A lesson's program in the arena. `pairs` lets leftDrive and rightDrive work two wheels each, and `gentle` gears
+      the arena's faster robot down, so a program that waits goes as far as it did in the lesson. */
+  lesson?: { pairs: boolean; gentle: boolean };
   robot?: RobotKind;
   start?: RobotPose;
   /** Elements can be left out for lessons that do not need them. */
@@ -272,6 +277,7 @@ export class Simulation {
   readonly game: BioBuzz | null;
   readonly battery: number;
   readonly plant: Plant | null;
+  private readonly lesson: SimOptions['lesson'] | null;
   /** What a goBILDA Pinpoint knew the last time the code called update(). It was set on the field before the
       match, and it keeps its place while the robot has power. Distances from the middle of the field, in cm:
       x away from the audience, y toward the red side. */
@@ -288,6 +294,7 @@ export class Simulation {
     this.corners = opts.corners === true;
     this.paint = opts.paint;
     this.plant = opts.plant ?? null;
+    this.lesson = opts.lesson ?? null;
     this.startPose = { ...(this.plant?.pose ?? opts.start ?? DEFAULT_START) };
     this.pose = { ...this.startPose };
     this.elements = opts.withElements === false || opts.game || opts.plant ? [] : startingElements();
@@ -295,13 +302,15 @@ export class Simulation {
     this.heavy = opts.weight && this.kind === 'club' ? new Drivetrain(this.battery) : null;
     this.game = opts.game ? new BioBuzz(opts.game.alliance, opts.game.period, opts.game.preload, opts.game.loose) : null;
 
-    const names = this.kind === 'tank' ? TANK_MOTORS : MECANUM_MOTORS;
+    const names = this.kind === 'tank' || opts.lesson?.pairs ? TANK_MOTORS : MECANUM_MOTORS;
     for (const n of names) {
-      this.motors.set(n, newMotor(this.kind !== 'tank' && (n === 'frontRight' || n === 'backRight')));
+      this.motors.set(n, newMotor(n !== 'leftDrive' && n !== 'rightDrive' && (n === 'frontRight' || n === 'backRight')));
     }
     if (this.kind === 'club') {
       for (const n of CLUB_MOTORS) this.motors.set(n, newMotor());
       this.servos.set('pollenServo', { position: 0, min: 0, max: 1, continuousPower: 0 });
+      // Only in the arena, for the robot whose launcher turns.
+      if (opts.plant) this.servos.set('turretServo', { position: 0.5, min: 0, max: 1, continuousPower: 0 });
     } else {
       this.motors.set('armMotor', newMotor());
       this.servos.set('clawServo', { position: 0, min: 0, max: 1, continuousPower: 0 });
@@ -648,10 +657,16 @@ export class Simulation {
   }
 
   private wheelAsks(asked: (m: MotorState) => number): WheelAsk[] {
-    return MECANUM_MOTORS.map((n) => {
-      const m = this.motors.get(n)!;
+    const asks = MECANUM_MOTORS.map((n) => {
+      const m = this.motors.get(this.lesson?.pairs ? (n.endsWith('Left') ? 'leftDrive' : 'rightDrive') : n)!;
       return { power: asked(m), coast: m.zeroPower === 'FLOAT', steady: m.mode !== 'RUN_WITHOUT_ENCODER' };
     });
+    if (this.lesson?.gentle) {
+      const gear = this.lesson.pairs ? GENTLE.pairs : GENTLE.four, [fl, fr, bl, br] = asks.map((a) => a.power / 4) as [number, number, number, number];
+      const f = (fl + fr + bl + br) * gear.forward, s = (fl - fr - bl + br) * gear.sideways, t = (fl - fr + bl - br) * gear.turn;
+      return [f + s + t, f - s - t, f - s + t, f + s - t].map((power) => ({ power, coast: false, steady: true }));
+    }
+    return asks;
   }
 
   private stepPlant(plant: Plant, asked: (m: MotorState) => number, dt: number): void {
@@ -661,10 +676,13 @@ export class Simulation {
       intake: shaft('intake') / FREE_SPEED,
       feeder: this.servos.get('pollenServo')?.continuousPower ?? 0,
       flywheel: Math.max(0, (shaft('flywheelPollen') - shaft('flywheelPollen2')) / 2),
+      turret: this.servos.get('turretServo')?.position ?? 0.5,
     });
     MECANUM_MOTORS.forEach((n, i) => {
-      this.motors.get(n)!.wheelCmS = did.rimsCmS[i]!;
-      this.accumulateTicks(n, did.rimsCmS[i]!, dt, plant.ticksPerCm);
+      const m = this.motors.get(this.lesson?.pairs ? (n === 'frontLeft' ? 'leftDrive' : n === 'frontRight' ? 'rightDrive' : '') : n);
+      if (!m) return;
+      m.wheelCmS = did.rimsCmS[i]!;
+      this.accumulateTicks(this.lesson?.pairs ? (n === 'frontLeft' ? 'leftDrive' : 'rightDrive') : n, did.rimsCmS[i]!, dt, this.lesson ? TICKS_PER_CM : plant.ticksPerCm);
     });
     if (did.launched) for (const n of ['flywheelPollen', 'flywheelPollen2']) this.motors.get(n)!.shaftTicksS *= 1 - plant.flywheel.loss;
     this.distanceTravelledCm += Math.hypot(plant.pose.x - this.pose.x, plant.pose.y - this.pose.y);

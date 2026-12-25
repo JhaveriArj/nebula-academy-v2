@@ -1,23 +1,220 @@
 {
-  "rounds": [
-    { "id": "free", "name": "Free drive", "says": "No clock. Drive, launch and try things." },
-    { "id": "pickup", "name": "Drill: pick up 4", "says": "Drive over 4 yellow balls. Every ball you hit head on goes in.", "medals": { "gold": 5, "silver": 9, "bronze": 20 } },
-    { "id": "gates", "name": "Drill: gates", "says": "Go through 6 gates in order. Sliding sideways is quicker than turning.", "medals": { "gold": 9, "silver": 14, "bronze": 28 } },
-    { "id": "shots", "name": "Drill: 3 in a row", "says": "You start on the wrong side. Drive round, then launch 3 in a row without a miss.", "medals": { "gold": 6, "silver": 11, "bronze": 25 } },
-    { "id": "match", "name": "2-minute match", "says": "You are red. The computer is blue. Tip your HIVE for 20 points." }
+  "modes": [
+    {
+      "id": "first",
+      "name": "First drive",
+      "says": "One minute. Learn to drive, pick up and launch by doing it."
+    },
+    {
+      "id": "free",
+      "name": "Free drive",
+      "says": "No clock. Drive, launch and try things."
+    },
+    {
+      "id": "match",
+      "name": "2-minute match",
+      "says": "You are red. One computer robot is blue. Tip your HIVE for 20 points."
+    },
+    {
+      "id": "full",
+      "name": "Full match",
+      "says": "Your Java drives for 30 seconds, then you take over. You have a partner, and there are two robots on the blue side."
+    },
+    {
+      "id": "versus",
+      "name": "Two players: red or blue",
+      "says": "Two people, one computer. You drive red. Your friend drives blue."
+    },
+    {
+      "id": "together",
+      "name": "Two players: same side",
+      "says": "Two people, one computer. Both of you drive red. The computer has two blue robots."
+    }
   ],
+  "drills": [
+    {
+      "id": "pickup",
+      "name": "Pick up 4",
+      "says": "Drive over 4 yellow balls. Every ball you hit head on goes in.",
+      "next": "Drive over the yellow balls",
+      "medals": {
+        "gold": 4,
+        "silver": 7,
+        "bronze": 20
+      }
+    },
+    {
+      "id": "gates",
+      "name": "Gates",
+      "says": "Go through 6 gates in order.",
+      "next": "Drive through the orange gate",
+      "medals": {
+        "gold": 7.5,
+        "silver": 12,
+        "bronze": 28
+      }
+    },
+    {
+      "id": "slide",
+      "name": "Slide",
+      "says": "Go through 5 gates sideways. Keep the front of the robot facing the HIVE.",
+      "next": "Slide through the orange gate. Do not turn.",
+      "medals": {
+        "gold": 4,
+        "silver": 7,
+        "bronze": 18
+      }
+    },
+    {
+      "id": "rings",
+      "name": "Stop on the spot",
+      "says": "Stop inside 4 green rings. Slow down before you get there.",
+      "next": "Stop inside the green ring",
+      "medals": {
+        "gold": 9,
+        "silver": 14,
+        "bronze": 28
+      }
+    },
+    {
+      "id": "lights",
+      "name": "Turn and face it",
+      "says": "Turn to face 5 orange posts. You do not need to drive.",
+      "next": "Turn until you face the orange post",
+      "medals": {
+        "gold": 6,
+        "silver": 10,
+        "bronze": 22
+      }
+    },
+    {
+      "id": "tip",
+      "name": "Quick TIP",
+      "says": "You have 3 balls. Back up to the ring and tip the HIVE.",
+      "next": "",
+      "medals": {
+        "gold": 4,
+        "silver": 7,
+        "bronze": 18
+      }
+    },
+    {
+      "id": "shots",
+      "name": "3 in a row",
+      "says": "You start on the wrong side. Drive round, then launch 3 in a row without a miss.",
+      "next": "",
+      "medals": {
+        "gold": 6,
+        "silver": 11,
+        "bronze": 25
+      }
+    },
+    {
+      "id": "flower",
+      "name": "Rob a FLOWER",
+      "says": "A FLOWER is a green tube of balls at the wall. Push your pick-up against one and take 4.",
+      "next": "Push your front against the FLOWER with the orange post",
+      "medals": {
+        "gold": 4,
+        "silver": 8,
+        "bronze": 22
+      }
+    },
+    {
+      "id": "moving",
+      "name": "On the move",
+      "says": "Launch 2 balls in while the robot is sliding. Go slowly, or they miss.",
+      "next": "Hold {slow}, slide sideways, and hold {launch}",
+      "medals": {
+        "gold": 4,
+        "silver": 10,
+        "bronze": 30
+      }
+    },
+    {
+      "id": "twice",
+      "name": "TIP it twice",
+      "says": "The second TIP needs about 8 balls, on the other side. That is two trips.",
+      "next": "",
+      "medals": {
+        "gold": 35,
+        "silver": 55,
+        "bronze": 110
+      }
+    }
+  ],
+  "robots": [
+    {
+      "id": "quick",
+      "name": "Comet",
+      "says": "Quick and light. It zips about, but heavy robots push it around."
+    },
+    {
+      "id": "steady",
+      "name": "Anvil",
+      "says": "Strong and steady. It is slower, it feeds balls faster, and it is hard to push."
+    },
+    {
+      "id": "turret",
+      "name": "Orbit",
+      "says": "Its launcher turns by itself, so you can launch while facing any way."
+    }
+  ],
+  "levels": [
+    {
+      "id": "easy",
+      "name": "Easy"
+    },
+    {
+      "id": "medium",
+      "name": "Medium"
+    },
+    {
+      "id": "hard",
+      "name": "Hard"
+    }
+  ],
+  "steps": [
+    "{drive} to drive into the green ring",
+    "Drive over the 3 yellow balls",
+    "{turn} to turn round",
+    "Drive to the green ring by the HIVE",
+    "Hold {launch} until the HIVE tips"
+  ],
+  "holds": {
+    "side": "This end is down. Drive round to the green ring.",
+    "near": "Too close to go in. Back up to the green ring.",
+    "turn": "{turn} to turn. The launcher cannot reach behind the robot.",
+    "tipping": "Wait a moment. The HIVE is still tipping.",
+    "launch": "This throw would miss. Drive into the green ring."
+  },
+  "first": {
+    "title": "You can drive",
+    "says": "You drove, picked up 3 balls and tipped the HIVE. A TIP is 20 points."
+  },
   "misses": {
-    "slow": "Too slow", "fast": "Too fast", "close": "Too close", "left": "Turned left", "right": "Turned right",
-    "side": "Wrong side", "out": "It bounced out"
+    "slow": "Too slow",
+    "fast": "Too fast",
+    "close": "Too close",
+    "left": "Turned left",
+    "right": "Turned right",
+    "side": "Wrong side",
+    "out": "It bounced out"
   },
   "missFix": {
-    "slow": "The ball fell short.", "fast": "The ball went over.", "close": "Back up a little.", "left": "Turn right a little.", "right": "Turn left a little.",
-    "side": "Launch from the side where the HIVE is up.", "out": "So close. Try again."
+    "slow": "The ball fell short.",
+    "fast": "The ball went over.",
+    "close": "Back up a little.",
+    "left": "Turn right a little.",
+    "right": "Turn left a little.",
+    "side": "Launch from the side where the HIVE is up.",
+    "out": "So close. Try again."
   },
   "next": {
     "collect": "Drive over the yellow balls",
     "side": "Drive round to the green ring",
     "near": "Back up to the green ring",
+    "turn": "{turn} to turn. The launcher cannot reach behind the robot.",
     "launch": "Hold {launch} to launch",
     "tipping": "The HIVE is tipping",
     "gates": "Drive through the orange gate"
@@ -25,41 +222,299 @@
   "code": {
     "intro": "This Java drives your robot. Tap a line to see what it does. Change a number, then press Run.",
     "yours": "This one is yours. Run it and see what the robot does.",
-    "blank": "A blank line. It only makes the code easier to read."
+    "blank": "A blank line. It only makes the code easier to read.",
+    "auto": "This Java drives for the first 30 seconds of a full match. Nobody touches the controls. Change a number, then press Run."
   },
   "lines": [
-    { "match": "double driveSpeed", "says": "How fast the robot drives at full stick. 1.0 is everything the motors have. Try 0.5." },
-    { "match": "double turnSpeed", "says": "How fast the robot turns at full stick. A big number is hard to aim." },
-    { "match": "double slowSpeed", "says": "How much is left when you hold Slow. 0.35 means about a third." },
-    { "match": "double extraThrow", "says": "Air slows a ball down, so the robot throws a little harder than the sum says. 1.07 is 7 percent more." },
-    { "match": "pinpoint.update()", "says": "Asks the position sensor where the robot is now." },
-    { "match": "-gamepad1.left_stick_y", "says": "Reads the left stick. Pushing up gives a minus number, so the minus sign turns it round." },
-    { "match": "gamepad1.left_stick_x", "says": "Reads the left stick going sideways. The robot slides that way." },
-    { "match": "gamepad1.right_stick_x", "says": "Reads the right stick. The robot turns that way." },
-    { "match": "gamepad1.left_trigger", "says": "Asks if you are holding Slow." },
-    { "match": "* slowSpeed", "says": "Makes this part of the driving smaller, for careful moves." },
-    { "match": "yWasPressed", "says": "True once for each press of Y. It switches between robot drive and field drive." },
-    { "match": "xWasPressed", "says": "True once for each press of X. It switches aim help on and off." },
-    { "match": "rightBumperWasPressed", "says": "True once for each press. It switches the pick-up on and off." },
-    { "match": "Math.atan2", "says": "Works out which way the HIVE is, then how far the robot has to turn to face it." },
-    { "match": "Math.hypot", "says": "Works out how far away the HIVE is, in a straight line." },
-    { "match": "throwSpeed(distance)", "says": "Asks throwSpeed how fast the ball must leave, then turns that into wheel speed." },
-    { "match": "double throwSpeed", "says": "This method takes a distance and gives back a speed. The sum comes from how things fall." },
-    { "match": "flywheelPollen.setVelocity", "says": "Spins the first launcher wheel at that speed." },
-    { "match": "flywheelPollen2.setVelocity", "says": "Spins the second wheel the other way, so the two throw the ball together." },
-    { "match": "boolean launching", "says": "True while you hold Launch." },
-    { "match": "boolean ready", "says": "True when the launcher wheels are close to the speed they need." },
-    { "match": "turn = -miss", "says": "Turns harder when the robot is far off, and gently when it is nearly there." },
-    { "match": "pollenServo.setPower(1)", "says": "Pushes a ball into the launcher wheels." },
-    { "match": "pollenServo.setPower(0)", "says": "Holds the balls back." },
-    { "match": "intake.setPower(1)", "says": "Spins the pick-up, so balls at the front go in." },
-    { "match": "intake.setPower(-1)", "says": "Spins the pick-up backward, so a ball comes out." },
-    { "match": "frontLeft.setPower", "says": "Adds up forward, slide and turn for this wheel." },
-    { "match": "frontRight.setPower", "says": "The same three parts. Slide and turn are taken away, because this wheel is on the other side." },
-    { "match": "backLeft.setPower", "says": "The same three parts, with slide taken away. The back wheels slide the other way." },
-    { "match": "backRight.setPower", "says": "The same three parts, with only turn taken away." },
-    { "match": "while (opModeIsActive())", "says": "Everything inside happens again and again, many times a second, until the match ends." },
-    { "match": "waitForStart()", "says": "Waits here until the match starts." },
-    { "match": "telemetry", "says": "Sends words to the driver's screen." }
+    {
+      "match": "double driveSpeed",
+      "says": "How fast the robot drives at full stick. 1.0 is everything the motors have. Try 0.5."
+    },
+    {
+      "match": "double turnSpeed",
+      "says": "How fast the robot turns at full stick. A big number is hard to aim."
+    },
+    {
+      "match": "double slowSpeed",
+      "says": "How much is left when you hold Slow. 0.35 means about a third."
+    },
+    {
+      "match": "double extraThrow",
+      "says": "Air slows a ball down, so the robot throws a little harder than the sum says. 1.07 is 7 percent more."
+    },
+    {
+      "match": "pinpoint.update()",
+      "says": "Asks the position sensor where the robot is now."
+    },
+    {
+      "match": "-gamepad1.left_stick_y",
+      "says": "Reads the left stick. Pushing up gives a minus number, so the minus sign turns it round."
+    },
+    {
+      "match": "gamepad1.left_stick_x",
+      "says": "Reads the left stick going sideways. The robot slides that way."
+    },
+    {
+      "match": "gamepad1.right_stick_x",
+      "says": "Reads the right stick. The robot turns that way."
+    },
+    {
+      "match": "gamepad1.left_trigger",
+      "says": "Asks if you are holding Slow."
+    },
+    {
+      "match": "* slowSpeed",
+      "says": "Makes this part of the driving smaller, for careful moves."
+    },
+    {
+      "match": "yWasPressed",
+      "says": "True once for each press of Y. It switches between robot drive and field drive."
+    },
+    {
+      "match": "xWasPressed",
+      "says": "True once for each press of X. It switches aim help on and off."
+    },
+    {
+      "match": "rightBumperWasPressed",
+      "says": "True once for each press. It switches the pick-up on and off."
+    },
+    {
+      "match": "Math.atan2",
+      "says": "Works out which way the HIVE is, then how far the robot has to turn to face it."
+    },
+    {
+      "match": "Math.hypot",
+      "says": "Works out how far away the HIVE is, in a straight line."
+    },
+    {
+      "match": "throwSpeed(distance)",
+      "says": "Asks throwSpeed how fast the ball must leave, then turns that into wheel speed."
+    },
+    {
+      "match": "double throwSpeed",
+      "says": "This method takes a distance and gives back a speed. The sum comes from how things fall."
+    },
+    {
+      "match": "flywheelPollen.setVelocity",
+      "says": "Spins the first launcher wheel at that speed."
+    },
+    {
+      "match": "flywheelPollen2.setVelocity",
+      "says": "Spins the second wheel the other way, so the two throw the ball together."
+    },
+    {
+      "match": "boolean launching",
+      "says": "True while you hold Launch."
+    },
+    {
+      "match": "boolean ready",
+      "says": "True when the launcher wheels are close to the speed they need."
+    },
+    {
+      "match": "turn = -miss",
+      "says": "Turns harder when the robot is far off, and gently when it is nearly there."
+    },
+    {
+      "match": "pollenServo.setPower(1)",
+      "says": "Pushes a ball into the launcher wheels."
+    },
+    {
+      "match": "pollenServo.setPower(0)",
+      "says": "Holds the balls back."
+    },
+    {
+      "match": "intake.setPower(1)",
+      "says": "Spins the pick-up, so balls at the front go in."
+    },
+    {
+      "match": "intake.setPower(-1)",
+      "says": "Spins the pick-up backward, so a ball comes out."
+    },
+    {
+      "match": "frontLeft.setPower",
+      "says": "Adds up forward, slide and turn for this wheel."
+    },
+    {
+      "match": "frontRight.setPower",
+      "says": "The same three parts. Slide and turn are taken away, because this wheel is on the other side."
+    },
+    {
+      "match": "backLeft.setPower",
+      "says": "The same three parts, with slide taken away. The back wheels slide the other way."
+    },
+    {
+      "match": "backRight.setPower",
+      "says": "The same three parts, with only turn taken away."
+    },
+    {
+      "match": "while (opModeIsActive())",
+      "says": "Everything inside happens again and again, many times a second, until the match ends."
+    },
+    {
+      "match": "waitForStart()",
+      "says": "Waits here until the match starts."
+    },
+    {
+      "match": "telemetry",
+      "says": "Sends words to the driver's screen."
+    }
+  ],
+  "phases": {
+    "auto": "Your Java is driving. Hands off.",
+    "gap": "Get ready. You drive next."
+  },
+  "flowers": "Robots in this arena can take balls out of a FLOWER, but cannot put them in. So nobody earns FLOWER points here.",
+  "pads": "Xbox, PlayStation and Logitech F310 controllers should work. We have only tested them with a pretend controller, so tell your mentor if a button is wrong.",
+  "turretLines": [
+    {
+      "match": "turretServo.setPosition",
+      "says": "Turns the launcher to that place, while the wheels do something else."
+    },
+    {
+      "match": "double place = 0.5 + miss / 300",
+      "says": "Turns an angle into a servo position. The middle is 0.5, and one full servo turn here is 300 degrees."
+    },
+    {
+      "match": "place = 0.5;",
+      "says": "Aim help is off, so the launcher points straight ahead."
+    },
+    {
+      "match": "place = Math.max",
+      "says": "Keeps the position between 0 and 1, because a servo cannot go past its ends."
+    },
+    {
+      "match": "Math.abs(miss) < 148",
+      "says": "The launcher cannot reach right behind the robot. This checks that it can see the HIVE."
+    }
+  ],
+  "autoLines": [
+    {
+      "match": "double launchPlace",
+      "says": "Where the robot stops to launch, in metres. 0 is the middle of the field and -1.79 is your wall. Try -1.0."
+    },
+    {
+      "match": "double turnAngle",
+      "says": "How far the robot turns to face the HIVE. Minus means right."
+    },
+    {
+      "match": "double launchSpeed",
+      "says": "How fast the launcher wheels spin. Too fast and the ball flies over. Try 1800."
+    },
+    {
+      "match": "spinUp();",
+      "says": "Runs the spinUp method below, so the launcher wheels are fast before you need them."
+    },
+    {
+      "match": "driveUntil(launchPlace)",
+      "says": "Runs the driveUntil method below. The robot drives until it gets to launchPlace."
+    },
+    {
+      "match": "turnTo(turnAngle)",
+      "says": "Runs the turnTo method below, so the robot faces the HIVE."
+    },
+    {
+      "match": "launch();",
+      "says": "Runs the launch method below."
+    },
+    {
+      "match": "turnTo(0)",
+      "says": "Turns back to face up the field, ready for the driver."
+    },
+    {
+      "match": "void driveUntil",
+      "says": "A method with a name you choose. It drives forward until the robot gets to a place."
+    },
+    {
+      "match": "void turnTo",
+      "says": "A method that turns the robot on the spot to an angle."
+    },
+    {
+      "match": "void spinUp",
+      "says": "A method that starts the launcher wheels."
+    },
+    {
+      "match": "void launch",
+      "says": "A method that pushes the balls into the launcher."
+    },
+    {
+      "match": "void wheels",
+      "says": "A method that sets all four wheels, so the lines above can be shorter."
+    },
+    {
+      "match": "getPosX",
+      "says": "Keeps going while the robot has not got to the place yet."
+    },
+    {
+      "match": "Math.abs(miss) > 3",
+      "says": "Keeps turning until the robot is within 3 degrees."
+    },
+    {
+      "match": "getHeading",
+      "says": "Works out how many degrees are left to turn."
+    },
+    {
+      "match": "pinpoint.update()",
+      "says": "Asks the position sensor where the robot is now."
+    },
+    {
+      "match": "wheels(0.35, 0.35)",
+      "says": "All four wheels forward, at about a third of full power."
+    },
+    {
+      "match": "wheels(-0.2, 0.2)",
+      "says": "Left wheels back and right wheels forward, so the robot turns left."
+    },
+    {
+      "match": "wheels(0.2, -0.2)",
+      "says": "Left wheels forward and right wheels back, so the robot turns right."
+    },
+    {
+      "match": "wheels(0, 0)",
+      "says": "Stops the wheels."
+    },
+    {
+      "match": "if (miss > 0)",
+      "says": "A plus number means the angle is on the left."
+    },
+    {
+      "match": "sleep(300)",
+      "says": "Waits a third of a second, so the robot is still before it launches."
+    },
+    {
+      "match": "sleep(2000)",
+      "says": "Waits 2 seconds while the balls go up."
+    },
+    {
+      "match": "flywheelPollen.setVelocity",
+      "says": "Spins the first launcher wheel at launchSpeed."
+    },
+    {
+      "match": "flywheelPollen2.setVelocity",
+      "says": "Spins the second wheel the other way, so the two throw the ball together."
+    },
+    {
+      "match": "pollenServo.setPower(1)",
+      "says": "Pushes balls into the launcher wheels."
+    },
+    {
+      "match": "pollenServo.setPower(0)",
+      "says": "Holds the balls back."
+    },
+    {
+      "match": "setPower(left)",
+      "says": "Sets a wheel on the left side."
+    },
+    {
+      "match": "setPower(right)",
+      "says": "Sets a wheel on the right side."
+    },
+    {
+      "match": "waitForStart()",
+      "says": "Waits here until the match starts."
+    },
+    {
+      "match": "REVERSE",
+      "says": "The motors on the right are mounted the other way round, so this makes forward mean forward."
+    }
   ]
 }

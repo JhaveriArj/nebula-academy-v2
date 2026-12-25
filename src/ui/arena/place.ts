@@ -17,7 +17,8 @@ export interface Place {
   tick(seconds: number): void;
 }
 
-export function makePlace(quiet: boolean): Place {
+/** `bare` is only the floor and the plinth, for the lesson field: the same place with nobody in it. */
+export function makePlace(quiet: boolean, bare = false): Place {
   const group = new THREE.Group();
   const R = 5.4;
 
@@ -50,6 +51,8 @@ export function makePlace(quiet: boolean): Place {
     strip.position.set(x, -0.006, z);
     group.add(strip);
   }
+
+  if (bare) return { group, cheer: () => undefined, board: () => undefined, tick: () => undefined };
 
   /* The stands: rising steps, open at the corners where the ways in are. */
   const step: THREE.Vector2[] = [];

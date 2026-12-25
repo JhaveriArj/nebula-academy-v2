@@ -67,7 +67,10 @@ export class Hive {
   get raised(): Side { return this.stable > 0 ? 'far' : 'audience'; }
   /** Which way along z the raised end points. */
   get way(): 1 | -1 { return this.stable > 0 ? -1 : 1; }
-  get moving(): boolean { return Math.abs(this.omega) > 0.15 || Math.abs(this.phi) < HIVE.tilt - 0.06; }
+  /** It can balance part of the way over. Then it is waiting for another ball and is not on the move. */
+  get moving(): boolean { return Math.abs(this.omega) > 0.15 || (Math.abs(this.phi) < HIVE.tilt - 0.06 && this.rest < 100); }
+  /** Steps in a row it has hardly turned. */
+  private rest = 0;
 
   before(): void {
     const w = this.omega;
@@ -82,6 +85,7 @@ export class Hive {
     const q = this.body.rotation();
     this.phi = 2 * Math.atan2(q.x, q.w);
     this.omega = this.body.angvel().x;
+    this.rest = Math.abs(this.omega) < 0.05 ? this.rest + 1 : 0;
     if (Math.abs(this.phi) < HIVE.tilt - 0.05 || Math.sign(this.phi) === this.stable || Math.abs(this.omega) > 0.5) return false;
     this.stable = this.phi > 0 ? 1 : -1;
     this.tips++;

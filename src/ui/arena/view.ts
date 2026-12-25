@@ -1,17 +1,19 @@
 import * as THREE from 'three';
 import type { Alliance, PieceKind } from '../../sim/biobuzz';
 import { HIVE, type V3 } from '../../sim/arena/hive';
+import type { Make } from '../../sim/arena/builds';
 import { POLLEN_R, wrap, type Arena, type ArenaEvent, type Shown } from '../../sim/arena/world';
 import { prefersReducedMotion } from '../dom';
-import { contactShadow, createPainter, dispose, drawn, fit, makeRenderer, model, studio, sun } from '../three/base';
+import { createPainter, dispose, drawn, fit, makeRenderer, model, studio, sun } from '../three/base';
 import { dress, loadGrain } from '../three/materials';
 import { makeNebula } from '../three/nebula';
+import { makeBot, type Bot } from './bots';
 import { makePlace, type Place } from './place';
 
 /* Draws the arena. The game says where things are, 50 times a second, and this draws the moment between two
    of those, so motion is smooth on any screen. */
 
-export type CameraName = 'chase' | 'driver' | 'top';
+export type CameraName = 'chase' | 'driver' | 'top' | 'film';
 export const CAMERAS: readonly CameraName[] = ['chase', 'driver', 'top'];
 
 export interface Extras {
@@ -23,6 +25,12 @@ export interface Extras {
   arrow: { x: number; z: number } | null;
   /** What a small pointer beside the robot turns to. */
   toward: { x: number; z: number } | null;
+  /** A post to turn to, or a FLOWER to go to. */
+  post: { x: number; z: number } | null;
+  ghost: { make: Make; x: number; z: number; heading: number } | null;
+  two: boolean;
+  /** The names over the robots. Yours has none. */
+  names: readonly string[];
   /** 0 to 1: tips the camera up to show where the ball will go. */
   look: number;
 }
@@ -32,6 +40,9 @@ export interface View {
   show(a: Shown, b: Shown, k: number, extras: Extras): void;
   happened(e: ArenaEvent): void;
   camera(name: CameraName): void;
+  /** The floor just in front of player n's robot, on the screen, in parts of its width and height. */
+  where(n: number): { x: number; y: number };
+  readonly canvas: HTMLCanvasElement;
   /** Jumps the camera to its place, after the robot was put somewhere else. */
   cut(): void;
   ready(): Promise<void>;
@@ -43,17 +54,18 @@ const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 const turnTo = (a: number, b: number, k: number) => a + wrap(b - a) * k;
 
 /** Anything drawn with this fades where it stands between the camera and the robot. */
-const seen = { uRobot: { value: new THREE.Vector3(0, 0, 3) }, uFade: { value: 1 } };
+const seen = { uRobot: { value: new THREE.Vector3(0, 0, 3) }, uFade: { value: 1 }, uWide: { value: 1 } };
+const hidden = seen.uWide;
 function seeThrough(material: THREE.Material, wide: number, swap = false): void {
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, seen);
     // Red and blue trade places, which turns the orange robot into a blue one.
     if (swap) shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = diffuseColor.bgr * vec3(0.8, 1.0, 1.25);');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uRobot; uniform float uFade;')
+      .replace('#include <common>', '#include <common>\nuniform vec3 uRobot; uniform float uFade, uWide;')
       .replace('#include <clipping_planes_fragment>', /* glsl */ `#include <clipping_planes_fragment>
         { float deep = vViewPosition.z; vec2 off = -vViewPosition.xy / deep - uRobot.xy / uRobot.z;
-          float hide = (1.0 - smoothstep(${(wide * 0.55).toFixed(2)}, ${wide.toFixed(2)}, length(off))) * smoothstep(0.02, 0.3, uRobot.z - 0.22 - deep);
+          float hide = (1.0 - smoothstep(${(wide * 0.55).toFixed(2)} * uWide, ${wide.toFixed(2)} * uWide, length(off))) * smoothstep(0.02, 0.3, uRobot.z - 0.22 - deep);
           hide = max(hide, 1.0 - smoothstep(0.55, 1.0, deep)) * uFade;
           float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
           if (hide * 0.93 > grain) discard; }`);
@@ -98,39 +110,63 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
   field.scene.traverse((o) => { if (o instanceof THREE.Mesh && (o.material as THREE.Material).name !== 'floor') mats.add(o.material as THREE.Material); });
   for (const m of mats) seeThrough(m, 0.85);
 
-  /* ---- robots */
-  interface Body { root: THREE.Object3D; sprung: THREE.Group; part(name: string): THREE.Object3D | null; under: THREE.Mesh; tilt: number; rate: number; lean: number; leanRate: number; speed: number; slide: number }
-  function makeBody(who: Alliance): Body {
-    const root = robotModel.scene.clone(true);
-    const sprung = new THREE.Group();
-    sprung.add(...[...root.children].filter((o) => !o.name.startsWith('wheel')));
-    const shade = contactShadow(0.44, 0.46);
-    shade.position.y = 0.003;
+  /* ---- robots. Built when somebody new comes onto the field, and kept for the next round. */
+  interface Body extends Bot { under: THREE.Mesh; label: THREE.Sprite | null; tilt: number; rate: number; lean: number; leanRate: number; speed: number; slide: number; flapRest: number }
+  const built: { key: string; body: Body }[] = [];
+  let bodies: Body[] = [], cast = '';
+  const names = new Map<string, THREE.Texture>();
+  function makeBody(who: Alliance, make: Make): Body {
+    const bot = makeBot(robotModel, who, make, (m, swap) => seeThrough(m, 0.4, swap));
     // A wash of the alliance's colour under the robot, so you can tell them apart at a glance.
     const under = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.95), new THREE.MeshBasicMaterial({ map: softDot(), color: new THREE.Color(who === 'red' ? 0xff4a5e : 0x3f86ff).multiplyScalar(0.38), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
     under.rotation.x = -Math.PI / 2;
     under.position.y = 0.004;
-    root.add(sprung, shade, under);
-    if (who === 'blue') {
-      const own = new Map<THREE.Material, THREE.Material>();
-      root.traverse((o) => {
-        if (!(o instanceof THREE.Mesh) || o === under || o === shade) return;
-        const from = o.material as THREE.Material;
-        let mine = own.get(from);
-        if (!mine) {
-          mine = from.clone();
-          if (/^led_(warm|flare)/.test(from.name) && mine instanceof THREE.MeshStandardMaterial) mine.emissive.set(0x4d8dff);
-          seeThrough(mine, 0.4, true);
-          own.set(from, mine);
-        }
-        o.material = mine;
-      });
-    }
-    world.add(root);
-    return { root, sprung, part: (n) => root.getObjectByName(n) ?? null, under, tilt: 0, rate: 0, lean: 0, leanRate: 0, speed: 0, slide: 0 };
+    bot.root.add(under);
+    world.add(bot.root);
+    return { ...bot, under, label: null, tilt: 0, rate: 0, lean: 0, leanRate: 0, speed: 0, slide: 0, flapRest: bot.part('flap')?.rotation.x ?? 0 };
   }
-  const bodies: Record<Alliance, Body> = { red: makeBody('red'), blue: makeBody('blue') };
-  const flapRest = bodies.red.part('flap')?.rotation.x ?? 0;
+  /** Puts the right robots on the field, with a name over each one that is not yours. */
+  function castRobots(labels: readonly string[]): void {
+    const { robots } = arena(), key = robots.map((r) => r.who + r.make).join() + labels.join();
+    if (key === cast) return;
+    cast = key;
+    for (const b of built) b.body.root.visible = false;
+    const used = new Set<Body>();
+    bodies = robots.map((r, i) => {
+      const k = `${r.who}-${r.make}`;
+      let found = built.find((b) => b.key === k && !used.has(b.body));
+      if (!found) built.push(found = { key: k, body: makeBody(r.who, r.make) });
+      const { body } = found, text = labels[i];
+      used.add(body);
+      body.root.visible = true;
+      if (body.label) { body.label.removeFromParent(); body.label.material.dispose(); body.label = null; }
+      if (text) {
+        const id = `${text}-${r.who}`;
+        if (!names.has(id)) names.set(id, nameTag(text, r.who));
+        body.label = new THREE.Sprite(new THREE.SpriteMaterial({ map: names.get(id)!, transparent: true, depthWrite: false, sizeAttenuation: false }));
+        body.label.scale.set(0.16, 0.04, 1); // The same size on screen however near it is.
+        body.label.position.y = 0.6;
+        body.root.add(body.label);
+      }
+      return body;
+    });
+  }
+
+  /* ---- the ghost of your best run */
+  let ghost: { make: Make; root: THREE.Group } | null = null;
+  function showGhost(g: Extras['ghost']): void {
+    if (ghost && (!g || g.make !== ghost.make)) { ghost.root.removeFromParent(); ghost = null; }
+    if (!g) return;
+    if (!ghost) {
+      const { root } = makeBot(robotModel, 'red', g.make, () => undefined);
+      const mist = new THREE.MeshBasicMaterial({ color: new THREE.Color(0x7fd6ff).multiplyScalar(0.55), transparent: true, opacity: 0.2, depthWrite: false, blending: THREE.AdditiveBlending });
+      root.traverse((o) => { if (o instanceof THREE.Mesh) { o.material = mist; o.castShadow = o.receiveShadow = false; } });
+      world.add(root);
+      ghost = { make: g.make, root };
+    }
+    ghost.root.position.set(g.x, 0, g.z);
+    ghost.root.rotation.y = g.heading;
+  }
 
   /* ---- balls */
   const balls = new Map<PieceKind, { mesh: THREE.InstancedMesh; base: THREE.Matrix4 }>();
@@ -203,11 +239,9 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
   arrow.rotation.order = 'YXZ';
   const pointer = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape([[0, 0.075], [0.1, -0.045], [0, -0.01], [-0.1, -0.045]].map(([x, y]) => new THREE.Vector2(x, y)))), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide }));
   pointer.rotation.order = 'YXZ';
-  const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: nameTag('Computer'), transparent: true, depthWrite: false }));
-  label.scale.set(0.36, 0.09, 1);
-  label.position.y = 0.56;
-  bodies.blue.root.add(label);
-  world.add(aimLine, aimEnd, spot, arrow, pointer);
+  const post = new THREE.Group(), postPaint = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff8a4a).multiplyScalar(1.7) });
+  { const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.03, 0.75, 14), postPaint), ball = new THREE.Mesh(new THREE.SphereGeometry(0.06, 20, 14), postPaint); pole.position.y = 0.375; ball.position.y = 0.8; post.add(pole, ball); }
+  world.add(post, aimLine, aimEnd, spot, arrow, pointer);
   const gates: { root: THREE.Group; look: THREE.MeshBasicMaterial }[] = [];
   const gateColor = { next: new THREE.Color(0xff8a4a).multiplyScalar(1.6), later: new THREE.Color(0x5a6480), done: new THREE.Color(0x2bb673) };
   function gate(i: number): { root: THREE.Group; look: THREE.MeshBasicMaterial } {
@@ -227,35 +261,54 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
   const painter = createPainter(renderer, world, camera, onGiveUp, { strength: 0.32, radius: 0.45, above: 1.0, lines: 300, dots: 2_300_000, light: true, most: 16 });
   let name: CameraName = 'chase';
   let fresh = true;
-  const rig = { turn: 0, up: 0, eye: new THREE.Vector3(), look: new THREE.Vector3(), fov: 52, kick: 0 };
-  function aimCamera(x: number, z: number, heading: number, speed: number, look: number, dt: number): void {
+  /** Two people share this picture. */
+  let extrasTwo = false;
+  const rig = { turn: 0, up: 0, near: 0, eye: new THREE.Vector3(), look: new THREE.Vector3(), fov: 52, kick: 0, spin: 0 };
+  function aimCamera(at: { x: number; z: number; heading: number; speed: number }[], look: number, dt: number): void {
+    const { x, z, heading, speed } = at[0]!;
     const jump = fresh;
     fresh = false;
     const ease = (rate: number) => (jump ? 1 : 1 - Math.exp(-dt * rate));
     const narrow = Math.max(1, 1.25 / camera.aspect);
+    camera.up.set(0, 1, 0);
+    seen.uFade.value = 1;
     if (name === 'chase') {
       rig.turn = turnTo(rig.turn, heading, ease(calm ? 14 : 6.5));
       const fx = -Math.sin(rig.turn), fz = -Math.cos(rig.turn);
       rig.up = lerp(rig.up, look, ease(4.5));
-      const far = (1.42 + rig.up * 0.5) * narrow;
-      const eye = new THREE.Vector3(x - fx * far, (1.12 - rig.up * 0.12) * Math.sqrt(narrow), z - fz * far);
+      // Near the HIVE the camera goes up and looks down, so the HIVE is not in the way of the robot or the floor.
+      const deep = Math.max(0, 1 - Math.max(Math.abs(x) - 0.6, Math.abs(z) - 0.55, 0) / 0.75);
+      rig.near = lerp(rig.near, deep * (1 - look), ease(3));
+      const n = rig.near;
+      const far = (1.42 + rig.up * 0.5 - n * 0.34) * narrow;
+      const eye = new THREE.Vector3(x - fx * far, (1.12 - rig.up * 0.12 + n * 0.75) * Math.sqrt(narrow), z - fz * far);
       rig.eye.lerp(eye, ease(13));
-      rig.look.lerp(new THREE.Vector3(x + fx * 0.72, 0.3 + rig.up * 0.42, z + fz * 0.72), ease(16));
+      rig.look.lerp(new THREE.Vector3(x + fx * (0.72 - n * 0.35), 0.3 + rig.up * 0.42 - n * 0.22, z + fz * (0.72 - n * 0.35)), ease(16));
       rig.fov = lerp(rig.fov, 54 + (calm ? 0 : Math.min(1, speed / 2.2) * 5), ease(4));
-      camera.up.set(0, 1, 0);
-      seen.uFade.value = 1;
+      hidden.value = lerp(1, 1.7, n);
     } else if (name === 'driver') {
-      rig.eye.set(-0.5 * narrow, 2.25 * narrow, 3.35 * narrow);
-      rig.look.set(x * 0.25, 0.2, z * 0.2 - 0.1);
-      rig.fov = 50;
-      camera.up.set(0, 1, 0);
+      const both = at.length > 1 && extrasTwo ? { x: (x + at[1]!.x) / 2, z: (z + at[1]!.z) / 2 } : { x, z };
+      // Two players need every corner of the floor in the picture, so it looks down from higher up.
+      if (extrasTwo) rig.eye.set(-0.2 * narrow, 3.7 * narrow, 3.1 * narrow); else rig.eye.set(-0.5 * narrow, 2.25 * narrow, 3.35 * narrow);
+      rig.look.lerp(extrasTwo ? new THREE.Vector3(both.x * 0.08, 0, 0.22) : new THREE.Vector3(both.x * 0.25, 0.2, both.z * 0.2 - 0.1), ease(3));
+      rig.fov = extrasTwo ? 46 : 50;
       seen.uFade.value = 0.75;
+      hidden.value = 1;
+    } else if (name === 'film') {
+      // A slow walk round, low, with the robot and the HIVE both in the picture.
+      if (jump) { rig.spin = Math.atan2(x + 0.32, z) + 0.9; rig.look.set((x - 0.32) / 2, 0.55, z / 2); }
+      rig.spin -= dt * (calm ? 0 : 0.14);
+      rig.look.lerp(new THREE.Vector3((x - 0.32) / 2, 0.62, z / 2), ease(2));
+      rig.eye.set(rig.look.x + Math.sin(rig.spin) * 2.25 * narrow, 1.05, rig.look.z + Math.cos(rig.spin) * 2.25 * narrow);
+      rig.fov = 48;
+      seen.uFade.value = 0.5;
+      hidden.value = 1;
     } else {
       rig.eye.set(0, 5.3 * Math.max(1, 1.02 / camera.aspect), 0.001);
       rig.look.set(0, 0, 0);
       rig.fov = 42;
       camera.up.set(0, 0, -1);
-      seen.uFade.value = 1;
+      hidden.value = 1;
     }
     camera.position.copy(rig.eye);
     if (rig.kick > 0.001 && !calm) {
@@ -272,6 +325,7 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
     seen.uRobot.value.set(seenAt.x, seenAt.y, -seenAt.z);
   }
 
+  let places: { x: number; z: number; heading: number; speed: number }[] = [{ x: 0, z: 0, heading: 0, speed: 0 }];
   let sized = false, gone = false;
   const unfit = fit(host, (w, h) => {
     camera.aspect = w / h;
@@ -306,13 +360,14 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
       body.sprung.rotation.set(THREE.MathUtils.clamp(body.tilt, -0.045, 0.045), 0, THREE.MathUtils.clamp(-body.lean, -0.045, 0.045));
     }
     ['wheel_fl', 'wheel_fr', 'wheel_bl', 'wheel_br'].forEach((n, i) => { const w = body.part(n); if (w) w.rotation.x = -lerp(r.wheels[i]!, s.wheels[i]!, k); });
+    if (body.head) body.head.rotation.y = turnTo(r.turret, s.turret, k);
     const spin = body.part('intake');
     if (spin) spin.rotation.x -= s.intake * 26 * dt;
     for (const n of ['flywheel_1', 'flywheel_2']) { const w = body.part(n); if (w) w.rotation.x -= Math.min(24, s.flywheel * 0.02) * dt; }
     const feeder = body.part('feeder');
     if (feeder && s.held < r.held) body.rate += 0.35;
     const flap = body.part('flap');
-    if (flap) flap.rotation.x = flapRest;
+    if (flap) flap.rotation.x = body.flapRest;
     return { x, z, heading, speed: Math.hypot(vx, vz) };
   }
 
@@ -324,9 +379,10 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       const time = now / 1000, gap = Math.max(0.001, b.t - a.t);
-      const me = pose(bodies.red, a.robots[0]!, b.robots[0]!, k, dt, gap);
-      bodies.blue.root.visible = b.robots.length > 1;
-      if (b.robots[1]) pose(bodies.blue, a.robots[1] ?? b.robots[1], b.robots[1], k, dt, gap);
+      castRobots(extras.names);
+      extrasTwo = extras.two;
+      const at = b.robots.map((r, i) => pose(bodies[i]!, a.robots[i] ?? r, r, k, dt, gap)), me = at[0]!;
+      places = at;
       for (const who of ['red', 'blue'] as const) if (hives[who]) hives[who].rotation.x = lerp(a.hives[who], b.hives[who], k);
 
       /* Balls. One that was just picked up shrinks into the robot instead of vanishing. */
@@ -342,11 +398,12 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
         if (inside) {
           if (A[o + 1]! > -0.5) taken.set(i, time);
           const since = (time - (taken.get(i) ?? -9)) / 0.16;
-          const who = arena().robots.find((r) => r.held.includes(ball));
-          if (!who) continue;
-          const root = bodies[who.who].root, slot = who.held.indexOf(ball);
+          const n = b.inside[i]!;
+          if (n < 0) continue;
+          const { root, tucked } = bodies[n >> 3]!, slot = n & 7;
           // In the hopper, two by two.
-          p3.set((slot % 2 ? 1 : -1) * 0.041, 0.262 + (slot > 1 ? 0.062 : 0), 0.045 + (slot > 1 ? -0.02 : 0.03));
+          if (tucked) p3.set((slot % 2 ? 1 : -1) * 0.041, 0.168, slot > 1 ? -0.01 : 0.075);
+          else p3.set((slot % 2 ? 1 : -1) * 0.041, 0.262 + (slot > 1 ? 0.062 : 0), 0.045 + (slot > 1 ? -0.02 : 0.03));
           if (since < 1) p3.lerp(new THREE.Vector3(0, 0.06, -0.27), (1 - since) ** 2);
           p3.applyMatrix4(root.matrixWorld);
           q.copy(root.quaternion);
@@ -356,7 +413,7 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
           q.set(B[o + 3]!, B[o + 4]!, B[o + 5]!, B[o + 6]!);
         }
         mesh.setMatrixAt(n[ball.kind]++, m.compose(p3, q, one).multiply(base));
-        if (!inside && ball.shot && fliers < FLIERS) {
+        if (!inside && b.flying[i] && fliers < FLIERS) {
           const tail = tails.get(i) ?? [];
           if (!tails.has(i)) tails.set(i, tail);
           tail.unshift({ x: p3.x, y: p3.y, z: p3.z });
@@ -408,6 +465,9 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
         spot.scale.setScalar(extras.spot.on || calm ? 1 : 1 + 0.05 * Math.sin(time * 4));
         (spot.material as THREE.MeshBasicMaterial).opacity = extras.spot.on ? 0.35 : 0.85;
       }
+      post.visible = !!extras.post;
+      if (extras.post) post.position.set(extras.post.x, 0, extras.post.z);
+      showGhost(extras.ghost);
       arrow.visible = !!extras.arrow;
       if (extras.arrow) {
         arrow.scale.setScalar(0.6);
@@ -419,7 +479,7 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
       if (way) {
         pointer.position.set(me.x + ((way.x - me.x) / away) * 0.44, 0.02, me.z + ((way.z - me.z) / away) * 0.44);
         pointer.rotation.set(-Math.PI / 2, Math.atan2(-(way.x - me.x), -(way.z - me.z)), 0);
-        (pointer.material as THREE.MeshBasicMaterial).color.copy(extras.gates.length ? poor : extras.arrow ? (arrow.material as THREE.MeshBasicMaterial).color : good);
+        (pointer.material as THREE.MeshBasicMaterial).color.copy(extras.gates.length || extras.post ? poor : extras.arrow ? (arrow.material as THREE.MeshBasicMaterial).color : good);
       }
       extras.gates.forEach((g, i) => {
         const { root, look } = gate(i);
@@ -430,7 +490,7 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
       });
       for (let i = extras.gates.length; i < gates.length; i++) gates[i]!.root.visible = false;
 
-      aimCamera(me.x, me.z, me.heading, me.speed, extras.look, dt);
+      aimCamera(at, extras.look, dt);
       place.tick(time);
       if (sized) painter.draw();
     },
@@ -445,24 +505,26 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
         rig.kick = e.who === 'red' ? 1 : 0.45;
       } else if (e.kind === 'in') {
         burst(e.at, 26, 1.5, e.who === 'red' ? new THREE.Color(0x7dffc0) : new THREE.Color(0x7fb0ff));
-        if (e.who === 'red') place.cheer(0.35, new THREE.Color(0x7dffc0));
+        if (e.by === 0) place.cheer(0.35, new THREE.Color(0x7dffc0));
       } else if (e.kind === 'launch') burst(e.at, 7, 0.9, new THREE.Color(0xffb070), 1);
       else if (e.kind === 'pickup') burst({ ...e.at, y: 0.08 }, 7, 0.8, new THREE.Color(0xffd24a), 0.9);
       else if (e.kind === 'bump') burst({ ...e.at, y: 0.1 }, Math.ceil(10 * (e.force ?? 0)), 1.4, new THREE.Color(0xffc890));
       else if (e.kind === 'back') burst(e.at, 12, 0.6, new THREE.Color(0x9ab6ff));
     },
     camera(next) { name = next; fresh = true; },
+    where(n) { const p = places[n] ?? places[0]!; const dx = camera.position.x - p.x, dz = camera.position.z - p.z, d = Math.hypot(dx, dz) || 1; p3.set(p.x + (dx / d) * 0.36, 0.02, p.z + (dz / d) * 0.36).project(camera); return { x: (p3.x + 1) / 2, y: (1 - p3.y) / 2 }; },
+    canvas: renderer.domElement,
     cut() { fresh = true; tails.clear(); },
     ready: () => { painter.draw(); return drawn(renderer); },
     destroy() { gone = true; unfit(); sky.dispose(); dispose(world, renderer); },
   };
 }
 
-function nameTag(text: string): THREE.Texture {
+function nameTag(text: string, who: Alliance): THREE.Texture {
   const c = document.createElement('canvas');
   c.width = 256; c.height = 64;
   const g = c.getContext('2d')!;
-  g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--alliance-blue').trim();
+  g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue(`--alliance-${who}`).trim();
   g.beginPath(); g.roundRect(8, 6, 240, 52, 10); g.fill();
   g.fillStyle = 'rgb(255 255 255)'; g.font = `750 36px ${getComputedStyle(document.documentElement).getPropertyValue('--face')}`; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText(text, 128, 34);

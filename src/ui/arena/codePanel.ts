@@ -1,6 +1,8 @@
 import words from '../../../content/arena/arena.json';
 import fixWords from '../../../content/arena/fixes.json';
+import auto from '../../../content/arena/auto.java?raw';
 import driver from '../../../content/arena/driver.java?raw';
+import turret from '../../../content/arena/driver-turret.java?raw';
 import shared from '../../../content/arena/shared-lines.json';
 import { check, TookTooLong } from '../../club/client';
 import { explainLine } from '../../club/lines';
@@ -13,7 +15,8 @@ import { createCodeView, type CodeView } from '../club/codeView';
 import { el, mount } from '../dom';
 import { icon } from '../icons';
 
-/* The side of the arena that shows Java: the program driving the robot, or one of the five broken ones to fix. */
+/* The side of the arena that shows Java: the program driving the robot, the one for the first 30 seconds of a
+   full match, or one of the five broken ones to fix. */
 
 export type Fix = Activity & { try: string; begin: { x: number; z: number } };
 export const FIXES = fixWords.fixes as unknown as Fix[];
@@ -22,17 +25,22 @@ const FILES = import.meta.glob<string>('../../../content/arena/fix/start-*.java'
 const fixFile = (n: number): string => FILES[`../../../content/arena/fix/start-${n + 1}.java`]!;
 export const fixDone = (n: number): boolean => arenaSaved().fixed.includes(String(n + 1));
 
+/** Which program: the driver's, the turret robot's, the autonomous one, or a broken one by number. */
+export type Which = 'code' | 'turret' | 'auto' | number;
+export const FRESH = { code: driver, turret, auto };
+
 export interface CodePanel {
   element: HTMLElement;
-  /** The Java that should drive the robot now. */
-  program(): string;
+  /** The Java in the panel, or the saved one of another kind. */
+  program(which?: Which): string;
   open(on: boolean, keyboard: boolean): void;
   readonly isOpen: boolean;
   /** The cursor is in the panel, so the robot waits. */
   readonly editing: boolean;
-  /** Shows broken program n, or the player's own program for null. */
-  load(fix: number | null): void;
-  readonly fix: number | null;
+  load(which: Which): void;
+  readonly which: Which;
+  /** Opens the panel with one line lit up. */
+  point(line: number): void;
   broke(e: FriendlyError | null): void;
   telemetry(lines: { key: string; value: string }[]): void;
   destroy(): void;
@@ -40,7 +48,11 @@ export interface CodePanel {
 
 export function createCodePanel(on: {
   /** Puts this Java on the robot. */
-  run(source: string): FriendlyError | null;
+  run(source: string, which: Which): FriendlyError | null;
+  /** Which robot the driver's program is for. */
+  drives(): 'code' | 'turret';
+  /** Shows another of the player's programs. */
+  show(which: 'drive' | 'auto'): void;
   running(): void;
   closed(): void;
   toggled(open: boolean): void;
@@ -48,7 +60,7 @@ export function createCodePanel(on: {
   freeDrive(): void;
 }): CodePanel {
   let shown: { key: string; value: string }[] = [];
-  let fix: number | null = null, isOpen = false, editing = false, hints = 0, checking = false;
+  let which: Which = on.drives(), isOpen = false, editing = false, hints = 0, checking = false;
   let code: CodeView | null = null;
   const button = (text: string, onclick: () => void, go = false) => el('button', { type: 'button', class: go ? 'btn btn-go' : 'btn', text, onclick });
   const title = el('h2');
@@ -60,18 +72,21 @@ export function createCodePanel(on: {
   const element = el('aside', { class: 'arena-panel', 'aria-label': 'The robot’s Java', hidden: true });
   element.addEventListener('focusout', (e) => { if (!element.contains(e.relatedTarget as Node | null)) editing = false; });
 
-  const fresh = () => (fix === null ? driver : fixFile(fix));
-  const saved = () => (fix === null ? arenaSaved().code : arenaSaved().fixes[fix + 1]) ?? fresh();
-  const keep = (text: string) => { if (fix === null) saveArena({ code: text === driver ? null : text }); else saveArena({ fixes: { ...arenaSaved().fixes, [fix + 1]: text } }); };
-  const program = () => code?.getCode() ?? saved();
+  const fresh = (w: Which = which) => (typeof w === 'number' ? fixFile(w) : FRESH[w]);
+  const saved = (w: Which = which) => (typeof w === 'number' ? arenaSaved().fixes[w + 1] : arenaSaved()[w]) ?? fresh(w);
+  const keep = (text: string) => { if (typeof which === 'number') saveArena({ fixes: { ...arenaSaved().fixes, [which + 1]: text } }); else saveArena({ [which]: text === fresh() ? null : text }); };
+  const program = (w: Which = which) => (w === which ? code?.getCode() : undefined) ?? saved(w);
+  const tab = (text: string, go: 'drive' | 'auto') => el('button', { type: 'button', class: 'btn', text, onclick: () => on.show(go) });
+  const tabs = { drive: tab('You drive', 'drive'), auto: tab('Auto', 'auto') };
+  const tabRow = el('div', { class: 'arena-tabs', role: 'group', 'aria-label': 'Which program' }, tabs.drive, tabs.auto);
 
   function build(): CodeView {
     if (code) return code;
-    code = createCodeView({ label: 'The robot’s Java', foldAbove: 'driveSpeed =', foldMore: { after: 'extraThrow =', to: 'waitForStart();', text: 'Show more set-up' }, whole: true, onChange: () => code!.error(null), onLine: explain, onRun: run });
+    code = createCodeView({ label: 'The robot’s Java', foldAbove: ['driveSpeed =', 'launchPlace ='], foldMore: { after: ['extraThrow =', 'launchSpeed ='], to: 'waitForStart();', text: 'Show more set-up' }, whole: true, onChange: () => code!.error(null), onLine: explain, onRun: run });
     code.element.addEventListener('focusin', () => { editing = true; });
     mount(element,
       el('div', { class: 'arena-panel-top' }, title, button('Close', () => open(false, false))),
-      task, code.element, told,
+      tabRow, task, code.element, told,
       el('div', { class: 'arena-panel-foot' }, el('button', { type: 'button', class: 'btn btn-go', onclick: run }, icon('run', 18), 'Run'), checkButton, hintButton, button('Copy my code', () => void copy()), button('Put it back', putBack)),
       el('div', { class: 'arena-screen' }, el('p', { text: 'Driver’s screen' }), screen));
     show();
@@ -80,16 +95,18 @@ export function createCodePanel(on: {
   function show(): void {
     if (!code) return;
     code.setCode(saved(), true);
-    title.textContent = fix === null ? 'The Java that drives it' : `Fix ${fix + 1} of ${FIXES.length}`;
-    checkButton.hidden = hintButton.hidden = task.hidden = fix === null;
+    title.textContent = which === 'auto' ? 'The first 30 seconds' : typeof which === 'number' ? `Fix ${which + 1} of ${FIXES.length}` : 'The Java that drives it';
+    checkButton.hidden = hintButton.hidden = task.hidden = typeof which !== 'number';
+    tabRow.hidden = typeof which === 'number';
+    tabs.drive.setAttribute('aria-pressed', String(which !== 'auto')); tabs.auto.setAttribute('aria-pressed', String(which === 'auto'));
     hints = 0;
-    if (fix !== null) { paintTask(); mount(told, el('p', { text: `Drive it first. ${FIXES[fix]!.try}` })); } else mount(told, el('p', { text: words.code.intro }));
+    if (typeof which === 'number') { paintTask(); mount(told, el('p', { text: `Drive it first. ${FIXES[which]!.try}` })); } else mount(told, el('p', { text: which === 'auto' ? words.code.auto : words.code.intro }));
   }
 
   function explain(line: number): void {
     const text = (code?.lineText(line) ?? '').trim();
     if (/^\/\/|^$/.test(text)) { mount(told, el('p', { text: text ? text.replace(/^\/\/\s*/, '') : words.code.blank })); return; }
-    const says = fix === null ? words.lines.find((l) => text.includes(l.match))?.says ?? explainLine(text, shared) : explainLine(text, fixWords.lines, shared);
+    const says = typeof which !== 'number' ? (which === 'auto' ? words.autoLines : which === 'turret' ? [...words.turretLines, ...words.lines] : words.lines).find((l) => text.includes(l.match))?.says ?? explainLine(text, shared) : explainLine(text, fixWords.lines, shared);
     mount(told, el('p', { class: 'arena-line', text: `Line ${line}` }), el('p', { text: says ?? words.code.yours }));
   }
   function showError(e: FriendlyError): void {
@@ -97,12 +114,12 @@ export function createCodePanel(on: {
     mount(told, el('p', { class: 'arena-error', text: e.line ? `Line ${e.line}. ${e.headline}` : e.headline }), e.fix ? el('p', { text: e.fix }) : null, el('details', {}, el('summary', { text: 'Show the real error' }), el('pre', { text: e.raw })));
   }
   function run(): void {
-    const text = program(), wrong = on.run(text);
+    const text = program(), wrong = on.run(text, which);
     code?.error(null);
     if (wrong) { showError(wrong); return; }
     keep(text);
     editing = false;
-    mount(told, el('p', { text: 'Running on your robot now. Drive it and see.' }));
+    mount(told, el('p', { text: which === 'auto' ? 'Watch it. Nobody is driving now, only your code.' : 'Running on your robot now. Drive it and see.' }));
     on.running();
   }
   function putBack(): void {
@@ -125,7 +142,7 @@ export function createCodePanel(on: {
 
   /* ---------------------------------------------------------------- fixes */
   function paintTask(goals?: Verdict['goals']): void {
-    const a = FIXES[fix!]!;
+    const a = FIXES[which as number]!;
     mount(task, el('h3', { text: a.title }), el('p', { text: a.ask }),
       el('ul', { class: 'goals' }, ...a.goals.map((g, i) => el('li', { class: goals?.[i]?.met ? 'goal is-met' : 'goal' }, el('span', { class: 'goal-mark', 'aria-hidden': 'true' }), el('span', { text: g.label }), goals?.[i]?.met ? el('span', { class: 'visually-hidden', text: ' (done)' }) : null))),
       ...a.hints.slice(0, hints).map((h, i) => el('p', { class: 'hint' }, el('strong', { text: `Hint ${i + 1}. ` }), h)));
@@ -134,14 +151,14 @@ export function createCodePanel(on: {
     if (hints) task.lastElementChild!.scrollIntoView({ block: 'nearest' });
   }
   async function checkFix(): Promise<void> {
-    if (checking || fix === null) return;
+    if (checking || typeof which !== 'number') return;
     checking = true;
-    const at = fix, a = FIXES[at]!, text = program();
+    const at = which, a = FIXES[at]!, text = program();
     checkButton.textContent = 'Checking';
     code!.error(null);
     try {
       const v = await check(text, SCENE, a, fixFile(at));
-      if (fix !== at) return;
+      if (which !== at) return;
       paintTask(v.goals);
       if (v.passed) {
         if (!fixDone(at)) saveArena({ fixed: [...arenaSaved().fixed, String(at + 1)] });
@@ -176,8 +193,9 @@ export function createCodePanel(on: {
     element, program, open,
     get isOpen() { return isOpen; },
     get editing() { return editing; },
-    get fix() { return fix; },
-    load(n) { if (n === fix) return; fix = n; show(); },
+    get which() { return which; },
+    load(w) { if (w === which) return; which = w; show(); },
+    point(line) { open(true, false); code!.running(line); explain(line); },
     broke(e) {
       open(true, false);
       if (e) showError(e); else mount(told, el('p', { text: 'Your program reached its last line, so the robot stopped. Run it to start again.' }));

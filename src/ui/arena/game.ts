@@ -1,8 +1,7 @@
 import { translateDiagnostic, translateLimit, translateThrow, type FriendlyError } from '../../runtime/errorTranslator';
 import { startDriving, startTeleOp } from '../../runtime/java/interpreter';
-import { Simulation, TICK_MS, type GamepadState } from '../../sim/simulation';
-import { makeRival, SKILLS } from '../../sim/arena/rival';
-import { Round, SETUPS, type RoundId } from '../../sim/arena/rounds';
+import { emptyGamepad, Simulation, TICK_MS, type GamepadState } from '../../sim/simulation';
+import { isMatch, Round, setupFor, type Phase, type Picks, type RoundId } from '../../sim/arena/rounds';
 import { Arena, type ArenaEvent, type Setup, type Shown } from '../../sim/arena/world';
 
 /* One arena with the player's own Java driving it. The world keeps its own clock, so when the program
@@ -11,18 +10,36 @@ import { Arena, type ArenaEvent, type Setup, type Shown } from '../../sim/arena/
 export type Session = { step(): boolean; finish(): { thrown: Parameters<typeof translateThrow>[0] | null; stopReason: string; stopLine: number } };
 type Rapier = ConstructorParameters<typeof Arena>[0];
 
+/** The motors the "why did it do that" view shows, in the order it shows them. */
+export const PARTS = ['frontLeft', 'frontRight', 'backLeft', 'backRight', 'leftDrive', 'rightDrive', 'intake', 'flywheelPollen', 'pollenServo'] as const;
+type Part = (typeof PARTS)[number];
+/** One fiftieth of a second, kept so it can be looked at again. */
+export interface Moment { shown: Shown; pad: GamepadState; power: Partial<Record<Part, number>>; line: Partial<Record<Part, number>>; telemetry: { key: string; value: string }[]; /** The autonomous program was running. */ auto: boolean }
+/** How far back you can look, seconds. */
+export const LOOK_BACK_S = 12;
+
 export interface Game {
   readonly arena: Arena;
   readonly round: Round;
   /** Seconds left of "get ready", or 0. */
   readonly ready: number;
+  /** The last few seconds, oldest first. */
+  readonly past: readonly Moment[];
+  /** The latest TIP of the red HIVE, with a few seconds round it. */
+  readonly tip: readonly Moment[];
   /** What the program last put on the driver's screen. */
   telemetry(): { key: string; value: string }[];
-  begin(id: RoundId, change?: Setup): void;
+  begin(id: RoundId, picks: Picks, change?: Setup): void;
   /** Starts this Java on the robot, where it stands. A program that cannot start leaves the old one running. */
   run(source: string): FriendlyError | null;
+  /** The program for the first 30 seconds of a full match. */
+  setAuto(source: string): FriendlyError | null;
+  /** The second player's robot runs this. */
+  setSecond(source: string): void;
+  /** Help holds a ball until it can go in. */
+  careful(on: boolean): void;
   /** Moves the clock on and says what to draw: a is before now, b is after, and k is how far between. */
-  advance(ms: number, pad: GamepadState): { a: Shown; b: Shown; k: number };
+  advance(ms: number, pad: GamepadState, pad2?: GamepadState): { a: Shown; b: Shown; k: number };
   free(): void;
 }
 
@@ -30,72 +47,125 @@ const READY_S = 3;
 /** After the buzzer, balls in the air still land. */
 const SETTLE_S = 2.2;
 
+interface Seat { n: number; source: string; sim: Simulation; session: Session | null }
+
 export function createGame(R: Rapier, on: {
   event(e: ArenaEvent): void;
   count(n: number): void;
+  phase(p: Phase): void;
   over(): void;
   broke(e: FriendlyError | null): void;
 }): Game {
-  let arena = new Arena(R, SETUPS.free), round = new Round('free');
-  let sim = new Simulation({ robot: 'club', plant: arena });
-  let session: Session | null = null;
-  let source = '';
+  let arena = new Arena(R, setupFor('free', { make: 'quick', make2: 'quick', level: 'easy' })), round = new Round('free');
+  const plant = (n: number) => (n === 0 ? arena : arena.seat(n));
+  const newSeat = (n: number, source = ''): Seat => ({ n, source, sim: new Simulation({ robot: 'club', plant: plant(n) }), session: null });
+  let one = newSeat(0), two: Seat | null = null;
+  let driver = '', auto = '', second = '';
   let frames: Shown[] = [arena.show()];
-  let now = 0;
-  let ready = 0;
-  let settle = -1;
-  let touched = false;
+  let past: Moment[] = [], tip: Moment[] = [], tipAt = -1;
+  let now = 0, ready = 0, settle = -1;
+  let touched = false, help = false, phase: Phase = 'driver';
+
+  /* Which line last changed each motor. A statement is known to have changed one when the next begins. */
+  let power: Moment['power'] = {}, line: Moment['line'] = {}, running = 0;
+  function notice(): void {
+    for (const p of PARTS) {
+      const m = one.sim.motors.get(p), v = m ? m.velocity ?? m.power : one.sim.servos.get(p)?.continuousPower;
+      if (v !== undefined && v !== power[p]) { power[p] = v; line[p] = running; }
+    }
+  }
 
   function snap(): void {
-    frames.push(arena.show());
-    for (const e of arena.events) on.event(e);
+    const shown = arena.show();
+    frames.push(shown);
+    notice();
+    past.push({ shown, pad: { ...one.sim.gamepad1 }, power: { ...power }, line: { ...line }, telemetry: one.sim.telemetry.map((l) => ({ key: l.key, value: l.value })), auto: phase === 'auto' });
+    if (past.length > (LOOK_BACK_S * 1000) / TICK_MS) past.shift();
+    for (const e of arena.events) { on.event(e); if (e.kind === 'tip' && e.who === 'red') tipAt = shown.t; }
+    // A TIP is kept with what led up to it and a moment after.
+    if (tipAt >= 0 && shown.t > tipAt + 1.6) { tip = past.filter((m) => m.shown.t > tipAt - 4.4); tipAt = -1; }
     const was = round.over;
     round.after(arena, TICK_MS / 1000, touched);
     if (round.over && !was) settle = SETTLE_S;
   }
-  function open(text: string): FriendlyError | null {
-    const next = new Simulation({ robot: 'club', plant: arena });
-    const options = { sim: next, maxSimMs: Number.MAX_SAFE_INTEGER, maxSteps: 200_000, teleOpForMs: Number.MAX_SAFE_INTEGER, onTick: snap };
+  /** Opens a program on a robot. Only the first robot's clock moves the world, so only it is noticed. */
+  function open(seat: Seat, text: string, periodMs?: number): FriendlyError | null {
+    const next = new Simulation({ robot: 'club', plant: plant(seat.n) }), old = { sim: seat.sim, power, line, running };
+    // Lines before the start button run while the program opens, so they are noticed on the new robot parts.
+    seat.sim = next;
+    if (seat.n === 0) { power = {}; line = {}; running = 0; }
+    const options = {
+      sim: next, maxSimMs: Number.MAX_SAFE_INTEGER, maxSteps: 200_000, teleOpForMs: Number.MAX_SAFE_INTEGER, ...(periodMs ? { periodMs } : {}),
+      ...(seat.n === 0 ? { onTick: snap, onStatement: (n: number) => { notice(); running = n; } } : {}),
+    };
     const opened = startTeleOp(text, options) ?? startDriving(text, options);
     if (!('step' in opened)) {
+      seat.sim = old.sim;
+      if (seat.n === 0) ({ power, line, running } = old);
       const first = opened.diagnostics.find((d) => d.severity === 'error');
       return first ? translateDiagnostic(first, text) : opened.thrown ? translateThrow(opened.thrown, text) : null;
     }
-    session = opened as Session;
-    sim = next;
-    source = text;
+    seat.session = opened as Session;
+    seat.source = text;
     return null;
   }
-  function close(): FriendlyError | null {
-    const r = session?.finish();
-    session = null;
+  function close(seat: Seat): FriendlyError | null {
+    const r = seat.session?.finish(), { sim } = seat;
+    seat.session = null;
+    // What stops the motors now is the program ending, and no line of it.
+    if (seat.n === 0) { notice(); running = -1; }
     for (const m of sim.motors.values()) { m.power = 0; m.velocity = null; }
     for (const s of sim.servos.values()) s.continuousPower = 0;
     if (!r) return null;
-    return r.thrown ? translateThrow(r.thrown, source) : r.stopReason === 'steps' || r.stopReason === 'time' ? translateLimit(r.stopReason, sim.timeMs, r.stopLine) : null;
+    return r.thrown ? translateThrow(r.thrown, seat.source) : r.stopReason === 'steps' || r.stopReason === 'time' ? translateLimit(r.stopReason, sim.timeMs, r.stopLine) : null;
   }
+  function changed(to: Phase): void {
+    phase = to;
+    if (to === 'gap') { arena.endAuto(); arena.halted = true; close(one); }
+    if (to === 'driver') { arena.halted = false; open(one, driver); arena.me.careful = help; }
+    on.phase(to);
+  }
+  const setCareful = () => { arena.me.careful = help && phase === 'driver'; if (two) arena.robots[two.n]!.careful = help; };
 
   return {
     get arena() { return arena; },
     get round() { return round; },
     get ready() { return ready; },
-    telemetry: () => sim.telemetry.map((l) => ({ key: l.key, value: l.value })),
-    begin(id, change) {
-      session?.finish();
-      session = null;
+    get past() { return past; },
+    get tip() { return tip; },
+    telemetry: () => one.sim.telemetry.map((l) => ({ key: l.key, value: l.value })),
+    begin(id, picks, change) {
+      one.session?.finish(); two?.session?.finish();
       arena.free();
-      arena = new Arena(R, { ...SETUPS[id], ...change });
+      arena = new Arena(R, { ...setupFor(id, picks), ...change });
       round = new Round(id);
-      if (id === 'match') { arena.rival = makeRival(SKILLS.medium); arena.flowersOpen = false; }
+      phase = round.phase;
+      if (isMatch(id)) arena.flowersOpen = false;
+      one = newSeat(0);
+      two = id === 'versus' || id === 'together' ? newSeat(1) : null;
       frames = [arena.show()];
-      now = 0;
-      settle = -1;
-      touched = false;
-      ready = id === 'match' ? READY_S : 0;
-      if (source) open(source);
+      past = []; tip = []; tipAt = -1;
+      now = 0; settle = -1; touched = false;
+      ready = isMatch(id) ? READY_S : 0;
+      const text = phase === 'auto' ? auto : driver;
+      if (text) open(one, text);
+      if (two) open(two, second || driver);
+      setCareful();
     },
-    run: open,
-    advance(ms, pad) {
+    run(text) {
+      const wrong = phase === 'driver' ? open(one, text) : check(text);
+      if (!wrong) driver = text;
+      setCareful();
+      return wrong;
+    },
+    setAuto(text) {
+      const wrong = check(text);
+      if (!wrong) auto = text;
+      return wrong;
+    },
+    setSecond(text) { second = text; },
+    careful(on) { help = on; setCareful(); },
+    advance(ms, pad, pad2) {
       if (ready > 0) {
         const was = Math.ceil(ready);
         ready = Math.max(0, ready - ms / 1000);
@@ -105,17 +175,21 @@ export function createGame(R: Rapier, on: {
       }
       // A tab that was hidden carries on from where it was instead of racing to catch up.
       now += Math.min(100, ms) / 1000;
-      Object.assign(sim.gamepad1, pad);
+      // Nobody touches the sticks in the autonomous part.
+      if (phase !== 'driver') pad = emptyGamepad();
       touched ||= Object.values(pad).some((v) => (typeof v === 'number' ? Math.abs(v) > 0.1 : v));
       while (arena.timeS < now) {
-        if (session) {
-          if (!session.step()) { const why = close(); on.broke(why); }
-        } else { sim.step(); snap(); }
-        if (settle > 0 && round.id === 'match' && session) { close(); arena.rival = null; }
+        Object.assign(one.sim.gamepad1, pad);
+        if (two?.session) { Object.assign(two.sim.gamepad1, pad2 ?? emptyGamepad()); if (!two.session.step()) close(two); }
+        if (one.session) {
+          if (!one.session.step()) { const why = close(one); if (phase === 'driver' || why) on.broke(why); }
+        } else { one.sim.step(); snap(); }
+        if (round.phase !== phase) changed(round.phase);
+        if (settle > 0 && isMatch(round.id) && !arena.halted) { close(one); if (two) close(two); arena.halted = true; }
       }
       if (settle > 0) {
         // A drill ends at once. A match lets the last balls land.
-        settle = round.id === 'match' ? settle - ms / 1000 : 0;
+        settle = isMatch(round.id) ? settle - ms / 1000 : 0;
         if (settle <= 0) { settle = -1; on.over(); }
       }
       let i = frames.findIndex((f) => f.t > now);
@@ -124,6 +198,14 @@ export function createGame(R: Rapier, on: {
       if (i > 1) frames.splice(0, i - 1);
       return { a, b, k: b.t > a.t ? Math.min(1, Math.max(0, (now - a.t) / (b.t - a.t))) : 1 };
     },
-    free() { session?.finish(); session = null; arena.free(); },
+    free() { one.session?.finish(); two?.session?.finish(); one.session = null; arena.free(); },
   };
+}
+
+/** What is wrong with a program, without putting it on the robot. */
+function check(text: string): FriendlyError | null {
+  const r = startTeleOp(text) ?? startDriving(text);
+  if ('step' in r) { r.finish(); return null; }
+  const first = r.diagnostics.find((d) => d.severity === 'error');
+  return first ? translateDiagnostic(first, text) : r.thrown ? translateThrow(r.thrown, text) : null;
 }

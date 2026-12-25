@@ -6,9 +6,22 @@ export type PadButton = 'a' | 'b' | 'x' | 'y' | 'left_bumper' | 'right_bumper' |
 /** Everything on an FTC gamepad that a key can work. */
 export type Control = `${'left' | 'right'}_${Stick}` | PadButton;
 
-interface Saved { camera: string; muted: boolean; code: string | null; best: Record<string, number>; keys: Partial<Record<Control, string>>; fixes: Record<string, string>; fixed: string[] }
+/** A best run, as x, z and heading ten times a second, in thousandths. */
+export interface Ghost { make: string; at: number[] }
+interface Saved {
+  camera: string; muted: boolean; volume: number; best: Record<string, number>; keys: Partial<Record<Control, string>>; fixes: Record<string, string>; fixed: string[];
+  /** The player's own programs: `code` drives, `auto` runs the first 30 seconds, and `turret` drives the turret robot. */
+  code: string | null; auto: string | null; turret: string | null;
+  make: string; make2: string; level: string;
+  /** Help holds a ball until it can go in. */
+  help: boolean;
+  /** The first drive has been offered. */
+  met: boolean;
+  ghosts: Record<string, Ghost>;
+}
 const KEY = 'nebula.arena.v1';
 const MAX_CODE = 40_000;
+const MAX_GHOST = 3 * 10 * 120;
 let cache: Saved | null = null;
 
 /** The keys everybody starts with. The first of each is the one the page names. */
@@ -20,17 +33,26 @@ export const FIRST_KEYS: Readonly<Record<Control, readonly string[]>> = {
 };
 export const CONTROLS = Object.keys(FIRST_KEYS) as Control[];
 /** Keys that work the page itself. */
-export const PAGE_KEYS: readonly string[] = ['c', 'm', 'Escape', 'Tab', 'Enter'];
+export const PAGE_KEYS: readonly string[] = ['c', 'm', 'v', 'p', 'Escape', 'Tab', 'Enter'];
 
 /** Takes only known fields of the right kind, so an edited save cannot break the page. */
 export function readArena(raw: unknown): Saved {
-  const out: Saved = { camera: 'chase', muted: false, code: null, best: {}, keys: {}, fixes: {}, fixed: [] };
+  const out: Saved = { camera: 'chase', muted: false, volume: 0.8, code: null, auto: null, turret: null, best: {}, keys: {}, fixes: {}, fixed: [], make: 'quick', make2: 'steady', level: 'easy', help: true, met: false, ghosts: {} };
   if (typeof raw !== 'object' || raw === null) return out;
-  const { camera, muted, code, best, keys, fixes, fixed } = raw as Record<string, unknown>;
+  const from = raw as Record<string, unknown>, { camera, best, keys, fixes, fixed } = from;
   const each = (of: unknown): [string, unknown][] => (typeof of === 'object' && of !== null ? Object.entries(of) : []);
   if (typeof camera === 'string' && camera.length < 20) out.camera = camera;
-  out.muted = muted === true;
-  if (typeof code === 'string' && code.length <= MAX_CODE) out.code = code;
+  out.muted = from.muted === true;
+  out.met = from.met === true;
+  out.help = from.help !== false;
+  if (typeof from.volume === 'number' && from.volume >= 0 && from.volume <= 1) out.volume = from.volume;
+  for (const k of ['make', 'make2'] as const) if (['quick', 'steady', 'turret'].includes(from[k] as string)) out[k] = from[k] as string;
+  if (['easy', 'medium', 'hard'].includes(from.level as string)) out.level = from.level as string;
+  for (const k of ['code', 'auto', 'turret'] as const) { const text = from[k]; if (typeof text === 'string' && text.length <= MAX_CODE) out[k] = text; }
+  for (const [k, v] of each(from.ghosts)) {
+    const g = v as Ghost | null;
+    if (typeof g?.make === 'string' && Array.isArray(g.at) && g.at.length <= MAX_GHOST && g.at.every((n) => Number.isFinite(n))) out.ghosts[k] = { make: g.make, at: g.at };
+  }
   for (const [k, v] of each(best)) if (typeof v === 'number' && Number.isFinite(v) && v >= 0) out.best[k] = v;
   for (const [k, v] of each(keys)) if (k in FIRST_KEYS && typeof v === 'string' && v.length > 0 && v.length <= 20) out.keys[k as Control] = v;
   for (const [k, v] of each(fixes)) if (typeof v === 'string' && v.length <= MAX_CODE) out.fixes[k] = v;
@@ -73,4 +95,9 @@ export function setArenaKey(control: Control, key: string): boolean {
   saveArena({ keys });
   return true;
 }
+/** With two people at one keyboard the left hand side is player 1's and the right hand side is player 2's.
+    Both cases of each key are listed, because player 1 may be holding Shift. */
+export const LEFT_KEYS = { ...FIRST_KEYS, left_up: ['w'], left_down: ['s'], right_left: ['q'], right_right: ['e'] } as Readonly<Record<Control, readonly string[]>>;
+const none = Object.fromEntries(Object.keys(FIRST_KEYS).map((c) => [c, []])) as unknown as Record<Control, readonly string[]>;
+export const RIGHT_KEYS: Readonly<Record<Control, readonly string[]>> = { ...none, left_up: ['ArrowUp'], left_down: ['ArrowDown'], left_left: ['ArrowLeft'], left_right: ['ArrowRight'], right_left: [',', '<'], right_right: ['.', '>'], right_trigger: ['/', '?'], left_trigger: ["'", '"'] };
 export const resetArenaKeys = (): void => saveArena({ keys: {} });
