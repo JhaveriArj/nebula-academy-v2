@@ -110,6 +110,8 @@ export function homePage(): HTMLElement {
   places.forEach((p, i) => p.addEventListener('focusin', () => { if (page.classList.contains('is-live') && !p.classList.contains('is-up')) scrollTo({ top: i ? topOf(i) + innerHeight * 0.1 : 0, behavior: 'instant' }); }));
 
   function heard(now: Told): void {
+    // Until it is on show, the words follow the page.
+    if (!trip) return;
     show(now.s);
     (needle.firstElementChild as HTMLElement).style.transform = `scaleX(${now.power})`;
     pace.textContent = now.speed.toFixed(1);
@@ -137,6 +139,8 @@ export function homePage(): HTMLElement {
     const begin = () => void import('../three/run/journey').then(({ createJourney }) => createJourney(sky, innerWidth < 700, goFlat, heard)).then((j) => {
       if (gone) { j.destroy(); return; }
       trip = j;
+      // Somebody may have scrolled already.
+      follow();
       page.classList.add('is-live');
       if (posing()) return;
       setTimeout(() => { if (gone || !trip) return; trip.begin(); resized(); }, FADE_MS);

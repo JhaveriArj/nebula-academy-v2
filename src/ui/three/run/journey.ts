@@ -25,6 +25,8 @@ export interface Told {
 export interface Journey { goTo(s: number): void; begin(): void; act(clip: Clip): void; destroy(): void }
 
 const WHEEL_R = 0.048;
+/** Parts of a place made ready in one frame. */
+const WARM_AT_ONCE = 4;
 /** Camera places. `on` says what they are measured from: the room, or the robot. */
 type V = [number, number, number];
 interface Shot { s: number; on: 'room' | 'robot'; eye: V; look: V; lens?: number; /** What a phone looks at instead, so Nebula stays in a narrow picture. */ slim?: V; slimLens?: number }
@@ -152,7 +154,7 @@ export async function createJourney(host: HTMLElement, small: boolean, onGiveUp:
   if (new URLSearchParams(location.search).has('watch')) Object.assign(globalThis, { __trip: { THREE, scene, renderer, camera, places } });
   let size = { w: 1, h: 1 };
   let want = 0, now = 0, last = 0, clock = 0, raf = 0;
-  let gone = false, held = true;
+  let gone = false, held = true, ready = false;
   let rateR = 0, rateL = 0;
   let was = storyPose(0), pace = 0, sway = 0, swayRate = 0, tapping = 0, roll = 0;
   let before = 0;
@@ -350,73 +352,56 @@ export async function createJourney(host: HTMLElement, small: boolean, onGiveUp:
     if (roller) roller.rotation.x -= (s > 3.6 && s < 3.8 ? 16 : 0) * dt;
 
     dust.tick(clock, camera.position, dustColor);
-    painter.draw();
+    painter.draw(step > 0);
     const spinning = free ? Math.max(rateR, rateL) * WHEEL_R : 0;
     const shown = Math.min(1.5, Math.max(Math.abs(speed), spinning));
     tell({ s, power: shown > 0.03 ? 0.5 : 0, speed: shown, volts: 12.8 - shown * 0.5 - Math.min(0.3, Math.abs(sway) * 6), gap, stick: s > 3.08 && s < 3.98 ? { x: dt > 0 ? clamp(slid / dt / 1.6, -1, 1) : 0, y: dt > 0 ? clamp(moved / dt / 1.6, -1, 1) : 0 } : null });
   }
 
-  /* Each place is built just before the robot reaches it, and never in the middle of a frame that matters. */
-  const makers: (() => Place | Promise<Place>)[] = [() => shop, () => bay(paints, pics), () => crater(paints, pics), () => yard(paints, pics), () => control(paints, pics),
-    async () => {
-      const [field, balls] = await Promise.all([model('field-biobuzz').then((g) => dress(g, 'field-biobuzz', renderer, grain, 'floor-biobuzz')), model('balls').then((g) => dress(g, 'balls', renderer, grain))]);
-      return arena(paints, pics, { field, balls });
-    }];
-  const building = [true, false, false, false, false, false];
-  async function prepare(i: number): Promise<void> {
-    if (building[i] || gone) return;
-    building[i] = true;
-    const p = await makers[i]!();
-    if (gone) return;
-    p.group.visible = true;
-    p.tick({ s: i + 0.5, t: 0, dt: 0, robot: robot.position, turn: 0, speed: 0, power: 0 });
-    await renderer.compileAsync(p.group, camera, scene).catch(() => undefined);
-    if (gone) return;
-    // Drawn one time where nobody sees it, so its pictures are on the graphics chip before the robot gets there.
-    await upload(p.group);
-    if (gone) return;
-    p.group.visible = false;
-    scene.add(p.group);
-    places[i] = p;
+  /** Draws every part one time, small and unseen, with a breath between so the page can still scroll. */
+  async function warmUp(root: THREE.Object3D): Promise<void> {
+    const all: THREE.Object3D[] = [];
+    root.traverse((o) => { if (o instanceof THREE.Mesh || o instanceof THREE.Points || o instanceof THREE.Line || o instanceof THREE.Sprite) all.push(o); });
+    while (all.length && !gone) { painter.warm(all.splice(0, WARM_AT_ONCE)); await drawn(renderer); }
   }
-  /** Sends a place's pictures over a few at a time, with a frame between. */
+  /** Sends the pictures over a few at a time, with a breath between. */
   async function upload(root: THREE.Object3D): Promise<void> {
     const all = new Set<THREE.Texture>();
     root.traverse((o) => { if (o instanceof THREE.Mesh) for (const m of [o.material].flat() as THREE.Material[]) for (const v of Object.values(m)) if (v instanceof THREE.Texture && !v.isRenderTargetTexture) all.add(v); });
     for (const t of all) { if (gone) return; const from = performance.now(); renderer.initTexture(t); if (performance.now() - from > 3) await new Promise((r) => setTimeout(r, 0)); }
   }
-  /** The robot waits here if the next place is still being built. */
-  const WAIT = [0, 0.98, 1.78, BEATS.rise[0] - 0.05, 3.8, 4.92];
-  let nextBuild = 0;
-
   function frame(t: number): void {
     raf = 0;
     if (gone || document.hidden) return;
     const dt = Math.min(0.05, Math.max(0.001, (t - last) / 1000));
     last = t;
     // The story follows the scroll closely. Only the bumps of a mouse wheel are smoothed away.
-    let stop = want;
-    places.forEach((p, i) => { if (!p) stop = Math.min(stop, WAIT[i]!); });
-    now += clamp((stop - now) * (1 - Math.exp(-dt * 11)), -4 * dt, 4 * dt);
-    if (Math.abs(stop - now) < 0.00002) now = stop;
-    // One after another from the start, while the first words are being read. Building one in the middle of a scroll shows as a jerk.
-    if (!held && t > nextBuild) { const i = places.findIndex((p) => !p); if (i > 0 && !building[i]) { painter.busy(true); prepare(i).then(() => { nextBuild = performance.now() + 60; if (places.every(Boolean)) setTimeout(() => painter.busy(false), 600); }).catch(onGiveUp); } }
+    now += clamp((want - now) * (1 - Math.exp(-dt * 11)), -4 * dt, 4 * dt);
+    if (Math.abs(want - now) < 0.00002) now = want;
     draw(held ? 0 : dt);
     if (!held) raf = requestAnimationFrame(frame);
   }
-  const wake = () => { if (!raf && !gone && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); } };
-  const unfit = fit(host, (w, h) => { size = { w, h }; painter.resize(w, h); camera.aspect = w / h; draw(0); wake(); });
+  const wake = () => { if (ready && !raf && !gone && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); } };
+  const unfit = fit(host, (w, h) => { size = { w, h }; painter.resize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); if (!ready) return; draw(0); wake(); });
   document.addEventListener('visibilitychange', wake);
-  await renderer.compileAsync(scene, camera);
-  draw(0);
-  await drawn(renderer);
-  await painter.settle();
+  /* All six places are made ready here, while the still picture shows. Nothing is left to load in the
+     middle of a scroll, where it would show as a jerk. */
+  const files = Promise.all([model('field-biobuzz').then((g) => dress(g, 'field-biobuzz', renderer, grain, 'floor-biobuzz')), model('balls').then((g) => dress(g, 'balls', renderer, grain))]);
+  const breath = () => new Promise((r) => setTimeout(r, 0));
+  for (const [i, make] of [bay, crater, yard, control].entries()) { await breath(); places[i + 1] = make(paints, pics); }
+  const [field, balls] = await files;
+  await breath();
+  places[5] = arena(paints, pics, { field, balls });
+  places.forEach((p, i) => { if (!i || !p) return; p.tick({ s: i + 0.5, t: 0, dt: 0, robot: robot.position, turn: 0, speed: 0, power: 0 }); p.group.visible = false; scene.add(p.group); });
+  await painter.compile(scene);
+  await upload(scene);
+  ready = !gone;
+  if (ready) { draw(0); await drawn(renderer); await painter.settle(); await warmUp(scene); }
 
   if (posing()) {
     // For taking the still pictures: any moment of the story, held.
     const pick = Number(new URLSearchParams(location.search).get('still')) || 0;
     if (pick > 0) {
-      for (let i = 1; i < 6; i++) if (pick > WAIT[i]! - 0.2) await prepare(i);
       held = false;
       for (now = Math.max(0, pick - 0.05); now < pick; now += 0.001) { draw(1 / 60); }
       now = want = pick;
@@ -425,7 +410,8 @@ export async function createJourney(host: HTMLElement, small: boolean, onGiveUp:
     }
   }
   return {
-    goTo(s) { want = clamp(s, 0, LAST); wake(); },
+    // Until it begins, there is nothing to follow: it starts where the reader is.
+    goTo(s) { want = clamp(s, 0, LAST); if (held && !posing()) now = before = want; wake(); },
     begin() { if (!held || posing()) return; held = false; nebulaGuy.act('wave'); wake(); },
     act(clip) { if (!held && now < 0.15) nebulaGuy.act(clip); },
     destroy() { gone = true; cancelAnimationFrame(raf); unfit(); document.removeEventListener('visibilitychange', wake); nebula.dispose(); dispose(scene, renderer); },

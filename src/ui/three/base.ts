@@ -137,14 +137,22 @@ const PATIENCE = 3;
 const MOST_DOTS = 5_600_000;
 
 const BLOOM_LINES = 1000;
+/** Only things being warmed up are on this layer, and every lamp. */
+const WARM_LAYER = 7;
 
 export interface Painter {
-  draw(): void;
+  /** `moving`: the reader is scrolling. A change of quality shows as a jerk then, so it waits for a rest if it can. */
+  draw(moving?: boolean): void;
   resize(width: number, height: number): void;
   /** Before anybody sees it: times a few frames, and starts without the glow if it is too much. */
   settle(): Promise<void>;
   /** While something else is being built, frames are late for that reason, so they are not judged. */
   busy(on: boolean): void;
+  /** Draws these things once, two dots wide, so their shapes and their looks are on the graphics chip
+      before anybody sees them. Call it right before `draw`, which paints over it. */
+  warm(things: THREE.Object3D[]): void;
+  /** Builds the looks of these things, away from the page, for the kind of picture this painter draws. */
+  compile(root: THREE.Object3D): Promise<void>;
 }
 
 /**
@@ -161,6 +169,7 @@ export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
   const chosen = posing() || getDetail() !== 'auto';
   let size = { w: 1, h: 1 };
   let scale = chosen ? 1 : saved.scale;
+  let shadowed = true;
   if (!chosen && !saved.shadows) dropShadows();
   let composer: EffectComposer | null = null;
   if (currentLevel() === 'high') {
@@ -196,6 +205,7 @@ export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
   let skip = 3; // The first frames also compile and upload, which happens once.
   let times: number[] = [];
   let slowRounds = 0;
+  let onTheMove = false;
   function judge(): void {
     const typical = times.sort((a, b) => a - b)[SAMPLES >> 1]!;
     times = [];
@@ -203,13 +213,22 @@ export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
     Object.assign(globalThis, { nebulaDrawMs: Math.round(typical * 10) / 10, nebulaQuality: composer ? 'high' : 'medium' });
     // A wait can be another program using the graphics chip. It matters when frames come late too, or when it is long enough to feel.
     if (typical <= most || (pace <= LATE_MS && typical <= LAG_MS)) { slowRounds = 0; return; }
+    if (onTheMove && pace <= SLOW_BEAT_MS) return;
     // Late frames are seen right away. A long wait alone gets a second look.
     if (++slowRounds < (pace > LATE_MS ? 1 : 2) || chosen) return;
     slowRounds = 0;
     // This may lower the detail. Only very slow frames may end the 3D.
     lighten(false);
   }
-  function dropShadows(): void {
+  /** Mid-scroll, leaving shadows out of every look would mean building them all again, a stop of a quarter
+      of a second. So there they stay in, unseen, and are no longer drawn. */
+  function dropShadows(gently = false): void {
+    shadowed = false;
+    if (gently) {
+      renderer.shadowMap.autoUpdate = false;
+      scene.traverse((o) => { if (o instanceof THREE.DirectionalLight) o.shadow.intensity = 0; });
+      return;
+    }
     renderer.shadowMap.enabled = false;
     scene.traverse((o) => {
       if (o instanceof THREE.Light) o.castShadow = false;
@@ -217,11 +236,11 @@ export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
     });
   }
   /** Takes one thing away. `badly` allows the last step. */
-  function lighten(badly: boolean): void {
+  function lighten(badly: boolean, quiet = false): void {
     if (composer) { composer.dispose(); composer = null; lowerLevel(); }
-    else if (renderer.shadowMap.enabled && !shadowsLast) { saved.shadows = false; dropShadows(); }
+    else if (shadowed && !shadowsLast) { saved.shadows = false; dropShadows(); }
     else if (full() * scale > floor() * 1.01) saved.scale = scale = Math.max(floor() / full(), scale * 0.75);
-    else if (renderer.shadowMap.enabled) { saved.shadows = false; dropShadows(); }
+    else if (shadowed) { saved.shadows = false; dropShadows(true); }
     else {
       if (!badly || stopped || ++slowRow < PATIENCE) return;
       slowRow = 0;
@@ -229,9 +248,9 @@ export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
       lowest = true;
       saved.scale = scale = floor() / full();
     }
-    Object.assign(globalThis, { nebulaDetail: `${renderer.shadowMap.enabled ? 'shadows' : 'no shadows'}, dots ${Math.round(scale * 100)}%` });
+    Object.assign(globalThis, { nebulaDetail: `${shadowed ? 'shadows' : 'no shadows'}, dots ${Math.round(scale * 100)}%` });
     applySize();
-    paint();
+    if (!quiet) paint();
     skip = 3;
     warmUp = 2;
     beats = [];
@@ -296,8 +315,57 @@ export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
     setTimeout(look, 0);
   }
 
+  /** As big as a fingernail, and the same kind of picture as the real one, or the chip would start over. */
+  let tiny: THREE.WebGLRenderTarget | null = null;
+  const known = new Set<object>();
+  let rest = 0;
+  /** Points the renderer at a small picture of the right kind. With no glow, that is the screen. */
+  function aimSmall(): void {
+    if (!composer) return;
+    if (!tiny) { tiny = composer.renderTarget1.clone(); tiny.setSize(4, 4); }
+    renderer.setRenderTarget(tiny);
+  }
+
   return {
-    draw() {
+    warm(things) {
+      const back: (() => void)[] = [];
+      const layers = camera.layers.mask;
+      scene.traverse((o) => { if (o instanceof THREE.Light) o.layers.enable(WARM_LAYER); });
+      for (const t of things) {
+        const culled = t.frustumCulled, mask = t.layers.mask;
+        t.frustumCulled = false;
+        t.layers.set(WARM_LAYER);
+        back.push(() => { t.frustumCulled = culled; t.layers.mask = mask; });
+        for (let o: THREE.Object3D | null = t; o; o = o.parent) if (!o.visible) { const hidden = o; hidden.visible = true; back.push(() => { hidden.visible = false; }); }
+      }
+      camera.layers.set(WARM_LAYER);
+      if (composer) {
+        aimSmall();
+        renderer.render(scene, camera);
+        renderer.setRenderTarget(null);
+      } else {
+        renderer.setViewport(0, 0, 2, 2); renderer.setScissor(0, 0, 2, 2); renderer.setScissorTest(true);
+        renderer.render(scene, camera);
+        renderer.setScissorTest(false); renderer.setViewport(0, 0, size.w, size.h); renderer.setScissor(0, 0, size.w, size.h);
+      }
+      camera.layers.mask = layers;
+      back.reverse().forEach((f) => f());
+    },
+    async compile(root) {
+      aimSmall();
+      const ready = renderer.compileAsync(root, camera, scene);
+      renderer.setRenderTarget(null);
+      await ready.catch(() => undefined);
+      // Asking a new look for its settings waits for everything the chip still has to do. So ask while it is idle.
+      for (const look of renderer.info.programs ?? []) {
+        if (known.has(look)) continue;
+        known.add(look);
+        if (performance.now() - rest > 8) { await new Promise((r) => setTimeout(r, 0)); rest = performance.now(); }
+        look.getUniforms(); look.getAttributes();
+      }
+    },
+    draw(moving = false) {
+      onTheMove = moving;
       paint();
       timeIt();
       still = 0;
@@ -307,13 +375,15 @@ export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
     busy(on) { if (!on) builtBy = 0; else if (!builtBy) builtBy = performance.now() + 6000; else return; beats = []; times = []; pace = 0; warmUp = 4; },
     async settle() {
       const until = performance.now() + 1500;
-      while (!chosen && !stopped && composer && performance.now() < until) {
+      while (!chosen && !stopped && (composer || full() * scale > floor() * 1.01) && performance.now() < until) {
         const took: number[] = [];
         for (let i = 0; i < 4; i++) { const from = performance.now(); paint(); await drawn(renderer); if (i) took.push(performance.now() - from); }
         const typical = took.sort((a, b) => a - b)[1]!;
         Object.assign(globalThis, { nebulaDrawMs: Math.round(typical * 10) / 10 });
-        if (typical <= most * 1.25) break;
-        lighten(false);
+        if (typical <= most * (composer ? 1.25 : 1.05)) break;
+        const glow = composer !== null;
+        lighten(false, true);
+        if (glow) await this.compile(scene);
       }
     },
   };
