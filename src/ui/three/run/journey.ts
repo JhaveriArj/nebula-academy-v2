@@ -147,7 +147,7 @@ export async function createJourney(host: HTMLElement, small: boolean, onGiveUp:
   scene.add(dust.points);
 
   const camera = new THREE.PerspectiveCamera(36, 1, 0.04, 220);
-  const painter = createPainter(renderer, scene, camera, onGiveUp, { strength: 0.06, radius: 0.25, above: 1.35, lines: 300, dots: small ? 1_600_000 : 4_200_000, light: true, most: 16 });
+  const painter = createPainter(renderer, scene, camera, onGiveUp, { strength: 0.06, radius: 0.25, above: 1.35, lines: 300, dots: small ? 1_600_000 : 4_200_000, light: true, most: 16, shadowsLast: true });
 
   if (new URLSearchParams(location.search).has('watch')) Object.assign(globalThis, { __trip: { THREE, scene, renderer, camera, places } });
   let size = { w: 1, h: 1 };

@@ -258,7 +258,7 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
 
   /* ---- camera */
   const camera = new THREE.PerspectiveCamera(52, 1, 0.05, 60);
-  const painter = createPainter(renderer, world, camera, onGiveUp, { strength: 0.06, radius: 0.25, above: 1.35, lines: 300, dots: 4_200_000, light: true, most: 16 });
+  const painter = createPainter(renderer, world, camera, onGiveUp, { strength: 0.06, radius: 0.25, above: 1.35, lines: 300, dots: 4_200_000, light: true, most: 16, shadowsLast: true });
   let name: CameraName = 'chase';
   let fresh = true;
   /** Two people share this picture. */

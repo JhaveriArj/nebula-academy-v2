@@ -129,6 +129,10 @@ const LAG_MS = 34;
 const HOPELESS_MS = 125;
 /** Never fewer dots for each CSS pixel than this, on a sharp screen: below it everything turns to mush. */
 const LEAST_RATIO = 1.5;
+/** The step before giving up: soft, but still 3D that moves. */
+const LAST_RATIO = 1;
+/** Slow stretches in a row before the last two steps, which are soft dots and then pictures. Another program can be busy for a moment. */
+const PATIENCE = 3;
 /** More dots than this look no sharper and cost a lot: it is what a 4K-ish window would ask for. */
 const MOST_DOTS = 5_600_000;
 
@@ -148,11 +152,11 @@ export interface Painter {
  * medium draws straight to the screen. It times how long drawing takes, from handing a frame to the
  * graphics chip until it is done, and the page's own frames while something moves. A short wait with
  * frames still on time is another program's work, and changes nothing. Late frames alone are a slow
- * processor, and count when there are under 30 a second. Too slow: first medium, then a few less
- * dots, then no shadows, then pictures. The dots never go so low that the picture blurs. A quality the
+ * processor, and count when there are under 30 a second. Too slow: first medium, then no shadows and
+ * a few less dots, then pictures. A place with a lot to see keeps its shadows longest (`shadowsLast`), and a lesson its sharpness. The dots never go so low that the picture blurs. A quality the
  * person picked in Settings is kept.
  */
-export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, onGiveUp: () => void, { strength = 0.06, radius = 0.2, above = 1.6, lines = BLOOM_LINES, dots = MOST_DOTS, light = false, most = SMOOTH_MS } = {}): Painter {
+export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, onGiveUp: () => void, { strength = 0.06, radius = 0.2, above = 1.6, lines = BLOOM_LINES, dots = MOST_DOTS, light = false, most = SMOOTH_MS, shadowsLast = false } = {}): Painter {
   const gl = renderer.getContext() as WebGL2RenderingContext;
   const chosen = posing() || getDetail() !== 'auto';
   let size = { w: 1, h: 1 };
@@ -177,7 +181,8 @@ export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
 
   /** Dots for each CSS pixel, before anything is taken away. */
   const full = (): number => Math.min(devicePixelRatio, 2, Math.max(1, Math.sqrt(dots / (size.w * size.h))));
-  const floor = (): number => Math.min(LEAST_RATIO, devicePixelRatio * 0.8);
+  let lowest = false, slowRow = 0;
+  const floor = (): number => Math.min(lowest ? LAST_RATIO : LEAST_RATIO, devicePixelRatio * (lowest ? 0.7 : 0.8));
   function applySize(): void {
     const ratio = posing() ? devicePixelRatio : Math.max(floor(), full() * scale);
     renderer.setPixelRatio(ratio);
@@ -194,7 +199,7 @@ export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
   function judge(): void {
     const typical = times.sort((a, b) => a - b)[SAMPLES >> 1]!;
     times = [];
-    if (building) { slowRounds = 0; return; }
+    if (building()) { slowRounds = 0; return; }
     Object.assign(globalThis, { nebulaDrawMs: Math.round(typical * 10) / 10, nebulaQuality: composer ? 'high' : 'medium' });
     // A wait can be another program using the graphics chip. It matters when frames come late too, or when it is long enough to feel.
     if (typical <= most || (pace <= LATE_MS && typical <= LAG_MS)) { slowRounds = 0; return; }
@@ -214,9 +219,16 @@ export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
   /** Takes one thing away. `badly` allows the last step. */
   function lighten(badly: boolean): void {
     if (composer) { composer.dispose(); composer = null; lowerLevel(); }
+    else if (renderer.shadowMap.enabled && !shadowsLast) { saved.shadows = false; dropShadows(); }
     else if (full() * scale > floor() * 1.01) saved.scale = scale = Math.max(floor() / full(), scale * 0.75);
     else if (renderer.shadowMap.enabled) { saved.shadows = false; dropShadows(); }
-    else { if (badly && !stopped) { stopped = true; giveUpOn3d(); onGiveUp(); } return; }
+    else {
+      if (!badly || stopped || ++slowRow < PATIENCE) return;
+      slowRow = 0;
+      if (lowest) { stopped = true; giveUpOn3d(); onGiveUp(); return; }
+      lowest = true;
+      saved.scale = scale = floor() / full();
+    }
     Object.assign(globalThis, { nebulaDetail: `${renderer.shadowMap.enabled ? 'shadows' : 'no shadows'}, dots ${Math.round(scale * 100)}%` });
     applySize();
     paint();
@@ -226,7 +238,10 @@ export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
   }
 
   let stopped = false;
-  let building = false;
+  /** When the building ends at the latest, for judging. A computer that is still at it by then is a slow one. */
+  let builtBy = 0;
+  const building = (): boolean => performance.now() < builtBy;
+  let hopeless = 0;
   // The browser can take the graphics chip away. The page shows its pictures instead of a black screen.
   renderer.domElement.addEventListener('webglcontextlost', () => { if (!stopped && renderer.domElement.isConnected) { stopped = true; onGiveUp(); } });
   /** The first beats also load and compile, which happens once. */
@@ -239,7 +254,7 @@ export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
   let still = 0;
   function beat(now: number): void {
     // Standing still, or away in another tab: nothing to learn.
-    if (stopped || ++still > 12 || document.hidden || building) { beatAt = 0; beats = []; return; }
+    if (stopped || ++still > 12 || document.hidden || building()) { beatAt = 0; beats = []; return; }
     if (warmUp > 0) warmUp--;
     else beats.push(now - beatAt);
     beatAt = now;
@@ -251,7 +266,9 @@ export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
       pace = most.reduce((a, b) => a + b, 0) / most.length;
       const typical = beats[beats.length >> 1]!;
       beats = [];
-      if (typical > HOPELESS_MS) { stopped = true; giveUpOn3d(); onGiveUp(); return; }
+      if (typical > HOPELESS_MS * 2 || (typical > HOPELESS_MS && ++hopeless >= 2)) { stopped = true; giveUpOn3d(); onGiveUp(); return; }
+      if (typical <= HOPELESS_MS) hopeless = 0;
+      if (typical <= SLOW_BEAT_MS) slowRow = 0;
       if (typical > SLOW_BEAT_MS) {
         lighten(true);
         // Far too slow: one step at a time would take seconds.
@@ -287,7 +304,7 @@ export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
       if (!chosen && !beatAt && !stopped) { beatAt = performance.now(); requestAnimationFrame(beat); }
     },
     resize(w, h) { size = { w, h }; applySize(); },
-    busy(on) { building = on; beats = []; times = []; pace = 0; },
+    busy(on) { if (!on) builtBy = 0; else if (!builtBy) builtBy = performance.now() + 6000; else return; beats = []; times = []; pace = 0; warmUp = 4; },
     async settle() {
       const until = performance.now() + 1500;
       while (!chosen && !stopped && composer && performance.now() < until) {
