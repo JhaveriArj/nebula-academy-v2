@@ -54,7 +54,7 @@ red, roughness in green, metal in blue). Fine surface grain comes from the share
 ## Quality levels
 
 `src/ui/three/base.ts` times each drawing. High adds a gentle glow and smoother edges. If a drawing takes
-over 14 ms it drops to medium, then to fewer dots, then to pictures. Settings can fix the level.
+over 14 ms it drops to medium, then to a few less dots, then no shadows, then pictures. Settings can fix the level.
 
 Glow counts one point as at most 5 times white. Polished metal has glints hundreds of times
 brighter, and without that limit they fill the screen with haze.

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { currentLevel, posing } from '../capable';
+import { posing } from '../capable';
 import { contactShadow, createPainter, dispose, drawn, fit, makeRenderer, model, studio, sun } from '../base';
 import { dress, loadGrain, loadPicture } from '../materials';
 import { makeNebula } from '../nebula';
@@ -86,7 +86,7 @@ const RIMS = [0xb48cff, 0xb48cff, 0xb48cff, 0x9fffd0, 0xffd9a0, 0xc9b0ff];
 const DOORS: [number, number][] = [[0.93, 1.06], [1.86, 2.16], [2.98, 3.3], [3.95, 4.08], [4.98, 5.2]];
 
 export async function createJourney(host: HTMLElement, small: boolean, onGiveUp: () => void, tell: (now: Told) => void): Promise<Journey> {
-  const renderer = makeRenderer(host, currentLevel() !== 'high');
+  const renderer = makeRenderer(host);
   const grain = await loadGrain(renderer);
   const [bot, mascot, light, worn, cloth, soil] = await Promise.all([
     model('robot-hero').then((g) => dress(g, 'robot-hero', renderer, grain)), model('mascot'), studio(renderer), loadPicture('worn'), loadPicture('cloth'), loadPicture('ground')]);
@@ -107,7 +107,7 @@ export async function createJourney(host: HTMLElement, small: boolean, onGiveUp:
 
   /* Lamps. Always the same ones, moved from place to place, so nothing has to be built again. */
   const key = sun(3.4, 2.5);
-  key.shadow.mapSize.setScalar(small ? 1024 : 2048);
+  key.shadow.mapSize.setScalar(1024);
   const hemi = new THREE.HemisphereLight();
   const rim = new THREE.DirectionalLight(0xb48cff, 1.3);
   const lamps = MOODS[0]!.lamps.map(() => new THREE.PointLight(0xffffff, 1, 7, 1.7));
@@ -147,8 +147,9 @@ export async function createJourney(host: HTMLElement, small: boolean, onGiveUp:
   scene.add(dust.points);
 
   const camera = new THREE.PerspectiveCamera(36, 1, 0.04, 220);
-  const painter = createPainter(renderer, scene, camera, onGiveUp, { strength: 0.34, radius: 0.5, above: 1.0, lines: 300, dots: small ? 1_100_000 : 2_000_000, light: true, most: 16 });
+  const painter = createPainter(renderer, scene, camera, onGiveUp, { strength: 0.06, radius: 0.25, above: 1.35, lines: 300, dots: small ? 1_600_000 : 4_200_000, light: true, most: 16 });
 
+  if (new URLSearchParams(location.search).has('watch')) Object.assign(globalThis, { __trip: { THREE, scene, renderer, camera, places } });
   let size = { w: 1, h: 1 };
   let want = 0, now = 0, last = 0, clock = 0, raf = 0;
   let gone = false, held = true;
@@ -371,27 +372,35 @@ export async function createJourney(host: HTMLElement, small: boolean, onGiveUp:
     p.tick({ s: i + 0.5, t: 0, dt: 0, robot: robot.position, turn: 0, speed: 0, power: 0 });
     await renderer.compileAsync(p.group, camera, scene).catch(() => undefined);
     if (gone) return;
+    // Drawn one time where nobody sees it, so its pictures are on the graphics chip before the robot gets there.
+    await upload(p.group);
+    if (gone) return;
     p.group.visible = false;
     scene.add(p.group);
     places[i] = p;
   }
+  /** Sends a place's pictures over a few at a time, with a frame between. */
+  async function upload(root: THREE.Object3D): Promise<void> {
+    const all = new Set<THREE.Texture>();
+    root.traverse((o) => { if (o instanceof THREE.Mesh) for (const m of [o.material].flat() as THREE.Material[]) for (const v of Object.values(m)) if (v instanceof THREE.Texture && !v.isRenderTargetTexture) all.add(v); });
+    for (const t of all) { if (gone) return; const from = performance.now(); renderer.initTexture(t); if (performance.now() - from > 3) await new Promise((r) => setTimeout(r, 0)); }
+  }
   /** The robot waits here if the next place is still being built. */
   const WAIT = [0, 0.98, 1.78, BEATS.rise[0] - 0.05, 3.8, 4.92];
-  /** When to start building each place. */
-  const EARLY = [0, 0.12, 0.95, 1.9, 2.9, 3.4];
+  let nextBuild = 0;
 
   function frame(t: number): void {
     raf = 0;
     if (gone || document.hidden) return;
     const dt = Math.min(0.05, Math.max(0.001, (t - last) / 1000));
     last = t;
-    // The story trails the scroll a little, and a big jump is crossed quickly but not at once.
+    // The story follows the scroll closely. Only the bumps of a mouse wheel are smoothed away.
     let stop = want;
     places.forEach((p, i) => { if (!p) stop = Math.min(stop, WAIT[i]!); });
-    now += clamp((stop - now) * (1 - Math.exp(-dt * 6.5)), -1.1 * dt, 1.1 * dt);
+    now += clamp((stop - now) * (1 - Math.exp(-dt * 11)), -4 * dt, 4 * dt);
     if (Math.abs(stop - now) < 0.00002) now = stop;
-    // One at a time, so a long jump down the page does not build them all in the same moment.
-    if (!held) { const i = places.findIndex((p) => !p); if (i > 0 && (now > EARLY[i]! || want > WAIT[i]! - 0.3)) prepare(i).catch(onGiveUp); }
+    // One after another from the start, while the first words are being read. Building one in the middle of a scroll shows as a jerk.
+    if (!held && t > nextBuild) { const i = places.findIndex((p) => !p); if (i > 0 && !building[i]) { painter.busy(true); prepare(i).then(() => { nextBuild = performance.now() + 60; if (places.every(Boolean)) setTimeout(() => painter.busy(false), 600); }).catch(onGiveUp); } }
     draw(held ? 0 : dt);
     if (!held) raf = requestAnimationFrame(frame);
   }
@@ -401,6 +410,7 @@ export async function createJourney(host: HTMLElement, small: boolean, onGiveUp:
   await renderer.compileAsync(scene, camera);
   draw(0);
   await drawn(renderer);
+  await painter.settle();
 
   if (posing()) {
     // For taking the still pictures: any moment of the story, held.

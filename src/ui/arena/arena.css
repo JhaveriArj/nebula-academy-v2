@@ -195,11 +195,16 @@ button.look-line:hover { background: var(--sky-line); }
 /* Zoomed in or narrow, the list would cover the line that says what to do, which names the key anyway. */
 @media (max-width: 760px), (max-height: 480px) { .arena-how { display: none; } }
 
-@container (max-width: 1390px) {
+/* The buttons on the right must never sit on the score. */
+@container (max-width: 1660px) {
   .arena-tool kbd { display: none; }
   .has-code .arena-how { display: none; }
 }
-@container (max-width: 1120px) {
+@container (max-width: 1370px) {
+  .arena-board { left: var(--s-3); translate: none; }
+  .arena-readout { top: 84px; }
+}
+@container (max-width: 880px) {
   .arena-tool span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 @container (max-width: 900px) {
