@@ -18,7 +18,7 @@ export const TILE_RGB: Record<TileColor, { r: number; g: number; b: number }> = 
 
 /** Tiles that are not grey, keyed "col,row" with (0,0) at the bottom-left. */
 const PAINTED: Record<string, TileColor> = {
-  '0,5': 'blue', // the Tier 4 checkpoint parks here
+  '0,5': 'blue', // the old auto project parks here
   '5,5': 'red',
   '5,0': 'yellow',
 };
@@ -40,7 +40,7 @@ export interface FieldElement {
   r: number;
 }
 
-/** Six generic elements, placed clear of the Tier 4 checkpoint path on purpose. */
+/** Six generic elements, placed clear of the usual auto path on purpose. */
 export function startingElements(): FieldElement[] {
   return [
     { kind: 'cube', x: 121.92, y: 121.92, r: 6 },

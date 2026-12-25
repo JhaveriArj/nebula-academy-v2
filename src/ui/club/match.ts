@@ -1,7 +1,7 @@
 import match from '../../../content/season/practice-match/match.json';
 import source from '../../../content/season/practice-match/PracticeAuto.java?raw';
 import season from '../../../content/season/biobuzz.json';
-import shared from '../../../content/club/lines.json';
+import shared from '../../../content/drive/lines.json';
 import { play } from '../../club/client';
 import type { ClubRun, Scene } from '../../club/types';
 import { el, mount } from '../dom';
@@ -45,7 +45,7 @@ export function matchPage(): HTMLElement {
   const paintTabs = () => tabs.forEach((t, i) => t.setAttribute('aria-pressed', String((i === 0) === (page.dataset.show === 'code'))));
 
   const page = el('div', { class: 'lesson match', 'data-show': 'field' },
-    el('div', { class: 'lesson-top' }, el('h1', { class: 'lesson-title', text: match.title })),
+    el('div', { class: 'lesson-top' }, el('h1', { class: 'lesson-title', text: match.title }), el('a', { class: 'btn', href: '#/drive', text: 'Drive it yourself' })),
     el('div', { class: 'lesson-body' },
       el('div', { class: 'work' },
         el('section', { class: 'task', 'aria-label': 'About this run' },
@@ -55,7 +55,7 @@ export function matchPage(): HTMLElement {
             el('p', { class: 'quiet' }, `Points and field sizes come from the ${season.name} game manual, checked on ${new Date(`${season.checkedOn}T12:00:00`).toLocaleDateString('en-US', { dateStyle: 'long' })}. `, el('a', { href: season.source, rel: 'noreferrer', text: 'Open the manual' })))),
         el('div', { class: 'tabs', role: 'group', 'aria-label': 'Show' }, ...tabs),
         bench.codePanel,
-        el('div', { class: 'runbar' }, go, slow, el('a', { class: 'btn', href: '#/', text: 'Back to the path' }))),
+        el('div', { class: 'runbar' }, go, slow)),
       bench.viewPanel),
     status);
   paintTabs();

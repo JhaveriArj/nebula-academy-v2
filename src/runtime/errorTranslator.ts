@@ -12,7 +12,7 @@ import type { RunStopReason } from './java/interpreter';
 
 export interface FriendlyError {
   kind: 'compile' | 'runtime' | 'limit';
-  /** One sentence, Explorer-readable. */
+  /** One sentence, readable by a beginner. */
   headline: string;
   /** The likely fix, or null when we genuinely cannot guess. */
   fix: string | null;
@@ -320,7 +320,7 @@ export function translateThrow(t: JavaThrow, source: string): FriendlyError {
   }
 }
 
-/** Builder mode asks for SDK imports, as Android Studio will. The raw text is what javac
+/** A run asks for SDK imports, as Android Studio will. The raw text is what javac
  *  prints for the same mistake. */
 export function translateMissingImport(missing: MissingImport, source: string): FriendlyError {
   const className = javaFileName(source).replace(/\.java$/, '');

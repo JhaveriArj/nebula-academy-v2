@@ -1,0 +1,759 @@
+{
+ "id": "your-driver-program",
+ "minutes": 18,
+ "scene": {
+  "robot": "club",
+  "field": "biobuzz",
+  "period": "driver",
+  "start": {
+   "x": 150.505,
+   "y": 60,
+   "headingDeg": 0
+  },
+  "periodMs": 12000,
+  "pad": [
+   {
+    "from": 0.3,
+    "to": 0.8,
+    "hold": {
+     "a": true
+    }
+   },
+   {
+    "from": 1,
+    "to": 2,
+    "hold": {
+     "left_stick_y": -1
+    }
+   }
+  ]
+ },
+ "words": {
+  "driver control": "The two minutes of a match when people drive. All your buttons have to work at the same time."
+ },
+ "tryIt": {
+  "title": "It launches, then it freezes",
+  "says": "In [[driver control]], everything happens at once. Here the driver taps A, then pushes the stick. Press Run.",
+  "code": "sleepy.java",
+  "what": "The driver pushed the stick, and the robot went {forwardCm} cm.",
+  "why": "The code waits three seconds in sleep while it feeds. The loop is stuck there, so nobody reads the sticks.",
+  "next": "A driver program never sleeps. It asks and goes around again."
+ },
+ "guess": {
+  "title": "One loop, many jobs",
+  "says": "Each time around, this loop reads the sticks and the button, then does a little of each job.",
+  "rows": [
+   {
+    "code": "forward + sideways + turn",
+    "says": "The four driving lines from lesson 14."
+   },
+   {
+    "code": "if (gamepad1.a && speed > 1900)",
+    "says": "The launch line from lesson 16."
+   }
+  ],
+  "ask": "The driver taps A for half a second, then pushes the stick. What happens?",
+  "code": "show.java",
+  "saw": "It went {forwardCm} cm forward.",
+  "options": [
+   {
+    "text": "It drives right away",
+    "correct": true,
+    "says": "No line makes the loop wait, so the sticks are read the whole time."
+   },
+   {
+    "text": "It launches first, then drives",
+    "says": "That was the sleep. Without it, the loop never stops to finish one job."
+   },
+   {
+    "text": "It ignores the stick",
+    "says": "The loop reads the stick every time around, whatever A is doing."
+   }
+  ]
+ },
+ "change": {
+  "title": "Turning is backward",
+  "ask": "The driver pushes the right stick to the right, and this robot turns left. Change one character.",
+  "code": "backward.java",
+  "trials": [
+   {
+    "name": "the right stick pushed right",
+    "pad": [
+     {
+      "from": 0.5,
+      "to": 1.2,
+      "hold": {
+       "right_stick_x": 1
+      }
+     }
+    ],
+    "seconds": 3
+   },
+   {
+    "name": "the left stick pushed forward",
+    "pad": [
+     {
+      "from": 0.5,
+      "to": 1.2,
+      "hold": {
+       "left_stick_y": -1
+      }
+     }
+    ],
+    "seconds": 3
+   }
+  ],
+  "goals": [
+   {
+    "label": "It turns right",
+    "when": {
+     "turnedLeft": false,
+     "turnedDeg": {
+      "gt": 30
+     }
+    },
+    "missed": "It turned {turnedDeg} degrees.",
+    "trial": "the right stick pushed right"
+   },
+   {
+    "label": "It drives",
+    "when": {
+     "forwardCm": {
+      "gt": 20
+     }
+    },
+    "missed": "It went {forwardCm} cm.",
+    "trial": "the left stick pushed forward"
+   }
+  ],
+  "help": [
+   {
+    "id": "error",
+    "when": {
+     "error": {
+      "has": "."
+     }
+    },
+    "say": "Java stopped at line {errorLine}, so the robot never started.",
+    "why": "A bracket or a name on that line is not right.",
+    "attempt": "Compare it with a line that works."
+   },
+   {
+    "id": "same",
+    "when": {
+     "unchanged": true
+    },
+    "say": "It turned left again.",
+    "why": "The code is the same as before.",
+    "attempt": "Look at the line that makes turn. It has a minus it does not need."
+   },
+   {
+    "id": "drive",
+    "when": {
+     "forwardCm": {
+      "lt": 21
+     }
+    },
+    "say": "With {trialName}, it went {forwardCm} cm.",
+    "why": "The forward line needs its minus.",
+    "attempt": "Press Start again, and change only the turn line.",
+    "trial": "the left stick pushed forward"
+   },
+   {
+    "id": "turn",
+    "when": {
+     "error": ""
+    },
+    "say": "It turned {turnedDeg} degrees.",
+    "why": "The turn still has the wrong sign.",
+    "attempt": "Take the minus off gamepad1.right_stick_x."
+   }
+  ],
+  "hints": [
+   "Forward and back needs a minus. Side to side does not.",
+   "The line should be: double turn = gamepad1.right_stick_x;"
+  ],
+  "done": "Push right, turn right."
+ },
+ "build": {
+  "title": "Put it all together",
+  "ask": "The driving is done. Add three parts: A launches when the wheels are ready, the right bumper runs the intake, and the screen shows the speed.",
+  "code": "start.java",
+  "trials": [
+   {
+    "name": "A held down",
+    "pad": [
+     {
+      "from": 0.2,
+      "to": 11,
+      "hold": {
+       "a": true
+      }
+     }
+    ]
+   },
+   {
+    "name": "the right bumper held for two seconds",
+    "pad": [
+     {
+      "from": 1,
+      "to": 3,
+      "hold": {
+       "right_bumper": true
+      }
+     }
+    ],
+    "seconds": 5
+   },
+   {
+    "name": "the left stick pushed forward",
+    "pad": [
+     {
+      "from": 0.5,
+      "to": 1.2,
+      "hold": {
+       "left_stick_y": -1
+      }
+     }
+    ],
+    "seconds": 3
+   },
+   {
+    "name": "the right stick pushed right",
+    "pad": [
+     {
+      "from": 0.5,
+      "to": 1.2,
+      "hold": {
+       "right_stick_x": 1
+      }
+     }
+    ],
+    "seconds": 3
+   }
+  ],
+  "goals": [
+   {
+    "label": "Holding A launches, and three balls go in",
+    "when": {
+     "shotsIn": {
+      "gt": 2
+     },
+     "shotsShort": 0
+    },
+    "missed": "{shotsIn} balls went in and {shotsShort} fell short.",
+    "trial": "A held down"
+   },
+   {
+    "label": "The right bumper runs the intake, and letting go stops it",
+    "when": {
+     "intakeRan": true,
+     "intakeOn": false
+    },
+    "missed": "The intake did not follow the bumper.",
+    "trial": "the right bumper held for two seconds"
+   },
+   {
+    "label": "Nothing launches until the driver asks",
+    "when": {
+     "shots": 0
+    },
+    "missed": "{shots} balls left without A.",
+    "trial": "the right bumper held for two seconds"
+   },
+   {
+    "label": "The screen shows the flywheel speed",
+    "when": {
+     "screen": "live"
+    },
+    "missed": "The screen did not change.",
+    "trial": "A held down"
+   },
+   {
+    "label": "It drives",
+    "when": {
+     "forwardCm": {
+      "gt": 20
+     }
+    },
+    "missed": "It went {forwardCm} cm.",
+    "trial": "the left stick pushed forward"
+   },
+   {
+    "label": "It turns right",
+    "when": {
+     "turnedLeft": false,
+     "turnedDeg": {
+      "gt": 30
+     }
+    },
+    "missed": "It turned {turnedDeg} degrees.",
+    "trial": "the right stick pushed right"
+   }
+  ],
+  "help": [
+   {
+    "id": "stray",
+    "when": {
+     "code": {
+      "has": "if\\s*\\((?:[^()]|\\([^()]*\\))*\\)\\s*;"
+     }
+    },
+    "say": "One of the questions had no effect.",
+    "why": "There is a ; right after if ( ). That ends the if before it does anything.",
+    "attempt": "Take out that ; and leave the {."
+   },
+   {
+    "id": "error",
+    "when": {
+     "error": {
+      "has": "."
+     }
+    },
+    "say": "Java stopped at line {errorLine}, so the robot never started.",
+    "why": "A bracket or a name on that line is not right.",
+    "attempt": "Compare it with a line that works."
+   },
+   {
+    "id": "same",
+    "when": {
+     "unchanged": true
+    },
+    "say": "With A held down, nothing launched.",
+    "why": "Only the driving is written so far.",
+    "attempt": "Start with the launch part. You wrote it in lesson 16."
+   },
+   {
+    "id": "sleep",
+    "when": {
+     "code": {
+      "has": "sleep\\s*\\("
+     }
+    },
+    "say": "With {trialName}, part of the robot stopped listening.",
+    "why": "A sleep holds up the whole loop, sticks too.",
+    "attempt": "Take out the sleep. Ask a question each time around instead."
+   },
+   {
+    "id": "any-time",
+    "when": {
+     "shots": {
+      "gt": 0
+     }
+    },
+    "say": "{shots} balls left while the driver was not pressing A.",
+    "why": "The feeder only asks about speed.",
+    "attempt": "Ask both things: if (gamepad1.a && speed > 1900)",
+    "trial": "the right bumper held for two seconds"
+   },
+   {
+    "id": "short",
+    "when": {
+     "shotsShort": {
+      "gt": 0
+     }
+    },
+    "say": "{shotsShort} balls fell short.",
+    "why": "They left while the wheels were too slow.",
+    "attempt": "Ask about speed too: if (gamepad1.a && speed > 1900)"
+   },
+   {
+    "id": "no-shots",
+    "when": {
+     "shots": 0
+    },
+    "say": "The driver held A and nothing launched.",
+    "why": "The feeder never got a yes, or it never got any power.",
+    "attempt": "Inside the if, set pollenServo to 1. Ask for a speed a little below 2000.",
+    "trial": "A held down"
+   },
+   {
+    "id": "intake-off",
+    "when": {
+     "intakeRan": false
+    },
+    "say": "The driver held the right bumper and the intake did not run.",
+    "why": "Nothing connects the two yet.",
+    "attempt": "Add an if about gamepad1.right_bumper that sets intake to 1.",
+    "trial": "the right bumper held for two seconds"
+   },
+   {
+    "id": "intake-stuck",
+    "when": {
+     "intakeOn": true
+    },
+    "say": "The intake kept running after the driver let go.",
+    "why": "Nothing turned it off.",
+    "attempt": "Add an else that sets intake to 0."
+   },
+   {
+    "id": "no-screen",
+    "when": {
+     "screen": "nothing"
+    },
+    "say": "The driver's screen stayed blank.",
+    "why": "No line sends anything, or update is missing.",
+    "attempt": "Add an addData line for speed, then telemetry.update();",
+    "trial": "A held down"
+   },
+   {
+    "id": "drive-broken",
+    "when": {
+     "error": ""
+    },
+    "say": "With {trialName}, it went {forwardCm} cm and turned {turnedDeg} degrees.",
+    "why": "The driving part changed.",
+    "attempt": "Press Start again to get the driving lines back."
+   }
+  ],
+  "hints": [
+   "Do one part at a time, and press Run after each.",
+   "The launch and pick up parts are the ones from lesson 16.",
+   "The screen needs: telemetry.addData(\"Speed\", speed); and telemetry.update();"
+  ],
+  "done": "It drives, turns, picks up, launches and tells you its speed. Press Drive it and score.",
+  "small": {
+   "title": "A smaller step",
+   "ask": "Everything works except the screen. Add the two lines that show speed.",
+   "code": "small.java",
+   "done": "That is a whole driver program. Now finish your own, one part at a time.",
+   "help": [
+    {
+     "id": "error",
+     "when": {
+      "error": {
+       "has": "."
+      }
+     },
+     "say": "Java stopped at line {errorLine}, so the robot never started.",
+     "why": "A bracket or a name on that line is not right.",
+     "attempt": "Compare it with a line that works."
+    },
+    {
+     "id": "same",
+     "when": {
+      "unchanged": true
+     },
+     "say": "The driver's screen stayed blank.",
+     "why": "The code is the same as before.",
+     "attempt": "Write telemetry.addData(\"Speed\", speed); and then telemetry.update();"
+    },
+    {
+     "id": "sleep",
+     "when": {
+      "code": {
+       "has": "sleep\\s*\\("
+      }
+     },
+     "say": "With {trialName}, part of the robot stopped listening.",
+     "why": "A sleep holds up the whole loop, sticks too.",
+     "attempt": "Take out the sleep. Ask a question each time around instead."
+    },
+    {
+     "id": "any-time",
+     "when": {
+      "shots": {
+       "gt": 0
+      }
+     },
+     "say": "{shots} balls left while the driver was not pressing A.",
+     "why": "The feeder only asks about speed.",
+     "attempt": "Ask both things: if (gamepad1.a && speed > 1900)",
+     "trial": "the right bumper held for two seconds"
+    },
+    {
+     "id": "short",
+     "when": {
+      "shotsShort": {
+       "gt": 0
+      }
+     },
+     "say": "{shotsShort} balls fell short.",
+     "why": "They left while the wheels were too slow.",
+     "attempt": "Ask about speed too: if (gamepad1.a && speed > 1900)"
+    },
+    {
+     "id": "no-shots",
+     "when": {
+      "shots": 0
+     },
+     "say": "The driver held A and nothing launched.",
+     "why": "The feeder never got a yes, or it never got any power.",
+     "attempt": "Inside the if, set pollenServo to 1. Ask for a speed a little below 2000.",
+     "trial": "A held down"
+    },
+    {
+     "id": "intake-off",
+     "when": {
+      "intakeRan": false
+     },
+     "say": "The driver held the right bumper and the intake did not run.",
+     "why": "Nothing connects the two yet.",
+     "attempt": "Add an if about gamepad1.right_bumper that sets intake to 1.",
+     "trial": "the right bumper held for two seconds"
+    },
+    {
+     "id": "intake-stuck",
+     "when": {
+      "intakeOn": true
+     },
+     "say": "The intake kept running after the driver let go.",
+     "why": "Nothing turned it off.",
+     "attempt": "Add an else that sets intake to 0."
+    },
+    {
+     "id": "no-screen",
+     "when": {
+      "screen": "nothing"
+     },
+     "say": "The driver's screen stayed blank.",
+     "why": "No line sends anything, or update is missing.",
+     "attempt": "Add an addData line for speed, then telemetry.update();",
+     "trial": "A held down"
+    },
+    {
+     "id": "drive-broken",
+     "when": {
+      "error": ""
+     },
+     "say": "With {trialName}, it went {forwardCm} cm and turned {turnedDeg} degrees.",
+     "why": "The driving part changed.",
+     "attempt": "Press Start again to get the driving lines back."
+    }
+   ]
+  },
+  "worked": {
+   "code": "worked.java",
+   "says": "This program has two parts: sliding with the bumpers, and a message. Each part has a note, and no part waits."
+  }
+ },
+ "end": {
+  "learned": "You just learned to fit a whole driver program into one loop.",
+  "next": "Next you will use it to see why long programs need tidy names.",
+  "practice": [
+   {
+    "title": "Slow mode",
+    "ask": "Lining up is hard at full speed. While the left bumper is held, make the robot drive at less than half speed.",
+    "code": "practice.java",
+    "trials": [
+     {
+      "name": "the left bumper held",
+      "pad": [
+       {
+        "from": 0.5,
+        "to": 1.5,
+        "hold": {
+         "left_stick_y": -1,
+         "left_bumper": true
+        }
+       }
+      ],
+      "seconds": 3
+     },
+     {
+      "name": "no bumper",
+      "pad": [
+       {
+        "from": 0.5,
+        "to": 1.5,
+        "hold": {
+         "left_stick_y": -1
+        }
+       }
+      ],
+      "seconds": 3
+     }
+    ],
+    "goals": [
+     {
+      "label": "Holding the left bumper slows it down",
+      "when": {
+       "forwardCm": {
+        "gt": 5,
+        "lt": 60
+       }
+      },
+      "missed": "It went {forwardCm} cm.",
+      "trial": "the left bumper held"
+     },
+     {
+      "label": "Without it, full speed is still there",
+      "when": {
+       "forwardCm": {
+        "gt": 80
+       }
+      },
+      "missed": "It went {forwardCm} cm.",
+      "trial": "no bumper"
+     }
+    ],
+    "help": [
+     {
+      "id": "error",
+      "when": {
+       "error": {
+        "has": "."
+       }
+      },
+      "say": "Java stopped at line {errorLine}, so the robot never started.",
+      "why": "A bracket or a name on that line is not right.",
+      "attempt": "Compare it with a line that works."
+     },
+     {
+      "id": "same",
+      "when": {
+       "unchanged": true
+      },
+      "say": "The bumper changed nothing.",
+      "why": "The code is the same as before.",
+      "attempt": "Make a number called slow. Set it to 1, or to 0.4 while the bumper is held. Multiply the sticks by it."
+     },
+     {
+      "id": "always",
+      "when": {
+       "forwardCm": {
+        "lt": 81
+       }
+      },
+      "say": "It was slow without the bumper too.",
+      "why": "The number never goes back to 1.",
+      "attempt": "Start with double slow = 1; and change it inside an if.",
+      "trial": "no bumper"
+     },
+     {
+      "id": "not-slow",
+      "when": {
+       "forwardCm": {
+        "gt": 59
+       }
+      },
+      "say": "It went {forwardCm} cm, and that is not slow.",
+      "why": "The sticks do not use the smaller number.",
+      "attempt": "Multiply each stick by slow.",
+      "trial": "the left bumper held"
+     },
+     {
+      "id": "stopped",
+      "when": {
+       "error": ""
+      },
+      "say": "It hardly moved.",
+      "why": "The number is too small.",
+      "attempt": "Try 0.4."
+     }
+    ],
+    "hints": [
+     "Start each time around with: double slow = 1;",
+     "Then: if (gamepad1.left_bumper) { slow = 0.4; }",
+     "Last, change the forward line to end in * slow"
+    ],
+    "done": "It creeps while you hold the bumper, and goes back to full speed when you let go.",
+    "card": "Add a slow mode for lining up."
+   }
+  ]
+ },
+ "lines": [
+  {
+   "match": "double forward = -gamepad1.left_stick_y;",
+   "says": "Reads how far the left stick is pushed forward."
+  },
+  {
+   "match": "double sideways = 0;",
+   "says": "Starts with no sliding."
+  },
+  {
+   "match": "sideways = *;",
+   "says": "Slides at $1 while that button is held."
+  },
+  {
+   "match": "double sideways = gamepad1.left_stick_x;",
+   "says": "Reads how far the left stick is pushed to the side."
+  },
+  {
+   "match": "double turn = -gamepad1.right_stick_x;",
+   "says": "Reads the right stick and turns the sign around."
+  },
+  {
+   "match": "double turn = gamepad1.right_stick_x;",
+   "says": "Reads how far the right stick is pushed to the side."
+  },
+  {
+   "match": "*.setPower(-sideways);",
+   "says": "$1 goes the other way when the robot slides."
+  },
+  {
+   "match": "*.setPower(sideways);",
+   "says": "$1 goes this way when the robot slides."
+  },
+  {
+   "match": "*.setPower(forward * sideways * turn);",
+   "says": "$1 gets all three pushes in one number."
+  },
+  {
+   "match": "flywheelPollen.setVelocity(*);",
+   "says": "Asks the first flywheel to spin at $1."
+  },
+  {
+   "match": "flywheelPollen2.setVelocity(-*);",
+   "says": "Asks the second flywheel to spin at $1 the other way."
+  },
+  {
+   "match": "double speed = flywheelPollen.getVelocity();",
+   "says": "Reads how fast the flywheel is spinning now."
+  },
+  {
+   "match": "pollenServo.setPower(1);",
+   "says": "Runs the feeder."
+  },
+  {
+   "match": "pollenServo.setPower(0);",
+   "says": "Stops the feeder."
+  },
+  {
+   "match": "intake.setPower(1);",
+   "says": "Runs the intake."
+  },
+  {
+   "match": "intake.setPower(0);",
+   "says": "Stops the intake."
+  },
+  {
+   "match": "if (gamepad1.a && speed > *) {",
+   "says": "Asks: is A held, and is the flywheel faster than $1?"
+  },
+  {
+   "match": "if (gamepad1.a) {",
+   "says": "Asks: is A held right now?"
+  },
+  {
+   "match": "if (gamepad1.right_bumper) {",
+   "says": "Asks: is the right bumper held right now?"
+  },
+  {
+   "match": "}else if (gamepad1.left_bumper) {",
+   "says": "If not, asks: is the left bumper held?"
+  },
+  {
+   "match": "// *",
+   "says": "A note that names this part: $1"
+  }
+ ],
+ "review": {
+  "ask": "Why is sleep a bad idea in a driver program?",
+  "options": [
+   {
+    "text": "The robot stops reading the sticks",
+    "correct": true,
+    "says": "The whole loop waits, so nothing the driver does counts until it ends."
+   },
+   {
+    "text": "It uses up the battery faster",
+    "says": "Waiting costs very little. The problem is that the loop stands still."
+   },
+   {
+    "text": "Java does not allow it in a loop",
+    "says": "It is allowed, and that makes it a common mistake."
+   }
+  ]
+ }
+}

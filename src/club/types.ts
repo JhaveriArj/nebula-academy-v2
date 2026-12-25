@@ -2,8 +2,8 @@ import type { FriendlyError } from '../runtime/errorTranslator';
 import type { GamepadState, RobotKind, RobotPose, SimFrame } from '../sim/simulation';
 import type { VarView } from '../runtime/java/interpreter';
 
-/* The Club Path's lesson format. One lesson is a folder in content/club/ holding lesson.json and
-   the .java files it names. docs/ADDING_A_LESSON.md explains it for lesson writers. */
+/* Where a program runs, what it must do, and what to say when it does not. Lessons, Drive and
+   booth mode all use these. docs/ADDING_A_LESSON.md explains them for lesson writers. */
 
 export interface Zone { x0: number; y0: number; x1: number; y1: number; label: string }
 
@@ -78,51 +78,7 @@ export interface Activity {
   done: string;
 }
 
-/** An optional card on the last step, once the lesson is done. */
-export interface More {
-  title: string;
-  says: string[];
-  steps?: string[];
-  code?: string;
-  after?: string;
-  /** A button back to their finished code to add `code`, and what to say about the driver's screen afterward. */
-  tryIt?: { text: string; live: string; still: string; nothing: string };
-  links: { text: string; href: string }[];
-}
-
 export interface LineNote { match: string; says: string }
-
-export interface ClubLesson {
-  id: string;
-  title: string;
-  /** "You can now ..." */
-  can: string;
-  minutes: number;
-  mission: { name: string; brief: string };
-  scene: Scene;
-  /** Ends with a link to the Drive page. */
-  drive?: boolean;
-  /** Launches make its runs long, so a run over 3 seconds can be skipped to its result. */
-  skip?: boolean;
-  words: { word: string; means: string }[];
-  predict: Question & { intro: string };
-  watch: { right: string; wrong: string; look: string };
-  change: Activity;
-  build: Activity;
-  say: Question;
-  use: { says: string; simplified: string };
-  more?: More;
-  lines: LineNote[];
-  /** Lines the learner has not been taught yet, with a short tag that says what they do. */
-  notYet?: LineNote[];
-  review: Question;
-  ideas: string[];
-}
-
-export interface Idea { id: string; title: string; says: string[]; code: string; reads: string; lesson: string }
-
-export interface PathStop { n: number; id: string; dir: string; title: string; can: string; mission: string; ready: boolean }
-export interface ClubPath { path: PathStop[] }
 
 /* ------------------------------------------------------------- a run */
 

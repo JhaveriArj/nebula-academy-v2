@@ -1,0 +1,564 @@
+{
+ "id": "drive-an-exact-distance",
+ "minutes": 14,
+ "scene": {
+  "robot": "tank",
+  "look": "club",
+  "field": "plain",
+  "start": {
+   "x": 91.44,
+   "y": 22.86,
+   "headingDeg": 0
+  },
+  "periodMs": 12000,
+  "zone": {
+   "x0": 54,
+   "y0": 90,
+   "x1": 129,
+   "y1": 160,
+   "label": "Stop here"
+  }
+ },
+ "words": {
+  "encoder": "A counter inside the motor. It counts as the wheel turns.",
+  "ticks": "What the encoder counts. On this robot, 18 ticks is about one centimeter.",
+  "color sensor": "A sensor that points at the floor. It gives a number for how much red it sees."
+ },
+ "tryIt": {
+  "title": "A tired battery stops short",
+  "says": "This drive reached the box this morning. The battery has worked hard since then. Press Run.",
+  "code": "timed.java",
+  "trial": {
+   "battery": 0.6
+  },
+  "what": "It drove {forwardCm} cm and stopped before the box.",
+  "why": "The code watched the clock. With a tired battery, the same time covers less floor.",
+  "next": "The wheels know how far they have turned. Ask them."
+ },
+ "guess": {
+  "title": "Ask the wheel",
+  "says": "Each motor has an [[encoder]]. It counts [[ticks]] as the wheel turns.",
+  "rows": [
+   {
+    "code": "leftDrive.getCurrentPosition()",
+    "says": "How many ticks so far?"
+   },
+   {
+    "code": "while (... < 1000)",
+    "says": "Keep driving until the count is 1000."
+   }
+  ],
+  "ask": "A full battery drives about 56 cm with this code. How far will a tired battery drive?",
+  "code": "show.java",
+  "trial": {
+   "battery": 0.6
+  },
+  "saw": "It drove {forwardCm} cm in {seconds} seconds.",
+  "options": [
+   {
+    "text": "The same, but slower",
+    "correct": true,
+    "says": "The loop waits for the count. It does not care how long that takes."
+   },
+   {
+    "text": "Less, like before",
+    "says": "That was the clock. This loop waits for 1000 ticks, however long they take."
+   },
+   {
+    "text": "More, to make up for it",
+    "says": "1000 ticks is the same piece of floor with any battery."
+   }
+  ]
+ },
+ "change": {
+  "title": "Reach the box",
+  "ask": "Change one number so the robot stops in the box. 18 ticks is about one centimeter, and the box needs 100 cm.",
+  "code": "show.java",
+  "trials": [
+   {
+    "name": "a full battery"
+   },
+   {
+    "name": "a tired battery",
+    "battery": 0.6
+   }
+  ],
+  "goals": [
+   {
+    "label": "It stops in the box with a full battery",
+    "when": {
+     "inZone": true
+    },
+    "missed": "It drove {forwardCm} cm.",
+    "trial": "a full battery"
+   },
+   {
+    "label": "It stops in the box with a tired battery",
+    "when": {
+     "inZone": true
+    },
+    "missed": "It drove {forwardCm} cm.",
+    "trial": "a tired battery"
+   }
+  ],
+  "help": [
+   {
+    "id": "error",
+    "when": {
+     "error": {
+      "has": "."
+     }
+    },
+    "say": "Java stopped at line {errorLine}, so the robot never started.",
+    "why": "Something besides the number changed.",
+    "attempt": "Press Start again, then change only the number."
+   },
+   {
+    "id": "same",
+    "when": {
+     "unchanged": true
+    },
+    "say": "It drove {forwardCm} cm again.",
+    "why": "The code is the same as before.",
+    "attempt": "Change the 1000 on the while line."
+   },
+   {
+    "id": "far",
+    "when": {
+     "forwardCm": {
+      "gt": 114
+     }
+    },
+    "say": "It drove {forwardCm} cm and went past the box.",
+    "why": "Your number is where the loop ends, and it is too big.",
+    "attempt": "Use a smaller number."
+   },
+   {
+    "id": "short",
+    "when": {
+     "forwardCm": {
+      "lt": 91
+     }
+    },
+    "say": "It drove {forwardCm} cm and stopped before the box.",
+    "why": "Your number is where the loop ends, and it is too small.",
+    "attempt": "Use a bigger number. Every 18 is about one centimeter."
+   }
+  ],
+  "hints": [
+   "100 cm, with 18 ticks in each one.",
+   "100 times 18 is 1800."
+  ],
+  "done": "It drove {forwardCm} cm with a full battery, and a tired one got there too."
+ },
+ "build": {
+  "title": "Write the loop",
+  "ask": "This code still watches the clock. Take out sleep, and drive until the left wheel has counted enough ticks to reach the box.",
+  "code": "start.java",
+  "trials": [
+   {
+    "name": "a full battery"
+   },
+   {
+    "name": "a tired battery",
+    "battery": 0.6
+   }
+  ],
+  "goals": [
+   {
+    "label": "It stops in the box with a full battery",
+    "when": {
+     "inZone": true
+    },
+    "missed": "It drove {forwardCm} cm.",
+    "trial": "a full battery"
+   },
+   {
+    "label": "It stops in the box with a tired battery",
+    "when": {
+     "inZone": true
+    },
+    "missed": "It drove {forwardCm} cm.",
+    "trial": "a tired battery"
+   }
+  ],
+  "help": [
+   {
+    "id": "semicolon",
+    "when": {
+     "code": {
+      "has": "while\\s*\\((?:[^()]|\\([^()]*\\))*\\)\\s*;"
+     }
+    },
+    "say": "It sat still until the time ran out.",
+    "why": "There is a ; right after while ( ). That makes a loop with nothing in it.",
+    "attempt": "Take out that ; and put a { there."
+   },
+   {
+    "id": "error",
+    "when": {
+     "error": {
+      "has": "."
+     }
+    },
+    "say": "Java stopped at line {errorLine}, so the robot never started.",
+    "why": "A name or a bracket on that line is not right.",
+    "attempt": "The question is leftDrive.getCurrentPosition() < 1800."
+   },
+   {
+    "id": "clock",
+    "when": {
+     "code": {
+      "lacks": "while|if"
+     }
+    },
+    "say": "It drove {forwardCm} cm with {trialName}.",
+    "why": "The code still watches the clock, and a tired battery is slower.",
+    "attempt": "Take out sleep and ask the wheel in a while loop."
+   },
+   {
+    "id": "if",
+    "when": {
+     "code": {
+      "has": "if\\s*\\(",
+      "lacks": "while"
+     }
+    },
+    "say": "The wheels came on and went straight off.",
+    "why": "An if asks one time.",
+    "attempt": "Write while where you wrote if."
+   },
+   {
+    "id": "flipped",
+    "when": {
+     "code": {
+      "has": "getCurrentPosition\\(\\)\\s*>"
+     }
+    },
+    "say": "It did not move.",
+    "why": "The count starts at 0. The first answer was no, so the loop never ran.",
+    "attempt": "Keep going while the count is less than your number. That is the < sign."
+   },
+   {
+    "id": "far",
+    "when": {
+     "forwardCm": {
+      "gt": 114
+     }
+    },
+    "say": "It drove {forwardCm} cm and went past the box.",
+    "why": "Your number is where the loop ends, and it is too big.",
+    "attempt": "Use a smaller number."
+   },
+   {
+    "id": "short",
+    "when": {
+     "forwardCm": {
+      "lt": 91
+     }
+    },
+    "say": "It drove {forwardCm} cm and stopped before the box.",
+    "why": "Your number is where the loop ends, and it is too small.",
+    "attempt": "Use a bigger number. Every 18 is about one centimeter."
+   }
+  ],
+  "hints": [
+   "The loop asks: is the count still less than 1800?",
+   "The two driving lines go inside the { }.",
+   "Start with: while (opModeIsActive() && leftDrive.getCurrentPosition() < 1800) {"
+  ],
+  "done": "It reached the box with both batteries, because the wheel did the measuring.",
+  "small": {
+   "title": "A smaller step",
+   "ask": "The loop is here, but it ends at 0, so it never runs. Put in the number of ticks for 100 cm.",
+   "code": "small.java",
+   "done": "That is the whole loop. Now write it in your own code.",
+   "help": [
+    {
+     "id": "error",
+     "when": {
+      "error": {
+       "has": "."
+      }
+     },
+     "say": "Java stopped at line {errorLine}, so the robot never started.",
+     "why": "A name or a bracket on that line is not right.",
+     "attempt": "The question is leftDrive.getCurrentPosition() < 1800."
+    },
+    {
+     "id": "same",
+     "when": {
+      "unchanged": true
+     },
+     "say": "It did not move.",
+     "why": "The code is the same as before.",
+     "attempt": "Change the 0 to 1800."
+    },
+    {
+     "id": "flipped",
+     "when": {
+      "code": {
+       "has": "getCurrentPosition\\(\\)\\s*>"
+      }
+     },
+     "say": "It did not move.",
+     "why": "The count starts at 0. The first answer was no, so the loop never ran.",
+     "attempt": "Keep going while the count is less than your number. That is the < sign."
+    },
+    {
+     "id": "far",
+     "when": {
+      "forwardCm": {
+       "gt": 114
+      }
+     },
+     "say": "It drove {forwardCm} cm and went past the box.",
+     "why": "Your number is where the loop ends, and it is too big.",
+     "attempt": "Use a smaller number."
+    },
+    {
+     "id": "short",
+     "when": {
+      "forwardCm": {
+       "lt": 91
+      }
+     },
+     "say": "It drove {forwardCm} cm and stopped before the box.",
+     "why": "Your number is where the loop ends, and it is too small.",
+     "attempt": "Use a bigger number. Every 18 is about one centimeter."
+    }
+   ]
+  },
+  "worked": {
+   "code": "worked.java",
+   "says": "This robot backs up, so its count goes below zero. It keeps going while the count is more than -500."
+  }
+ },
+ "end": {
+  "learned": "You just learned to measure a drive with the wheels.",
+  "next": "Next you will use it to build an auto that never guesses.",
+  "practice": [
+   {
+    "title": "Ask for centimeters",
+    "ask": "Nobody wants to think in ticks. Work out the goal from distance, with 18 ticks for each centimeter.",
+    "code": "practice.java",
+    "trials": [
+     {
+      "name": "a full battery"
+     },
+     {
+      "name": "a tired battery",
+      "battery": 0.6
+     }
+    ],
+    "goals": [
+     {
+      "label": "It stops in the box with a full battery",
+      "when": {
+       "inZone": true
+      },
+      "missed": "It drove {forwardCm} cm.",
+      "trial": "a full battery"
+     },
+     {
+      "label": "It stops in the box with a tired battery",
+      "when": {
+       "inZone": true
+      },
+      "missed": "It drove {forwardCm} cm.",
+      "trial": "a tired battery"
+     },
+     {
+      "label": "The goal comes from the distance",
+      "when": {
+       "code": {
+        "has": "distance\\s*\\*|\\*\\s*distance"
+       }
+      },
+      "missed": "The goal is still a number you typed."
+     }
+    ],
+    "help": [
+     {
+      "id": "error",
+      "when": {
+       "error": {
+        "has": "."
+       }
+      },
+      "say": "Java stopped at line {errorLine}, so the robot never started.",
+      "why": "A name or a sign in the sum is not right.",
+      "attempt": "Write: int goal = distance * 18;"
+     },
+     {
+      "id": "same",
+      "when": {
+       "unchanged": true
+      },
+      "say": "It drove {forwardCm} cm, whatever the distance says.",
+      "why": "The code is the same as before.",
+      "attempt": "Change the 1000 to a sum that uses distance."
+     },
+     {
+      "id": "typed",
+      "when": {
+       "code": {
+        "lacks": "distance\\s*\\*|\\*\\s*distance"
+       }
+      },
+      "say": "It drove {forwardCm} cm, but the goal is a number you typed.",
+      "why": "It will be wrong as soon as the distance changes.",
+      "attempt": "Use the name distance in the sum."
+     },
+     {
+      "id": "far",
+      "when": {
+       "forwardCm": {
+        "gt": 114
+       }
+      },
+      "say": "It drove {forwardCm} cm and went past the box.",
+      "why": "Your number is where the loop ends, and it is too big.",
+      "attempt": "Use a smaller number."
+     },
+     {
+      "id": "short",
+      "when": {
+       "forwardCm": {
+        "lt": 91
+       }
+      },
+      "say": "It drove {forwardCm} cm and stopped before the box.",
+      "why": "Your number is where the loop ends, and it is too small.",
+      "attempt": "Use a bigger number. Every 18 is about one centimeter."
+     }
+    ],
+    "hints": [
+     "The star means times.",
+     "The line is: int goal = distance * 18;"
+    ],
+    "done": "You asked for 100 cm and it drove {forwardCm}.",
+    "card": "Work out the ticks from centimeters."
+   },
+   {
+    "title": "Stop on the orange floor",
+    "ask": "A [[color sensor]] looks down. The gray floor gives a red number near 96. The orange box gives 255. Drive until it sees orange.",
+    "code": "floor.java",
+    "goals": [
+     {
+      "label": "It stops on the orange box",
+      "when": {
+       "forwardCm": {
+        "gt": 66,
+        "lt": 137
+       }
+      },
+      "missed": "It drove {forwardCm} cm."
+     }
+    ],
+    "help": [
+     {
+      "id": "error",
+      "when": {
+       "error": {
+        "has": "."
+       }
+      },
+      "say": "Java stopped at line {errorLine}, so the robot never started.",
+      "why": "Something besides the number changed.",
+      "attempt": "Press Start again, then change only the number."
+     },
+     {
+      "id": "same",
+      "when": {
+       "unchanged": true
+      },
+      "say": "It did not move.",
+      "why": "The code is the same as before.",
+      "attempt": "Change the 0 on the while line."
+     },
+     {
+      "id": "low",
+      "when": {
+       "forwardCm": {
+        "lt": 67
+       }
+      },
+      "say": "It did not get to the box.",
+      "why": "The gray floor already has more red than your number.",
+      "attempt": "Pick a number between 96 and 255."
+     },
+     {
+      "id": "never",
+      "when": {
+       "forwardCm": {
+        "gt": 136
+       }
+      },
+      "say": "It drove right over the box.",
+      "why": "Nothing on this floor has that much red.",
+      "attempt": "Pick a number between 96 and 255."
+     }
+    ],
+    "hints": [
+     "The loop should go on while the floor is gray.",
+     "200 is between 96 and 255."
+    ],
+    "done": "It drove until the floor turned orange.",
+    "card": "Use a color sensor to find the box."
+   }
+  ]
+ },
+ "lines": [
+  {
+   "match": "leftDrive.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);",
+   "says": "Sets the count to 0 before the match."
+  },
+  {
+   "match": "leftDrive.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);",
+   "says": "Lets setPower run the motor. The counter keeps counting."
+  },
+  {
+   "match": "while (opModeIsActive() && leftDrive.getCurrentPosition() < *) {",
+   "says": "Asks: is the match still on, and has the wheel counted less than $1 ticks? Yes runs the lines below, then it asks again."
+  },
+  {
+   "match": "while (opModeIsActive() && leftDrive.getCurrentPosition() > *) {",
+   "says": "Asks: is the match still on, and is the count more than $1? Yes runs the lines below, then it asks again."
+  },
+  {
+   "match": "while (opModeIsActive() && colorSensor.red() < *) {",
+   "says": "Asks: is the match still on, and does the floor have less red than $1? Yes runs the lines below, then it asks again."
+  },
+  {
+   "match": "int distance = *;",
+   "says": "Makes a name, distance, and puts $1 in it."
+  },
+  {
+   "match": "int goal = distance * *;",
+   "says": "Works out how many ticks the drive needs."
+  },
+  {
+   "match": "int goal = *;",
+   "says": "Makes a name, goal, and puts $1 in it."
+  }
+ ],
+ "review": {
+  "ask": "The battery is tired. Which drive goes the right distance?",
+  "options": [
+   {
+    "text": "One that counts ticks",
+    "correct": true,
+    "says": "A tick is the same piece of floor with any battery."
+   },
+   {
+    "text": "One that sleeps for two seconds",
+    "says": "A tired battery covers less floor in the same time."
+   },
+   {
+    "text": "One that uses more power",
+    "says": "More power helps, but it still depends on the battery."
+   }
+  ]
+ }
+}

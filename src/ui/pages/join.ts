@@ -1,6 +1,6 @@
 import join from '../../../content/pages/join.json';
 import { team } from '../team';
-import { clubHref, clubPath } from '../../club/loader';
+import { course, learnHref } from '../../learn/course';
 import { el } from '../dom';
 
 /* What FIRST Tech Challenge is, and three ways in. Our own details come from
@@ -24,6 +24,6 @@ export function joinPage(): HTMLElement {
         c.id === 'join' && contact ? el('a', { class: 'btn btn-go', href: contact, text: 'Contact our team' }) : null,
         outside(c.link.href, c.link.text))))),
     el('section', { class: 'join-asks', 'aria-label': 'Questions' }, ...join.questions.map((q) => el('div', {}, el('h2', { text: q.ask }), el('p', { text: q.says })))),
-    el('section', { class: 'join-try' }, el('p', { text: join.try }), el('a', { class: 'btn btn-go', href: clubHref(clubPath.path[0]!.id), text: 'Start lesson 1' })),
+    el('section', { class: 'join-try' }, el('p', { text: join.try }), el('a', { class: 'btn btn-go', href: learnHref(course.lessons[0]!.id), text: 'Start lesson 1' })),
     el('p', { class: 'quiet join-note', text: 'Nebula Academy is not affiliated with FIRST. The buttons above that say so open the official FIRST site.' }));
 }

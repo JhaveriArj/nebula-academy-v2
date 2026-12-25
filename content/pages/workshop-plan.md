@@ -21,10 +21,10 @@ For a group that has never coded. One helper for about every eight people works 
 |---|---|
 | 0:00 | Welcome. "By the end you will have programmed a robot." Show the robot or the site's scored run |
 | 0:05 | One person is the robot. Another gives it orders: forward two steps, turn, stop. Show that order matters |
-| 0:10 | Lesson 1, up to **Watch**. Everyone says a guess out loud before pressing Run |
-| 0:20 | Lesson 1, **Change**. One number at a time |
-| 0:28 | Lesson 1, **Build**: leave the wall and stop in the orange box |
-| 0:40 | Swap who types. Try lesson 3, **When it breaks**, or drive on the booth page |
+| 0:10 | Lesson 1, **Try it** and **Guess**. Everyone says a guess out loud before pressing Run |
+| 0:18 | Lesson 1, **Change**. One number at a time |
+| 0:24 | Lesson 1, **Build**: choose the power and the time, and stop in the orange box |
+| 0:34 | Swap who types. Do lesson 3, **When it breaks**, or drive on the booth page |
 | 0:50 | Two pairs show what they made. Ask "Which number did you change?" |
 | 0:55 | What is next. Hand out the "What's next" page |
 | 1:00 | Count how many came and how many finished lesson 1. Counts only, no names |
@@ -38,6 +38,6 @@ For a group that has never coded. One helper for about every eight people works 
 ## Sharing one computer between two people
 
 - One is the **driver** and types. One is the **coder** and says what to type. The coder does not touch the keyboard.
-- Swap at each step on the top row: Predict, Watch, Change, Build.
+- Swap at each step on the top row: Try it, Guess, Change, Build.
 - Both say a guess before every run. They may disagree. That is a good moment.
 - With three people, the third one watches the robot and says what it did.

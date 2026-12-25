@@ -1,0 +1,22 @@
+{
+  "ask": "What do you want to do?",
+  "choices": [
+    {
+      "id": "new",
+      "text": "I've never coded",
+      "then": "Start at lesson 1",
+      "lesson": "make-it-move"
+    },
+    {
+      "id": "confused",
+      "text": "I've tried, and I'm confused",
+      "then": "Answer a few quick questions and we'll find your spot"
+    },
+    {
+      "id": "help",
+      "text": "I can code a bit and want to help with BIOBUZZ",
+      "then": "Start with the launcher, and look back if a word is new",
+      "lesson": "pick-up-and-launch"
+    }
+  ]
+}

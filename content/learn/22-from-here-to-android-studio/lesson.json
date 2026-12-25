@@ -1,0 +1,414 @@
+{
+ "id": "from-here-to-android-studio",
+ "minutes": 16,
+ "scene": {
+  "robot": "tank",
+  "look": "club",
+  "field": "plain",
+  "start": {
+   "x": 183,
+   "y": 60,
+   "headingDeg": 0
+  },
+  "periodMs": 10000
+ },
+ "fold": "public void runOpMode",
+ "words": {
+  "configuration": "The list of parts on a real robot, with a name for each one. Someone types it in once.",
+  "Driver Station": "The phone or tablet that starts the robot. It shows the driver's screen too.",
+  "Android Studio": "The free program teams use to write robot code and put it on the robot.",
+  "Control Hub": "The computer on the robot. It runs your code."
+ },
+ "tryIt": {
+  "title": "The lines you have skipped",
+  "says": "A real robot has a [[configuration]] on its [[Driver Station]]: a list of names for its parts. The lines above waitForStart use those names. Press Run.",
+  "code": "mismatch.java",
+  "what": "Java stopped at line {errorLine}, and the robot never started.",
+  "why": "The robot's list says leftDrive. The code asked for left_drive.",
+  "next": "One wrong letter is enough. So check these lines before anything else."
+ },
+ "guess": {
+  "title": "Two names for one motor",
+  "says": "This is the same line you will write in [[Android Studio]].",
+  "rows": [
+   {
+    "code": "DcMotor leftDrive",
+    "says": "The name your code uses."
+   },
+   {
+    "code": "\"rightDrive\"",
+    "says": "The name on the robot's list. This one picks the motor."
+   }
+  ],
+  "ask": "The names are crossed here. leftDrive goes forward and rightDrive goes backward. What does the robot do?",
+  "code": "show.java",
+  "saw": "It turned {turnedDeg} degrees to the left.",
+  "options": [
+   {
+    "text": "Turn left",
+    "correct": true,
+    "says": "leftDrive is joined to the right motor, so the right wheels go forward."
+   },
+   {
+    "text": "Turn right",
+    "says": "It would, if the names matched. Here leftDrive runs the right motor."
+   },
+   {
+    "text": "Stop with an error",
+    "says": "Both names are on the robot's list, so Java has nothing to complain about."
+   }
+  ]
+ },
+ "change": {
+  "title": "Uncross the names",
+  "ask": "This robot should turn left, and it turns right. The powers are correct. Fix the two names in quotation marks.",
+  "code": "crossed.java",
+  "goals": [
+   {
+    "label": "It turns left",
+    "when": {
+     "turnedLeft": true,
+     "turnedDeg": {
+      "gt": 60
+     }
+    },
+    "missed": "It turned {turnedDeg} degrees."
+   }
+  ],
+  "help": [
+   {
+    "id": "error",
+    "when": {
+     "error": {
+      "has": "."
+     }
+    },
+    "say": "Java stopped at line {errorLine}, so the robot never started.",
+    "why": "A name in quotation marks is not on the robot's list.",
+    "attempt": "The two names are \"leftDrive\" and \"rightDrive\"."
+   },
+   {
+    "id": "same",
+    "when": {
+     "unchanged": true
+    },
+    "say": "It turned right again.",
+    "why": "The code is the same as before.",
+    "attempt": "On each line, the two names should be the same."
+   },
+   {
+    "id": "half",
+    "when": {
+     "turnedDeg": {
+      "lt": 61
+     }
+    },
+    "say": "It turned only {turnedDeg} degrees.",
+    "why": "Both names point at the same motor.",
+    "attempt": "leftDrive gets \"leftDrive\", and rightDrive gets \"rightDrive\"."
+   },
+   {
+    "id": "wrong",
+    "when": {
+     "error": ""
+    },
+    "say": "It still turned right.",
+    "why": "The names are still crossed.",
+    "attempt": "leftDrive gets \"leftDrive\", and rightDrive gets \"rightDrive\"."
+   }
+  ],
+  "hints": [
+   "Look at the ends of the first two lines.",
+   "DcMotor leftDrive goes with \"leftDrive\"."
+  ],
+  "done": "Now each name runs its own motor."
+ },
+ "build": {
+  "title": "Connect a motor",
+  "ask": "The [[Control Hub]] can only use a motor your code has connected. Connect rightDrive, then give it the same power as leftDrive.",
+  "code": "start.java",
+  "goals": [
+   {
+    "label": "It drives straight",
+    "when": {
+     "forwardCm": {
+      "gt": 60
+     },
+     "turnedDeg": {
+      "lt": 8
+     }
+    },
+    "missed": "It went {forwardCm} cm and turned {turnedDeg} degrees."
+   }
+  ],
+  "help": [
+   {
+    "id": "no-part",
+    "when": {
+     "errorName": {
+      "has": "rightDrive"
+     },
+     "code": {
+      "lacks": "DcMotor\\s+rightDrive"
+     }
+    },
+    "say": "Java stopped at line {errorLine}. It does not know rightDrive.",
+    "why": "The name is used before it is connected to a motor.",
+    "attempt": "Above waitForStart, write a line like the leftDrive one, for rightDrive."
+   },
+   {
+    "id": "name",
+    "when": {
+     "error": {
+      "has": "."
+     },
+     "code": {
+      "has": "DcMotor\\s+rightDrive\\s*=\\s*hardwareMap\\.get\\(\\s*DcMotor\\.class\\s*,\\s*\"(?!rightDrive\")"
+     }
+    },
+    "say": "Java stopped at line {errorLine}. The robot has no part with that name.",
+    "why": "The words in quotation marks have to match the robot letter for letter.",
+    "attempt": "Write \"rightDrive\", with a capital D."
+   },
+   {
+    "id": "error",
+    "when": {
+     "error": {
+      "has": "."
+     }
+    },
+    "say": "Java stopped at line {errorLine}, so the robot never started.",
+    "why": "The new line does not match the shape of the leftDrive one.",
+    "attempt": "Copy the leftDrive line, then change the name in both places."
+   },
+   {
+    "id": "same",
+    "when": {
+     "unchanged": true
+    },
+    "say": "It turned right, because only the left wheels ran.",
+    "why": "The code never connects to the right motor.",
+    "attempt": "Copy the leftDrive line and change both names to rightDrive."
+   },
+   {
+    "id": "twice",
+    "when": {
+     "code": {
+      "has": "rightDrive\\s*=\\s*hardwareMap\\.get\\(\\s*DcMotor\\.class\\s*,\\s*\"leftDrive\""
+     }
+    },
+    "say": "The right wheels never moved.",
+    "why": "Both names are connected to the left motor.",
+    "attempt": "In the new line, the words in quotation marks should be \"rightDrive\"."
+   },
+   {
+    "id": "no-power",
+    "when": {
+     "rightPower": 0
+    },
+    "say": "The right motor is connected, and nobody gave it any power.",
+    "why": "The second job is still to do.",
+    "attempt": "Under the leftDrive power line, write rightDrive.setPower(0.5);"
+   },
+   {
+    "id": "other",
+    "when": {
+     "error": ""
+    },
+    "say": "It went {forwardCm} cm and turned {turnedDeg} degrees.",
+    "why": "The two sides did not get the same power.",
+    "attempt": "Give rightDrive a power of 0.5."
+   }
+  ],
+  "hints": [
+   "Copy the leftDrive line, and change the name in two places.",
+   "The line is: DcMotor rightDrive = hardwareMap.get(DcMotor.class, \"rightDrive\");",
+   "Then, after waitForStart: rightDrive.setPower(0.5);"
+  ],
+  "done": "You wrote the whole program this time, set-up included. It works the same way in a real project.",
+  "small": {
+   "title": "A smaller step",
+   "ask": "Both motors are here, but the robot has no part called motor2. Put in the right name.",
+   "code": "small.java",
+   "done": "Letter for letter, that is the rule. Now write that line yourself.",
+   "help": [
+    {
+     "id": "same",
+     "when": {
+      "unchanged": true
+     },
+     "say": "Java stopped, because the robot has no motor2.",
+     "why": "The code is the same as before.",
+     "attempt": "Change \"motor2\" to \"rightDrive\"."
+    },
+    {
+     "id": "error",
+     "when": {
+      "error": {
+       "has": "."
+      }
+     },
+     "say": "Java stopped at line {errorLine}, so the robot never started.",
+     "why": "That name is not on the robot's list either.",
+     "attempt": "It is \"rightDrive\", with a capital D."
+    },
+    {
+     "id": "twice",
+     "when": {
+      "code": {
+       "has": "rightDrive\\s*=\\s*hardwareMap\\.get\\(\\s*DcMotor\\.class\\s*,\\s*\"leftDrive\""
+      }
+     },
+     "say": "The right wheels never moved.",
+     "why": "Both names are connected to the left motor.",
+     "attempt": "In the new line, the words in quotation marks should be \"rightDrive\"."
+    },
+    {
+     "id": "no-power",
+     "when": {
+      "rightPower": 0
+     },
+     "say": "The right motor is connected, and nobody gave it any power.",
+     "why": "The second job is still to do.",
+     "attempt": "Under the leftDrive power line, write rightDrive.setPower(0.5);"
+    },
+    {
+     "id": "other",
+     "when": {
+      "error": ""
+     },
+     "say": "It went {forwardCm} cm and turned {turnedDeg} degrees.",
+     "why": "The two sides did not get the same power.",
+     "attempt": "Give rightDrive a power of 0.5."
+    }
+   ]
+  },
+  "worked": {
+   "code": "worked.java",
+   "says": "This program connects a different part: the distance sensor. The shape is the same, with a new kind of part and a new name."
+  }
+ },
+ "end": {
+  "learned": "You just learned to connect your code to the parts of a robot.",
+  "next": "Next you will use it to test on a real robot, with care.",
+  "list": {
+   "title": "On your own computer",
+   "says": "Do these with a mentor or the code lead. Tick each one as you go.",
+   "items": [
+    "Ask the code lead which version of Android Studio the team uses, and install it.",
+    "Ask for a copy of the team project, and open it.",
+    "Find the folder called teamcode, inside org.firstinspires.ftc. Your files live in there.",
+    "Make a new Java class. Its file name has to match the name after public class.",
+    "Paste in your code from this lesson.",
+    "Check each name in quotation marks against the list on the Driver Station.",
+    "Press the hammer button to build it. Building checks your code and does not move a robot."
+   ],
+   "note": "The first build can take several minutes. The next lesson is about running it."
+  },
+  "practice": [
+   {
+    "title": "One motor faces the other way",
+    "ask": "On many robots the motors on one side are turned around, so the code has to say so. Here someone said it about a motor that is not. Fix the line.",
+    "code": "practice.java",
+    "goals": [
+     {
+      "label": "It drives straight",
+      "when": {
+       "forwardCm": {
+        "gt": 60
+       },
+       "turnedDeg": {
+        "lt": 8
+       }
+      },
+      "missed": "It went {forwardCm} cm and turned {turnedDeg} degrees."
+     }
+    ],
+    "help": [
+     {
+      "id": "error",
+      "when": {
+       "error": {
+        "has": "."
+       }
+      },
+      "say": "Java stopped at line {errorLine}, so the robot never started.",
+      "why": "A name or a bracket on that line is not right.",
+      "attempt": "Compare it with a line that works."
+     },
+     {
+      "id": "same",
+      "when": {
+       "unchanged": true
+      },
+      "say": "It spun again.",
+      "why": "The code is the same as before.",
+      "attempt": "leftDrive should not be reversed. Change REVERSE to FORWARD."
+     },
+     {
+      "id": "back",
+      "when": {
+       "forwardCm": {
+        "lt": 0
+       }
+      },
+      "say": "It drove backward.",
+      "why": "Now both sides are reversed.",
+      "attempt": "Neither motor on this robot needs REVERSE."
+     },
+     {
+      "id": "other",
+      "when": {
+       "error": ""
+      },
+      "say": "It went {forwardCm} cm and turned {turnedDeg} degrees.",
+      "why": "One side is still reversed.",
+      "attempt": "Change REVERSE to FORWARD, or take the line out."
+     }
+    ],
+    "hints": [
+     "The line is above waitForStart.",
+     "setDirection takes FORWARD or REVERSE."
+    ],
+    "done": "On a real robot, you find out which side needs it by testing one motor at a time.",
+    "card": "Fix a robot that spins because of one set-up line."
+   }
+  ]
+ },
+ "lines": [
+  {
+   "match": "DcMotor * = hardwareMap.get(DcMotor.class, \"*\");",
+   "says": "Finds the motor called $2 on the robot. Your code calls it $1."
+  },
+  {
+   "match": "DistanceSensor * = hardwareMap.get(DistanceSensor.class, \"*\");",
+   "says": "Finds the distance sensor called $2 on the robot. Your code calls it $1."
+  },
+  {
+   "match": "leftDrive.setDirection(DcMotorSimple.Direction.REVERSE);",
+   "says": "Turns this motor's forward around. For motors that are mounted facing the other way."
+  },
+  {
+   "match": "telemetry.addData(\"Wall\", distanceSensor.getDistance(DistanceUnit.CM));",
+   "says": "Gets a line ready with the distance to the wall."
+  }
+ ],
+ "review": {
+  "ask": "The robot's list says armMotor, and your code asks for \"ArmMotor\". What happens?",
+  "options": [
+   {
+    "text": "It stops with an error at that line",
+    "correct": true,
+    "says": "The names have to match letter for letter, capitals too."
+   },
+   {
+    "text": "It works, because capitals do not count",
+    "says": "They do count. ArmMotor and armMotor are two different names."
+   },
+   {
+    "text": "It picks the part with the closest name",
+    "says": "The robot does not guess. It stops and says it has no such part."
+   }
+  ]
+ }
+}

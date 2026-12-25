@@ -1,0 +1,531 @@
+{
+ "id": "make-a-decision",
+ "minutes": 12,
+ "scene": {
+  "robot": "tank",
+  "look": "club",
+  "field": "plain",
+  "start": {
+   "x": 183,
+   "y": 300,
+   "headingDeg": 0
+  },
+  "periodMs": 15000
+ },
+ "words": {
+  "sensor": "A part that measures something and tells the code. This one measures how far away the wall is.",
+  "if": "Asks a yes or no question. The lines in its { } run when the answer is yes.",
+  "else": "The lines in its { } run when the answer is no.",
+  "boolean": "Makes a name for a yes or no answer. In code, yes is true and no is false."
+ },
+ "tryIt": {
+  "title": "This robot cannot see the wall",
+  "says": "A wall is right in front of it. The robot has a [[sensor]] that can measure the distance, but this code never looks. Press Run.",
+  "code": "blind.java",
+  "what": "It drove into the wall after {forwardCm} cm.",
+  "why": "The code does the same thing every time, whatever is in front of the robot.",
+  "next": "To choose, the code has to ask a question."
+ },
+ "guess": {
+  "title": "Ask, then choose",
+  "says": "An [[if]] asks a question. Yes runs the lines under it. No runs the lines under [[else]].",
+  "rows": [
+   {
+    "code": "distance = distanceSensor.get...",
+    "says": "Measure how far away the wall is."
+   },
+   {
+    "code": "if (distance < 60) {",
+    "says": "Is it less than 60 cm? Then turn."
+   },
+   {
+    "code": "} else {",
+    "says": "If not, drive."
+   }
+  ],
+  "ask": "This time the wall is far away. What will the robot do?",
+  "code": "show.java",
+  "trial": {
+   "start": {
+    "x": 183,
+    "y": 120,
+    "headingDeg": 0
+   }
+  },
+  "saw": "It drove {forwardCm} cm and turned {turnedDeg} degrees.",
+  "options": [
+   {
+    "text": "Drive forward",
+    "correct": true,
+    "says": "The distance was more than 60, so the answer was no and the else lines ran."
+   },
+   {
+    "text": "Turn left",
+    "says": "The turn runs when the answer is yes. This time the distance was more than 60."
+   },
+   {
+    "text": "Turn, then drive",
+    "says": "An if picks one set of lines. It never runs both."
+   }
+  ]
+ },
+ "change": {
+  "title": "Look sooner",
+  "ask": "This robot asks if the wall is less than 20 cm away. The wall is 43 cm away, so it says no and drives. Change the number so it turns.",
+  "code": "low.java",
+  "trials": [
+   {
+    "name": "the wall close by",
+    "start": {
+     "x": 183,
+     "y": 300,
+     "headingDeg": 0
+    }
+   },
+   {
+    "name": "the wall far away",
+    "start": {
+     "x": 183,
+     "y": 120,
+     "headingDeg": 0
+    }
+   }
+  ],
+  "goals": [
+   {
+    "label": "It turns when the wall is close",
+    "when": {
+     "turnedDeg": {
+      "gt": 60
+     },
+     "hitWall": false
+    },
+    "missed": "It did not turn.",
+    "trial": "the wall close by"
+   },
+   {
+    "label": "It drives when the wall is far away",
+    "when": {
+     "forwardCm": {
+      "gt": 40
+     },
+     "turnedDeg": {
+      "lt": 8
+     }
+    },
+    "missed": "It did not drive straight ahead.",
+    "trial": "the wall far away"
+   }
+  ],
+  "help": [
+   {
+    "id": "error",
+    "when": {
+     "error": {
+      "has": "."
+     }
+    },
+    "say": "Java stopped at line {errorLine}, so the robot never started.",
+    "why": "Something besides the number changed.",
+    "attempt": "Press Start again, then change only the number."
+   },
+   {
+    "id": "same",
+    "when": {
+     "unchanged": true
+    },
+    "say": "It drove into the wall again.",
+    "why": "The code is the same as before.",
+    "attempt": "Change the 20 inside if ( )."
+   },
+   {
+    "id": "hit",
+    "when": {
+     "hitWall": true
+    },
+    "say": "It drove into the wall.",
+    "why": "The wall was 43 cm away, and the answer was still no.",
+    "attempt": "Ask about a bigger number, like 60.",
+    "trial": "the wall close by"
+   },
+   {
+    "id": "always",
+    "when": {
+     "turnedDeg": {
+      "gt": 20
+     }
+    },
+    "say": "It turned even with the wall far away.",
+    "why": "The answer was yes both times.",
+    "attempt": "Ask about a smaller number, like 60.",
+    "trial": "the wall far away"
+   }
+  ],
+  "hints": [
+   "The answer has to be yes when the wall is 43 cm away.",
+   "Try 60."
+  ],
+  "done": "It turns near the wall and drives when there is room. The number decides when."
+ },
+ "build": {
+  "title": "Write the question",
+  "ask": "This code measures the distance and then drives anyway. Add an if and an else, so it turns left when the wall is closer than 60 cm.",
+  "code": "start.java",
+  "trials": [
+   {
+    "name": "the wall close by",
+    "start": {
+     "x": 183,
+     "y": 300,
+     "headingDeg": 0
+    }
+   },
+   {
+    "name": "the wall far away",
+    "start": {
+     "x": 183,
+     "y": 120,
+     "headingDeg": 0
+    }
+   }
+  ],
+  "goals": [
+   {
+    "label": "It turns when the wall is close",
+    "when": {
+     "turnedDeg": {
+      "gt": 60
+     },
+     "hitWall": false
+    },
+    "missed": "It did not turn.",
+    "trial": "the wall close by"
+   },
+   {
+    "label": "It drives when the wall is far away",
+    "when": {
+     "forwardCm": {
+      "gt": 40
+     },
+     "turnedDeg": {
+      "lt": 8
+     }
+    },
+    "missed": "It did not drive straight ahead.",
+    "trial": "the wall far away"
+   }
+  ],
+  "help": [
+   {
+    "id": "stray",
+    "when": {
+     "code": {
+      "has": "if\\s*\\([^;{]*\\)\\s*;"
+     }
+    },
+    "say": "The question had no effect.",
+    "why": "There is a ; right after if ( ). That ends the if before it does anything.",
+    "attempt": "Take out that ; and leave the {."
+   },
+   {
+    "id": "error",
+    "when": {
+     "error": {
+      "has": "."
+     }
+    },
+    "say": "Java stopped at line {errorLine}, so the robot never started.",
+    "why": "An if needs a { and a } around its lines.",
+    "attempt": "Check that every ( and { has a partner."
+   },
+   {
+    "id": "same",
+    "when": {
+     "unchanged": true
+    },
+    "say": "It drove into the wall.",
+    "why": "The code reads the distance and never asks about it.",
+    "attempt": "Put an if around the lines, with a question about distance."
+   },
+   {
+    "id": "no-else",
+    "when": {
+     "code": {
+      "has": "if\\s*\\(",
+      "lacks": "else"
+     }
+    },
+    "say": "With {trialName}, it did both things or neither.",
+    "why": "An if without an else has nothing to do when the answer is no.",
+    "attempt": "Put the driving lines inside else { }."
+   },
+   {
+    "id": "flipped",
+    "when": {
+     "code": {
+      "has": "distance\\s*>"
+     },
+     "hitWall": true
+    },
+    "say": "It drove at the wall when the wall was close.",
+    "why": "The question asks if the distance is more, so the answers are the wrong way around.",
+    "attempt": "Use < for less than."
+   },
+   {
+    "id": "hit",
+    "when": {
+     "hitWall": true
+    },
+    "say": "It drove into the wall.",
+    "why": "The wall was 43 cm away, and the answer was still no.",
+    "attempt": "Ask about a bigger number, like 60.",
+    "trial": "the wall close by"
+   },
+   {
+    "id": "always",
+    "when": {
+     "turnedDeg": {
+      "gt": 20
+     }
+    },
+    "say": "It turned even with the wall far away.",
+    "why": "The answer was yes both times.",
+    "attempt": "Ask about a smaller number, like 60.",
+    "trial": "the wall far away"
+   },
+   {
+    "id": "still",
+    "when": {
+     "forwardCm": {
+      "lt": 41
+     }
+    },
+    "say": "It did not drive with the wall far away.",
+    "why": "Nothing told it what to do when the answer was no.",
+    "attempt": "Put the two driving lines inside else { }.",
+    "trial": "the wall far away"
+   }
+  ],
+  "hints": [
+   "Start with: if (distance < 60) {",
+   "To turn left: leftDrive.setPower(-0.3); and rightDrive.setPower(0.3);",
+   "The driving lines go inside else { }. The sleep stays below both."
+  ],
+  "done": "It turned with the wall close and drove with it far away. One program, two choices.",
+  "small": {
+   "title": "A smaller step",
+   "ask": "The if and the else are here, but the sign is the wrong way around. < means less than. > means more than. Fix it.",
+   "code": "small.java",
+   "done": "Now the question is right. Write the whole thing in your own code.",
+   "help": [
+    {
+     "id": "error",
+     "when": {
+      "error": {
+       "has": "."
+      }
+     },
+     "say": "Java stopped at line {errorLine}, so the robot never started.",
+     "why": "An if needs a { and a } around its lines.",
+     "attempt": "Check that every ( and { has a partner."
+    },
+    {
+     "id": "same",
+     "when": {
+      "unchanged": true
+     },
+     "say": "It drove at the wall when the wall was close.",
+     "why": "The code is the same as before.",
+     "attempt": "Change the > inside if ( ) to <."
+    },
+    {
+     "id": "hit",
+     "when": {
+      "hitWall": true
+     },
+     "say": "It drove into the wall.",
+     "why": "The wall was 43 cm away, and the answer was still no.",
+     "attempt": "Ask about a bigger number, like 60.",
+     "trial": "the wall close by"
+    },
+    {
+     "id": "always",
+     "when": {
+      "turnedDeg": {
+       "gt": 20
+      }
+     },
+     "say": "It turned even with the wall far away.",
+     "why": "The answer was yes both times.",
+     "attempt": "Ask about a smaller number, like 60.",
+     "trial": "the wall far away"
+    },
+    {
+     "id": "still",
+     "when": {
+      "forwardCm": {
+       "lt": 41
+      }
+     },
+     "say": "It did not drive with the wall far away.",
+     "why": "Nothing told it what to do when the answer was no.",
+     "attempt": "Put the two driving lines inside else { }.",
+     "trial": "the wall far away"
+    }
+   ]
+  },
+  "worked": {
+   "code": "worked.java",
+   "says": "This robot asks a different question: is there a lot of room? Yes means drive fast, and no means drive slowly."
+  }
+ },
+ "end": {
+  "learned": "You just learned to let the robot look and then choose.",
+  "next": "Next you will use it to look again and again while the robot moves.",
+  "practice": [
+   {
+    "title": "Keep the answer",
+    "ask": "A yes or no answer can have a name too. Here wallIsClose is a [[boolean]], and it is always false. Put a question there instead.",
+    "code": "practice.java",
+    "trials": [
+     {
+      "name": "the wall close by",
+      "start": {
+       "x": 183,
+       "y": 300,
+       "headingDeg": 0
+      }
+     },
+     {
+      "name": "the wall far away",
+      "start": {
+       "x": 183,
+       "y": 120,
+       "headingDeg": 0
+      }
+     }
+    ],
+    "goals": [
+     {
+      "label": "It turns when the wall is close",
+      "when": {
+       "turnedDeg": {
+        "gt": 60
+       },
+       "hitWall": false
+      },
+      "missed": "It did not turn.",
+      "trial": "the wall close by"
+     },
+     {
+      "label": "It drives when the wall is far away",
+      "when": {
+       "forwardCm": {
+        "gt": 40
+       },
+       "turnedDeg": {
+        "lt": 8
+       }
+      },
+      "missed": "It did not drive straight ahead.",
+      "trial": "the wall far away"
+     }
+    ],
+    "help": [
+     {
+      "id": "error",
+      "when": {
+       "error": {
+        "has": "."
+       }
+      },
+      "say": "Java stopped at line {errorLine}, so the robot never started.",
+      "why": "The new line is not finished.",
+      "attempt": "Write: boolean wallIsClose = distance < 60;"
+     },
+     {
+      "id": "same",
+      "when": {
+       "unchanged": true
+      },
+      "say": "It drove into the wall.",
+      "why": "The code is the same as before.",
+      "attempt": "Change false to a question about distance."
+     },
+     {
+      "id": "hit",
+      "when": {
+       "hitWall": true
+      },
+      "say": "It drove into the wall.",
+      "why": "The wall was 43 cm away, and the answer was still no.",
+      "attempt": "Ask about a bigger number, like 60.",
+      "trial": "the wall close by"
+     },
+     {
+      "id": "always",
+      "when": {
+       "turnedDeg": {
+        "gt": 20
+       }
+      },
+      "say": "It turned even with the wall far away.",
+      "why": "wallIsClose was true both times.",
+      "attempt": "Use a question, like distance < 60."
+     }
+    ],
+    "hints": [
+     "A question is something like distance < 60.",
+     "Take out false, and write the question in its place."
+    ],
+    "done": "The name holds the answer, so the if reads like a sentence.",
+    "card": "Give a yes or no answer its own name."
+   }
+  ]
+ },
+ "lines": [
+  {
+   "match": "double distance = distanceSensor.getDistance(DistanceUnit.CM);",
+   "says": "Asks the sensor how far away the wall is, in centimeters, and keeps the answer in distance."
+  },
+  {
+   "match": "if (distance < *) {",
+   "says": "Asks: is the wall less than $1 cm away? If yes, the lines in its { } run."
+  },
+  {
+   "match": "if (distance > *) {",
+   "says": "Asks: is the wall more than $1 cm away? If yes, the lines in its { } run."
+  },
+  {
+   "match": "boolean wallIsClose = false;",
+   "says": "Keeps the answer no under the name wallIsClose."
+  },
+  {
+   "match": "boolean wallIsClose = *;",
+   "says": "Asks: is $1? It keeps the yes or no under the name wallIsClose."
+  },
+  {
+   "match": "if (wallIsClose) {",
+   "says": "If wallIsClose is true, the lines in its { } run."
+  }
+ ],
+ "review": {
+  "ask": "The wall is 80 cm away. What runs?",
+  "code": "if (distance < 60) {\n    // turn\n} else {\n    // drive\n}",
+  "options": [
+   {
+    "text": "The drive lines",
+    "correct": true,
+    "says": "80 is not less than 60, so the answer is no and else runs."
+   },
+   {
+    "text": "The turn lines",
+    "says": "They run when the answer is yes. 80 is not less than 60."
+   },
+   {
+    "text": "Both of them",
+    "says": "An if picks one side. It never runs both."
+   }
+  ]
+ }
+}

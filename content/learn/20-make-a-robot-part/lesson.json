@@ -1,0 +1,464 @@
+{
+ "id": "make-a-robot-part",
+ "minutes": 14,
+ "scene": {
+  "robot": "tank",
+  "look": "club",
+  "field": "plain",
+  "start": {
+   "x": 240,
+   "y": 60,
+   "headingDeg": 0
+  },
+  "periodMs": 15000,
+  "zone": {
+   "x0": 148,
+   "y0": 72,
+   "x1": 228,
+   "y1": 152,
+   "label": "Stop here"
+  }
+ },
+ "words": {
+  "class": "A plan for a part: what it has, and what it can do.",
+  "object": "One real part made from that plan. The word new makes it."
+ },
+ "tryIt": {
+  "title": "Every turn is broken",
+  "says": "This program should drive, turn left and drive into the box. Press Run and watch the turn.",
+  "code": "mistake.java",
+  "what": "It backed up where it should have turned.",
+  "why": "All the moves go through one part, called Wheels. Inside it, both sides get the left number.",
+  "next": "One mistake broke every turn. That also means one fix will repair them all."
+ },
+ "guess": {
+  "title": "A plan and a part",
+  "says": "A [[class]] is a plan for a part. An [[object]] is one real part made from it.",
+  "rows": [
+   {
+    "code": "class Wheels { ... }",
+    "says": "Wheels have two motors, and can go and stop."
+   },
+   {
+    "code": "wheels = new Wheels();",
+    "says": "Make one, and call it wheels."
+   },
+   {
+    "code": "wheels.stop();",
+    "says": "Ask it to stop."
+   }
+  ],
+  "ask": "In this class, stop is written before go. When do the lines inside stop run?",
+  "code": "show.java",
+  "saw": "It drove, turned {turnedDeg} degrees, drove and stopped.",
+  "options": [
+   {
+    "text": "When the program says wheels.stop()",
+    "correct": true,
+    "says": "A method in a class waits for a call, like any other."
+   },
+   {
+    "text": "First, because stop is written first",
+    "says": "The order in the class makes no difference. The calls decide."
+   },
+   {
+    "text": "Each time that the wheels go",
+    "says": "go and stop are two methods. Each one runs when it is asked."
+   }
+  ]
+ },
+ "change": {
+  "title": "Fix it in one place",
+  "ask": "Find the mistake inside class Wheels and change one word. Every turn in the program will work again.",
+  "code": "mistake.java",
+  "goals": [
+   {
+    "label": "It stops in the orange box",
+    "when": {
+     "inZone": true
+    },
+    "missed": "It ended outside the box."
+   }
+  ],
+  "help": [
+   {
+    "id": "error",
+    "when": {
+     "error": {
+      "has": "."
+     }
+    },
+    "say": "Java stopped at line {errorLine}, so the robot never started.",
+    "why": "A name or a bracket on that line is not right.",
+    "attempt": "Compare it with a line that works."
+   },
+   {
+    "id": "same",
+    "when": {
+     "unchanged": true
+    },
+    "say": "It backed up again.",
+    "why": "The code is the same as before.",
+    "attempt": "Inside go, the right motor should get rightPower."
+   },
+   {
+    "id": "swapped",
+    "when": {
+     "turnedLeft": false,
+     "turnedDeg": {
+      "gt": 30
+     }
+    },
+    "say": "It turned right.",
+    "why": "The two powers are swapped.",
+    "attempt": "left gets leftPower, and right gets rightPower."
+   },
+   {
+    "id": "other",
+    "when": {
+     "error": ""
+    },
+    "say": "It missed the box.",
+    "why": "Something else in the class changed.",
+    "attempt": "Press Start again, and change only the word in the right.setPower line."
+   }
+  ],
+  "hints": [
+   "Look at the two lines inside go.",
+   "The line should be: right.setPower(rightPower);"
+  ],
+  "done": "One word, and the turn works. The moves at the top did not change."
+ },
+ "build": {
+  "title": "Teach the part to stop",
+  "ask": "This robot is still driving when its code ends. Write a stop method inside class Wheels, then call it after the last move.",
+  "code": "start.java",
+  "goals": [
+   {
+    "label": "The motors are off at the end",
+    "when": {
+     "motorsOff": true
+    },
+    "missed": "A motor was still on when the code ended."
+   },
+   {
+    "label": "The part knows how to stop",
+    "when": {
+     "code": {
+      "has": "wheels\\.stop\\s*\\("
+     }
+    },
+    "missed": "Nothing asks the wheels to stop."
+   },
+   {
+    "label": "It stops in the orange box",
+    "when": {
+     "inZone": true
+    },
+    "missed": "It ended outside the box."
+   }
+  ],
+  "help": [
+   {
+    "id": "no-call",
+    "when": {
+     "error": "",
+     "code": {
+      "has": "void\\s+stop\\s*\\(",
+      "lacks": "wheels\\.stop\\s*\\("
+     }
+    },
+    "say": "It was still driving when the code ended.",
+    "why": "The part knows how to stop, and nobody asked it to.",
+    "attempt": "At the end of the moves, write wheels.stop();"
+   },
+   {
+    "id": "no-dot",
+    "when": {
+     "error": {
+      "has": "cant\\.resolve"
+     },
+     "code": {
+      "has": "\\n\\s*stop\\w*\\s*\\(\\s*\\)\\s*;"
+     }
+    },
+    "say": "Java stopped at line {errorLine}. It does not know {errorName}.",
+    "why": "That method belongs to a part, or it is not written yet.",
+    "attempt": "Write void stop() { } inside class Wheels, and call it with wheels.stop();"
+   },
+   {
+    "id": "error",
+    "when": {
+     "error": {
+      "has": "."
+     }
+    },
+    "say": "Java stopped at line {errorLine}, so the robot never started.",
+    "why": "A name or a bracket is not right. Inside the class, the motors are called left and right.",
+    "attempt": "Compare your method with go, line by line."
+   },
+   {
+    "id": "same",
+    "when": {
+     "unchanged": true
+    },
+    "say": "It was still driving when the code ended.",
+    "why": "Nothing in the program stops the wheels.",
+    "attempt": "Write a stop method in the class, then call it at the end."
+   },
+   {
+    "id": "no-part",
+    "when": {
+     "motorsOff": true,
+     "code": {
+      "lacks": "wheels\\.stop\\s*\\("
+     }
+    },
+    "say": "It stopped, but not by asking the part.",
+    "why": "The next program that uses Wheels will not know how to stop.",
+    "attempt": "Put the two lines in a method called stop, inside the class."
+   },
+   {
+    "id": "half",
+    "when": {
+     "motorsOff": false
+    },
+    "say": "One side was still on when the code ended.",
+    "why": "stop has to turn off both motors.",
+    "attempt": "Inside stop, set left and right to 0."
+   },
+   {
+    "id": "missed",
+    "when": {
+     "error": ""
+    },
+    "say": "It missed the box.",
+    "why": "One of the moves changed.",
+    "attempt": "Press Start again and leave the moves alone."
+   }
+  ],
+  "hints": [
+   "Inside the class, the motors are called left and right.",
+   "The method is: void stop() { left.setPower(0); right.setPower(0); }",
+   "The call has a dot: wheels.stop();"
+  ],
+  "done": "Every program that uses Wheels can stop now, with one line.",
+  "small": {
+   "title": "A smaller step",
+   "ask": "The stop method is written. Add the line that asks for it, after the last move.",
+   "code": "small.java",
+   "done": "That is how you ask a part. Now write the method too, in your own code.",
+   "help": [
+    {
+     "id": "no-dot",
+     "when": {
+      "error": {
+       "has": "cant\\.resolve"
+      },
+      "code": {
+       "has": "\\n\\s*stop\\w*\\s*\\(\\s*\\)\\s*;"
+      }
+     },
+     "say": "Java stopped at line {errorLine}. It does not know {errorName}.",
+     "why": "That method belongs to a part, or it is not written yet.",
+     "attempt": "Write void stop() { } inside class Wheels, and call it with wheels.stop();"
+    },
+    {
+     "id": "error",
+     "when": {
+      "error": {
+       "has": "."
+      }
+     },
+     "say": "Java stopped at line {errorLine}, so the robot never started.",
+     "why": "A name or a bracket on that line is not right.",
+     "attempt": "Compare it with a line that works."
+    },
+    {
+     "id": "same",
+     "when": {
+      "unchanged": true
+     },
+     "say": "It was still driving when the code ended.",
+     "why": "The code is the same as before.",
+     "attempt": "After the last sleep, write: wheels.stop();"
+    },
+    {
+     "id": "no-part",
+     "when": {
+      "motorsOff": true,
+      "code": {
+       "lacks": "wheels\\.stop\\s*\\("
+      }
+     },
+     "say": "It stopped, but not by asking the part.",
+     "why": "The next program that uses Wheels will not know how to stop.",
+     "attempt": "Put the two lines in a method called stop, inside the class."
+    },
+    {
+     "id": "half",
+     "when": {
+      "motorsOff": false
+     },
+     "say": "One side was still on when the code ended.",
+     "why": "stop has to turn off both motors.",
+     "attempt": "Inside stop, set left and right to 0."
+    },
+    {
+     "id": "missed",
+     "when": {
+      "error": ""
+     },
+     "say": "It missed the box.",
+     "why": "One of the moves changed.",
+     "attempt": "Press Start again and leave the moves alone."
+    }
+   ]
+  },
+  "worked": {
+   "code": "worked.java",
+   "says": "This class has one method, spin, with one number. The program asks for a spin one way, then the other, then 0."
+  }
+ },
+ "end": {
+  "learned": "You just learned to keep one robot part in its own class.",
+  "next": "Next you will use it to find your way around a real team program.",
+  "practice": [
+   {
+    "title": "A speed limit",
+    "ask": "A part can keep a number of its own. Wheels has one called limit, and nothing uses it. Make go multiply both powers by limit, and set it to 0.5.",
+    "code": "practice.java",
+    "goals": [
+     {
+      "label": "It stops in the orange box",
+      "when": {
+       "inZone": true
+      },
+      "missed": "It ended outside the box."
+     }
+    ],
+    "help": [
+     {
+      "id": "error",
+      "when": {
+       "error": {
+        "has": "."
+       }
+      },
+      "say": "Java stopped at line {errorLine}, so the robot never started.",
+      "why": "A name or a bracket on that line is not right.",
+      "attempt": "Compare it with a line that works."
+     },
+     {
+      "id": "same",
+      "when": {
+       "unchanged": true
+      },
+      "say": "It drove too far, at full speed.",
+      "why": "The code is the same as before.",
+      "attempt": "Inside go, write leftPower * limit and rightPower * limit. Then set limit to 0.5."
+     },
+     {
+      "id": "unused",
+      "when": {
+       "code": {
+        "lacks": "Power\\s*\\*\\s*limit|limit\\s*\\*\\s*\\w+Power"
+       }
+      },
+      "say": "It drove too far.",
+      "why": "limit has a new number, and go does not use it.",
+      "attempt": "Multiply both powers by limit."
+     },
+     {
+      "id": "off",
+      "when": {
+       "error": ""
+      },
+      "say": "It missed the box.",
+      "why": "The limit is not half, or only one side uses it.",
+      "attempt": "Use limit in both lines, and set it to 0.5."
+     }
+    ],
+    "hints": [
+     "The number lives at the top of the class.",
+     "In go: left.setPower(leftPower * limit);"
+    ],
+    "done": "One number slows down every move this robot makes.",
+    "card": "Give the part a speed limit."
+   }
+  ]
+ },
+ "lines": [
+  {
+   "match": "class Wheels {",
+   "says": "A plan for a part called Wheels: what it has, and what it can do."
+  },
+  {
+   "match": "Wheels wheels = new Wheels();",
+   "says": "Makes one real part from the plan, and calls it wheels."
+  },
+  {
+   "match": "wheels.* = hardwareMap.get(*, \"*\");",
+   "says": "Gives the part its $1 motor: the one named $3 on the robot."
+  },
+  {
+   "match": "double limit = *;",
+   "says": "A number this part keeps: $1."
+  },
+  {
+   "match": "void go(double leftPower, double rightPower) {",
+   "says": "Here is how the wheels go. The call hands over two powers."
+  },
+  {
+   "match": "void spin(double power) {",
+   "says": "Here is how the wheels spin the robot. The call hands over one power."
+  },
+  {
+   "match": "void stop() {",
+   "says": "Here is how the wheels stop."
+  },
+  {
+   "match": "wheels.go(*, *);",
+   "says": "Asks the wheels to go, with $1 on the left and $2 on the right."
+  },
+  {
+   "match": "wheels.spin(*);",
+   "says": "Asks the wheels to spin the robot at power $1."
+  },
+  {
+   "match": "wheels.stop();",
+   "says": "Asks the wheels to stop."
+  },
+  {
+   "match": "left.setPower(*);",
+   "says": "Gives the left motor this power: $1."
+  },
+  {
+   "match": "right.setPower(*);",
+   "says": "Gives the right motor this power: $1."
+  },
+  {
+   "match": "// *",
+   "says": "A note for you: $1"
+  }
+ ],
+ "review": {
+  "ask": "What does the dot mean?",
+  "code": "wheels.stop();",
+  "options": [
+   {
+    "text": "Ask wheels to run its stop method",
+    "correct": true,
+    "says": "The name before the dot is the part. The name after it is what to do."
+   },
+   {
+    "text": "Wheels and stop are both methods",
+    "says": "wheels is a part. stop is something it can do."
+   },
+   {
+    "text": "Stop the program at this line",
+    "says": "Only the wheels stop. The program goes on."
+   }
+  ]
+ }
+}

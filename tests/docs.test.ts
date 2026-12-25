@@ -8,19 +8,8 @@ const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
 
 describe('project docs', () => {
   it('has the docs the brief requires', () => {
-    for (const p of ['docs/PATHWAY.md', 'docs/DESIGN.md', 'docs/ARCHITECTURE.md', 'CLAUDE.md']) {
+    for (const p of ['docs/ADDING_A_LESSON.md', 'docs/DESIGN.md', 'docs/ARCHITECTURE.md', 'CLAUDE.md']) {
       expect(existsSync(join(ROOT, p)), `${p} is missing`).toBe(true);
-    }
-  });
-
-  it('PATHWAY.md accounts for all 42 lessons across six tiers', () => {
-    const pathway = read('docs/PATHWAY.md');
-    const ids = [...pathway.matchAll(/`(t[0-5]-[a-z0-9-]+)`/g)].map((m) => m[1]);
-    const unique = new Set(ids);
-    expect(unique.size).toBe(42);
-    for (const tier of [0, 1, 2, 3, 4, 5]) {
-      const count = [...unique].filter((id) => id!.startsWith(`t${tier}-`)).length;
-      expect(count, `tier ${tier} lesson count`).toBe([4, 8, 7, 8, 8, 7][tier]);
     }
   });
 

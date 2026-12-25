@@ -1,0 +1,474 @@
+{
+ "id": "let-the-robot-do-the-math",
+ "minutes": 10,
+ "scene": {
+  "robot": "tank",
+  "look": "club",
+  "field": "plain",
+  "start": {
+   "x": 91.44,
+   "y": 22.86,
+   "headingDeg": 0
+  },
+  "periodMs": 15000,
+  "zone": {
+   "x0": 54,
+   "y0": 130,
+   "x1": 129,
+   "y1": 210,
+   "label": "Stop here"
+  }
+ },
+ "words": {
+  "speed": "How far the robot goes in one second. At half power, this robot covers about 50 cm."
+ },
+ "tryIt": {
+  "title": "The robot ignores the distance",
+  "says": "The code says distance = 140, and the box is 140 cm away. Press Run and see how far it goes.",
+  "code": "fixed.java",
+  "what": "It drove {forwardCm} cm.",
+  "why": "The number 140 has a name, but nothing uses it. The time is always 1000.",
+  "next": "The robot can work out the time from the distance."
+ },
+ "guess": {
+  "title": "A sum inside the code",
+  "says": "At half power, this robot's [[speed]] is 50 cm each second. So 100 cm takes two seconds.",
+  "rows": [
+   {
+    "code": "distance * 1000 / speed",
+    "says": "The star means times. The slash means divided by."
+   },
+   {
+    "code": "int time = distance * 1000 / speed;",
+    "says": "Work it out, and keep the answer in time."
+   }
+  ],
+  "ask": "Here distance is 50 and speed is 50. How long does it drive?",
+  "code": "show.java",
+  "saw": "It drove for {seconds} second and covered {forwardCm} cm.",
+  "options": [
+   {
+    "text": "One second",
+    "correct": true,
+    "says": "50 times 1000 is 50000. Divided by 50, that is 1000 milliseconds."
+   },
+   {
+    "text": "Fifty seconds",
+    "says": "50 is the distance. The sum turned it into 1000 milliseconds, and that is one second."
+   },
+   {
+    "text": "Half a second",
+    "says": "50 cm at 50 cm each second takes one whole second."
+   }
+  ]
+ },
+ "change": {
+  "title": "Ask for a distance",
+  "ask": "The box is 140 cm away. Change one number and let the sum do the rest.",
+  "code": "show.java",
+  "goals": [
+   {
+    "label": "It stops in the orange box",
+    "when": {
+     "inZone": true
+    },
+    "missed": "It drove {forwardCm} cm."
+   }
+  ],
+  "help": [
+   {
+    "id": "error",
+    "when": {
+     "error": {
+      "has": "."
+     }
+    },
+    "say": "Java stopped at line {errorLine}, so the robot never started.",
+    "why": "Something besides the number changed.",
+    "attempt": "Press Start again, then change only the number."
+   },
+   {
+    "id": "same",
+    "when": {
+     "unchanged": true
+    },
+    "say": "It drove {forwardCm} cm again.",
+    "why": "The code is the same as before.",
+    "attempt": "Change the 50 after distance =."
+   },
+   {
+    "id": "speed",
+    "when": {
+     "code": {
+      "lacks": "speed\\s*=\\s*50\\b"
+     }
+    },
+    "say": "It drove {forwardCm} cm.",
+    "why": "You changed the speed. The real robot still moves at 50.",
+    "attempt": "Put speed back to 50, and change distance."
+   },
+   {
+    "id": "short",
+    "when": {
+     "forwardCm": {
+      "lt": 131
+     }
+    },
+    "say": "It drove {forwardCm} cm and stopped before the box.",
+    "why": "That is the distance you asked for.",
+    "attempt": "Ask for 140."
+   },
+   {
+    "id": "far",
+    "when": {
+     "forwardCm": {
+      "gt": 163
+     }
+    },
+    "say": "It drove {forwardCm} cm and went past the box.",
+    "why": "That is the distance you asked for.",
+    "attempt": "Ask for 140."
+   }
+  ],
+  "hints": [
+   "Leave speed alone. The robot is as fast as it is.",
+   "Put 140 after distance =."
+  ],
+  "done": "It drove {forwardCm} cm. You asked for a distance and the code found the time."
+ },
+ "build": {
+  "title": "Write the sum",
+  "ask": "The time in this code is stuck at 1000. Work it out from distance and speed, so the robot stops in the box.",
+  "code": "start.java",
+  "goals": [
+   {
+    "label": "It stops in the orange box",
+    "when": {
+     "inZone": true
+    },
+    "missed": "It drove {forwardCm} cm."
+   },
+   {
+    "label": "The time comes from the distance",
+    "when": {
+     "code": {
+      "has": "distance\\s*[*/]|[*/]\\s*distance"
+     }
+    },
+    "missed": "The time is still a number you typed."
+   },
+   {
+    "label": "The motors are off at the end",
+    "when": {
+     "motorsOff": true
+    },
+    "missed": "A motor was still on when the code ended."
+   }
+  ],
+  "help": [
+   {
+    "id": "error",
+    "when": {
+     "error": {
+      "has": "."
+     }
+    },
+    "say": "Java stopped at line {errorLine}, so the robot never started.",
+    "why": "A name or a sign in the math is not right.",
+    "attempt": "Use the names distance and speed, with * for times and / for divided by."
+   },
+   {
+    "id": "same",
+    "when": {
+     "unchanged": true
+    },
+    "say": "It drove {forwardCm} cm.",
+    "why": "The time is still 1000, whatever the distance says.",
+    "attempt": "Change the 1000 to a sum that uses distance and speed."
+   },
+   {
+    "id": "typed",
+    "when": {
+     "code": {
+      "lacks": "distance\\s*[*/]|[*/]\\s*distance"
+     }
+    },
+    "say": "It drove {forwardCm} cm, but the time is a number you typed.",
+    "why": "When the distance changes, that time will be wrong again.",
+    "attempt": "Use the name distance in the sum."
+   },
+   {
+    "id": "seconds",
+    "when": {
+     "seconds": {
+      "lt": 0.2
+     }
+    },
+    "say": "It hardly moved.",
+    "why": "distance / speed gives seconds, and sleep wants milliseconds.",
+    "attempt": "Put * 1000 in the sum, before the / sign."
+   },
+   {
+    "id": "upside-down",
+    "when": {
+     "code": {
+      "has": "speed\\s*\\*\\s*1000\\s*/\\s*distance|speed\\s*/\\s*distance"
+     }
+    },
+    "say": "It drove {forwardCm} cm.",
+    "why": "The sum is upside down.",
+    "attempt": "Start with distance, and divide by speed."
+   },
+   {
+    "id": "no-divide",
+    "when": {
+     "forwardCm": {
+      "gt": 170
+     }
+    },
+    "say": "It drove {forwardCm} cm and went past the box.",
+    "why": "The time came out too long.",
+    "attempt": "Check that the sum divides by speed at the end."
+   },
+   {
+    "id": "off",
+    "when": {
+     "inZone": false
+    },
+    "say": "It drove {forwardCm} cm. The box needs 140.",
+    "why": "The sum gives a time that does not fit.",
+    "attempt": "The sum is distance * 1000 / speed."
+   }
+  ],
+  "hints": [
+   "Say it in words: distance, times 1000, divided by speed.",
+   "The star * means times, and the slash / means divided by.",
+   "The line is: int time = distance * 1000 / speed;"
+  ],
+  "done": "It drove {forwardCm} cm. Change the distance to any number now, and the time follows.",
+  "small": {
+   "title": "A smaller step",
+   "ask": "This sum gives seconds: distance / speed. Add * 1000 so it gives milliseconds.",
+   "code": "small.java",
+   "done": "Now the answer fits what sleep wants. Write the whole sum in your own code.",
+   "help": [
+    {
+     "id": "error",
+     "when": {
+      "error": {
+       "has": "."
+      }
+     },
+     "say": "Java stopped at line {errorLine}, so the robot never started.",
+     "why": "A name or a sign in the math is not right.",
+     "attempt": "Use the names distance and speed, with * for times and / for divided by."
+    },
+    {
+     "id": "same",
+     "when": {
+      "unchanged": true
+     },
+     "say": "It hardly moved.",
+     "why": "The code is the same as before.",
+     "attempt": "Write * 1000 right after distance."
+    },
+    {
+     "id": "typed",
+     "when": {
+      "code": {
+       "lacks": "distance\\s*[*/]|[*/]\\s*distance"
+      }
+     },
+     "say": "It drove {forwardCm} cm, but the time is a number you typed.",
+     "why": "When the distance changes, that time will be wrong again.",
+     "attempt": "Use the name distance in the sum."
+    },
+    {
+     "id": "seconds",
+     "when": {
+      "seconds": {
+       "lt": 0.2
+      }
+     },
+     "say": "It hardly moved.",
+     "why": "distance / speed gives seconds, and sleep wants milliseconds.",
+     "attempt": "Put * 1000 in the sum, before the / sign."
+    },
+    {
+     "id": "upside-down",
+     "when": {
+      "code": {
+       "has": "speed\\s*\\*\\s*1000\\s*/\\s*distance|speed\\s*/\\s*distance"
+      }
+     },
+     "say": "It drove {forwardCm} cm.",
+     "why": "The sum is upside down.",
+     "attempt": "Start with distance, and divide by speed."
+    },
+    {
+     "id": "no-divide",
+     "when": {
+      "forwardCm": {
+       "gt": 170
+      }
+     },
+     "say": "It drove {forwardCm} cm and went past the box.",
+     "why": "The time came out too long.",
+     "attempt": "Check that the sum divides by speed at the end."
+    },
+    {
+     "id": "off",
+     "when": {
+      "inZone": false
+     },
+     "say": "It drove {forwardCm} cm. The box needs 140.",
+     "why": "The sum gives a time that does not fit.",
+     "attempt": "The sum is distance * 1000 / speed."
+    }
+   ]
+  },
+  "worked": {
+   "code": "worked.java",
+   "says": "This robot turns, and its time comes from the angle. Each degree takes about 14 milliseconds, so the sum is degrees times 14."
+  }
+ },
+ "end": {
+  "learned": "You just learned to let the code work out a number for you.",
+  "next": "Next you will use it to drive a square that closes every time.",
+  "practice": [
+   {
+    "title": "Back up a little",
+    "ask": "This robot drives into the far box and then comes all the way home. It should back up for a quarter of the time, so it stops in the orange box. Use a sum.",
+    "code": "practice.java",
+    "goals": [
+     {
+      "label": "It stops in the orange box",
+      "when": {
+       "inZone": true
+      },
+      "missed": "It ended {forwardCm} cm from its start."
+     },
+     {
+      "label": "The way back is a sum",
+      "when": {
+       "code": {
+        "has": "time\\s*[*/]"
+       }
+      },
+      "missed": "The second time is a number you typed."
+     }
+    ],
+    "help": [
+     {
+      "id": "error",
+      "when": {
+       "error": {
+        "has": "."
+       }
+      },
+      "say": "Java stopped at line {errorLine}, so the robot never started.",
+      "why": "A name or a sign in the sum is not right.",
+      "attempt": "Write time / 4 inside the second sleep."
+     },
+     {
+      "id": "same",
+      "when": {
+       "unchanged": true
+      },
+      "say": "It came all the way home.",
+      "why": "The code is the same as before.",
+      "attempt": "The second sleep needs a shorter time. Write time / 4."
+     },
+     {
+      "id": "typed",
+      "when": {
+       "code": {
+        "lacks": "time\\s*[*/]"
+       }
+      },
+      "say": "It ended {forwardCm} cm from its start.",
+      "why": "You typed a number, so it will be wrong when time changes.",
+      "attempt": "Use the name: time / 4."
+     },
+     {
+      "id": "home",
+      "when": {
+       "forwardCm": {
+        "lt": 131
+       }
+      },
+      "say": "It backed up too far and ended {forwardCm} cm ahead.",
+      "why": "You divided by a small number, so the answer is still long.",
+      "attempt": "Divide by 4."
+     },
+     {
+      "id": "too-little",
+      "when": {
+       "forwardCm": {
+        "gt": 164
+       }
+      },
+      "say": "It ended {forwardCm} cm ahead, past the box.",
+      "why": "It did not back up for long enough.",
+      "attempt": "Divide by 4."
+     }
+    ],
+    "hints": [
+     "The slash means divided by.",
+     "Put time / 4 inside the second sleep."
+    ],
+    "done": "It ended {forwardCm} cm ahead, in the box.",
+    "card": "Use a sum to back up part of the way."
+   }
+  ]
+ },
+ "lines": [
+  {
+   "match": "int distance = *;",
+   "says": "Makes a name, distance, and puts $1 in it. That is how many centimeters to drive."
+  },
+  {
+   "match": "int speed = *;",
+   "says": "Keeps how fast this robot is: $1 cm each second at half power."
+  },
+  {
+   "match": "int time = distance * 1000 / speed;",
+   "says": "Works out how many milliseconds the drive takes, and keeps the answer in time."
+  },
+  {
+   "match": "int time = distance / speed;",
+   "says": "Works out how many seconds the drive takes. sleep needs milliseconds."
+  },
+  {
+   "match": "int time = *;",
+   "says": "Makes a name, time, and puts $1 in it."
+  },
+  {
+   "match": "int degrees = *;",
+   "says": "Keeps how far to turn: $1 degrees."
+  },
+  {
+   "match": "int turnTime = degrees * *;",
+   "says": "Works out the turning time. Each degree takes $1 milliseconds."
+  }
+ ],
+ "review": {
+  "ask": "What is in time after this line?",
+  "code": "int distance = 200;\nint time = distance * 10;",
+  "options": [
+   {
+    "text": "2000",
+    "correct": true,
+    "says": "The star means times, and 200 times 10 is 2000."
+   },
+   {
+    "text": "210",
+    "says": "That would be a plus sign. The star means times."
+   },
+   {
+    "text": "200 * 10",
+    "says": "Java does the sum right away and keeps the answer."
+   }
+  ]
+ }
+}

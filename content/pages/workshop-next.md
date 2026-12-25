@@ -4,7 +4,7 @@ You programmed a robot today. Here is how to keep going.
 
 ## This week
 
-Do lesson 2 on the same site. It is free, and there is no sign-up. Lessons take 10 to 20 minutes. If you use the same browser, it remembers where you were.
+Do lesson 2 on the same site. It is free, and there is no sign-up. Lessons take 8 to 20 minutes. If you use the same browser, it remembers where you were.
 
 ## If you want to build a real robot
 

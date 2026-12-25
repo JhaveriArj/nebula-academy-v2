@@ -1,0 +1,445 @@
+{
+ "id": "read-it-like-a-story",
+ "minutes": 8,
+ "scene": {
+  "robot": "tank",
+  "look": "club",
+  "field": "plain",
+  "start": {
+   "x": 183,
+   "y": 120,
+   "headingDeg": 0
+  },
+  "periodMs": 15000
+ },
+ "words": {
+  "comment": "A line that starts with //. It is a note for people. The robot skips it."
+ },
+ "tryIt": {
+  "title": "This robot should come back",
+  "says": "It drives out, waits, and should back up to where it started. Press Run and see where it ends.",
+  "code": "show.java",
+  "what": "It ended {forwardCm} cm ahead of its start.",
+  "why": "The code runs from top to bottom. It drove forward for one second, but backed up for only half a second.",
+  "next": "To find a mistake like that, read the code like a story."
+ },
+ "guess": {
+  "title": "One line at a time",
+  "says": "The robot does one line, then the next. A line with // is a [[comment]], a note for people.",
+  "rows": [
+   {
+    "code": "leftDrive.setPower(0.5);",
+    "says": "Start the left wheels. They keep going."
+   },
+   {
+    "code": "leftDrive.setPower(-0.5);",
+    "says": "A minus runs them backward."
+   },
+   {
+    "code": "sleep(1000);",
+    "says": "Wait here before the next line."
+   }
+  ],
+  "ask": "Nobody turned the wheels off before the second wait. What does the robot do during it?",
+  "code": "no-stop.java",
+  "saw": "It drove {forwardCm} cm without a stop.",
+  "options": [
+   {
+    "text": "Keep driving forward",
+    "correct": true,
+    "says": "Wheels do what they were last told. A wait does not stop them."
+   },
+   {
+    "text": "Stand still and wait",
+    "says": "It kept driving. Only a power of 0 stops the wheels. A wait does not."
+   },
+   {
+    "text": "Start to back up",
+    "says": "It kept driving forward. Backing up needs a minus in front of the power."
+   }
+  ]
+ },
+ "change": {
+  "title": "Bring it home",
+  "ask": "Change one number so the robot ends where it started.",
+  "code": "show.java",
+  "goals": [
+   {
+    "label": "It ends where it started",
+    "when": {
+     "movedCm": {
+      "lt": 10
+     }
+    },
+    "missed": "It ended {movedCm} cm from its start."
+   }
+  ],
+  "help": [
+   {
+    "id": "error",
+    "when": {
+     "error": {
+      "has": "."
+     }
+    },
+    "say": "Java stopped at line {errorLine}, so the robot never started.",
+    "why": "Something besides the number changed.",
+    "attempt": "Press Start again, then change only the number."
+   },
+   {
+    "id": "same",
+    "when": {
+     "unchanged": true
+    },
+    "say": "It ended {forwardCm} cm ahead again.",
+    "why": "The code is the same as before.",
+    "attempt": "Find the sleep under \"Back up\" and change its number."
+   },
+   {
+    "id": "ahead",
+    "when": {
+     "forwardCm": {
+      "gt": 9
+     }
+    },
+    "say": "It ended {forwardCm} cm ahead of its start.",
+    "why": "It drove forward for longer than it backed up.",
+    "attempt": "Back up for the same time as it drove forward."
+   },
+   {
+    "id": "behind",
+    "when": {
+     "forwardCm": {
+      "lt": -9
+     }
+    },
+    "say": "It backed up past its start.",
+    "why": "It backed up for longer than it drove forward.",
+    "attempt": "Back up for the same time as it drove forward."
+   }
+  ],
+  "hints": [
+   "Look under the note that says \"Back up\".",
+   "It drove out for 1000. Use the same number to come back."
+  ],
+  "done": "It ended {movedCm} cm from its start. The same time out and back brings it home."
+ },
+ "build": {
+  "title": "Write the last part",
+  "ask": "The notes tell the whole story, but steps 3 and 4 have no code. Write them, so the robot backs up and stops.",
+  "code": "start.java",
+  "goals": [
+   {
+    "label": "It drives out",
+    "when": {
+     "farthestCm": {
+      "gt": 70
+     }
+    },
+    "missed": "It only got {farthestCm} cm away."
+   },
+   {
+    "label": "It backs up part of the way",
+    "when": {
+     "forwardCm": {
+      "gt": 35,
+      "lt": 75
+     }
+    },
+    "missed": "It ended {forwardCm} cm ahead."
+   },
+   {
+    "label": "The motors are off at the end",
+    "when": {
+     "motorsOff": true
+    },
+    "missed": "A motor was still on when the code ended."
+   }
+  ],
+  "help": [
+   {
+    "id": "error",
+    "when": {
+     "error": {
+      "has": "."
+     }
+    },
+    "say": "Java stopped at line {errorLine}, so the robot never started.",
+    "why": "One of the new lines is missing a piece.",
+    "attempt": "Compare your lines with the ones above them."
+   },
+   {
+    "id": "same",
+    "when": {
+     "unchanged": true
+    },
+    "say": "It drove out and stood still.",
+    "why": "Your two groups are empty, so the story ended there.",
+    "attempt": "Under step 3, write two setPower lines and a sleep line."
+   },
+   {
+    "id": "one-side",
+    "when": {
+     "turnedDeg": {
+      "gt": 12
+     }
+    },
+    "say": "It turned instead of backing up.",
+    "why": "Only one side was pushing, or the two numbers were different.",
+    "attempt": "Give both sides the same power."
+   },
+   {
+    "id": "no-minus",
+    "when": {
+     "forwardCm": {
+      "gt": 110
+     }
+    },
+    "say": "It went forward again and ended {forwardCm} cm ahead.",
+    "why": "A power above zero always drives forward.",
+    "attempt": "Put a minus in front of both powers in step 3."
+   },
+   {
+    "id": "no-wait",
+    "when": {
+     "motorsOff": true,
+     "forwardCm": {
+      "gt": 74
+     }
+    },
+    "say": "It did not back up.",
+    "why": "The wheels were told to go backward and then to stop, with no time between.",
+    "attempt": "Add a sleep line at the end of step 3."
+   },
+   {
+    "id": "no-stop",
+    "when": {
+     "motorsOff": false
+    },
+    "say": "It was still backing up when the code ended.",
+    "why": "Nothing told the wheels to stop.",
+    "attempt": "Under step 4, set both powers to 0."
+   },
+   {
+    "id": "too-far",
+    "when": {
+     "forwardCm": {
+      "lt": 36
+     }
+    },
+    "say": "It backed up too far and ended {forwardCm} cm ahead.",
+    "why": "Step 3 ran for too long.",
+    "attempt": "Back up for 1000 milliseconds."
+   }
+  ],
+  "hints": [
+   "Step 3 looks like step 1, with a minus in front of each power.",
+   "Step 4 is two lines. Each one sets a power to 0.",
+   "Step 3 is: leftDrive.setPower(-0.5); then rightDrive.setPower(-0.5); then sleep(1000);"
+  ],
+  "done": "It drove out, waited and backed up. Your code tells the whole story now.",
+  "small": {
+   "title": "A smaller step",
+   "ask": "All the lines are here, but step 3 drives forward. Put a minus in front of both of its powers.",
+   "code": "small.java",
+   "done": "The minus turns forward into backward. Now write those lines in your own code.",
+   "help": [
+    {
+     "id": "error",
+     "when": {
+      "error": {
+       "has": "."
+      }
+     },
+     "say": "Java stopped at line {errorLine}, so the robot never started.",
+     "why": "Something besides a minus changed.",
+     "attempt": "Press Start again, then add only the two minus signs."
+    },
+    {
+     "id": "same",
+     "when": {
+      "unchanged": true
+     },
+     "say": "It went forward again.",
+     "why": "The code is the same as before.",
+     "attempt": "Under step 3, put a minus in front of both 0.5 numbers."
+    },
+    {
+     "id": "one-side",
+     "when": {
+      "turnedDeg": {
+       "gt": 12
+      }
+     },
+     "say": "It turned instead of backing up.",
+     "why": "Only one side was pushing, or the two numbers were different.",
+     "attempt": "Give both sides the same power."
+    },
+    {
+     "id": "no-minus",
+     "when": {
+      "forwardCm": {
+       "gt": 110
+      }
+     },
+     "say": "It went forward again and ended {forwardCm} cm ahead.",
+     "why": "A power above zero always drives forward.",
+     "attempt": "Put a minus in front of both powers in step 3."
+    },
+    {
+     "id": "no-wait",
+     "when": {
+      "motorsOff": true,
+      "forwardCm": {
+       "gt": 74
+      }
+     },
+     "say": "It did not back up.",
+     "why": "The wheels were told to go backward and then to stop, with no time between.",
+     "attempt": "Add a sleep line at the end of step 3."
+    },
+    {
+     "id": "no-stop",
+     "when": {
+      "motorsOff": false
+     },
+     "say": "It was still backing up when the code ended.",
+     "why": "Nothing told the wheels to stop.",
+     "attempt": "Under step 4, set both powers to 0."
+    },
+    {
+     "id": "too-far",
+     "when": {
+      "forwardCm": {
+       "lt": 36
+      }
+     },
+     "say": "It backed up too far and ended {forwardCm} cm ahead.",
+     "why": "Step 3 ran for too long.",
+     "attempt": "Back up for 1000 milliseconds."
+    }
+   ]
+  },
+  "worked": {
+   "code": "worked.java",
+   "says": "This robot looks right, waits and looks back. Each step is a note, then two powers, then a time."
+  }
+ },
+ "end": {
+  "learned": "You just learned to read code from top to bottom and to back up.",
+  "next": "Next you will use it to find mistakes in code that will not run.",
+  "practice": [
+   {
+    "title": "Wait for a teammate",
+    "ask": "A teammate loads the robot while it stands still. They need three seconds. Change one number, and still bring it home.",
+    "code": "practice.java",
+    "goals": [
+     {
+      "label": "It waits for three seconds",
+      "when": {
+       "restSeconds": {
+        "gt": 2.2
+       }
+      },
+      "missed": "It did not wait long enough."
+     },
+     {
+      "label": "It ends where it started",
+      "when": {
+       "movedCm": {
+        "lt": 10
+       }
+      },
+      "missed": "It ended {movedCm} cm from its start."
+     }
+    ],
+    "help": [
+     {
+      "id": "error",
+      "when": {
+       "error": {
+        "has": "."
+       }
+      },
+      "say": "Java stopped at line {errorLine}, so the robot never started.",
+      "why": "Something besides the number changed.",
+      "attempt": "Press Start again, then change only the number."
+     },
+     {
+      "id": "same",
+      "when": {
+       "unchanged": true
+      },
+      "say": "It backed up almost right away.",
+      "why": "The code is the same as before.",
+      "attempt": "Change the time under \"Stand still\"."
+     },
+     {
+      "id": "ahead",
+      "when": {
+       "forwardCm": {
+        "gt": 9
+       }
+      },
+      "say": "It ended {forwardCm} cm ahead of its start.",
+      "why": "It drove forward for longer than it backed up.",
+      "attempt": "Back up for the same time as it drove forward."
+     },
+     {
+      "id": "behind",
+      "when": {
+       "forwardCm": {
+        "lt": -9
+       }
+      },
+      "say": "It backed up past its start.",
+      "why": "It backed up for longer than it drove forward.",
+      "attempt": "Back up for the same time as it drove forward."
+     },
+     {
+      "id": "rest",
+      "when": {
+       "restSeconds": {
+        "lt": 2.3
+       }
+      },
+      "say": "It did not wait long enough.",
+      "why": "Your teammate needs three seconds, and sleep counts in milliseconds.",
+      "attempt": "Three seconds is 3000."
+     }
+    ],
+    "hints": [
+     "The robot stands still during the second sleep.",
+     "Three seconds is 3000 milliseconds."
+    ],
+    "done": "Your teammate had three seconds, and the robot still came home.",
+    "card": "Give a teammate three seconds to load the robot."
+   }
+  ]
+ },
+ "lines": [
+  {
+   "match": "sleep(*);",
+   "says": "Waits $1 milliseconds. The wheels keep doing what they were last told."
+  }
+ ],
+ "review": {
+  "ask": "What do the wheels do during the second sleep?",
+  "code": "leftDrive.setPower(0.5);\nrightDrive.setPower(0.5);\nsleep(1000);\nsleep(500);",
+  "options": [
+   {
+    "text": "They keep going forward",
+    "correct": true,
+    "says": "Wheels do what they were last told, until another setPower line."
+   },
+   {
+    "text": "They stop for half a second",
+    "says": "Only a power of 0 stops them. A wait does not."
+   },
+   {
+    "text": "They go backward for a bit",
+    "says": "Going backward needs a minus in front of the power."
+   }
+  ]
+ }
+}

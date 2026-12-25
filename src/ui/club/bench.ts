@@ -7,7 +7,7 @@ import { Playback, type Moment } from './playback';
 import { drive, type Drive } from './drive';
 import { createPad, TWO_STICKS, type Pad } from './pad';
 import { createStage } from './stage';
-import type { SimFrame } from '../../sim/simulation';
+import type { RobotPose, SimFrame } from '../../sim/simulation';
 import { createScreen } from './screen';
 import type { FriendlyError } from '../../runtime/errorTranslator';
 
@@ -31,6 +31,8 @@ export interface Bench {
   slow(): void;
   /** Forgets the last run and puts the robot back at the start. */
   reset(): void;
+  /** Where the robot waits before a run, when it is not the scene's own start. */
+  stand(at?: RobotPose): void;
   /** Hands the controls to the learner, running the code as it is now. */
   drive(onStop: (error: FriendlyError | null) => void): void;
   driving(): boolean;
@@ -56,7 +58,7 @@ export function createBench(options: {
 }): Bench {
   const { scene } = options;
   const first = buildScene(scene);
-  const start = first.frame();
+  let start = first.frame();
   /** LEAVE can only be earned by a robot that begins at the wall. */
   const atWall = first.touchingWall();
   let playback: Playback | null = null;
@@ -257,6 +259,7 @@ export function createBench(options: {
       options.onFirstSlow?.();
     },
     reset: stopShowing,
+    stand(at) { start = buildScene(at ? { ...scene, start: at } : scene).frame(); stage.show(start, []); },
     driving: () => live !== null,
     drive(onStop) {
       stopShowing();

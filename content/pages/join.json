@@ -7,9 +7,9 @@
     { "id": "help", "title": "Mentor or volunteer", "for": "For adults", "says": "You do not have to be an engineer. Mentors help one team through the year. Volunteers help at an event, some for only a few hours.", "link": { "text": "See the roles, on the FIRST site", "href": "https://www.firstinspires.org/community/volunteers" } }
   ],
   "questions": [
-    { "ask": "I am a student. What would I do?", "says": "Pick something and try it. You might bolt on a wheel, write the lines that make an arm lift, or tell a judge why your robot looks the way it does. Everybody starts as a beginner." },
+    { "ask": "I am a student. What would I do?", "says": "Pick something and try it. You might bolt on a wheel, write the lines that make a robot launch a ball, or tell a judge why your robot looks the way it does. Everybody starts as a beginner." },
     { "ask": "I am a parent. What should I know?", "says": "Teams meet through the school year, and most of the work happens with adult mentors there. Cost and time are different for every team, so ask the one you are looking at. FIRST has a Youth Protection Program, and a screening process for volunteers." },
     { "ask": "I could coach or mentor. What do I need?", "says": "Time, patience, and a willingness to say \"I don't know, let's find out\". The students do the building and the coding. FIRST has free training, and new coaches can ask the program partner in their area for help." }
   ],
-  "try": "Not sure yet? Do lesson 1 first. It takes about 15 minutes, and there is no sign-up."
+  "try": "Not sure yet? Do lesson 1 first. It takes about 10 minutes, and there is no sign-up."
 }

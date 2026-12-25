@@ -18,6 +18,7 @@ const walk = (dir, out = []) => {
 };
 
 const files = walk(ROOT);
+const lessonIds = JSON.parse(readFileSync(join(ROOT, 'content/learn/course.json'), 'utf8')).lessons.map((l) => l.id);
 const rel = (p) => relative(ROOT, p);
 
 for (const file of files) {
@@ -60,9 +61,9 @@ for (const file of files) {
   if (rel(file).startsWith('src/') && (ext === '.ts' || ext === '.js')) {
     const src = readFileSync(file, 'utf8');
     src.split('\n').forEach((line, i) => {
-      if (/['"`](t[0-5]|club-\d\d)-[a-z0-9-]{3,}['"`]/.test(line) && !/example|placeholder/i.test(line))
+      if ((/['"`](t[0-5]|club-\d\d)-[a-z0-9-]{3,}['"`]/.test(line) || lessonIds.some((id) => line.includes(`'${id}'`))) && !/example|placeholder/i.test(line))
         problems.push(
-          `${rel(file)}:${i + 1}  hardcoded lesson id. src/ must stay content-agnostic; read it from content/pathway.json.`,
+          `${rel(file)}:${i + 1}  hardcoded lesson id. src/ must stay content-agnostic; read it from content/learn/course.json.`,
         );
     });
   }

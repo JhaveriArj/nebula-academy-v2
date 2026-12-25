@@ -5,15 +5,14 @@ and being easy to understand conflict, being easy to understand wins.
 
 ## The idea
 
-The club is a crew. Each lesson gets you ready for a real mission. The Club Path is one flight
-through one 3D place: it leaves a hangar on a small moon and ends at a BIOBUZZ field on a space
+The club is a crew. The course is one flight through one 3D place: it leaves a hangar on a small moon and ends at a BIOBUZZ field on a space
 station. You can always see where you are going, because the station is in the sky from the start.
 
 Two registers, never mixed on one surface:
 
 | | Where | What it looks like |
 |---|---|---|
-| **Spectacle** | Home, path map, mission intro, the moment someone passes | Full-bleed 3D, hard sunlight, black sky, large type |
+| **Spectacle** | Home, the arena, the moment someone passes | Full-bleed 3D, hard sunlight, black sky, large type |
 | **Calm** | Lessons, guides, every place people read or code | Flat plain ground, strong contrast, one orange button |
 
 On a calm screen the only 3D is the practice field, and it sits in its own frame.
@@ -47,9 +46,10 @@ tick and a word, a problem has a line number and a sentence.
 - **Archivo** (variable, weight and width). Titles use width 125 and weight 750 to 800, tight
   tracking, sentence case. Reading text uses width 100 and weight 400.
 - **JetBrains Mono** for code, because `0` and `O`, `1` and `l` must never be confused.
-- Both are self-hosted. Nothing smaller than 14 px. Body is 17 px, 65 characters a line at most.
+- Both are self-hosted. Nothing a learner needs is under 16 px, and nothing at all is
+  under 14 px. Body is 17 px, 65 characters a line at most.
 
-Scale: 14, 15, 17, 20, 26, 36, 52, 76 (`--t-1` to `--t-8`). The largest two are for spectacle only.
+Scale: 14, 16, 17, 20, 26, 36, 52, 76 (`--t-1` to `--t-8`). The largest two are for spectacle only.
 
 ## Space and shape
 
@@ -69,8 +69,13 @@ fixed to the bottom, and pressing it shows the field.
 
 There is one orange button on screen at a time. Everything else is quiet.
 
-Six steps, always in this order: Predict, Watch, Change, Fix or build, Say it, Use it. The step
-row shows words, not only dots.
+Five steps, always in this order: Try it, Guess, Change, Build, Done. The step row shows words, not
+only dots. After every run the page says what happened, why, and what to try.
+
+## The menu
+
+Learn, Drive, For mentors, and one Settings button that also holds progress. Everything else is in the
+footer. Each page has one orange button.
 
 ## Voice
 

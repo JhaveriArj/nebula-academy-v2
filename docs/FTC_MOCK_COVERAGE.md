@@ -17,13 +17,13 @@ the methods real FTC code polls in a loop condition, which is how
 
 ## Device names
 
-Fixed across every tier by CLAUDE.md. `hardwareMap.get` is case-sensitive, exactly as
+Fixed in every lesson by CLAUDE.md. `hardwareMap.get` is case-sensitive, exactly as
 on a real robot.
 
 | Robot | Names |
 |---|---|
-| tank (Tiers 0-2) | `leftDrive`, `rightDrive`, `armMotor`, `clawServo`, `distanceSensor`, `colorSensor`, `imu` |
-| mecanum (Tiers 3-5) | `frontLeft`, `frontRight`, `backLeft`, `backRight`, `armMotor`, `clawServo`, `distanceSensor`, `colorSensor`, `imu` |
+| two motors | `leftDrive`, `rightDrive`, `armMotor`, `clawServo`, `distanceSensor`, `colorSensor`, `imu` |
+| four motors (mecanum) | `frontLeft`, `frontRight`, `backLeft`, `backRight`, `armMotor`, `clawServo`, `distanceSensor`, `colorSensor`, `imu` |
 | arena (`#/play`) | the club robot, and `pinpoint` for its position |
 
 All names: `leftDrive`, `rightDrive`, `frontLeft`, `frontRight`, `backLeft`, `backRight`, `armMotor`, `clawServo`, `distanceSensor`, `colorSensor`, `imu`.
@@ -142,7 +142,7 @@ Extends `DcMotorSimple`.
 
 ### DcMotor <sub>interface</sub>
 
-A drive or mechanism motor. The core device of every lesson from Tier 0. `getDeviceName()` returns a description of the device type (`"Motor"`), as the real SDK does, not the configured name.
+A drive or mechanism motor. The core device of every lesson. `getDeviceName()` returns a description of the device type (`"Motor"`), as the real SDK does, not the configured name.
 
 Extends `DcMotorSimple`.
 

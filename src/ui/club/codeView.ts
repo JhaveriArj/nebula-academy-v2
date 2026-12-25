@@ -5,7 +5,7 @@ import { java } from '@codemirror/lang-java';
 import { bracketMatching, codeFolding, foldedRanges, foldEffect, HighlightStyle, indentUnit, syntaxHighlighting, unfoldEffect } from '@codemirror/language';
 import { tags as t } from '@lezer/highlight';
 
-/* The Club Path's code panel: read it, tap a line to have it explained, edit it when a step asks
+/* The code panel: read it, tap a line to have it explained, edit it when a step asks
    for that. The set-up lines at the top start folded, with their real line numbers kept, because
    error messages use those numbers. */
 

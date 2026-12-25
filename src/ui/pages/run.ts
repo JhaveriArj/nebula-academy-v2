@@ -1,6 +1,6 @@
 import content from '../../../content/home/run.json';
-import { clubHref, clubPath } from '../../club/loader';
-import { clubPassed, clubStep } from '../../progress/store';
+import { course, learnHref, lessonFor } from '../../learn/course';
+import { nextLearn } from '../../progress/store';
 import { el, prefersReducedMotion } from '../dom';
 import { can3d, posing } from '../three/capable';
 import type { Journey, Told } from '../three/run/journey';
@@ -31,9 +31,10 @@ const breakable = (code: string): (string | HTMLElement)[] => (code.length > 44 
 
 export function runPage(): HTMLElement {
   const live = can3d(0) && !prefersReducedMotion();
-  const next = clubPath.path.find((s) => s.ready && !clubPassed(s.id) && clubStep(s.id) > 0) ?? (clubPath.path.some((s) => clubPassed(s.id)) ? clubPath.path.find((s) => s.ready && !clubPassed(s.id)) : undefined);
-  const start = next ?? clubPath.path[0]!;
-  const go = (kind: string) => el('a', { class: `btn ${kind}`, href: clubHref(start.id), text: next ? content.resume : content.start, ...(next ? { 'aria-label': `${content.resume}: ${next.title}` } : {}) });
+  const at = nextLearn();
+  const next = at?.begun ? lessonFor(at.id) : undefined;
+  const start = next ?? course.lessons[0]!;
+  const go = (kind: string) => el('a', { class: `btn ${kind}`, href: learnHref(start.id), text: next ? content.resume : content.start, ...(next ? { 'aria-label': `${content.resume}: ${next.title}` } : {}) });
 
   const gap = el('span', { class: 'trip-gap', hidden: true });
   const first = still('run-0', true);

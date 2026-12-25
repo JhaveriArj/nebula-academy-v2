@@ -1,5 +1,5 @@
 import words from '../../../content/drive/drive.json';
-import shared from '../../../content/club/lines.json';
+import shared from '../../../content/drive/lines.json';
 import season from '../../../content/season/biobuzz.json';
 import { check, TookTooLong } from '../../club/client';
 import { explainLine } from '../../club/lines';
@@ -381,7 +381,7 @@ export function drivePage(): HTMLElement {
     el('div', { class: 'code-panel' }, code.element, el('div', { class: 'explain' }, where, says)),
     el('div', { class: 'runbar' }, runButton, checkButton, hintButton, copyButton, freshButton));
   const page = el('div', { class: 'drive', 'data-show': 'field', 'data-code': 'on' },
-    el('div', { class: 'drive-top' }, el('h1', { class: 'lesson-title', text: words.title }), el('div', { class: 'picks', role: 'group', 'aria-label': 'What to do' }, ...modes),
+    el('div', { class: 'drive-top' }, el('h1', { class: 'lesson-title', text: words.title }), el('div', { class: 'picks', role: 'group', 'aria-label': 'What to do' }, ...modes, el('a', { class: 'pick', href: '#/drive/scored-run', text: 'Watch a run' })),
       el('div', { class: 'drive-tools' }, resetButton, keysButton, hideButton)),
     el('div', { class: 'tabs', role: 'group', 'aria-label': 'Show' }, ...tabs),
     el('div', { class: 'drive-main' }, el('div', { class: 'drive-view' }, field, el('div', { class: 'drive-hands' }, padBox, padNote)), side));

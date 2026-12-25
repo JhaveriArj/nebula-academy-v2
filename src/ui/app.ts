@@ -1,98 +1,65 @@
 import { el, mount } from './dom';
-import { applyMode, createHeader } from './header';
+import { applyLook, createHeader } from './header';
 import { siteFooter } from './footer';
 import { classPage } from './pages/classPage';
 import { refreshMembership, syncPasses } from '../classes/membership';
 import { prefersReducedMotion } from './dom';
 import { parseHash, startRouter, type Route } from './router';
 import { homePage } from './pages/home';
-import { chartPage } from './pages/chart';
-// The lesson page carries CodeMirror and the Java runtime, which no other page needs, so it
-// is loaded on first use. That keeps them off the home page's first load.
-let lessonModule: Promise<typeof LessonPageModule> | null = null;
-const loadLesson = (): Promise<typeof LessonPageModule> =>
-  // A failed download (flaky wifi, or a deploy that renamed the file) is forgotten, so the next
-  // try fetches again instead of failing forever.
-  (lessonModule ??= import('./pages/lesson').catch((error: unknown) => { lessonModule = null; throw error; }));
 import { mentorPage } from './pages/mentor';
 import { docPage } from './pages/doc';
 import { jobsPage } from './pages/jobs';
 import { joinPage } from './pages/join';
 import { glossaryPage } from './pages/glossary';
 import { progressPage } from './pages/progress';
-import { pathway } from '../content/loader';
-import { stopFor } from '../club/loader';
-import type * as LessonPageModule from './pages/lesson';
+import { lessonFor } from '../learn/course';
+import './learn/learn.css';
+import { coursePage } from './learn/coursePage';
 
 /* The shell. A header, one outlet, and a route handler. No framework, per
-   docs/ARCHITECTURE.md: there are six pages and each builds itself once. */
+   docs/ARCHITECTURE.md: each page builds itself once. */
 
 export function startApp(root: HTMLElement): void {
-  applyMode();
+  applyLook();
 
   const outlet = el('main', { id: 'main', class: 'outlet', tabindex: '-1' });
-  /** A lesson just passed, so the chart should animate when we land on it. */
-  let celebrateOn: string | null = null;
 
-  const header = createHeader(() => {
-    // Mode changed. A lesson updates its own locks and keeps the kid on the step they were
-    // on; re-rendering it would throw them back to Mission. Other pages re-render.
-    const route = parseHash(location.hash);
-    if (route.name === 'lesson') {
-      outlet.firstElementChild?.dispatchEvent(new CustomEvent('nebula:modechange', { bubbles: false }));
-    } else {
-      render(route);
-    }
-  });
+  const header = createHeader(() => render(parseHash(location.hash)));
 
   mount(root, header.element, outlet, siteFooter());
 
   let renderTicket = 0;
   let lastRoute: Route['name'] | null = null;
-  /** Where the chart was scrolled to, so coming back to it lands in the same place. */
-  let chartScroll = 0;
+  /** Where the list of lessons was scrolled to, so coming back to it lands in the same place. */
+  let listScroll = 0;
+  let onList = false;
 
   function render(route: Route): void {
     renderTicket++;
     // On the very first page, focus stays at the top of the document, so the first Tab reaches
     // the skip link and the header. Later routes move focus to the new page (WCAG 2.4.3).
     const firstPage = lastRoute === null;
-    if (lastRoute === 'chart') chartScroll = scrollY;
+    if (onList) listScroll = scrollY;
+    const backToList = lastRoute === 'learn' && !onList;
+    onList = route.name === 'learn' && route.param === null;
     // Let the page it replaces release timers, workers and the editor.
     outlet.firstElementChild?.dispatchEvent(new CustomEvent('nebula:leave', { bubbles: false }));
 
     document.title = titleFor(route);
-    document.body.dataset.route = route.name === 'run' ? 'home' : route.name;
-    // Pages from before the rebuild keep their own styles, loaded only for them.
-    const old = ['chart', 'lesson', 'class', 'progress'].includes(route.name) || (route.name === 'mentor' && !/^(club|check|watch)$/.test(route.param ?? ''));
-    outlet.classList.toggle('legacy', old);
-    if (old) void import('./legacy.css');
-
+    document.body.dataset.route = route.name === 'run' ? 'home' : route.name === 'learn' && route.param ? 'lesson' : route.name;
     switch (route.name) {
-      case 'chart': {
-        const page = chartPage();
-        mount(outlet, page.element);
-        if (celebrateOn) {
-          const lessonId = celebrateOn;
-          celebrateOn = null;
-          requestAnimationFrame(() => page.celebrate(lessonId));
-        }
-        break;
-      }
-      case 'club':
+      case 'learn':
       case 'drive':
       case 'play':
       case 'run':
       case 'match': {
-        const ticket = ++renderTicket;
-        if (route.name === 'club' && !stopFor(route.param ?? '')?.ready) {
-          const stop = stopFor(route.param ?? '');
-          mount(outlet, plainPage(stop ? `Lesson ${stop.n} is still being built` : 'There is no lesson at this address', 'The finished lessons are on the path.', el('a', { class: 'btn btn-go', href: '#/', text: 'See the path' })));
+        if (route.name === 'learn' && !lessonFor(route.param ?? '')?.ready) {
+          mount(outlet, route.param === null ? coursePage() : plainPage('There is no lesson at this address', 'All the lessons are on one page.', el('a', { class: 'btn btn-go', href: '#/learn', text: 'See the lessons' })));
           break;
         }
-        mount(outlet, el('p', { class: 'loading', role: 'status', text: route.name === 'club' ? 'Opening the lesson' : route.name === 'play' ? 'Opening the arena' : route.name === 'run' ? 'Opening the robot run' : 'Opening the field' }));
-        void (route.name === 'club'
-          ? import('./club/lesson').then((m) => m.clubLessonPage(route.param!))
+        const ticket = ++renderTicket;
+        mount(outlet, el('p', { class: 'loading', role: 'status', text: route.name === 'learn' ? 'Opening the lesson' : route.name === 'play' ? 'Opening the arena' : route.name === 'run' ? 'Opening the robot run' : 'Opening the field' }));
+        void (route.name === 'learn' ? import('./learn/lessonPage').then((m) => m.learnLessonPage(route.param!))
           : route.name === 'drive' ? import('./drive/drivePage').then((m) => m.drivePage())
           : route.name === 'run' ? import('./pages/run').then((m) => m.runPage())
           : route.name === 'play' ? import('./arena/page').then((m) => m.arenaPage())
@@ -100,36 +67,12 @@ export function startApp(root: HTMLElement): void {
         ).then((page) => {
           if (ticket !== renderTicket) { page.dispatchEvent(new CustomEvent('nebula:leave')); return; }
           mount(outlet, page);
-          page.addEventListener('nebula:passed', () => header.refresh());
+          page.addEventListener('nebula:passed', () => { header.refresh(); void syncPasses(); });
           if (!firstPage) outlet.focus({ preventScroll: true });
         }).catch(() => {
           if (ticket !== renderTicket) return;
           mount(outlet, plainPage('This page did not load', 'The connection may have dropped for a moment. Your progress is safe in this browser.',
             el('button', { type: 'button', class: 'btn btn-go', text: 'Try again', onclick: () => render(parseHash(location.hash)) })));
-        });
-        break;
-      }
-      case 'lesson': {
-        const ticket = ++renderTicket;
-        mount(outlet, el('p', { class: 'prose-page muted', role: 'status', text: 'Opening the lesson.' }));
-        void loadLesson().then(({ lessonPage }) => {
-          // The kid may have gone somewhere else while it loaded.
-          if (ticket !== renderTicket) return;
-          mount(outlet, lessonPage(route.param ?? '', {
-            onPassed: (lessonId) => {
-              celebrateOn = lessonId;
-              void syncPasses();
-              header.refresh();
-            },
-          }));
-          if (!firstPage) outlet.focus({ preventScroll: true });
-        }).catch(() => {
-          if (ticket !== renderTicket) return;
-          mount(outlet, el('div', { class: 'prose-page' },
-            el('h1', { text: 'The lesson did not load' }),
-            el('p', { text: 'The connection may have dropped for a moment. Your progress is safe in this browser.' }),
-            el('p', {}, el('button', { type: 'button', class: 'btn btn-next', onclick: () => render(parseHash(location.hash)), text: 'Try again' })),
-          ));
         });
         break;
       }
@@ -142,19 +85,8 @@ export function startApp(root: HTMLElement): void {
           mount(outlet, docPage({ files: route.param === 'club' ? ['pages/club.md', 'pages/mistakes.md'] : ['pages/check-a.md', 'pages/check-b.md', 'pages/check.md'], print: true, back: { text: 'All mentor pages', href: '#/mentor' }, ...(route.param === 'club' ? { title: 'A club session', lede: 'Two sheets to print: the plan for the hour, and what goes wrong in each lesson.' } : { title: 'Before-and-after check', lede: 'Two short quizzes and a sheet for you, with the answers. It shows what the group can do now that it could not do before.' }) }));
           break;
         }
-        mount(outlet, mentorPage(route.param));
+        mount(outlet, mentorPage());
         break;
-      case 'sample': {
-        const ticket = ++renderTicket;
-        mount(outlet, el('p', { class: 'loading', role: 'status', text: 'Opening the sample' }));
-        document.body.dataset.route = route.param === 'lesson' ? 'club' : route.param === 'drive' ? 'drive' : 'sample';
-        void import('./samples/index').then((m) => m.samplePage(route.param)).then((page) => {
-          if (ticket !== renderTicket) { page.dispatchEvent(new CustomEvent('nebula:leave')); return; }
-          mount(outlet, page);
-          if (!firstPage) outlet.focus({ preventScroll: true });
-        });
-        break;
-      }
       case 'about':
         mount(outlet, docPage({ files: ['pages/about.md'] }));
         break;
@@ -200,8 +132,8 @@ export function startApp(root: HTMLElement): void {
     header.refresh();
     // Moving focus to the outlet is what makes a hash route usable with a keyboard.
     if (!firstPage) outlet.focus({ preventScroll: true });
-    // Every page starts at the top, except the chart, which you come back to mid-scroll.
-    const restore = route.name === 'chart' && lastRoute !== null ? chartScroll : 0;
+    // Every page starts at the top, except the list of lessons, which you come back to mid-scroll.
+    const restore = onList && backToList ? listScroll : 0;
     scrollTo({ top: restore, behavior: 'instant' as ScrollBehavior });
     // A 200ms fade between pages (the first page appears as it is).
     if (lastRoute !== null && !prefersReducedMotion()) {
@@ -219,7 +151,7 @@ export function startApp(root: HTMLElement): void {
   // lesson later does not wait on it.
   const idle = (globalThis as { requestIdleCallback?: (cb: () => void) => void }).requestIdleCallback
     ?? ((cb: () => void) => setTimeout(cb, 1500));
-  idle(() => void import('./club/lesson').catch(() => undefined));
+  idle(() => void import('./learn/lessonPage').catch(() => undefined));
   // A kid in a class: send any passes made while offline, and notice if they were removed.
   idle(() => { void refreshMembership().then(() => syncPasses()).catch(() => undefined); });
 }
@@ -231,24 +163,18 @@ function plainPage(title: string, text: string, action: HTMLElement): HTMLElemen
 function titleFor(route: Route): string {
   const base = 'Nebula Academy';
   switch (route.name) {
-    case 'club': return `${stopFor(route.param ?? '')?.title ?? 'Lesson'} · ${base}`;
     case 'drive': return `Drive your code · ${base}`;
     case 'play': return `The arena · ${base}`;
     case 'run': return `The robot run · ${base}`;
-    case 'match': return `A scored run · ${base}`;
-    case 'chart': return `Go deeper · ${base}`;
-    case 'lesson': {
-      const lesson = pathway.tiers.flatMap((t) => t.lessons).find((l) => l.id === route.param);
-      return `${lesson?.title ?? 'Lesson'} · ${base}`;
-    }
-    case 'mentor': return `Mentor guides · ${base}`;
+    case 'match': return `Watch a scored run · ${base}`;
+    case 'mentor': return `For mentors · ${base}`;
     case 'jobs': return `Team jobs · ${base}`;
     case 'join': return `Join a robot team · ${base}`;
     case 'teams': return `For other teams · ${base}`;
     case 'workshop': return `Workshop kit · ${base}`;
     case 'booth': return `Program a robot · ${base}`;
     case 'about': return `About · ${base}`;
-    case 'sample': return `Sample · ${base}`;
+    case 'learn': return `${lessonFor(route.param ?? '')?.title ?? 'Learn'} · ${base}`;
     case 'privacy': return `Privacy · ${base}`;
     case 'glossary': return `Glossary · ${base}`;
     case 'notfound': return `Page not found · ${base}`;

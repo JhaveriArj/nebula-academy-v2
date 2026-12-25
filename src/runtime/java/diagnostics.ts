@@ -2,7 +2,7 @@
    Every message here is worded the way the real compiler words it, because
    src/runtime/errorTranslator.ts turns these into kid-friendly text and keeps the
    original visible behind "Show the real error". If we invent our own wording, the
-   real error we show a Tier 5 kid stops matching what Android Studio will say. */
+   real error we show stops matching what Android Studio will say. */
 
 export type Severity = 'error' | 'warning';
 

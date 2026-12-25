@@ -7,13 +7,9 @@ meshes. How to re-render: `docs/ART_PIPELINE.md`.
 
 | Picture (public/art) | Source | Made with | License |
 |---|---|---|---|
-| `*.svg` (robots, tile, elements, goal zone, badges, loading) | Hand-drawn SVG for this project | Text editor | Same as the repo |
 | `logo.png` | The mascot as supplied by the team | — | The team's own |
 | `mascot-*.webp`, `mascot-*.png` | Resized from `art-source/mascot-4x.png`, which is `logo.png` cropped to the character and scaled to 1108 px wide | — | The team's own |
 | `icons/*` | Drawn for this project from the mascot | — | Same as the repo |
-| `robot-mecanum`, `robot-tank` `.webp`, `@2x.webp` | `art/scenes/robot.py`, saved as `art/blend/robot-mecanum.blend` and `robot-tank.blend` | Blender 5.2, Cycles, primitives | Same as the repo |
-| `badge-t0` … `badge-t5` `.webp`, `@2x.webp` | `art/scenes/badges.py`, saved as `art/blend/badges.blend` | Blender 5.2, Cycles, primitives | Same as the repo |
-| `field-tile`, `element-cube`, `element-ball` `.webp`, `@2x.webp` | `art/scenes/field.py`, saved as `art/blend/field.blend` | Blender 5.2, Cycles, primitives and procedural noise | Same as the repo |
 
 ## The rebuilt site (2026-12)
 
@@ -32,5 +28,5 @@ measurements only. None of it is here, and the numbers are in `content/season/bi
 | `public/art/home-hero*`, `stop-*`, `top-*` | `path_stills.py`, `field_detail.py`, `robot_club.py`, `robot_tank.py` | Same as the repo |
 | `public/art/logo-head-*` | `logo.py` | Same as the repo |
 
-Not loaded by any page now, and kept as the team's earlier art: `mascot-*`, `badge-*`, `element-*`,
-`robot-mecanum*`, `robot-tank.webp`, `logo.png` in `public/art`.
+Not loaded by any page now, and kept as the team's earlier art: `mascot-*` and `logo.png` in
+`public/art`.

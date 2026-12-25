@@ -1,12 +1,10 @@
-import { pathway } from '../content/loader';
 import { clearDrive } from './driveStore';
-import clubPath from '../../content/club/path.json';
+import { carriedOver, course, oldLessonIds } from '../learn/course';
 
 /* Progress lives in localStorage with file export and import, because CLAUDE.md rules out
    a backend and school Chromebooks get wiped. Drafts are kept too: a kid who closes the
    lid mid-lesson should find their code where they left it. */
 
-export type Mode = 'explorer' | 'builder';
 /** 'auto' follows the device's light or dark setting. */
 export type Appearance = 'auto' | 'light' | 'dark';
 export type Detail = 'auto' | 'high' | 'medium';
@@ -15,11 +13,9 @@ export interface LessonProgress {
   passed: boolean;
   /** ISO timestamp of the first pass. */
   passedAt: string | null;
-  /** Which mode it was passed in, for the mentor's benefit. */
-  mode: Mode;
 }
 
-/** The Club Path's own record, added in version 2. */
+/** What the site's ten-lesson path saved, before the one course. Kept as it was, and never added to. */
 export interface ClubProgress {
   /** lessonId -> ISO timestamp of the first pass. */
   passed: Record<string, string>;
@@ -31,24 +27,35 @@ export interface ClubProgress {
   lastOpened: string | null;
 }
 
-/** Version 1 had no `club` and no `still`. Every version 1 field is still here, unchanged. */
+/** The course's record. Lessons earned in an older shape of the site are filled in from `was`. */
+export interface LearnProgress {
+  /** lessonId -> ISO timestamp of the first pass. */
+  passed: Record<string, string>;
+  /** lessonId -> the step they were on, 0 to 4. */
+  steps: Record<string, number>;
+  /** `${lessonId}/${part}` -> their code. */
+  drafts: Record<string, string>;
+  lastOpened: string | null;
+}
+export type LearnPart = 'change' | 'build' | 'small' | 'practice-0' | 'practice-1' | 'practice-2';
+const LEARN_PARTS: readonly string[] = ['change', 'build', 'small', 'practice-0', 'practice-1', 'practice-2'];
+
+/** Version 1 had no `club`, no `learn` and no `still`. Its `mode` is read past: the course has one reading level. */
 export interface ProgressFile {
   version: 2;
   savedAt: string;
-  mode: Mode;
-  /** Whether the kid has picked Explorer or Builder themselves. Until then the home page
-   *  asks their age instead of quietly starting a nine-year-old in Builder. */
-  modeChosen: boolean;
   bigType: boolean;
   appearance: Appearance;
   /** Use pictures instead of live 3D. */
   still: boolean;
   /** How finely to draw live 3D. 'auto' measures this computer. */
   detail: Detail;
+  /** The site's 42 older lessons, by their old names. Kept as they were, like `club`. */
   lessons: Record<string, LessonProgress>;
-  /** lessonId -> the kid's current code. */
+  /** Old lesson name -> the code saved in it. */
   drafts: Record<string, string>;
   club: ClubProgress;
+  learn: LearnProgress;
 }
 
 const KEY = 'nebula.progress.v2';
@@ -61,8 +68,6 @@ const MAX_DRAFT = 40_000;
 const empty = (): ProgressFile => ({
   version: 2,
   savedAt: new Date().toISOString(),
-  mode: 'builder',
-  modeChosen: false,
   bigType: false,
   appearance: 'auto',
   still: false,
@@ -70,6 +75,7 @@ const empty = (): ProgressFile => ({
   lessons: {},
   drafts: {},
   club: { passed: {}, steps: {}, drafts: {}, lastOpened: null },
+  learn: { passed: {}, steps: {}, drafts: {}, lastOpened: null },
 });
 
 let cache: ProgressFile | null = null;
@@ -120,22 +126,17 @@ export function normalise(input: unknown): ProgressFile {
   const file = empty();
   if (typeof input !== 'object' || input === null) return file;
   const raw = input as Partial<ProgressFile>;
-  if (raw.mode === 'explorer' || raw.mode === 'builder') file.mode = raw.mode;
-  // Files saved before this field existed: anyone who has passed a lesson has already chosen.
-  file.modeChosen = raw.modeChosen === true
-    || Object.values(raw.lessons ?? {}).some((l) => typeof l === 'object' && l !== null && (l as Partial<LessonProgress>).passed === true);
   file.bigType = raw.bigType === true;
   if (raw.appearance === 'light' || raw.appearance === 'dark') file.appearance = raw.appearance;
 
-  const known = new Set(pathway.tiers.flatMap((t) => t.lessons.map((l) => l.id)));
+  const known = new Set(oldLessonIds);
   for (const [id, value] of Object.entries(raw.lessons ?? {})) {
     if (!known.has(id) || typeof value !== 'object' || value === null) continue;
     const entry = value as Partial<LessonProgress>;
     file.lessons[id] = {
       passed: entry.passed === true,
-      // Only a real timestamp; this is shown on the chart and sent to a class.
+      // Only a real timestamp; this is sent to a class.
       passedAt: isTime(entry.passedAt) ? entry.passedAt : null,
-      mode: entry.mode === 'explorer' ? 'explorer' : 'builder',
     };
   }
   for (const [id, code] of Object.entries(raw.drafts ?? {})) {
@@ -147,27 +148,33 @@ export function normalise(input: unknown): ProgressFile {
   file.still = raw.still === true;
   if (raw.detail === 'high' || raw.detail === 'medium') file.detail = raw.detail;
   const club = (typeof raw.club === 'object' && raw.club !== null ? raw.club : {}) as Partial<ClubProgress>;
-  const stops = new Set(clubPath.path.map((stop) => stop.id));
-  for (const [id, at] of entriesOf(club.passed)) if (stops.has(id) && isTime(at)) file.club.passed[id] = at;
-  for (const [id, n] of entriesOf(club.steps)) if (stops.has(id) && Number.isInteger(n) && (n as number) >= 0 && (n as number) <= 6) file.club.steps[id] = n as number;
+  for (const [id, at] of entriesOf(club.passed)) if (known.has(id) && isTime(at)) file.club.passed[id] = at;
+  for (const [id, n] of entriesOf(club.steps)) if (known.has(id) && Number.isInteger(n) && (n as number) >= 0 && (n as number) <= 6) file.club.steps[id] = n as number;
   for (const [key, code] of entriesOf(club.drafts)) {
     const [id, part] = key.split('/');
-    if (stops.has(id!) && (part === 'change' || part === 'build') && typeof code === 'string' && code.length <= MAX_DRAFT) file.club.drafts[key] = code;
+    if (known.has(id!) && (part === 'change' || part === 'build') && typeof code === 'string' && code.length <= MAX_DRAFT) file.club.drafts[key] = code;
   }
   if (isTime(club.lastOpened)) file.club.lastOpened = club.lastOpened;
+
+  const learn = (typeof raw.learn === 'object' && raw.learn !== null ? raw.learn : {}) as Partial<LearnProgress>;
+  const ids = new Set(course.lessons.map((l) => l.id));
+  for (const [id, at] of entriesOf(learn.passed)) if (ids.has(id) && isTime(at)) file.learn.passed[id] = at;
+  for (const [id, n] of entriesOf(learn.steps)) if (ids.has(id) && Number.isInteger(n) && (n as number) >= 0 && (n as number) <= 4) file.learn.steps[id] = n as number;
+  for (const [key, code] of entriesOf(learn.drafts)) {
+    const [id, part] = key.split('/');
+    if (ids.has(id!) && LEARN_PARTS.includes(part!) && typeof code === 'string' && code.length <= MAX_DRAFT) file.learn.drafts[key] = code;
+  }
+  file.learn.lastOpened = isTime(learn.lastOpened) ? learn.lastOpened : file.club.lastOpened;
+  carry(file);
   return file;
 }
 
-export const getMode = (): Mode => load().mode;
-
-export function setMode(mode: Mode): void {
-  const file = load();
-  file.mode = mode;
-  file.modeChosen = true;
-  save();
+/** Old passes count toward the new lessons. The old record itself is never changed. */
+function carry(file: ProgressFile): void {
+  const old = { ...file.club.passed };
+  for (const [id, l] of Object.entries(file.lessons)) if (l.passed) old[id] = l.passedAt ?? file.savedAt;
+  file.learn.passed = { ...carriedOver(old), ...file.learn.passed };
 }
-
-export const hasChosenMode = (): boolean => load().modeChosen;
 
 export const getBigType = (): boolean => load().bigType;
 
@@ -181,46 +188,6 @@ export function setAppearance(appearance: Appearance): void {
 export function setBigType(on: boolean): void {
   load().bigType = on;
   save();
-}
-
-export const isPassed = (lessonId: string): boolean => load().lessons[lessonId]?.passed === true;
-
-export function markPassed(lessonId: string): boolean {
-  const file = load();
-  if (file.lessons[lessonId]?.passed) return false;
-  file.lessons[lessonId] = { passed: true, passedAt: new Date().toISOString(), mode: file.mode };
-  save();
-  return true; // newly passed, so the Level Map should animate
-}
-
-export const getDraft = (lessonId: string): string | null => load().drafts[lessonId] ?? null;
-
-export function setDraft(lessonId: string, code: string): void {
-  const file = load();
-  if (code.length > MAX_DRAFT) return;
-  file.drafts[lessonId] = code;
-  save();
-}
-
-/** The library is never locked. Kept as a function so the old chart page reads the same way. */
-export const isTierUnlocked = (_tier: number): boolean => true;
-
-export function counts(): { passed: number; total: number } {
-  const total = pathway.tiers.reduce((n, t) => n + t.lessons.length, 0);
-  const passed = pathway.tiers.reduce(
-    (n, t) => n + t.lessons.filter((l) => isPassed(l.id)).length,
-    0,
-  );
-  return { passed, total };
-}
-
-export function tierCounts(tier: number): { passed: number; total: number } {
-  const entry = pathway.tiers.find((t) => t.tier === tier);
-  if (!entry) return { passed: 0, total: 0 };
-  return {
-    passed: entry.lessons.filter((l) => isPassed(l.id)).length,
-    total: entry.lessons.length,
-  };
 }
 
 export function exportJson(): string {
@@ -264,7 +231,14 @@ export function mergeProgress(here: ProgressFile, file: ProgressFile): ProgressF
     drafts: { ...here.club.drafts, ...file.club.drafts },
     lastOpened: here.club.lastOpened ?? file.club.lastOpened,
   };
-  return { ...file, lessons, drafts: { ...here.drafts, ...file.drafts }, club, modeChosen: here.modeChosen || file.modeChosen };
+  const learned = { ...here.learn.passed };
+  for (const [id, at] of Object.entries(file.learn.passed)) if (!learned[id] || at < learned[id]) learned[id] = at;
+  const learnSteps = { ...here.learn.steps };
+  for (const [id, n] of Object.entries(file.learn.steps)) learnSteps[id] = Math.max(n, learnSteps[id] ?? 0);
+  const learn: LearnProgress = { passed: learned, steps: learnSteps, drafts: { ...here.learn.drafts, ...file.learn.drafts }, lastOpened: here.learn.lastOpened ?? file.learn.lastOpened };
+  const both: ProgressFile = { ...file, lessons, drafts: { ...here.drafts, ...file.drafts }, club, learn };
+  carry(both); // Two halves of one old lesson may have come from two files.
+  return both;
 }
 
 export function reset(): void {
@@ -273,34 +247,50 @@ export function reset(): void {
   save();
 }
 
-/* ------------------------------------------------------------ Club Path */
+/* ------------------------------------------------------------ how it looks */
 
 export const getStill = (): boolean => load().still;
 export function setStill(on: boolean): void { load().still = on; save(); }
 export const getDetail = (): Detail => load().detail;
 export function setDetail(detail: Detail): void { load().detail = detail; save(); }
 
-export const clubPassed = (id: string): boolean => id in load().club.passed;
-export const clubPassedIds = (): string[] => Object.keys(load().club.passed);
-export const clubStep = (id: string): number => load().club.steps[id] ?? 0;
-export function setClubStep(id: string, step: number): void { load().club.steps[id] = step; save(); }
-export const clubDraft = (id: string, part: 'change' | 'build'): string | null => load().club.drafts[`${id}/${part}`] ?? null;
-export function setClubDraft(id: string, part: 'change' | 'build', code: string): void {
-  if (code.length > MAX_DRAFT) return;
-  load().club.drafts[`${id}/${part}`] = code;
+/* ------------------------------------------------------------ Learn */
+
+export const learnPassed = (id: string): boolean => id in load().learn.passed;
+export const learnPassedIds = (): string[] => Object.entries(load().learn.passed).sort((a, b) => (a[1] < b[1] ? -1 : 1)).map(([id]) => id);
+export const learnStep = (id: string): number => load().learn.steps[id] ?? 0;
+export function setLearnStep(id: string, step: number): void { load().learn.steps[id] = step; save(); }
+export const learnDraft = (id: string, part: LearnPart): string | null => load().learn.drafts[`${id}/${part}`] ?? null;
+export function setLearnDraft(id: string, part: LearnPart, code: string | null): void {
+  const { drafts } = load().learn;
+  if (code === null) delete drafts[`${id}/${part}`];
+  else if (code.length <= MAX_DRAFT) drafts[`${id}/${part}`] = code;
   save();
 }
-export function markClubPassed(id: string): void {
-  load().club.passed[id] ??= new Date().toISOString();
+/** True the first time. */
+export function markLearnPassed(id: string): boolean {
+  const { passed } = load().learn;
+  if (passed[id]) return false;
+  passed[id] = new Date().toISOString();
   save();
+  return true;
+}
+/** The one lesson to do next: the one they are in the middle of, or the first they have not passed. */
+export function nextLearn(): { id: string; begun: boolean } | null {
+  const { passed, steps } = load().learn;
+  const open = course.lessons.filter((l) => l.ready && !passed[l.id]);
+  const begun = open.find((l) => (steps[l.id] ?? 0) > 0);
+  const next = begun ?? open[0];
+  return next ? { id: next.id, begun: !!begun || Object.keys(passed).length > 0 } : null;
 }
 
 const BREAK_MS = 3 * 24 * 60 * 60 * 1000;
 /** Notes that a lesson was opened. True when it has been three days or more since the last one. */
 export function openedAfterBreak(now = new Date()): boolean {
-  const { club } = load();
-  const away = club.lastOpened !== null && now.getTime() - Date.parse(club.lastOpened) >= BREAK_MS;
-  club.lastOpened = now.toISOString();
+  const { club, learn } = load();
+  const last = learn.lastOpened ?? club.lastOpened;
+  const away = last !== null && now.getTime() - Date.parse(last) >= BREAK_MS;
+  club.lastOpened = learn.lastOpened = now.toISOString();
   save();
   return away;
 }

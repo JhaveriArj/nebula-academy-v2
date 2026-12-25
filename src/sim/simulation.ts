@@ -50,7 +50,7 @@ export const MECANUM_MOTORS = ['frontLeft', 'frontRight', 'backLeft', 'backRight
    over about RESPONSE_MS, and slows to a stop over the same time when the motor brakes,
    or over COAST_MS when it is set to FLOAT. That is what makes a robot carry a few
    degrees past the heading where your loop said stop, and why too high a kP makes a
-   turn swing past its target and back (Tier 5 lesson 03).
+   turn swing past its target and back.
 
    Speeding up and braking take the same time on purpose: on BRAKE the distance lost
    getting going is exactly the distance gained coming to a stop. Motors start on FLOAT,
@@ -94,9 +94,9 @@ export interface MotorState {
   reversed: boolean;
   /** True for the mecanum robot's right-hand motors, which are bolted on mirrored.
 
-      This is why setDirection(REVERSE) exists on a real robot, and Tier 3 lesson 05
+      This is why setDirection(REVERSE) exists on a real robot, and the lesson on four motors
       is about it: without reversing the right side, four positive powers make the
-      robot spin rather than drive. The tank robot used by Tiers 0-2 is deliberately
+      robot spin rather than drive. The two-motor robot is deliberately
       left un-mirrored, because its drivetrain wiring is locked boilerplate there and
       is not the subject. See docs/ARCHITECTURE.md. */
   mountInverted: boolean;
@@ -187,6 +187,8 @@ export interface SimOptions {
   game?: { name: 'biobuzz'; alliance?: Alliance; period?: Period; preload?: number; loose?: readonly { x: number; y: number }[] };
   /** Walls stop a turned robot by its corners. For driving by hand, where people turn next to walls. */
   corners?: boolean;
+  /** A box painted orange on the floor, which the color sensor sees. */
+  paint?: { x0: number; y0: number; x1: number; y1: number };
   /** Real weight, grip and battery sag, for the club robot in free driving. Lessons leave it off. */
   weight?: boolean;
   /** 1 is a fresh battery. Lower spins the flywheels up more slowly. */
@@ -201,6 +203,7 @@ export interface TelemetryLine {
 export class Simulation {
   readonly kind: RobotKind;
   private readonly corners: boolean;
+  private readonly paint: SimOptions['paint'];
   /** Set when this robot has weight. The page reads its battery and wheel slip. */
   readonly heavy: Drivetrain | null;
   readonly motors = new Map<string, MotorState>();
@@ -283,6 +286,7 @@ export class Simulation {
   constructor(opts: SimOptions = {}) {
     this.kind = opts.robot ?? 'mecanum';
     this.corners = opts.corners === true;
+    this.paint = opts.paint;
     this.plant = opts.plant ?? null;
     this.startPose = { ...(this.plant?.pose ?? opts.start ?? DEFAULT_START) };
     this.pose = { ...this.startPose };
@@ -316,7 +320,7 @@ export class Simulation {
     return this.servos.get(name);
   }
 
-  /** The names a lesson may ask for, fixed across all tiers by CLAUDE.md. */
+  /** The names a lesson may ask for, fixed by CLAUDE.md. */
   knownMotors(): string[] {
     return [...this.motors.keys()];
   }
@@ -427,6 +431,8 @@ export class Simulation {
 
   /** Downward colour sensor at the robot centre. */
   colorAt(): { r: number; g: number; b: number; alpha: number } {
+    const p = this.paint;
+    if (p && this.pose.x > p.x0 && this.pose.x < p.x1 && this.pose.y > p.y0 && this.pose.y < p.y1) return { r: 255, g: 107, b: 44, alpha: 406 };
     const tile = tileColorAt(this.pose.x, this.pose.y);
     const rgb = TILE_RGB[tile];
     return { ...rgb, alpha: Math.round((rgb.r + rgb.g + rgb.b) / 3) };
@@ -548,7 +554,7 @@ export class Simulation {
       const fr = wheels['frontRight']!;
       const bl = wheels['backLeft']!;
       const br = wheels['backRight']!;
-      // Inverse of the mecanum mixing taught in Tier 3 lesson 08:
+      // Inverse of the mecanum mixing taught in the lessons:
       //   frontLeft = drive + strafe + turn   frontRight = drive - strafe - turn
       //   backLeft  = drive - strafe + turn   backRight  = drive + strafe - turn
       vForward = (fl + fr + bl + br) / 4;
@@ -557,7 +563,7 @@ export class Simulation {
       omega = -turnCw / trackCm;
     }
 
-    // Arm, with the encoder limits Tier 5 lesson 01 is about.
+    // Arm, with the encoder limits a real arm has.
     const arm = this.motors.get('armMotor');
     if (arm) {
       let p = arm.power;

@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { missingImports } from '../src/runtime/java/imports';
 import { translateMissingImport } from '../src/runtime/errorTranslator';
-import { loadAllLessons } from './helpers/content';
 
 const withImports = (imports: string, body: string) => `package org.firstinspires.ftc.teamcode;
 
@@ -15,7 +14,7 @@ ${body}
 }
 `;
 
-describe('missingImports (Builder asks for what Android Studio will)', () => {
+describe('missingImports (what Android Studio will ask for)', () => {
   it('finds an SDK type used without its import, and the line it is first used on', () => {
     const src = withImports(
       'import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;',
@@ -58,11 +57,5 @@ describe('missingImports (Builder asks for what Android Studio will)', () => {
     expect(error.line).toBe(8);
     expect(error.raw).toContain('error: cannot find symbol');
     expect(error.fix).not.toMatch(/\b(simply|just|easy|obviously)\b/i);
-  });
-
-  it('never stops a lesson\'s starting code in Builder', () => {
-    for (const lesson of loadAllLessons()) {
-      expect(missingImports(lesson.starter).map((m) => m.name), `${lesson.dir}/starter.java`).toEqual([]);
-    }
   });
 });

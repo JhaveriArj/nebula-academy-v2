@@ -16,10 +16,4 @@ describe('styles the pages depend on', () => {
   it('keeps Run on screen on a phone', () => {
     expect(css).toMatch(/@media \(max-width: 899px\)[\s\S]*\.runbar \{ position: fixed/);
   });
-
-  it('keeps the old rules away from the new pages', () => {
-    const outside = read('legacy.css').replace(/\/\*[\s\S]*?\*\//g, '').replace(/@keyframes[^{]*\{(?:[^{}]*\{[^}]*\})*\s*\}/g, '')
-      .match(/[^{};]+(?=\{)/g)!.map((s) => s.trim()).filter((s) => !s.startsWith('@') && s.split(/,(?![^(]*\))/).some((one) => !one.includes('.legacy')));
-    expect(outside).toEqual([]);
-  });
 });

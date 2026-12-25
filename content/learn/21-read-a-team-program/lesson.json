@@ -1,0 +1,646 @@
+{
+ "id": "read-a-team-program",
+ "minutes": 16,
+ "scene": {
+  "robot": "club",
+  "field": "biobuzz",
+  "start": {
+   "x": 150.505,
+   "y": 26.21,
+   "headingDeg": 0
+  },
+  "periodMs": 30000
+ },
+ "words": {
+  "team program": "A file several people work on. It is longer than a lesson, and it is made of the same parts."
+ },
+ "tryIt": {
+  "title": "A much longer file",
+  "says": "This is the shape of a real [[team program]]. Do not read it all. Press Run and watch what it does.",
+  "code": "whole.java",
+  "what": "It left the wall, landed {shotsIn} balls and parked, for {points} points.",
+  "why": "The part under waitForStart has only three lines. Each one is the name of a method further down.",
+  "next": "Start with those three lines. They tell you the plan."
+ },
+ "guess": {
+  "title": "Follow one name",
+  "says": "You only need the part you care about. Here someone changed how the robot parks. Find park, and read its lines.",
+  "rows": [
+   {
+    "code": "park();",
+    "says": "The plan says park. So look for void park()."
+   },
+   {
+    "code": "slideLeft();",
+    "says": "That is a name too. Its lines are further down."
+   }
+  ],
+  "ask": "What does the robot do after it has launched?",
+  "code": "show.java",
+  "saw": "It drove forward, then slid left, and stopped {sidewaysCm} cm to the side. Below zero means left.",
+  "options": [
+   {
+    "text": "Drive forward, then slide left",
+    "correct": true,
+    "says": "park calls driveForward first and slideLeft second."
+   },
+   {
+    "text": "Slide left, then drive forward",
+    "says": "Look at the order inside park. driveForward comes first there."
+   },
+   {
+    "text": "Stop right where it is",
+    "says": "launchPollen ends, and then the plan calls park."
+   }
+  ]
+ },
+ "change": {
+  "title": "It spins when it should slide",
+  "ask": "This robot launches well, then spins when it parks. Follow the names from park until you find the line, and fix one sign.",
+  "code": "spins.java",
+  "goals": [
+   {
+    "label": "The HIVE tips",
+    "when": {
+     "tips": {
+      "gt": 0
+     }
+    },
+    "missed": "{shotsIn} balls landed in the HIVE. It needs three."
+   },
+   {
+    "label": "It parks in the LOADING ZONE",
+    "when": {
+     "parked": true
+    },
+    "missed": "It did not end in the LOADING ZONE."
+   }
+  ],
+  "help": [
+   {
+    "id": "error",
+    "when": {
+     "error": {
+      "has": "."
+     }
+    },
+    "say": "Java stopped at line {errorLine}, so the robot never started.",
+    "why": "A name or a bracket on that line is not right.",
+    "attempt": "Compare it with a line that works."
+   },
+   {
+    "id": "same",
+    "when": {
+     "unchanged": true
+    },
+    "say": "It spun again.",
+    "why": "The code is the same as before.",
+    "attempt": "park calls slideLeft. Compare the four signs in there with the ones from lesson 14."
+   },
+   {
+    "id": "other",
+    "when": {
+     "error": ""
+    },
+    "say": "It still does not park.",
+    "why": "Sliding needs two wheels forward and two backward. This has something else.",
+    "attempt": "In slideLeft, frontRight and backLeft go forward. The other two go backward."
+   }
+  ],
+  "hints": [
+   "park uses slideLeft. Look for void slideLeft().",
+   "backLeft should be 0.5, with no minus."
+  ],
+  "done": "You found one sign in a long file, by following the names."
+ },
+ "build": {
+  "title": "Add the last step",
+  "ask": "This program launches and stays there. Write a method called park, so it ends in the LOADING ZONE. Use the methods and numbers that are already in the file.",
+  "code": "start.java",
+  "goals": [
+   {
+    "label": "The HIVE tips",
+    "when": {
+     "tips": {
+      "gt": 0
+     }
+    },
+    "missed": "{shotsIn} balls landed in the HIVE. It needs three."
+   },
+   {
+    "label": "It parks in the LOADING ZONE",
+    "when": {
+     "parked": true
+    },
+    "missed": "It did not end in the LOADING ZONE."
+   }
+  ],
+  "help": [
+   {
+    "id": "no-method",
+    "when": {
+     "error": {
+      "has": "cant\\.resolve"
+     },
+     "code": {
+      "lacks": "void\\s+park"
+     }
+    },
+    "say": "Java stopped at line {errorLine}. It does not know {errorName}.",
+    "why": "A line calls park, and nobody has written it.",
+    "attempt": "Below launchPollen, write void park() { }."
+   },
+   {
+    "id": "error",
+    "when": {
+     "error": {
+      "has": "."
+     }
+    },
+    "say": "Java stopped at line {errorLine}, so the robot never started.",
+    "why": "A name or a bracket on that line is not right.",
+    "attempt": "Compare it with a line that works."
+   },
+   {
+    "id": "same",
+    "when": {
+     "unchanged": true
+    },
+    "say": "It launched, then stayed where it was.",
+    "why": "Nothing in the program parks it yet.",
+    "attempt": "Write a method called park, then call it after launchPollen."
+   },
+   {
+    "id": "no-call",
+    "when": {
+     "code": {
+      "has": "void\\s+park",
+      "lacks": "\\n\\s*park\\s*\\(\\s*\\)\\s*;"
+     }
+    },
+    "say": "It launched, then stayed where it was.",
+    "why": "park is written, and nobody calls it.",
+    "attempt": "Add park(); after launchPollen(); near the top."
+   },
+   {
+    "id": "early",
+    "when": {
+     "tips": 0
+    },
+    "say": "The HIVE did not tip.",
+    "why": "The robot left before it had launched.",
+    "attempt": "Call park after launchPollen."
+   },
+   {
+    "id": "no-slide",
+    "when": {
+     "sidewaysCm": {
+      "gt": -60
+     }
+    },
+    "say": "It went {sidewaysCm} cm to the side and missed the zone.",
+    "why": "The zone is far to the left of where it launches.",
+    "attempt": "First slideLeft(); then sleep(slideTime); then stopDriving();"
+   },
+   {
+    "id": "no-forward",
+    "when": {
+     "forwardCm": {
+      "lt": 120
+     }
+    },
+    "say": "It slid over, and did not go far enough forward.",
+    "why": "Parking has two moves.",
+    "attempt": "After the slide: driveForward(); sleep(forwardTime); stopDriving();"
+   },
+   {
+    "id": "other",
+    "when": {
+     "error": ""
+    },
+    "say": "It ended outside the LOADING ZONE.",
+    "why": "One of the moves has the wrong time.",
+    "attempt": "Use slideTime for the slide and forwardTime for the drive."
+   }
+  ],
+  "hints": [
+   "The file already knows how to slide, drive and stop.",
+   "park needs six lines: slide, sleep, stop, drive, sleep, stop.",
+   "The times are at the top of the file: slideTime and forwardTime."
+  ],
+  "done": "Six short lines, because the file already had the pieces. That is how team code grows.",
+  "small": {
+   "title": "A smaller step",
+   "ask": "park slides over and stops there. Add its last three lines: drive forward, wait for forwardTime, stop.",
+   "code": "small.java",
+   "done": "That is half of park. Write the whole method in your own code.",
+   "help": [
+    {
+     "id": "error",
+     "when": {
+      "error": {
+       "has": "."
+      }
+     },
+     "say": "Java stopped at line {errorLine}, so the robot never started.",
+     "why": "A name or a bracket on that line is not right.",
+     "attempt": "Compare it with a line that works."
+    },
+    {
+     "id": "same",
+     "when": {
+      "unchanged": true
+     },
+     "say": "It slid over and stopped short.",
+     "why": "The code is the same as before.",
+     "attempt": "Add: driveForward(); then sleep(forwardTime); then stopDriving();"
+    },
+    {
+     "id": "early",
+     "when": {
+      "tips": 0
+     },
+     "say": "The HIVE did not tip.",
+     "why": "The robot left before it had launched.",
+     "attempt": "Call park after launchPollen."
+    },
+    {
+     "id": "no-slide",
+     "when": {
+      "sidewaysCm": {
+       "gt": -60
+      }
+     },
+     "say": "It went {sidewaysCm} cm to the side and missed the zone.",
+     "why": "The zone is far to the left of where it launches.",
+     "attempt": "First slideLeft(); then sleep(slideTime); then stopDriving();"
+    },
+    {
+     "id": "no-forward",
+     "when": {
+      "forwardCm": {
+       "lt": 120
+      }
+     },
+     "say": "It slid over, and did not go far enough forward.",
+     "why": "Parking has two moves.",
+     "attempt": "After the slide: driveForward(); sleep(forwardTime); stopDriving();"
+    },
+    {
+     "id": "other",
+     "when": {
+      "error": ""
+     },
+     "say": "It ended outside the LOADING ZONE.",
+     "why": "One of the moves has the wrong time.",
+     "attempt": "Use slideTime for the slide and forwardTime for the drive."
+    }
+   ]
+  },
+  "worked": {
+   "code": "worked.java",
+   "says": "This program leaves the wall, then backs away. backAway is made from two smaller methods and a number from the top."
+  }
+ },
+ "end": {
+  "learned": "You just learned to find your way around a long program.",
+  "next": "Next you will use it to move your code to a real project.",
+  "practice": [
+   {
+    "title": "Another shape",
+    "ask": "Some team programs have no while. The robot calls loop again and again for them. This one never stops. Make it stop after 2 seconds.",
+    "code": "practice-shape.java",
+    "goals": [
+     {
+      "label": "It drives, then stops",
+      "when": {
+       "forwardCm": {
+        "gt": 50,
+        "lt": 150
+       }
+      },
+      "missed": "It went {forwardCm} cm."
+     }
+    ],
+    "help": [
+     {
+      "id": "error",
+      "when": {
+       "error": {
+        "has": "."
+       }
+      },
+      "say": "Java stopped at line {errorLine}, so the robot never started.",
+      "why": "A name or a bracket on that line is not right.",
+      "attempt": "Compare it with a line that works."
+     },
+     {
+      "id": "same",
+      "when": {
+       "unchanged": true
+      },
+      "say": "It kept driving to the far wall.",
+      "why": "The code is the same as before.",
+      "attempt": "Inside loop, ask: if (getRuntime() < 2) then drive, else stop."
+     },
+     {
+      "id": "never",
+      "when": {
+       "startSeconds": {
+        "gt": 1
+       }
+      },
+      "say": "It did not drive when the match began.",
+      "why": "The question is the wrong way around.",
+      "attempt": "Drive while getRuntime() < 2, and stop after that."
+     },
+     {
+      "id": "long",
+      "when": {
+       "error": ""
+      },
+      "say": "It went {forwardCm} cm.",
+      "why": "It drove for too long or too short a time.",
+      "attempt": "Use getRuntime() < 2, with an else that calls stopDriving()."
+     }
+    ],
+    "hints": [
+     "loop runs many times each second, so it should never wait.",
+     "if (getRuntime() < 2) { driveForward(); } else { stopDriving(); }"
+    ],
+    "done": "No while and no sleep. loop is the while, and the robot runs it for you.",
+    "card": "Read a program that uses init and loop."
+   },
+   {
+    "title": "One step at a time",
+    "ask": "This auto keeps a number called step, so it always knows what it is doing. It never gets past step 1. Fix one number.",
+    "code": "practice-steps.java",
+    "goals": [
+     {
+      "label": "It drives, then slides left",
+      "when": {
+       "forwardCm": {
+        "gt": 20
+       },
+       "sidewaysCm": {
+        "lt": -20
+       }
+      },
+      "missed": "It never slid."
+     }
+    ],
+    "help": [
+     {
+      "id": "error",
+      "when": {
+       "error": {
+        "has": "."
+       }
+      },
+      "say": "Java stopped at line {errorLine}, so the robot never started.",
+      "why": "A name or a bracket on that line is not right.",
+      "attempt": "Compare it with a line that works."
+     },
+     {
+      "id": "same",
+      "when": {
+       "unchanged": true
+      },
+      "say": "It drove on and never slid.",
+      "why": "The code is the same as before.",
+      "attempt": "When step 1 is over, step should become 2."
+     },
+     {
+      "id": "skipped",
+      "when": {
+       "sidewaysCm": {
+        "gt": -20
+       },
+       "forwardCm": {
+        "lt": 90
+       }
+      },
+      "say": "It drove, then stopped.",
+      "why": "step went to 3, so step 2 was skipped.",
+      "attempt": "Make it step = 2;"
+     },
+     {
+      "id": "other",
+      "when": {
+       "error": ""
+      },
+      "say": "It never slid.",
+      "why": "step is never 2.",
+      "attempt": "Make it step = 2;"
+     }
+    ],
+    "hints": [
+     "Look at the line inside if (getRuntime() > 1).",
+     "The line should be: step = 2;"
+    ],
+    "done": "step goes 1, 2, 3, and the robot follows it.",
+    "card": "Follow an auto that counts its steps."
+   }
+  ]
+ },
+ "lines": [
+  {
+   "match": "findParts();",
+   "says": "Runs findParts, which connects the names to the motors."
+  },
+  {
+   "match": "leaveWall();",
+   "says": "Runs the lines inside leaveWall, then comes back here."
+  },
+  {
+   "match": "launchPollen();",
+   "says": "Runs the lines inside launchPollen, then comes back here."
+  },
+  {
+   "match": "park();",
+   "says": "Runs the lines inside park, then comes back here."
+  },
+  {
+   "match": "backAway();",
+   "says": "Runs the lines inside backAway, then comes back here."
+  },
+  {
+   "match": "driveBack();",
+   "says": "Runs driveBack: all four wheels go backward."
+  },
+  {
+   "match": "driveForward();",
+   "says": "Runs driveForward: all four wheels go forward."
+  },
+  {
+   "match": "slideLeft();",
+   "says": "Runs slideLeft: the wheels push the robot to its left."
+  },
+  {
+   "match": "stopDriving();",
+   "says": "Runs stopDriving: all four wheels stop."
+  },
+  {
+   "match": "void leaveWall() {",
+   "says": "Here is how to leave the wall."
+  },
+  {
+   "match": "void launchPollen() {",
+   "says": "Here is how to launch."
+  },
+  {
+   "match": "void park() {",
+   "says": "Here is how to park."
+  },
+  {
+   "match": "void driveForward() {",
+   "says": "Here is how to drive forward."
+  },
+  {
+   "match": "void slideLeft() {",
+   "says": "Here is how to slide left."
+  },
+  {
+   "match": "void stopDriving() {",
+   "says": "Here is how to stop driving."
+  },
+  {
+   "match": "void backAway() {",
+   "says": "Here is how to back away from the wall and go home."
+  },
+  {
+   "match": "void driveBack() {",
+   "says": "Here is how to drive backward."
+  },
+  {
+   "match": "void findParts() {",
+   "says": "Here is where each name is connected to a motor on the robot."
+  },
+  {
+   "match": "int leaveTime = *;",
+   "says": "How long to drive away from the wall: $1 ms."
+  },
+  {
+   "match": "double launchSeconds = *;",
+   "says": "How long to launch for: $1 seconds."
+  },
+  {
+   "match": "int slideTime = *;",
+   "says": "How long to slide: $1 ms."
+  },
+  {
+   "match": "int forwardTime = *;",
+   "says": "How long to drive to the parking spot: $1 ms."
+  },
+  {
+   "match": "sleep(leaveTime);",
+   "says": "Keeps driving for leaveTime."
+  },
+  {
+   "match": "sleep(slideTime);",
+   "says": "Keeps sliding for slideTime."
+  },
+  {
+   "match": "sleep(forwardTime);",
+   "says": "Keeps driving for forwardTime."
+  },
+  {
+   "match": "flywheelPollen.setVelocity(0);",
+   "says": "Lets the first flywheel stop."
+  },
+  {
+   "match": "flywheelPollen2.setVelocity(0);",
+   "says": "Lets the second flywheel stop."
+  },
+  {
+   "match": "flywheelPollen.setVelocity(*);",
+   "says": "Asks the first flywheel to spin at $1."
+  },
+  {
+   "match": "flywheelPollen2.setVelocity(-*);",
+   "says": "Asks the second flywheel to spin at $1 the other way."
+  },
+  {
+   "match": "double endTime = getRuntime() + launchSeconds;",
+   "says": "Works out when launching should end: now, plus launchSeconds."
+  },
+  {
+   "match": "while (opModeIsActive() && getRuntime() < endTime) {",
+   "says": "Repeats the lines inside until that time comes."
+  },
+  {
+   "match": "if (flywheelPollen.getVelocity() > *) {",
+   "says": "Asks: is the flywheel spinning faster than $1?"
+  },
+  {
+   "match": "pollenServo.setPower(1);",
+   "says": "Runs the feeder."
+  },
+  {
+   "match": "pollenServo.setPower(0);",
+   "says": "Stops the feeder."
+  },
+  {
+   "match": "*.setDirection(DcMotorSimple.Direction.REVERSE);",
+   "says": "$1 is mounted facing the other way, so its forward is turned around."
+  },
+  {
+   "match": "// *",
+   "says": "A note from the team: $1"
+  },
+  {
+   "match": "public void init() {",
+   "says": "Runs one time, when the driver presses INIT."
+  },
+  {
+   "match": "*class AnotherShape extends OpMode {",
+   "says": "The name of this program. This kind has init and loop instead of one long list."
+  },
+  {
+   "match": "resetRuntime();",
+   "says": "Sets the clock back to 0."
+  },
+  {
+   "match": "public void start() {",
+   "says": "Runs one time, when the match begins."
+  },
+  {
+   "match": "public void loop() {",
+   "says": "The robot runs these lines again and again until the match ends."
+  },
+  {
+   "match": "int step = 1;",
+   "says": "Starts at step 1."
+  },
+  {
+   "match": "if (step == *) {",
+   "says": "Asks: are we on step $1? Two equals signs ask a question."
+  },
+  {
+   "match": "step = *;",
+   "says": "Moves on to step $1."
+  },
+  {
+   "match": "if (getRuntime() > *) {",
+   "says": "Asks: have more than $1 seconds gone by?"
+  }
+ ],
+ "review": {
+  "ask": "You open a long team program for the first time. Where do you start reading?",
+  "options": [
+   {
+    "text": "Under waitForStart, to see the plan",
+    "correct": true,
+    "says": "Those lines name each step, and you can follow the one you need."
+   },
+   {
+    "text": "At line 1, then every line in order",
+    "says": "You would read a lot of set-up before you know what it is for."
+   },
+   {
+    "text": "At the last method in the file",
+    "says": "Methods can be in any order. The plan tells you which one matters."
+   }
+  ]
+ }
+}

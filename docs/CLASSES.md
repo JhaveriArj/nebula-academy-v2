@@ -19,7 +19,7 @@ On the server (a Supabase Postgres database, `supabase/migrations/0001_classes.s
 | `nebula_settings` | one row: a bcrypt hash of the mentor password |
 
 Never stored: emails, real names (the join form asks for a first name or a made-up name),
-lesson code, drafts, mode, IP addresses, analytics. Leaving a class deletes the kid's nickname
+lesson code, drafts, IP addresses, analytics. Leaving a class deletes the kid's nickname
 and passes; deleting a class deletes everything in it.
 
 In the browser (localStorage, never in the exported progress file):
@@ -40,7 +40,7 @@ run as the owner and check a secret first:
 - `nebula_create_class` needs the mentor password, checked against its bcrypt hash;
 - `nebula_join_class` needs the class code.
 
-The mentor password stops anyone who opens the Mentor page from making classes. It is never in
+The mentor password stops anyone who opens the mentor page from making classes. It is never in
 this repo or the built site, and the browser does not keep it after a class is made. Until it
 is set, nobody can make a class.
 
@@ -62,7 +62,7 @@ dashboard.
 
 1. Make a free project at supabase.com.
 2. In the project's SQL editor, paste and run `supabase/migrations/0001_classes.sql`, then
-   `supabase/migrations/0002_harden.sql`, then `supabase/migrations/0003_club_lessons.sql`.
+   `supabase/migrations/0002_harden.sql`.
 3. Set the mentor password, in the same SQL editor (pick your own; never commit it):
 
    ```sql
@@ -87,9 +87,19 @@ Storing even a nickname and lesson list for a child in a US class can bring COPP
 schools often have their own rules. The design keeps the data as small as it can be, but check
 with your team's lead mentor or school about consent before running a class for younger kids.
 
-## Club Path lessons
+## Which lesson names are sent
 
-A class records Go deeper lessons only, for now. `0003_club_lessons.sql` changes the pattern a
-lesson id must match so that Club Path ids are accepted too. It has not been run on the live
-database, and `syncPasses` in `src/classes/membership.ts` does not send Club Path lessons. Once
-the file has been run, that function can send them.
+The live table only takes the names of an older set of lessons (`^t[0-5]-…`). The database has not
+been changed. So each lesson in `content/learn/course.json` borrows one of those names, in
+`sendAs`, and `syncPasses` in `src/classes/membership.ts` sends that. `passedFromClass` in
+`src/learn/course.ts` turns the names back into lessons for the mentor's page.
+
+What follows from that:
+
+- Passes a class already holds still count. An old lesson counts toward the new ones listed in `was`.
+- A student who passed only the old lesson behind a `sendAs` name shows as having done the new one.
+- Lesson 4 has no old lesson to borrow from, so a class cannot count it. The class page says so.
+
+To send the new names instead, the database would have to accept them. That change is written down in
+`supabase/migrations/0003_course_lessons.sql` and has **not been run**. After running it, `sendAs`
+could go, and `passedFromClass` would have to read both kinds of name.

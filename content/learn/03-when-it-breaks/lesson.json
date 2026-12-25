@@ -1,0 +1,398 @@
+{
+ "id": "when-it-breaks",
+ "minutes": 10,
+ "scene": {
+  "robot": "tank",
+  "look": "club",
+  "field": "plain",
+  "start": {
+   "x": 91.44,
+   "y": 22.86,
+   "headingDeg": 0
+  },
+  "periodMs": 15000,
+  "zone": {
+   "x0": 54,
+   "y0": 90,
+   "x1": 129,
+   "y1": 170,
+   "label": "Stop here"
+  }
+ },
+ "words": {
+  "semicolon": "The ; at the end of a line of code. It works like the period at the end of a sentence.",
+  "Java": "The language this code is written in. Your computer reads it before the robot moves."
+ },
+ "tryIt": {
+  "title": "This robot will not start",
+  "says": "Its code worked yesterday. Then somebody changed one small thing. Press Run and see what [[Java]] says.",
+  "code": "broken-show.java",
+  "what": "Nothing moved. Java stopped at line {errorLine}.",
+  "why": "The end of line {errorLine} is missing a small mark that every line needs. Java could not tell where the line ended.",
+  "next": "A message like that is good news. It tells you which line to look at."
+ },
+ "guess": {
+  "title": "Java reads everything first",
+  "says": "Most lines end with a [[semicolon]]. Names must match exactly, capitals too.",
+  "rows": [
+   {
+    "code": "sleep(2000)",
+    "says": "No ; at the end. Java stops here."
+   },
+   {
+    "code": "leftdrive.setPower(0);",
+    "says": "A small d. Java does not know that name."
+   }
+  ],
+  "ask": "Here the mistake is on the very last line. How far does the robot get?",
+  "code": "broken-last.java",
+  "saw": "It moved {movedCm} cm. Java stopped at line {errorLine}.",
+  "options": [
+   {
+    "text": "It never starts",
+    "correct": true,
+    "says": "Java reads the whole program before the robot moves. One mistake anywhere stops it."
+   },
+   {
+    "text": "It gets to the last line",
+    "says": "It never started. Java reads the whole program first, and finds the mistake before anything moves."
+   },
+   {
+    "text": "It skips the bad line",
+    "says": "Java never skips a line or guesses. It stops and tells you which line to fix."
+   }
+  ]
+ },
+ "change": {
+  "title": "Fix one line",
+  "ask": "Press Run to see which line Java names. Go there and add what is missing.",
+  "code": "broken-show.java",
+  "goals": [
+   {
+    "label": "The robot drives into the box",
+    "when": {
+     "inZone": true
+    },
+    "missed": "It drove {forwardCm} cm."
+   },
+   {
+    "label": "It drives straight",
+    "when": {
+     "turnedDeg": {
+      "lt": 8
+     }
+    },
+    "missed": "It turned {turnedDeg} degrees."
+   }
+  ],
+  "help": [
+   {
+    "id": "semicolon",
+    "when": {
+     "error": "expected"
+    },
+    "say": "Java stopped at line {errorLine}.",
+    "why": "It wanted a ; at the end of a line and did not find one.",
+    "attempt": "Look at the end of line {errorLine}. Compare it with the lines around it."
+   },
+   {
+    "id": "method-name",
+    "when": {
+     "error": "cant.resolve.method"
+    },
+    "say": "Java stopped at line {errorLine}. It does not know the word {errorName}.",
+    "why": "To Java, a small letter and a capital letter are different.",
+    "attempt": "Compare it, letter by letter, with the same word on another line."
+   },
+   {
+    "id": "part-name",
+    "when": {
+     "error": "cant.resolve"
+    },
+    "say": "Java stopped at line {errorLine}. It does not know the name {errorName}.",
+    "why": "Names must match exactly, capitals too.",
+    "attempt": "Look near the top, where the motor gets its name, and copy the spelling."
+   },
+   {
+    "id": "other",
+    "when": {
+     "error": {
+      "has": "."
+     }
+    },
+    "say": "Java stopped at line {errorLine}.",
+    "why": "Something on that line, or at the end of the line above, confused it.",
+    "attempt": "Compare that line with one that works."
+   },
+   {
+    "id": "deleted",
+    "when": {
+     "error": "",
+     "turnedDeg": {
+      "gt": 8
+     }
+    },
+    "say": "It runs now, but it turned {turnedDeg} degrees.",
+    "why": "A line is gone. The mistake left with it, and so did the job that line did.",
+    "attempt": "Press Start again, then fix the line and keep it."
+   },
+   {
+    "id": "numbers",
+    "when": {
+     "error": "",
+     "inZone": false
+    },
+    "say": "It runs now, but it drove {forwardCm} cm.",
+    "why": "The powers and the time were fine before.",
+    "attempt": "Press Start again, then fix only the mistakes."
+   }
+  ],
+  "hints": [
+   "The number in the message matches a number to the left of the code.",
+   "Compare the end of that line with the line above it."
+  ],
+  "done": "It drove into the box. You read the message, went to the line and fixed it."
+ },
+ "build": {
+  "title": "Three mistakes",
+  "ask": "This code has three mistakes. Fix the line Java names, then run it again. Keep going until the robot stops in the box.",
+  "code": "broken-start.java",
+  "goals": [
+   {
+    "label": "The robot drives into the box",
+    "when": {
+     "inZone": true
+    },
+    "missed": "It drove {forwardCm} cm."
+   },
+   {
+    "label": "It drives straight",
+    "when": {
+     "turnedDeg": {
+      "lt": 8
+     }
+    },
+    "missed": "It turned {turnedDeg} degrees."
+   },
+   {
+    "label": "The motors are off at the end",
+    "when": {
+     "motorsOff": true
+    },
+    "missed": "A motor was still on when the code ended."
+   }
+  ],
+  "help": [
+   {
+    "id": "semicolon",
+    "when": {
+     "error": "expected"
+    },
+    "say": "Java stopped at line {errorLine}.",
+    "why": "It wanted a ; at the end of a line and did not find one.",
+    "attempt": "Look at the end of line {errorLine}. Compare it with the lines around it."
+   },
+   {
+    "id": "method-name",
+    "when": {
+     "error": "cant.resolve.method"
+    },
+    "say": "Java stopped at line {errorLine}. It does not know the word {errorName}.",
+    "why": "To Java, a small letter and a capital letter are different.",
+    "attempt": "Compare it, letter by letter, with the same word on another line."
+   },
+   {
+    "id": "part-name",
+    "when": {
+     "error": "cant.resolve"
+    },
+    "say": "Java stopped at line {errorLine}. It does not know the name {errorName}.",
+    "why": "Names must match exactly, capitals too.",
+    "attempt": "Look near the top, where the motor gets its name, and copy the spelling."
+   },
+   {
+    "id": "other",
+    "when": {
+     "error": {
+      "has": "."
+     }
+    },
+    "say": "Java stopped at line {errorLine}.",
+    "why": "Something on that line, or at the end of the line above, confused it.",
+    "attempt": "Compare that line with one that works."
+   },
+   {
+    "id": "deleted",
+    "when": {
+     "error": "",
+     "turnedDeg": {
+      "gt": 8
+     }
+    },
+    "say": "It runs now, but it turned {turnedDeg} degrees.",
+    "why": "A line is gone. The mistake left with it, and so did the job that line did.",
+    "attempt": "Press Start again, then fix the line and keep it."
+   },
+   {
+    "id": "numbers",
+    "when": {
+     "error": "",
+     "inZone": false
+    },
+    "say": "It runs now, but it drove {forwardCm} cm.",
+    "why": "The powers and the time were fine before.",
+    "attempt": "Press Start again, then fix only the mistakes."
+   }
+  ],
+  "hints": [
+   "Fix one mistake, then press Run. A new message means the last one is fixed.",
+   "One line needs a ; and two words have the wrong capital letter.",
+   "Java wants setPower with a capital P, and leftDrive with a capital D."
+  ],
+  "done": "Three messages, three fixes, and it stopped in the box.",
+  "small": {
+   "title": "A smaller step",
+   "ask": "This one has a single mistake. Press Run, go to the line Java names, and fix the name.",
+   "code": "broken-small.java",
+   "done": "One letter was the whole problem. Now try the three mistakes in your code."
+  },
+  "worked": {
+   "code": "worked.java",
+   "says": "This program was fixed yesterday. The notes say what was wrong. Each mistake was one or two letters."
+  }
+ },
+ "end": {
+  "learned": "You just learned to find a mistake from its line number.",
+  "next": "Next you will use it to write a whole drive of your own and fix it as you go.",
+  "practice": [
+   {
+    "title": "Two new ones",
+    "ask": "These two mistakes look different. One is a missing bracket and one is a spelling. Find them with the line numbers.",
+    "code": "broken-practice.java",
+    "goals": [
+     {
+      "label": "The robot drives into the box",
+      "when": {
+       "inZone": true
+      },
+      "missed": "It drove {forwardCm} cm."
+     },
+     {
+      "label": "It drives straight",
+      "when": {
+       "turnedDeg": {
+        "lt": 8
+       }
+      },
+      "missed": "It turned {turnedDeg} degrees."
+     }
+    ],
+    "help": [
+     {
+      "id": "bracket",
+      "when": {
+       "error": "expected"
+      },
+      "say": "Java stopped at line {errorLine}.",
+      "why": "A ( was opened and never closed.",
+      "attempt": "Every ( needs a ) before the end of the line."
+     },
+     {
+      "id": "spelling",
+      "when": {
+       "error": {
+        "has": "cant.resolve"
+       }
+      },
+      "say": "Java stopped at line {errorLine}. It does not know the word {errorName}.",
+      "why": "The word is spelled in a way Java has never seen.",
+      "attempt": "You have seen the right word in every lesson so far. Fix the spelling."
+     },
+     {
+      "id": "other",
+      "when": {
+       "error": {
+        "has": "."
+       }
+      },
+      "say": "Java stopped at line {errorLine}.",
+      "why": "Something on that line, or at the end of the line above, confused it.",
+      "attempt": "Compare that line with one that works."
+     },
+     {
+      "id": "deleted",
+      "when": {
+       "error": "",
+       "turnedDeg": {
+        "gt": 8
+       }
+      },
+      "say": "It runs now, but it turned {turnedDeg} degrees.",
+      "why": "A line is gone. The mistake left with it, and so did the job that line did.",
+      "attempt": "Press Start again, then fix the line and keep it."
+     },
+     {
+      "id": "numbers",
+      "when": {
+       "error": "",
+       "inZone": false
+      },
+      "say": "It runs now, but it drove {forwardCm} cm.",
+      "why": "The powers and the time were fine before.",
+      "attempt": "Press Start again, then fix only the mistakes."
+     }
+    ],
+    "hints": [
+     "Count the ( and the ) on the line Java names.",
+     "The word for waiting is sleep."
+    ],
+    "done": "Both are fixed, and it drove into the box.",
+    "card": "A missing bracket and a spelling mistake."
+   }
+  ]
+ },
+ "lines": [
+  {
+   "match": "rightDrive.setPower(*)",
+   "says": "This line has no ; at the end, so Java cannot tell where it stops."
+  },
+  {
+   "match": "sleep(*)",
+   "says": "This line has no ; at the end, so Java cannot tell where it stops."
+  },
+  {
+   "match": "rightDrive.setpower(*);",
+   "says": "Java does not know the word setpower. Look at its letters."
+  },
+  {
+   "match": "leftdrive.setPower(*);",
+   "says": "Java does not know the name leftdrive. Look at its letters."
+  },
+  {
+   "match": "rightDrive.setPower(0.5;",
+   "says": "One bracket was opened and never closed."
+  },
+  {
+   "match": "slep(*);",
+   "says": "Java does not know the word slep."
+  }
+ ],
+ "review": {
+  "ask": "Java names line 42. Where do you look first?",
+  "options": [
+   {
+    "text": "Line 42 and the line above it",
+    "correct": true,
+    "says": "The mistake is on that line, or at the end of the one before it."
+   },
+   {
+    "text": "The first line of the program",
+    "says": "The number tells you where Java got confused. Start there."
+   },
+   {
+    "text": "The last line you changed today",
+    "says": "That can be a clue, but the line number is a better one."
+   }
+  ]
+ }
+}

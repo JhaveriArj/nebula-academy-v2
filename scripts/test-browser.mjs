@@ -78,7 +78,6 @@ async function run(name, hash, scale, visible = false) {
     const open = async () => {
       await page.goto('about:blank');
       await page.goto(site + hash, { waitUntil: 'networkidle0' });
-      await page.evaluate(() => [...document.querySelectorAll('.mission button')].find((b) => b.textContent === 'Start')?.click());
       await page.waitForSelector('.stage-angles:not([hidden])', { timeout: 15000 });
       await wait(250);
     };
@@ -123,8 +122,8 @@ async function run(name, hash, scale, visible = false) {
   } catch (e) { fail(e.message.split('\n')[0]); } finally { await browser.close(); }
 }
 
-await Promise.all([run('scored run', '#/match', 2), run('lesson 1', '#/club/club-01-make-it-move', 2), run('scored run', '#/match', 1)]);
-await run('playback', '#/match', 2, true); // Alone, so the others do not slow it down.
+await Promise.all([run('scored run', '#/drive/scored-run', 2), run('lesson 1', '#/learn/make-it-move', 2), run('scored run', '#/drive/scored-run', 1)]);
+await run('playback', '#/drive/scored-run', 2, true); // Alone, so the others do not slow it down.
 await server?.close();
 if (problems.length) {
   console.error(`\ntest:browser found ${problems.length} problems:\n${problems.slice(0, 40).map((p) => `  ${p}`).join('\n')}`);

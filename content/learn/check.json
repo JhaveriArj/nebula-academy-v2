@@ -1,0 +1,17 @@
+{
+ "title": "Coded before? Find your spot.",
+ "says": "A few short questions. We stop at the first one you are unsure of, and start you there.",
+ "allRight": { "lesson": "from-here-to-android-studio", "why": "You can read and write robot code already. Start with putting it on a real robot." },
+ "questions": [
+  { "ask": "What will this robot do?", "code": "leftDrive.setPower(0.5);\nrightDrive.setPower(-0.5);\nsleep(1000);", "lesson": "make-it-move", "why": "Part 1 shows what each of those lines does to the robot.",
+    "options": [{ "text": "Turn on the spot", "correct": true }, { "text": "Drive forward" }, { "text": "Nothing, the two cancel out" }] },
+  { "ask": "How long does this robot wait?", "code": "int speed = 50;\nint distance = 100;\nsleep(distance * 1000 / speed);", "lesson": "name-your-numbers", "why": "Part 2 shows how to name numbers and do math with them.",
+    "options": [{ "text": "Two seconds", "correct": true }, { "text": "One second" }, { "text": "Fifty seconds" }] },
+  { "ask": "When does this robot stop?", "code": "while (distanceSensor.getDistance(DistanceUnit.CM) > 30) {\n    leftDrive.setPower(0.4);\n    rightDrive.setPower(0.4);\n}\nleftDrive.setPower(0);\nrightDrive.setPower(0);", "lesson": "make-a-decision", "why": "Part 3 shows how a robot looks, then chooses.",
+    "options": [{ "text": "When something is 30 cm away", "correct": true }, { "text": "After 30 seconds have gone by" }, { "text": "After it has driven for 30 cm" }] },
+  { "ask": "The driver pushes the left stick forward. What is power?", "code": "double power = -gamepad1.left_stick_y;", "lesson": "drive-it-yourself", "why": "Part 4 connects the sticks and buttons to the robot.",
+    "options": [{ "text": "More than 0", "correct": true }, { "text": "Less than 0" }, { "text": "Exactly 0" }] },
+  { "ask": "What does this line do?", "code": "double power = powerFor(60);", "lesson": "give-it-a-name", "why": "Part 5 shows how to sort code into named pieces.",
+    "options": [{ "text": "Sends 60 to a method and keeps the answer", "correct": true }, { "text": "Sets the power of a motor to 60" }, { "text": "Makes a new method called power" }] }
+ ]
+}

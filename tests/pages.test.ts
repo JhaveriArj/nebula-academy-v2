@@ -2,7 +2,9 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import boothStart from '../content/booth/start.json';
 import booth from '../content/booth/booth.json';
-import jobs from '../content/club/jobs.json';
+import jobs from '../content/learn/jobs.json';
+import course from '../content/learn/course.json';
+import start from '../content/home/start.json';
 import team from '../content/pages/team.json';
 import { runClub } from '../src/club/run';
 import type { Scene } from '../src/club/types';
@@ -13,6 +15,7 @@ const texts: [string, string][] = [
   ...readdirSync(PAGES).filter((f) => /\.(md|json)$/.test(f)).map((f): [string, string] => [f, readFileSync(PAGES + f, 'utf8')]),
   ['jobs.json', JSON.stringify(jobs)],
   ['booth.json', JSON.stringify(booth)],
+  ['start.json', JSON.stringify(start)],
 ];
 
 describe('pages for people around the lessons', () => {
@@ -28,8 +31,16 @@ describe('pages for people around the lessons', () => {
   });
 
   it('every job names lessons that exist', () => {
-    const real = readdirSync('content/club').filter((f) => /^\d\d-/.test(f)).map((f) => `club-${f}`);
-    for (const id of JSON.stringify(jobs).match(/club-\d\d-[a-z-]+/g) ?? []) expect(real).toContain(id);
+    const real = course.lessons.map((l) => l.id);
+    for (const job of jobs) { expect(job.lessons.length).toBeGreaterThan(0); for (const id of job.lessons) expect(real).toContain(id); }
+  });
+
+  it('every start answer opens a lesson that exists', () => {
+    for (const c of start.choices) if (c.lesson) expect(course.lessons.map((l) => l.id)).toContain(c.lesson);
+  });
+
+  it('names nothing from the older shape of the site', () => {
+    for (const [file, text] of [...texts, ['privacy.md', readFileSync('content/privacy.md', 'utf8')]] as [string, string][]) expect(text.match(/\b(tiers?|go deeper|club path|explorer|builder)\b/gi) ?? [], file).toEqual([]);
   });
 
   it('blanks the team has not filled in are empty, not made up', () => {

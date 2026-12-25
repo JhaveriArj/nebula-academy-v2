@@ -1,0 +1,598 @@
+{
+ "id": "pick-up-and-launch",
+ "minutes": 16,
+ "scene": {
+  "robot": "club",
+  "field": "biobuzz",
+  "period": "driver",
+  "start": {
+   "x": 150.505,
+   "y": 60,
+   "headingDeg": 0
+  },
+  "periodMs": 12000,
+  "pad": [
+   {
+    "from": 0.2,
+    "to": 11,
+    "hold": {
+     "a": true
+    }
+   }
+  ]
+ },
+ "words": {
+  "POLLEN": "The small yellow balls in this season's game.",
+  "HIVE": "The goal this season. When three balls land in it, it tips over and scores.",
+  "flywheels": "Two heavy wheels that spin fast and throw the ball.",
+  "feeder": "A small wheel that pushes one ball at a time into the flywheels. In the code it is pollenServo.",
+  "intake": "Spinning rollers on the front that pull a ball into the robot.",
+  "bumper": "The button on the front edge of the gamepad. In the code it is true while you hold it."
+ },
+ "tryIt": {
+  "title": "The balls fall short",
+  "says": "The [[flywheels]] throw [[POLLEN]] into the [[HIVE]]. The [[feeder]] pushes the balls in, one at a time. Press Run.",
+  "code": "always.java",
+  "what": "{shotsShort} balls fell short.",
+  "why": "The feeder ran from the start, before the flywheels were up to speed.",
+  "next": "The code can read how fast the flywheels are spinning."
+ },
+ "guess": {
+  "title": "Wait until it is ready",
+  "says": "This code measures the speed before it lets a ball go.",
+  "rows": [
+   {
+    "code": "flywheelPollen.setVelocity(2000);",
+    "says": "Ask the wheel to spin at 2000."
+   },
+   {
+    "code": "speed = flywheelPollen.getVelocity();",
+    "says": "How fast is it now?"
+   },
+   {
+    "code": "if (speed > 1900) {",
+    "says": "Fast enough? Then feed."
+   }
+  ],
+  "ask": "When does the first ball leave?",
+  "code": "show.java",
+  "saw": "{shots} balls left, {shotsIn} landed in the HIVE, and it tipped.",
+  "options": [
+   {
+    "text": "Once the wheels are over 1900",
+    "correct": true,
+    "says": "Until then the answer was no, so the feeder stayed off."
+   },
+   {
+    "text": "As soon as the match starts",
+    "says": "The wheels start slow, so the first answers were no and the feeder waited."
+   },
+   {
+    "text": "When the wheels reach 2000",
+    "says": "It does not wait that long. 1900 was already a yes."
+   }
+  ]
+ },
+ "change": {
+  "title": "It never launches",
+  "ask": "This robot waits for a speed of 2500. The wheels only go to 2000. Pick a number that lets the balls go and still gets them in.",
+  "code": "high.java",
+  "goals": [
+   {
+    "label": "Three balls go in",
+    "when": {
+     "shotsIn": {
+      "gt": 2
+     },
+     "shotsShort": 0
+    },
+    "missed": "{shotsIn} balls went in."
+   }
+  ],
+  "help": [
+   {
+    "id": "error",
+    "when": {
+     "error": {
+      "has": "."
+     }
+    },
+    "say": "Java stopped at line {errorLine}, so the robot never started.",
+    "why": "Something besides the number changed.",
+    "attempt": "Press Start again, then change only the number."
+   },
+   {
+    "id": "same",
+    "when": {
+     "unchanged": true
+    },
+    "say": "Nothing launched.",
+    "why": "The code is the same as before.",
+    "attempt": "Change the 2500 inside if ( )."
+   },
+   {
+    "id": "never",
+    "when": {
+     "shots": 0
+    },
+    "say": "Nothing launched.",
+    "why": "The wheels get close to 2000 and never go past it.",
+    "attempt": "Use a number a little below 2000."
+   },
+   {
+    "id": "short",
+    "when": {
+     "shotsShort": {
+      "gt": 0
+     }
+    },
+    "say": "{shotsShort} balls fell short.",
+    "why": "They left while the wheels were too slow.",
+    "attempt": "Use a number closer to 2000, like 1900."
+   }
+  ],
+  "hints": [
+   "The wheels never go faster than 2000.",
+   "Try 1900."
+  ],
+  "done": "{shotsIn} balls went in and the HIVE tipped."
+ },
+ "build": {
+  "title": "Give it to the driver",
+  "ask": "Hold A to launch, but only when the wheels are ready. Hold the right [[bumper]] to run the [[intake]].",
+  "code": "start.java",
+  "trials": [
+   {
+    "name": "A held down",
+    "pad": [
+     {
+      "from": 0.2,
+      "to": 11,
+      "hold": {
+       "a": true
+      }
+     }
+    ]
+   },
+   {
+    "name": "the right bumper held for two seconds",
+    "pad": [
+     {
+      "from": 1,
+      "to": 3,
+      "hold": {
+       "right_bumper": true
+      }
+     }
+    ],
+    "seconds": 5
+   }
+  ],
+  "goals": [
+   {
+    "label": "Holding A launches, and three balls go in",
+    "when": {
+     "shotsIn": {
+      "gt": 2
+     },
+     "shotsShort": 0
+    },
+    "missed": "{shotsIn} balls went in and {shotsShort} fell short.",
+    "trial": "A held down"
+   },
+   {
+    "label": "Nothing launches until the driver asks",
+    "when": {
+     "shots": 0
+    },
+    "missed": "{shots} balls left without A.",
+    "trial": "the right bumper held for two seconds"
+   },
+   {
+    "label": "The right bumper runs the intake, and letting go stops it",
+    "when": {
+     "intakeRan": true,
+     "intakeOn": false
+    },
+    "missed": "The intake did not follow the bumper.",
+    "trial": "the right bumper held for two seconds"
+   }
+  ],
+  "help": [
+   {
+    "id": "stray",
+    "when": {
+     "code": {
+      "has": "if\\s*\\((?:[^()]|\\([^()]*\\))*\\)\\s*;"
+     }
+    },
+    "say": "One of the questions had no effect.",
+    "why": "There is a ; right after if ( ). That ends the if before it does anything.",
+    "attempt": "Take out that ; and leave the {."
+   },
+   {
+    "id": "error",
+    "when": {
+     "error": {
+      "has": "."
+     }
+    },
+    "say": "Java stopped at line {errorLine}, so the robot never started.",
+    "why": "An if has this shape: if (question) { do this } else { do that }.",
+    "attempt": "Check that every ( and { has a partner."
+   },
+   {
+    "id": "same",
+    "when": {
+     "unchanged": true
+    },
+    "say": "The wheels spun and nothing else happened.",
+    "why": "No line runs the feeder or the intake yet.",
+    "attempt": "Write the feeder part first, then press Run."
+   },
+   {
+    "id": "any-time",
+    "when": {
+     "shots": {
+      "gt": 0
+     }
+    },
+    "say": "{shots} balls left while the driver was not pressing A.",
+    "why": "The feeder only asks about speed.",
+    "attempt": "Ask both things: if (gamepad1.a && speed > 1900)",
+    "trial": "the right bumper held for two seconds"
+   },
+   {
+    "id": "short",
+    "when": {
+     "shotsShort": {
+      "gt": 0
+     }
+    },
+    "say": "{shotsShort} balls fell short.",
+    "why": "They left while the wheels were too slow.",
+    "attempt": "Ask about speed too: if (gamepad1.a && speed > 1900)"
+   },
+   {
+    "id": "no-shots",
+    "when": {
+     "shots": 0
+    },
+    "say": "The driver held A and nothing launched.",
+    "why": "The feeder never got a yes, or it never got any power.",
+    "attempt": "Inside the if, set pollenServo to 1. Ask for a speed a little below 2000.",
+    "trial": "A held down"
+   },
+   {
+    "id": "intake-off",
+    "when": {
+     "intakeRan": false
+    },
+    "say": "The driver held the right bumper and the intake did not run.",
+    "why": "Nothing connects the two yet.",
+    "attempt": "Add an if about gamepad1.right_bumper that sets intake to 1.",
+    "trial": "the right bumper held for two seconds"
+   },
+   {
+    "id": "intake-stuck",
+    "when": {
+     "intakeOn": true
+    },
+    "say": "The intake kept running after the driver let go.",
+    "why": "Nothing turned it off.",
+    "attempt": "Add an else that sets intake to 0."
+   },
+   {
+    "id": "other",
+    "when": {
+     "error": ""
+    },
+    "say": "With {trialName}, {shots} balls left and {shotsIn} went in.",
+    "why": "One of the two parts does not match its button.",
+    "attempt": "A runs the feeder. The right bumper runs the intake."
+   }
+  ],
+  "hints": [
+   "A button is a yes or no. gamepad1.a is true while A is held.",
+   "&& means and also: if (gamepad1.a && speed > 1900) {",
+   "Each part needs an else that sets its motor to 0."
+  ],
+  "done": "A launches when it is ready, and the bumper runs the intake. Press Drive it and try both.",
+  "small": {
+   "title": "A smaller step",
+   "ask": "Both buttons work, but A launches too early. Add && speed > 1900 to its question.",
+   "code": "small.java",
+   "done": "Two questions, one answer. Now write both parts in your own code.",
+   "help": [
+    {
+     "id": "error",
+     "when": {
+      "error": {
+       "has": "."
+      }
+     },
+     "say": "Java stopped at line {errorLine}, so the robot never started.",
+     "why": "An if has this shape: if (question) { do this } else { do that }.",
+     "attempt": "Check that every ( and { has a partner."
+    },
+    {
+     "id": "same",
+     "when": {
+      "unchanged": true
+     },
+     "say": "The balls fell short.",
+     "why": "The code is the same as before.",
+     "attempt": "Change the first if to: if (gamepad1.a && speed > 1900) {"
+    },
+    {
+     "id": "any-time",
+     "when": {
+      "shots": {
+       "gt": 0
+      }
+     },
+     "say": "{shots} balls left while the driver was not pressing A.",
+     "why": "The feeder only asks about speed.",
+     "attempt": "Ask both things: if (gamepad1.a && speed > 1900)",
+     "trial": "the right bumper held for two seconds"
+    },
+    {
+     "id": "short",
+     "when": {
+      "shotsShort": {
+       "gt": 0
+      }
+     },
+     "say": "{shotsShort} balls fell short.",
+     "why": "They left while the wheels were too slow.",
+     "attempt": "Ask about speed too: if (gamepad1.a && speed > 1900)"
+    },
+    {
+     "id": "no-shots",
+     "when": {
+      "shots": 0
+     },
+     "say": "The driver held A and nothing launched.",
+     "why": "The feeder never got a yes, or it never got any power.",
+     "attempt": "Inside the if, set pollenServo to 1. Ask for a speed a little below 2000.",
+     "trial": "A held down"
+    },
+    {
+     "id": "intake-off",
+     "when": {
+      "intakeRan": false
+     },
+     "say": "The driver held the right bumper and the intake did not run.",
+     "why": "Nothing connects the two yet.",
+     "attempt": "Add an if about gamepad1.right_bumper that sets intake to 1.",
+     "trial": "the right bumper held for two seconds"
+    },
+    {
+     "id": "intake-stuck",
+     "when": {
+      "intakeOn": true
+     },
+     "say": "The intake kept running after the driver let go.",
+     "why": "Nothing turned it off.",
+     "attempt": "Add an else that sets intake to 0."
+    },
+    {
+     "id": "other",
+     "when": {
+      "error": ""
+     },
+     "say": "With {trialName}, {shots} balls left and {shotsIn} went in.",
+     "why": "One of the two parts does not match its button.",
+     "attempt": "A runs the feeder. The right bumper runs the intake."
+    }
+   ]
+  },
+  "worked": {
+   "code": "worked.java",
+   "says": "This robot spins its flywheels slowly while B is held, and stops them when B is let go."
+  }
+ },
+ "end": {
+  "learned": "You just learned to run a part from a button, and to wait until it is ready.",
+  "next": "Next you will use it to write a whole driver program.",
+  "practice": [
+   {
+    "title": "Spit it out",
+    "ask": "A ball is stuck. Make the left bumper run the intake backward. After the first { }, write else if and ask about the left bumper.",
+    "code": "practice.java",
+    "trials": [
+     {
+      "name": "the right bumper held for two seconds",
+      "pad": [
+       {
+        "from": 1,
+        "to": 3,
+        "hold": {
+         "right_bumper": true
+        }
+       }
+      ],
+      "seconds": 5
+     },
+     {
+      "name": "the left bumper held",
+      "pad": [
+       {
+        "from": 1,
+        "to": 3,
+        "hold": {
+         "left_bumper": true
+        }
+       }
+      ],
+      "seconds": 5
+     }
+    ],
+    "goals": [
+     {
+      "label": "The right bumper runs the intake, and letting go stops it",
+      "when": {
+       "intakeRan": true,
+       "intakeOn": false
+      },
+      "missed": "The intake did not follow the bumper.",
+      "trial": "the right bumper held for two seconds"
+     },
+     {
+      "label": "The left bumper pushes balls out",
+      "when": {
+       "intakeOut": true,
+       "intakeOn": false
+      },
+      "missed": "The intake did not run backward.",
+      "trial": "the left bumper held"
+     }
+    ],
+    "help": [
+     {
+      "id": "stray",
+      "when": {
+       "code": {
+        "has": "if\\s*\\((?:[^()]|\\([^()]*\\))*\\)\\s*;"
+       }
+      },
+      "say": "One of the questions had no effect.",
+      "why": "There is a ; right after if ( ). That ends the if before it does anything.",
+      "attempt": "Take out that ; and leave the {."
+     },
+     {
+      "id": "error",
+      "when": {
+       "error": {
+        "has": "."
+       }
+      },
+      "say": "Java stopped at line {errorLine}, so the robot never started.",
+      "why": "A bracket or a name on that line is not right.",
+      "attempt": "Compare it with a line that works."
+     },
+     {
+      "id": "same",
+      "when": {
+       "unchanged": true
+      },
+      "say": "The left bumper did nothing.",
+      "why": "The code is the same as before.",
+      "attempt": "Between the two parts, add: else if (gamepad1.left_bumper) { intake.setPower(-1); }"
+     },
+     {
+      "id": "still-in",
+      "when": {
+       "intakeOut": false
+      },
+      "say": "The left bumper did not push the ball out.",
+      "why": "The intake ran forward, or not at all.",
+      "attempt": "Use a power of -1 for the left bumper.",
+      "trial": "the left bumper held"
+     },
+     {
+      "id": "stuck",
+      "when": {
+       "intakeOn": true
+      },
+      "say": "The intake kept running after the driver let go.",
+      "why": "The last else is gone.",
+      "attempt": "End with an else that sets intake to 0."
+     },
+     {
+      "id": "other",
+      "when": {
+       "error": ""
+      },
+      "say": "The right bumper does not pull balls in any more.",
+      "why": "Its part changed.",
+      "attempt": "The right bumper sets intake to 1."
+     }
+    ],
+    "hints": [
+     "The shape is: if { } else if { } else { }.",
+     "Backward is a power of -1."
+    ],
+    "done": "Right pulls in, left pushes out, and letting go stops it.",
+    "card": "Run the intake backward with the left bumper."
+   }
+  ]
+ },
+ "lines": [
+  {
+   "match": "flywheelPollen.setVelocity(0);",
+   "says": "Lets the first flywheel stop."
+  },
+  {
+   "match": "flywheelPollen2.setVelocity(0);",
+   "says": "Lets the second flywheel stop."
+  },
+  {
+   "match": "flywheelPollen.setVelocity(*);",
+   "says": "Asks the first flywheel to spin at $1."
+  },
+  {
+   "match": "flywheelPollen2.setVelocity(-*);",
+   "says": "Asks the second flywheel to spin at $1 the other way. They face each other, so both push the ball out."
+  },
+  {
+   "match": "double speed = flywheelPollen.getVelocity();",
+   "says": "Reads how fast the flywheel is spinning now, and keeps it in speed."
+  },
+  {
+   "match": "pollenServo.setPower(1);",
+   "says": "Runs the feeder, so balls go into the flywheels."
+  },
+  {
+   "match": "pollenServo.setPower(0);",
+   "says": "Stops the feeder."
+  },
+  {
+   "match": "intake.setPower(1);",
+   "says": "Runs the intake, so it pulls balls in."
+  },
+  {
+   "match": "intake.setPower(0);",
+   "says": "Stops the intake."
+  },
+  {
+   "match": "if (speed > *) {",
+   "says": "Asks: is the flywheel spinning faster than $1?"
+  },
+  {
+   "match": "if (gamepad1.a && speed > *) {",
+   "says": "Asks: is A held, and is the flywheel faster than $1?"
+  },
+  {
+   "match": "if (gamepad1.a) {",
+   "says": "Asks: is A held right now?"
+  },
+  {
+   "match": "if (gamepad1.b) {",
+   "says": "Asks: is B held right now?"
+  },
+  {
+   "match": "if (gamepad1.right_bumper) {",
+   "says": "Asks: is the right bumper held right now?"
+  }
+ ],
+ "review": {
+  "ask": "When does the feeder run?",
+  "code": "if (gamepad1.a && speed > 1900) {\n    pollenServo.setPower(1);\n}",
+  "options": [
+   {
+    "text": "When A is held and the wheels are fast",
+    "correct": true,
+    "says": "&& needs a yes to both questions."
+   },
+   {
+    "text": "When A is held, at any wheel speed",
+    "says": "&& needs both. A slow wheel makes the whole answer no."
+   },
+   {
+    "text": "When either one of the two is true",
+    "says": "&& means and also. Both have to be true."
+   }
+  ]
+ }
+}

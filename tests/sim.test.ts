@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Simulation, TICKS_PER_CM, normalizeDeg, MAX_LINES, MAX_LINE, ticksDue } from '../src/sim/simulation';
 import { FIELD_CM, ROBOT_HALF, TILE_CM } from '../src/sim/field';
-import { playWatch } from '../src/sim/watch';
 
 /* The robot has weight (RESPONSE_MS), so it rolls on briefly after the power is cut. On BRAKE,
    speeding up and slowing down take the same time, so distances are exact once it has come to
@@ -248,22 +247,6 @@ describe('the field holds the robot', () => {
     expect(s.motor('frontRight')!.ticks).toBeCloseTo(-wheelCm * TICKS_PER_CM, -1);
   });
 
-  it('a watch demo can reverse motors, so its readout matches the lesson code', () => {
-    const frames = playWatch({
-      robot: 'mecanum',
-      reverse: ['frontRight', 'backRight'],
-      start: { x: 182.88, y: 91.44, headingDeg: 0 },
-      withElements: false,
-      durationMs: 1000,
-      steps: [{ atMs: 0, motors: { frontLeft: 0.4, frontRight: 0.4, backLeft: 0.4, backRight: 0.4 } }],
-    });
-    const last = frames[frames.length - 1]!.snapshot;
-    expect(last.pose.y).toBeGreaterThan(91.44 + 40);
-    expect(last.pose.headingDeg).toBeCloseTo(0, 6);
-    expect(last.motors['frontRight']!.power).toBe(0.4);
-    expect(last.motors['frontRight']!.ticks).toBeGreaterThan(0);
-  });
-
   it('reversed motors report logical power and ticks while the wheels still drive forward', () => {
     const s = mec();
     for (const m of ['frontLeft', 'frontRight', 'backLeft', 'backRight']) s.setMotorPower(m, 0.4);
@@ -359,24 +342,6 @@ describe('live TeleOp pacing', () => {
   it('does not try to catch up after the tab was hidden', () => {
     expect(ticksDue(0, 5_000).ticks).toBe(5);
     expect(ticksDue(0, 5_000).carryMs).toBe(0);
-  });
-});
-
-describe('watch.json playback', () => {
-  it('stops every motor on a step with "motors": {}', async () => {
-    const { playWatch } = await import('../src/sim/watch');
-    const frames = playWatch({
-      robot: 'tank',
-      durationMs: 2500,
-      steps: [
-        { atMs: 0, motors: { leftDrive: 1, rightDrive: 1 } },
-        { atMs: 500, motors: {} },
-      ],
-    });
-    const y = (i: number) => frames[i]!.snapshot.pose.y;
-    const n = frames.length;
-    expect(y(20)).not.toBeCloseTo(y(0), 1);
-    expect(y(n - 1)).toBeCloseTo(y(n - 5), 1);
   });
 });
 

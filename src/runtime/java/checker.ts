@@ -7,7 +7,7 @@ import { typeKey } from './interpreter';
 
 /* A conservative resolver and type checker.
 
-   javac reports an unknown name before running anything, and Tier 0 lessons 02 and 03
+   javac reports an unknown name before running anything, and the lessons on errors
    are built entirely on a kid reading that message. So misspellings have to be caught
    here, not at the moment the line happens to execute.
 

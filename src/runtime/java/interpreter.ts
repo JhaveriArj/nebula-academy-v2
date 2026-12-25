@@ -258,7 +258,7 @@ function runJavaUnguarded(source: string, options: RunOptions): RunResult {
 
   if (diagnostics.some((d) => d.severity === 'error')) return bail(diagnostics);
 
-  // Resolve names and types before running anything, as javac does. Tier 0 lessons 02
+  // Resolve names and types before running anything, as javac does. The lessons
   // and 03 depend on a misspelling being reported instead of half-executed.
   const semantic = check(unit);
   if (semantic.length) return bail([...diagnostics, ...semantic]);

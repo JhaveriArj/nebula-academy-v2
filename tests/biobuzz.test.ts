@@ -6,7 +6,7 @@ import { BioBuzz, flowerPoints, pushOutOfObstacles, radiusOf } from '../src/sim/
 import { FREE_SPEED, Simulation } from '../src/sim/simulation';
 import { runClub } from '../src/club/run';
 import { explainLine } from '../src/club/lines';
-import sharedLines from '../content/club/lines.json';
+import sharedLines from '../content/learn/lines.json';
 import type { Scene } from '../src/club/types';
 
 const at = (x: number, y: number, more = {}) => new Simulation({ robot: 'club', start: { x, y, headingDeg: 0 }, game: { name: 'biobuzz' }, ...more });

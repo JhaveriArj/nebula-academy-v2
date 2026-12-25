@@ -11,7 +11,7 @@ import type { Facts, Goal, Help, Scene, Test, When } from './types';
    program that does the job passes. The code facts are for help, to say which line to look at. */
 
 /** Things only visible while the program runs. */
-export interface Seen { left: number; right: number; farthestCm: number; stillMs: number; intakeRan: boolean }
+export interface Seen { left: number; right: number; farthestCm: number; widestCm: number; firstTurn: 'left' | 'right' | 'none'; stillMs: number; intakeRan: boolean; intakeOut: boolean; startMs: number; ran: string[]; atOnce: number }
 
 export function measure(run: RunResult, sim: Simulation, scene: Scene, source: string, starter: string, seen: Seen): Facts {
   const { start, zone } = scene;
@@ -43,6 +43,14 @@ export function measure(run: RunResult, sim: Simulation, scene: Scene, source: s
     rightPower: seen.right,
     /** How far ahead of the start it ever got, and its longest rest between two moves. */
     farthestCm: Math.round(seen.farthestCm),
+    /** How far to either side of its start line it ever got. */
+    widestCm: Math.round(seen.widestCm),
+    /** When it first moved, which motors ever had power, in order, and the most that had it at once. */
+    startSeconds: Math.round(seen.startMs / 100) / 10,
+    motorsRun: seen.ran.join(' '),
+    motorsAtOnce: seen.atOnce,
+    /** The way it first turned more than 30 degrees. */
+    firstTurn: seen.firstTurn,
     restSeconds: Math.round(seen.stillMs / 100) / 10,
     motorsOff: (sim.atProgramEnd?.drivePowers ?? [0]).every((p) => p === 0),
     wallAheadCm: Math.round(sim.distanceCm()),
@@ -61,6 +69,8 @@ export function measure(run: RunResult, sim: Simulation, scene: Scene, source: s
     held: sim.game?.held ?? 0,
     parked: (score?.park ?? 0) > 0,
     intakeRan: seen.intakeRan,
+    /** It ran backward, to push a piece out. */
+    intakeOut: seen.intakeOut,
     intakeOn: Math.abs(sim.motors.get('intake')?.shaftTicksS ?? 0) > 200,
     tips: score?.tips ?? 0,
     points: score?.total ?? 0,

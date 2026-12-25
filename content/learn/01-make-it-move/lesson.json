@@ -1,0 +1,425 @@
+{
+ "id": "make-it-move",
+ "minutes": 8,
+ "scene": {
+  "robot": "tank",
+  "look": "club",
+  "field": "plain",
+  "start": {
+   "x": 91.44,
+   "y": 22.86,
+   "headingDeg": 0
+  },
+  "periodMs": 15000,
+  "zone": {
+   "x0": 54,
+   "y0": 90,
+   "x1": 129,
+   "y1": 170,
+   "label": "Stop here"
+  }
+ },
+ "words": {
+  "code": "The lines a robot follows. This code is written in Java, the language most robot teams here use.",
+  "power": "How hard a motor turns the wheels. 0 is off and 1 is full power.",
+  "milliseconds": "Tiny pieces of time. 1000 milliseconds is one second."
+ },
+ "tryIt": {
+  "title": "This robot stops too soon",
+  "says": "It should stop in the orange box. The [[code]] beside it tells it what to do. Press Run and watch.",
+  "code": "show.java",
+  "what": "It drove {forwardCm} cm and stopped before the box.",
+  "why": "The code ran the wheels for one second and then turned them off.",
+  "next": "One number in the code sets how long it drives. Next, find out what each line does."
+ },
+ "guess": {
+  "title": "What each line does",
+  "says": "[[Power|power]] is how hard the wheels turn. Time is in [[milliseconds]].",
+  "rows": [
+   {
+    "code": "leftDrive.setPower(0.5);",
+    "says": "Run the left wheels at half power."
+   },
+   {
+    "code": "rightDrive.setPower(0);",
+    "says": "Keep the right wheels off."
+   },
+   {
+    "code": "sleep(1000);",
+    "says": "Wait one second while the wheels run."
+   }
+  ],
+  "ask": "Only the left wheels have power. What will the robot do?",
+  "code": "one-side.java",
+  "saw": "It turned {turnedDeg} degrees to the right.",
+  "options": [
+   {
+    "text": "Turn to the right",
+    "correct": true,
+    "says": "The left side drove around the right side, which stayed where it was."
+   },
+   {
+    "text": "Turn to the left",
+    "says": "It went the other way. The left side moved, so it swung around the right side."
+   },
+   {
+    "text": "Drive straight, but slower",
+    "says": "The right wheels were off, so that side stayed put and the left side drove around it."
+   }
+  ]
+ },
+ "change": {
+  "title": "Get it to the box",
+  "ask": "Change one number so the robot stops in the orange box.",
+  "code": "show.java",
+  "goals": [
+   {
+    "label": "It stops in the orange box",
+    "when": {
+     "inZone": true
+    },
+    "missed": "It drove {forwardCm} cm."
+   },
+   {
+    "label": "It drives straight",
+    "when": {
+     "turnedDeg": {
+      "lt": 8
+     }
+    },
+    "missed": "It turned {turnedDeg} degrees."
+   }
+  ],
+  "help": [
+   {
+    "id": "error",
+    "when": {
+     "error": {
+      "has": "."
+     }
+    },
+    "say": "Java stopped at line {errorLine}, so the robot never started.",
+    "why": "Something besides the number changed.",
+    "attempt": "Press Start again, then change only the number."
+   },
+   {
+    "id": "same",
+    "when": {
+     "unchanged": true
+    },
+    "say": "It drove {forwardCm} cm again.",
+    "why": "The code is the same as before.",
+    "attempt": "Find sleep(1000) and change the 1000."
+   },
+   {
+    "id": "one-wheel",
+    "when": {
+     "error": "",
+     "turnedDeg": {
+      "gt": 8
+     }
+    },
+    "say": "It turned {turnedDeg} degrees instead of driving straight.",
+    "why": "The left wheels got power {leftPower} and the right wheels got {rightPower}. The faster side drives around the slower side.",
+    "attempt": "Give both sides the same power."
+   },
+   {
+    "id": "far",
+    "when": {
+     "error": "",
+     "forwardCm": {
+      "gt": 123
+     }
+    },
+    "say": "It drove {forwardCm} cm and went past the box.",
+    "why": "The wheels ran for too long.",
+    "attempt": "Use a smaller number in sleep."
+   },
+   {
+    "id": "short",
+    "when": {
+     "error": "",
+     "forwardCm": {
+      "lt": 91
+     }
+    },
+    "say": "It drove {forwardCm} cm and stopped before the box.",
+    "why": "The wheels did not run for long enough.",
+    "attempt": "Use a bigger number in sleep."
+   }
+  ],
+  "hints": [
+   "The number to change is the time, inside sleep.",
+   "One second took it halfway. Try twice as long."
+  ],
+  "done": "It drove {forwardCm} cm and stopped in the box. More time means more distance."
+ },
+ "build": {
+  "title": "Write your own move",
+  "ask": "This robot has no power yet. Choose both powers and the time, so it drives straight and stops in the box.",
+  "code": "start.java",
+  "goals": [
+   {
+    "label": "It stops in the orange box",
+    "when": {
+     "inZone": true
+    },
+    "missed": "It drove {forwardCm} cm."
+   },
+   {
+    "label": "It drives straight",
+    "when": {
+     "turnedDeg": {
+      "lt": 8
+     }
+    },
+    "missed": "It turned {turnedDeg} degrees."
+   },
+   {
+    "label": "The motors are off at the end",
+    "when": {
+     "motorsOff": true
+    },
+    "missed": "A motor was still on when the code ended."
+   }
+  ],
+  "help": [
+   {
+    "id": "error",
+    "when": {
+     "error": {
+      "has": "."
+     }
+    },
+    "say": "Java stopped at line {errorLine}, so the robot never started.",
+    "why": "One of the lines is missing a piece.",
+    "attempt": "Press Start again, then change only the numbers."
+   },
+   {
+    "id": "one-wheel",
+    "when": {
+     "error": "",
+     "turnedDeg": {
+      "gt": 8
+     }
+    },
+    "say": "It turned {turnedDeg} degrees instead of driving straight.",
+    "why": "The left wheels got power {leftPower} and the right wheels got {rightPower}. The faster side drives around the slower side.",
+    "attempt": "Give both sides the same power."
+   },
+   {
+    "id": "backward",
+    "when": {
+     "error": "",
+     "leftPower": {
+      "lt": 0
+     }
+    },
+    "say": "It pushed against the wall behind it.",
+    "why": "A power below zero runs the wheels backward.",
+    "attempt": "Take out the minus signs."
+   },
+   {
+    "id": "still",
+    "when": {
+     "error": "",
+     "leftPower": 0,
+     "rightPower": 0
+    },
+    "say": "The robot stood still.",
+    "why": "Both powers are 0, so nothing turns the wheels.",
+    "attempt": "Give both sides a power, like 0.5."
+   },
+   {
+    "id": "seconds",
+    "when": {
+     "error": "",
+     "seconds": {
+      "lt": 0.2
+     }
+    },
+    "say": "It moved {forwardCm} cm.",
+    "why": "The number in sleep is a tiny piece of time. 1000 of them make one second.",
+    "attempt": "Try 2000."
+   },
+   {
+    "id": "far",
+    "when": {
+     "error": "",
+     "forwardCm": {
+      "gt": 123
+     }
+    },
+    "say": "It drove {forwardCm} cm and went past the box.",
+    "why": "The wheels ran for too long.",
+    "attempt": "Use a smaller number in sleep."
+   },
+   {
+    "id": "short",
+    "when": {
+     "error": "",
+     "forwardCm": {
+      "lt": 91
+     }
+    },
+    "say": "It drove {forwardCm} cm and stopped before the box.",
+    "why": "The wheels did not run for long enough.",
+    "attempt": "Use a bigger number in sleep."
+   }
+  ],
+  "hints": [
+   "Each side needs a power between 0 and 1. Use the same number twice.",
+   "Half power is 0.5. At that power, two seconds reaches the box."
+  ],
+  "done": "It drove {forwardCm} cm and stopped in the box. You chose every number.",
+  "small": {
+   "title": "A smaller step",
+   "ask": "The left wheels already have power. Give the right wheels the same power, so the robot drives straight into the box.",
+   "code": "small.java",
+   "done": "Both sides push the same, so it drives straight. Now set all the numbers in your own code."
+  },
+  "worked": {
+   "code": "worked.java",
+   "says": "This robot drives in a curve, because its two powers are different. See how each side gets a power, then a time, then 0."
+  }
+ },
+ "end": {
+  "learned": "You just learned to set the power and the time of a move.",
+  "next": "Next you will use it to put moves in order, like a story.",
+  "practice": [
+   {
+    "title": "Slow and gentle",
+    "ask": "Something breakable is on this robot. Reach the same box, but keep both powers at 0.3 or less.",
+    "code": "gentle.java",
+    "goals": [
+     {
+      "label": "It stops in the orange box",
+      "when": {
+       "inZone": true
+      },
+      "missed": "It drove {forwardCm} cm."
+     },
+     {
+      "label": "It never uses more than 0.3 power",
+      "when": {
+       "leftPower": {
+        "lt": 0.31
+       },
+       "rightPower": {
+        "lt": 0.31
+       }
+      },
+      "missed": "The power was {leftPower}."
+     },
+     {
+      "label": "It drives straight",
+      "when": {
+       "turnedDeg": {
+        "lt": 8
+       }
+      },
+      "missed": "It turned {turnedDeg} degrees."
+     }
+    ],
+    "help": [
+     {
+      "id": "error",
+      "when": {
+       "error": {
+        "has": "."
+       }
+      },
+      "say": "Java stopped at line {errorLine}, so the robot never started.",
+      "why": "Something besides the numbers changed.",
+      "attempt": "Press Start again, then change only the numbers."
+     },
+     {
+      "id": "one-wheel",
+      "when": {
+       "error": "",
+       "turnedDeg": {
+        "gt": 8
+       }
+      },
+      "say": "It turned {turnedDeg} degrees instead of driving straight.",
+      "why": "The left wheels got power {leftPower} and the right wheels got {rightPower}. The faster side drives around the slower side.",
+      "attempt": "Give both sides the same power."
+     },
+     {
+      "id": "fast",
+      "when": {
+       "leftPower": {
+        "gt": 0.3
+       }
+      },
+      "say": "It drove at power {leftPower}.",
+      "why": "That is too hard for a robot carrying something breakable.",
+      "attempt": "Use 0.3 or less for both sides."
+     },
+     {
+      "id": "far",
+      "when": {
+       "error": "",
+       "forwardCm": {
+        "gt": 123
+       }
+      },
+      "say": "It drove {forwardCm} cm and went past the box.",
+      "why": "The wheels ran for too long.",
+      "attempt": "Use a smaller number in sleep."
+     },
+     {
+      "id": "short",
+      "when": {
+       "forwardCm": {
+        "lt": 91
+       }
+      },
+      "say": "It drove {forwardCm} cm and stopped before the box.",
+      "why": "Less power means it covers less floor in the same time.",
+      "attempt": "Give it more time in sleep."
+     }
+    ],
+    "hints": [
+     "Lower both powers, then press Run to see how far it gets.",
+     "At half the power, it needs about twice the time."
+    ],
+    "done": "It stopped in the box at power {leftPower}. Slow moves need more time.",
+    "card": "Reach the same box with less power."
+   }
+  ]
+ },
+ "lines": [
+  {
+   "match": "// TODO: *",
+   "says": "A note for you: $1."
+  },
+  {
+   "match": "leftDrive.setPower(*);",
+   "says": "Runs the left wheels at power $1. They keep going until another line changes that."
+  },
+  {
+   "match": "rightDrive.setPower(*);",
+   "says": "Runs the right wheels at power $1."
+  }
+ ],
+ "review": {
+  "ask": "How do you make this robot drive for longer?",
+  "code": "leftDrive.setPower(0.5);\nrightDrive.setPower(0.5);\nsleep(1000);",
+  "options": [
+   {
+    "text": "Put a bigger number in sleep",
+    "correct": true,
+    "says": "That number is how long the wheels run before the next line."
+   },
+   {
+    "text": "Take out the sleep line",
+    "says": "Then the next lines turn the wheels off right away."
+   },
+   {
+    "text": "Put a bigger number in setPower",
+    "says": "That makes it faster. The time stays the same."
+   }
+  ]
+ }
+}

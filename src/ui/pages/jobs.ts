@@ -1,16 +1,15 @@
-import jobs from '../../../content/club/jobs.json';
-import { clubHref, clubPath } from '../../club/loader';
-import { clubPassed } from '../../progress/store';
+import jobs from '../../../content/learn/jobs.json';
+import { learnHref, lessonFor } from '../../learn/course';
+import { learnPassed } from '../../progress/store';
 import { el } from '../dom';
 
 /* Real jobs on a team's robot, and the lessons that get you ready. Being ready means you have
    done the lessons. It does not certify anybody, so the card says to work with someone. */
 
 export function jobsPage(): HTMLElement {
-  const stop = (n: number) => clubPath.path.find((s) => s.n === n)!;
   const page = el('div', { class: 'jobs' });
   const card = (job: (typeof jobs)[number]): HTMLElement => {
-    const left = job.lessons.map(stop).filter((s) => !clubPassed(s.id));
+    const left = job.lessons.map((id) => lessonFor(id)!).filter((s) => !learnPassed(s.id));
     const ready = left.length === 0;
     const list = el('div', { class: 'job-list', hidden: !ready },
       el('h3', { text: 'Checklist' }),
@@ -27,7 +26,7 @@ export function jobsPage(): HTMLElement {
         el('h2', { id: `job-${job.id}`, text: job.title }),
         ready ? el('p', { class: 'job-ready', text: '✓ Ready to try' }) : null),
       el('p', { text: job.why }),
-      ready ? null : el('p', { class: 'job-first no-print' }, 'First, do ', ...left.flatMap((s, i) => [i === 0 ? '' : i === left.length - 1 ? ' and ' : ', ', el('a', { href: clubHref(s.id), text: `lesson ${s.n}, ${s.title}` })]), '.'),
+      ready ? null : el('p', { class: 'job-first no-print' }, 'First, do ', ...left.flatMap((s, i) => [i === 0 ? '' : i === left.length - 1 ? ' and ' : ', ', el('a', { href: learnHref(s.id), text: `lesson ${s.n}, ${s.title}` })]), '.'),
       ready ? null : el('button', { type: 'button', class: 'btn no-print', 'aria-expanded': 'false', text: 'Look at the checklist', onclick: (e: Event) => {
         const b = e.currentTarget as HTMLElement;
         list.hidden = !list.hidden;

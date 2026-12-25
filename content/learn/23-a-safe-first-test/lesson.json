@@ -1,0 +1,508 @@
+{
+ "id": "a-safe-first-test",
+ "minutes": 12,
+ "scene": {
+  "robot": "tank",
+  "look": "club",
+  "field": "plain",
+  "start": {
+   "x": 183,
+   "y": 100,
+   "headingDeg": 0
+  },
+  "periodMs": 10000
+ },
+ "words": {
+  "on blocks": "The robot sits on something solid, so no wheel touches the floor. If a wheel turns, nothing drives away.",
+  "code lead": "The teammate who checks code before it goes on the robot."
+ },
+ "tryIt": {
+  "title": "Too much, too soon",
+  "says": "Someone wrote a program for a robot that has never moved, and made it go at full power. Here nothing can get hurt. Press Run.",
+  "code": "fast.java",
+  "what": "It went {forwardCm} cm in two seconds.",
+  "why": "Both motors ran at full power for two seconds. Nobody could reach the stop button in time.",
+  "next": "A first test should be slow and short, with the robot on blocks."
+ },
+ "guess": {
+  "title": "One motor at a time",
+  "says": "Put the robot [[on blocks]] and watch the wheels. Each motor gets a small push, then stops.",
+  "rows": [
+   {
+    "code": "leftDrive.setPower(0.2);",
+    "says": "Slow."
+   },
+   {
+    "code": "sleep(500);",
+    "says": "Half a second."
+   },
+   {
+    "code": "leftDrive.setPower(0);",
+    "says": "Off again before the next one."
+   }
+  ],
+  "ask": "What will you see the wheels do?",
+  "code": "show.java",
+  "saw": "Each side ran on its own. Here the robot was on the floor, so it wiggled.",
+  "options": [
+   {
+    "text": "Left turns and stops, then right",
+    "correct": true,
+    "says": "The left motor is off before the right one starts."
+   },
+   {
+    "text": "Both sides turn at the same time",
+    "says": "leftDrive goes back to 0 before rightDrive gets any power."
+   },
+   {
+    "text": "Left turns, and it keeps on turning",
+    "says": "setPower(0) stops it after half a second."
+   }
+  ]
+ },
+ "change": {
+  "title": "Make it safe to watch",
+  "ask": "Change the numbers in this program, so it uses 0.3 power or less, for one second or less.",
+  "code": "fast.java",
+  "goals": [
+   {
+    "label": "It moves",
+    "when": {
+     "forwardCm": {
+      "gt": 1
+     }
+    },
+    "missed": "It did not move at all."
+   },
+   {
+    "label": "It never uses more than 0.3 power",
+    "when": {
+     "leftPower": {
+      "lt": 0.31,
+      "gt": -0.31
+     },
+     "rightPower": {
+      "lt": 0.31,
+      "gt": -0.31
+     }
+    },
+    "missed": "A motor got more than 0.3."
+   },
+   {
+    "label": "It is over within a second",
+    "when": {
+     "seconds": {
+      "lt": 1.2
+     }
+    },
+    "missed": "It ran for {seconds} seconds."
+   }
+  ],
+  "help": [
+   {
+    "id": "error",
+    "when": {
+     "error": {
+      "has": "."
+     }
+    },
+    "say": "Java stopped at line {errorLine}, so the robot never started.",
+    "why": "A name or a bracket on that line is not right.",
+    "attempt": "Compare it with a line that works."
+   },
+   {
+    "id": "same",
+    "when": {
+     "unchanged": true
+    },
+    "say": "It ran at full power again.",
+    "why": "The code is the same as before.",
+    "attempt": "Change both 1s to 0.2, and 2000 to 500."
+   },
+   {
+    "id": "fast",
+    "when": {
+     "leftPower": {
+      "gt": 0.3
+     }
+    },
+    "say": "It ran at {leftPower} power.",
+    "why": "That is too much for a first test.",
+    "attempt": "Change both powers to 0.2."
+   },
+   {
+    "id": "fast-right",
+    "when": {
+     "rightPower": {
+      "gt": 0.3
+     }
+    },
+    "say": "The right side ran at {rightPower} power.",
+    "why": "Only one side is slower.",
+    "attempt": "Change both powers to 0.2."
+   },
+   {
+    "id": "long",
+    "when": {
+     "seconds": {
+      "gt": 1.1
+     }
+    },
+    "say": "It ran for {seconds} seconds.",
+    "why": "A short test is easier to stop.",
+    "attempt": "Change the sleep to 500."
+   },
+   {
+    "id": "still",
+    "when": {
+     "error": ""
+    },
+    "say": "It hardly moved.",
+    "why": "The numbers are too small to see.",
+    "attempt": "Try 0.2 power and 500."
+   }
+  ],
+  "hints": [
+   "There are three numbers to change.",
+   "0.2, 0.2 and 500 work well."
+  ],
+  "done": "It moves a little, and then it is over."
+ },
+ "build": {
+  "title": "Write a motor test",
+  "ask": "Teams run a test like this on a new robot. The left motor is done. Test the right motor the same way, on its own, then show the [[code lead]].",
+  "code": "start.java",
+  "goals": [
+   {
+    "label": "Both motors get a turn",
+    "when": {
+     "motorsRun": {
+      "has": "(?=.*leftDrive)(?=.*rightDrive)"
+     }
+    },
+    "missed": "Only one motor ran."
+   },
+   {
+    "label": "One motor at a time",
+    "when": {
+     "motorsAtOnce": 1
+    },
+    "missed": "Two motors ran at once."
+   },
+   {
+    "label": "It never uses more than 0.3 power",
+    "when": {
+     "leftPower": {
+      "lt": 0.31,
+      "gt": -0.31
+     },
+     "rightPower": {
+      "lt": 0.31,
+      "gt": -0.31
+     }
+    },
+    "missed": "A motor got more than 0.3."
+   },
+   {
+    "label": "The motors are off at the end",
+    "when": {
+     "motorsOff": true
+    },
+    "missed": "A motor was still on when the code ended."
+   }
+  ],
+  "help": [
+   {
+    "id": "error",
+    "when": {
+     "error": {
+      "has": "."
+     }
+    },
+    "say": "Java stopped at line {errorLine}, so the robot never started.",
+    "why": "A name or a bracket on that line is not right.",
+    "attempt": "Compare it with a line that works."
+   },
+   {
+    "id": "same",
+    "when": {
+     "unchanged": true
+    },
+    "say": "Only the left motor ran.",
+    "why": "There is no test for the right one yet.",
+    "attempt": "Under the left test, write the same three lines for rightDrive."
+   },
+   {
+    "id": "one",
+    "when": {
+     "motorsRun": {
+      "lacks": "rightDrive"
+     }
+    },
+    "say": "The right motor never ran.",
+    "why": "Its lines are missing, or its power is 0.",
+    "attempt": "Give rightDrive a power of 0.2, sleep for 500, then 0."
+   },
+   {
+    "id": "both",
+    "when": {
+     "motorsAtOnce": 2
+    },
+    "say": "Both motors ran at the same time.",
+    "why": "You could not tell which wheel belongs to which name.",
+    "attempt": "Stop leftDrive before you start rightDrive."
+   },
+   {
+    "id": "fast",
+    "when": {
+     "rightPower": {
+      "gt": 0.3
+     }
+    },
+    "say": "The right motor ran at {rightPower}.",
+    "why": "A test should be slow enough to stop by hand signal.",
+    "attempt": "Use 0.2."
+   },
+   {
+    "id": "on",
+    "when": {
+     "motorsOff": false
+    },
+    "say": "The right motor was still on when the code ended.",
+    "why": "A test should leave everything off.",
+    "attempt": "End with rightDrive.setPower(0);"
+   },
+   {
+    "id": "other",
+    "when": {
+     "error": ""
+    },
+    "say": "The test is not finished.",
+    "why": "Each motor needs a turn of its own.",
+    "attempt": "Power 0.2, sleep 500, power 0, for each one."
+   }
+  ],
+  "hints": [
+   "Copy the three lines and change the name.",
+   "The lines are: rightDrive.setPower(0.2); sleep(500); rightDrive.setPower(0);"
+  ],
+  "done": "If the wrong wheel turns, or it turns the wrong way, you know which name to check.",
+  "small": {
+   "title": "A smaller step",
+   "ask": "Both motors run at once here, because the left one is stopped too late. Move its stop line up, to right after its sleep.",
+   "code": "small.java",
+   "done": "One motor, then the next. Now add the right motor to your own code.",
+   "help": [
+    {
+     "id": "error",
+     "when": {
+      "error": {
+       "has": "."
+      }
+     },
+     "say": "Java stopped at line {errorLine}, so the robot never started.",
+     "why": "A name or a bracket on that line is not right.",
+     "attempt": "Compare it with a line that works."
+    },
+    {
+     "id": "same",
+     "when": {
+      "unchanged": true
+     },
+     "say": "Both motors ran at the same time.",
+     "why": "The code is the same as before.",
+     "attempt": "Move leftDrive.setPower(0); up, under sleep(500);"
+    },
+    {
+     "id": "one",
+     "when": {
+      "motorsRun": {
+       "lacks": "rightDrive"
+      }
+     },
+     "say": "The right motor never ran.",
+     "why": "Its lines are missing, or its power is 0.",
+     "attempt": "Give rightDrive a power of 0.2, sleep for 500, then 0."
+    },
+    {
+     "id": "both",
+     "when": {
+      "motorsAtOnce": 2
+     },
+     "say": "Both motors ran at the same time.",
+     "why": "You could not tell which wheel belongs to which name.",
+     "attempt": "Stop leftDrive before you start rightDrive."
+    },
+    {
+     "id": "fast",
+     "when": {
+      "rightPower": {
+       "gt": 0.3
+      }
+     },
+     "say": "The right motor ran at {rightPower}.",
+     "why": "A test should be slow enough to stop by hand signal.",
+     "attempt": "Use 0.2."
+    },
+    {
+     "id": "on",
+     "when": {
+      "motorsOff": false
+     },
+     "say": "The right motor was still on when the code ended.",
+     "why": "A test should leave everything off.",
+     "attempt": "End with rightDrive.setPower(0);"
+    },
+    {
+     "id": "other",
+     "when": {
+      "error": ""
+     },
+     "say": "The test is not finished.",
+     "why": "Each motor needs a turn of its own.",
+     "attempt": "Power 0.2, sleep 500, power 0, for each one."
+    }
+   ]
+  },
+  "worked": {
+   "code": "worked.java",
+   "says": "This test moves nothing. It shows what the distance sensor sees, so you can hold a hand in front of it and check."
+  }
+ },
+ "end": {
+  "learned": "You just learned to test one motor at a time, slowly.",
+  "next": "Next you will use it to finish a real job for the team.",
+  "list": {
+   "title": "Before you press start on a real robot",
+   "says": "Go through this with the code lead or a mentor. Do every line, every time.",
+   "items": [
+    "The code lead said yes to this test.",
+    "You are working on a copy, so the team's code is safe.",
+    "The robot is on blocks, and no wheel touches anything.",
+    "Hands, hair, sleeves and cables are away from anything that moves.",
+    "Everybody near the robot knows it is about to run.",
+    "One person is ready to press stop, and does nothing else.",
+    "You said what should happen, out loud, before you pressed start."
+   ],
+   "note": "Your team may have more rules than these. Ask before your first test, and follow theirs."
+  },
+  "practice": [
+   {
+    "title": "Say which motor it is",
+    "ask": "With the robot on blocks, it helps to see a name on the screen. Before each motor runs, show left or right on the driver's screen.",
+    "code": "practice.java",
+    "goals": [
+     {
+      "label": "Both motors get a turn",
+      "when": {
+       "motorsRun": {
+        "has": "(?=.*leftDrive)(?=.*rightDrive)"
+       }
+      },
+      "missed": "Only one motor ran."
+     },
+     {
+      "label": "One motor at a time",
+      "when": {
+       "motorsAtOnce": 1
+      },
+      "missed": "Two motors ran at once."
+     },
+     {
+      "label": "The screen says left, then right",
+      "when": {
+       "screenSaid": {
+        "has": "left[\\s\\S]*right"
+       }
+      },
+      "missed": "The screen did not show both names."
+     }
+    ],
+    "help": [
+     {
+      "id": "error",
+      "when": {
+       "error": {
+        "has": "."
+       }
+      },
+      "say": "Java stopped at line {errorLine}, so the robot never started.",
+      "why": "A name or a bracket on that line is not right.",
+      "attempt": "Compare it with a line that works."
+     },
+     {
+      "id": "same",
+      "when": {
+       "unchanged": true
+      },
+      "say": "The screen stayed blank.",
+      "why": "The code is the same as before.",
+      "attempt": "Before the left motor runs, write telemetry.addData(\"Testing\", \"left\"); and telemetry.update();"
+     },
+     {
+      "id": "one",
+      "when": {
+       "screenSaid": {
+        "has": "left"
+       }
+      },
+      "say": "The screen said left the whole time.",
+      "why": "There is no message for the right motor.",
+      "attempt": "Do the same before rightDrive runs, with \"right\"."
+     },
+     {
+      "id": "none",
+      "when": {
+       "error": ""
+      },
+      "say": "The screen did not show both names.",
+      "why": "A message is missing, or its update is.",
+      "attempt": "Each message needs addData, then update."
+     }
+    ],
+    "hints": [
+     "Two lines before each motor.",
+     "telemetry.addData(\"Testing\", \"left\"); then telemetry.update();"
+    ],
+    "done": "Now the person watching the wheels knows which one should turn.",
+    "card": "Show the name of the motor you are testing."
+   }
+  ]
+ },
+ "lines": [
+  {
+   "match": "leftDrive.setPower(0);",
+   "says": "Stops the left motor."
+  },
+  {
+   "match": "rightDrive.setPower(0);",
+   "says": "Stops the right motor."
+  },
+  {
+   "match": "telemetry.addData(\"Wall\", distanceSensor.getDistance(DistanceUnit.CM));",
+   "says": "Gets a line ready with the distance to the wall."
+  },
+  {
+   "match": "// *",
+   "says": "A note for you: $1"
+  }
+ ],
+ "review": {
+  "ask": "Why does a motor test run one motor at a time?",
+  "options": [
+   {
+    "text": "So you can see which wheel each name runs",
+    "correct": true,
+    "says": "If the wrong wheel turns, you know which name to check."
+   },
+   {
+    "text": "Because two motors use too much battery",
+    "says": "Robots run many motors at once. This is about seeing what each one does."
+   },
+   {
+    "text": "So that the test takes longer to finish",
+    "says": "Short is better. One at a time makes it clear what you are looking at."
+   }
+  ]
+ }
+}

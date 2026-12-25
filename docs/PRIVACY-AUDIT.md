@@ -9,11 +9,13 @@ records how that was checked, so it can be checked again.
 1. `npm run build` with the same settings as the live site (`.env.local` holding the Supabase
    URL and anon key, as GitHub Actions has).
 2. `npx vite preview --port 5200`.
-3. In a fresh browser profile, open every route (`#/`, `#/chart`, two lessons, `#/progress`,
-   `#/mentor`, a mentor guide, `#/about`, `#/class/<code>`), scroll the home page to the end,
-   run lesson 1 and press Check, and record every request, cookie and storage key.
+3. In a fresh browser profile, open every route (`#/`, `#/learn`, two lessons, `#/drive`, `#/progress`,
+   `#/mentor`, a mentor sheet, `#/about`, `#/class/<code>`), scroll the home page to the end,
+   run lesson 1, and record every request, cookie and storage key.
 
 ## Result, 2026-11-12
+
+This was measured before the one course replaced the older lessons. Run it again before going live.
 
 Before: every page load fetched two stylesheets from `fonts.googleapis.com` and three font files
 from `fonts.gstatic.com`. That sends the visitor's IP address, browser and the page's address to
@@ -29,8 +31,8 @@ After, on every route:
 
 - Cookies: none. sessionStorage: none. Service workers: none. No analytics, no third-party script,
   no font or image from another origin.
-- localStorage, on this device only: `nebula.progress.v1` (passed lessons, drafts of code, mode,
-  display settings; exported and imported as a file from Progress), and only if classes are used,
+- localStorage, on this device only: `nebula.progress.v2` (passed lessons, drafts of code, display
+  settings; exported and imported as a file from Progress), and only if classes are used,
   `nebula-class-v1` (the kid's class code, nickname, member id and secret token) and
   `nebula-mentor-classes-v1` (classes this mentor made, with their mentor keys).
 

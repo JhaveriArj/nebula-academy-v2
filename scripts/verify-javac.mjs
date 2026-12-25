@@ -1,17 +1,17 @@
 #!/usr/bin/env node
 /* The real-javac gate from docs/ARCHITECTURE.md.
 
-   Compiles every starter.java and solution.java against generated real .java stubs of the
+   Compiles every lesson program against generated real .java stubs of the
    mocked FTC SDK, proving a kid's code would compile in Android Studio. This is the
    guarantee behind "the code you write here pastes in unchanged".
 
    Java requires a public class to live in a file named after it, and lesson files are
-   named starter.java and solution.java, so each one is copied to <ClassName>.java in a
+   named start.java, solution.java and so on, so each one is copied to <ClassName>.java in a
    temp directory first. That is also a check in itself: a lesson whose public class name
    could not be found would not compile in a real project either.
 
-   Club Path programs in content/club are held to the same rule. The ones named broken-*.java are
-   broken on purpose: those must fail, on the line written after their name in BROKEN below, so
+   The ones named broken-*.java are broken on purpose: those must fail, on the line written
+   after their name in tests/broken-lines.json, so
    the line number a learner reads here is the one Android Studio would show. */
 import { execFile, execFileSync, execSync } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -53,12 +53,6 @@ if (!javac) {
   process.exit(0);
 }
 
-const tiers = join(ROOT, 'content/tiers');
-if (!existsSync(tiers)) {
-  console.log('verify:javac  no lessons yet, nothing to compile.');
-  process.exit(0);
-}
-
 const walk = (dir, match, out = []) => {
   for (const name of readdirSync(dir)) {
     const p = join(dir, name);
@@ -68,16 +62,14 @@ const walk = (dir, match, out = []) => {
   return out;
 };
 
-/** First error line in real javac. tests/club.test.ts holds the site's own Java to the same lines. */
+/** First error line in real javac. tests/learn.test.ts holds the site's own Java to the same lines. */
 const BROKEN = JSON.parse(readFileSync(join(ROOT, 'tests/broken-lines.json'), 'utf8'));
 
 const lessonFiles = [
-  ...walk(tiers, (n) => n === 'starter.java' || n === 'solution.java'),
-  ...walk(join(ROOT, 'content/club'), (n) => /^(show|start|worked|broken|solution).*\.java$/.test(n)),
   ...walk(join(ROOT, 'content/arena'), (n) => n.endsWith('.java')),
   ...walk(join(ROOT, 'content/booth'), (n) => n.endsWith('.java')),
   ...walk(join(ROOT, 'content/drive'), (n) => n.endsWith('.java')),
-  ...walk(join(ROOT, 'content/samples'), (n) => n.endsWith('.java') && !n.startsWith('wrong-')),
+  ...walk(join(ROOT, 'content/learn'), (n) => n.endsWith('.java') && !n.startsWith('wrong-')),
   ...walk(join(ROOT, 'content/season'), (n) => n.endsWith('.java')),
 ];
 const stubDir = join(ROOT, 'ftc-stubs');
@@ -126,7 +118,7 @@ async function verify(file) {
   const dir = mkdtempSync(join(work, 'lesson-'));
   const target = join(dir, `${className}.java`);
   copyFileSync(file, target);
-  const wanted = BROKEN[relative.replace('content/club/', '')];
+  const wanted = BROKEN[relative.replace(/^content\/learn\//, '')];
 
   try {
     await run(javac, ['-nowarn', '-classpath', stubOut, '-d', dir, target]);

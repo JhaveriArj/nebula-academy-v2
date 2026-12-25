@@ -97,7 +97,7 @@ export const DC_MOTOR: NativeClass = {
   simple: 'DcMotor',
   kind: 'interface',
   extends: 'DcMotorSimple',
-  doc: 'A drive or mechanism motor. The core device of every lesson from Tier 0. `getDeviceName()` returns a description of the device type (`"Motor"`), as the real SDK does, not the configured name.',
+  doc: 'A drive or mechanism motor. The core device of every lesson. `getDeviceName()` returns a description of the device type (`"Motor"`), as the real SDK does, not the configured name.',
   methods: [
     {
       name: 'setMode',

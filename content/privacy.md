@@ -27,7 +27,7 @@ storage. It holds:
 
 - which lessons are passed, and when;
 - the code written in each lesson;
-- display choices, such as Explorer or Builder mode and text size;
+- display choices, such as light or dark and text size;
 - on the Drive page: the code, the keys someone picked, which challenges are fixed, and the best
   practice score. These are never in a saved progress file.
 
@@ -50,7 +50,7 @@ States:
 
 - the class code;
 - a nickname the child types (we ask for a first name or a made-up name, never a full name);
-- which Go deeper lessons they pass, and when. Club Path lessons are not sent.
+- which lessons they pass, and when.
 
 Their code, their real name and everything else stay on the computer. The mentor can see the
 nicknames and passed lessons in their class. A child can leave the class at any time, and that

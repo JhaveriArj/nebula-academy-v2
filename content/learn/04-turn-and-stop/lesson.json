@@ -1,0 +1,468 @@
+{
+ "id": "turn-and-stop",
+ "minutes": 12,
+ "scene": {
+  "robot": "tank",
+  "look": "club",
+  "field": "biobuzz",
+  "preload": 0,
+  "start": {
+   "x": 80,
+   "y": 26.21,
+   "headingDeg": 0
+  },
+  "periodMs": 15000
+ },
+ "words": {
+  "LOADING ZONE": "The marked corner of the field where a robot can end its run. It is worth points.",
+  "auto": "The start of a match. The robot drives on its own code, and nobody touches the controls."
+ },
+ "tryIt": {
+  "title": "This robot turns the wrong way",
+  "says": "In [[auto]], a robot drives with no help. This one should end in the [[LOADING ZONE]], up on the left. Press Run.",
+  "code": "show.java",
+  "what": "It drove up the field, turned right and went the wrong way.",
+  "why": "The minus is on the right wheels, so the robot turns toward the right.",
+  "next": "You have seen every line here before. This time you put them together."
+ },
+ "guess": {
+  "title": "How a robot turns",
+  "says": "One side goes forward and the other goes backward. The robot turns on the spot.",
+  "rows": [
+   {
+    "code": "leftDrive.setPower(0.3);",
+    "says": "Left wheels forward."
+   },
+   {
+    "code": "rightDrive.setPower(-0.3);",
+    "says": "Right wheels backward."
+   },
+   {
+    "code": "sleep(1250);",
+    "says": "Long enough for a quarter turn."
+   }
+  ],
+  "ask": "Which way will it face at the end?",
+  "code": "spin.java",
+  "saw": "It turned {turnedDeg} degrees to the right.",
+  "options": [
+   {
+    "text": "To the right",
+    "correct": true,
+    "says": "It turns toward the side that goes backward."
+   },
+   {
+    "text": "To the left",
+    "says": "It went right. A robot turns toward the side that goes backward."
+   },
+   {
+    "text": "The same way as before",
+    "says": "It turned. The two sides pushed opposite ways, so it spun on the spot."
+   }
+  ]
+ },
+ "change": {
+  "title": "Turn the other way",
+  "ask": "Move the minus to the other side of the turn, so the robot goes left into the LOADING ZONE.",
+  "code": "show.java",
+  "goals": [
+   {
+    "label": "It ends in the LOADING ZONE",
+    "when": {
+     "parked": true
+    },
+    "missed": "It ended somewhere else on the field."
+   }
+  ],
+  "help": [
+   {
+    "id": "error",
+    "when": {
+     "error": {
+      "has": "."
+     }
+    },
+    "say": "Java stopped at line {errorLine}, so the robot never started.",
+    "why": "Something besides the minus changed.",
+    "attempt": "Press Start again, then move only the minus."
+   },
+   {
+    "id": "same",
+    "when": {
+     "unchanged": true
+    },
+    "say": "It turned right again.",
+    "why": "The code is the same as before.",
+    "attempt": "Under \"Turn left\", take the minus off one power and put it on the other."
+   },
+   {
+    "id": "no-turn",
+    "when": {
+     "turnedDeg": {
+      "lt": 45
+     }
+    },
+    "say": "It did not turn.",
+    "why": "Both sides pushed the same way.",
+    "attempt": "One power needs a minus and the other does not."
+   },
+   {
+    "id": "right",
+    "when": {
+     "turnedLeft": false,
+     "turnedDeg": {
+      "gt": 45
+     }
+    },
+    "say": "It turned right, away from the zone.",
+    "why": "The side with the minus is the side it turns toward.",
+    "attempt": "To turn left, put the minus on the left wheels."
+   },
+   {
+    "id": "other",
+    "when": {
+     "parked": false
+    },
+    "say": "It drove {forwardCm} cm up the field and missed the zone.",
+    "why": "One of the times or groups is not what it was.",
+    "attempt": "Press Start again and move the groups without changing the numbers."
+   }
+  ],
+  "hints": [
+   "Look under the note that says \"Turn left\".",
+   "The left wheels should go backward: -0.3. The right wheels go forward: 0.3."
+  ],
+  "done": "It turned left and stopped in the zone."
+ },
+ "build": {
+  "title": "Put the drive in order",
+  "ask": "Every group is right, but the order is wrong. Move the groups so the robot drives up the field, turns left and stops in the zone.",
+  "code": "start.java",
+  "goals": [
+   {
+    "label": "It ends in the LOADING ZONE",
+    "when": {
+     "parked": true
+    },
+    "missed": "It ended somewhere else on the field."
+   },
+   {
+    "label": "The motors are off at the end",
+    "when": {
+     "motorsOff": true
+    },
+    "missed": "A motor was still on when the code ended."
+   }
+  ],
+  "help": [
+   {
+    "id": "error",
+    "when": {
+     "error": {
+      "has": "."
+     }
+    },
+    "say": "Java stopped at line {errorLine}, so the robot never started.",
+    "why": "A line is missing a piece.",
+    "attempt": "Go to that line and compare it with one that works."
+   },
+   {
+    "id": "same",
+    "when": {
+     "unchanged": true
+    },
+    "say": "It turned at the wall, before it drove anywhere.",
+    "why": "The robot does the groups in the order you see them, and the turn is first.",
+    "attempt": "Move the \"Drive a long way\" group to the top."
+   },
+   {
+    "id": "right",
+    "when": {
+     "turnedLeft": false,
+     "turnedDeg": {
+      "gt": 45
+     }
+    },
+    "say": "It turned right, away from the zone.",
+    "why": "The side with the minus is the side it turns toward.",
+    "attempt": "To turn left, put the minus on the left wheels."
+   },
+   {
+    "id": "turn-first",
+    "when": {
+     "forwardCm": {
+      "lt": 25
+     }
+    },
+    "say": "It turned before it drove up the field.",
+    "why": "The turn is still above the long drive.",
+    "attempt": "Put the long drive first, then the turn, then the short drive."
+   },
+   {
+    "id": "short-first",
+    "when": {
+     "forwardCm": {
+      "lt": 121
+     }
+    },
+    "say": "It turned after only {forwardCm} cm.",
+    "why": "The short drive came before the long one.",
+    "attempt": "Swap the two drives, so the long one is first."
+   },
+   {
+    "id": "no-stop",
+    "when": {
+     "parked": true,
+     "motorsOff": false
+    },
+    "say": "It reached the zone with its wheels still running.",
+    "why": "Nothing told them to stop.",
+    "attempt": "End with the \"Stop\" group."
+   },
+   {
+    "id": "turn-last",
+    "when": {
+     "parked": false,
+     "turnedLeft": true
+    },
+    "say": "It drove up the field and never went into the zone.",
+    "why": "The turn came last, so no drive was left after it.",
+    "attempt": "Put the short drive after the turn."
+   },
+   {
+    "id": "other",
+    "when": {
+     "parked": false
+    },
+    "say": "It drove {forwardCm} cm up the field and missed the zone.",
+    "why": "One of the times or groups is not what it was.",
+    "attempt": "Press Start again and move the groups without changing the numbers."
+   }
+  ],
+  "hints": [
+   "Say the path out loud first: up the field, turn left, into the zone.",
+   "You can select a whole group, cut it, and paste it somewhere else.",
+   "The order is: long way, turn left, short way, stop."
+  ],
+  "done": "It drove up the field, turned and stopped in the zone. That is an auto that scores.",
+  "small": {
+   "title": "A smaller step",
+   "ask": "Only two groups are swapped here. Put the turn before the short drive.",
+   "code": "small.java",
+   "done": "The turn has to come before the short drive. Now sort all the groups in your own code.",
+   "help": [
+    {
+     "id": "error",
+     "when": {
+      "error": {
+       "has": "."
+      }
+     },
+     "say": "Java stopped at line {errorLine}, so the robot never started.",
+     "why": "A line is missing a piece.",
+     "attempt": "Go to that line and compare it with one that works."
+    },
+    {
+     "id": "same",
+     "when": {
+      "unchanged": true
+     },
+     "say": "It drove up the field and turned at the very end.",
+     "why": "The code is the same as before.",
+     "attempt": "Move the \"Turn left\" group above the short drive."
+    },
+    {
+     "id": "right",
+     "when": {
+      "turnedLeft": false,
+      "turnedDeg": {
+       "gt": 45
+      }
+     },
+     "say": "It turned right, away from the zone.",
+     "why": "The side with the minus is the side it turns toward.",
+     "attempt": "To turn left, put the minus on the left wheels."
+    },
+    {
+     "id": "turn-first",
+     "when": {
+      "forwardCm": {
+       "lt": 25
+      }
+     },
+     "say": "It turned before it drove up the field.",
+     "why": "The turn is still above the long drive.",
+     "attempt": "Put the long drive first, then the turn, then the short drive."
+    },
+    {
+     "id": "short-first",
+     "when": {
+      "forwardCm": {
+       "lt": 121
+      }
+     },
+     "say": "It turned after only {forwardCm} cm.",
+     "why": "The short drive came before the long one.",
+     "attempt": "Swap the two drives, so the long one is first."
+    },
+    {
+     "id": "no-stop",
+     "when": {
+      "parked": true,
+      "motorsOff": false
+     },
+     "say": "It reached the zone with its wheels still running.",
+     "why": "Nothing told them to stop.",
+     "attempt": "End with the \"Stop\" group."
+    },
+    {
+     "id": "turn-last",
+     "when": {
+      "parked": false,
+      "turnedLeft": true
+     },
+     "say": "It drove up the field and never went into the zone.",
+     "why": "The turn came last, so no drive was left after it.",
+     "attempt": "Put the short drive after the turn."
+    },
+    {
+     "id": "other",
+     "when": {
+      "parked": false
+     },
+     "say": "It drove {forwardCm} cm up the field and missed the zone.",
+     "why": "One of the times or groups is not what it was.",
+     "attempt": "Press Start again and move the groups without changing the numbers."
+    }
+   ]
+  },
+  "worked": {
+   "code": "worked.java",
+   "says": "This robot takes a different path. Each group has a note, and the notes tell the path in order."
+  }
+ },
+ "end": {
+  "learned": "You just learned to build a whole path from moves you know.",
+  "next": "Next you will use it to make that path quicker to tune, by giving your numbers names.",
+  "practice": [
+   {
+    "title": "Ready for the driver",
+    "ask": "The driver wants the robot to face up the field when it parks. Add one more turn before the stop.",
+    "code": "practice.java",
+    "goals": [
+     {
+      "label": "It ends in the LOADING ZONE",
+      "when": {
+       "parked": true
+      },
+      "missed": "It ended somewhere else on the field."
+     },
+     {
+      "label": "It faces the way it started",
+      "when": {
+       "turnedDeg": {
+        "lt": 15
+       }
+      },
+      "missed": "It faces {turnedDeg} degrees away from that."
+     },
+     {
+      "label": "The motors are off at the end",
+      "when": {
+       "motorsOff": true
+      },
+      "missed": "A motor was still on when the code ended."
+     }
+    ],
+    "help": [
+     {
+      "id": "error",
+      "when": {
+       "error": {
+        "has": "."
+       }
+      },
+      "say": "Java stopped at line {errorLine}, so the robot never started.",
+      "why": "A line is missing a piece.",
+      "attempt": "Compare it with the turn above."
+     },
+     {
+      "id": "same",
+      "when": {
+       "unchanged": true
+      },
+      "say": "It parked, but it still faces left.",
+      "why": "The code is the same as before.",
+      "attempt": "Copy the turn, paste it before the stop, and move the minus."
+     },
+     {
+      "id": "wrong-way",
+      "when": {
+       "turnedDeg": {
+        "gt": 120
+       }
+      },
+      "say": "It turned left again and now faces the wrong end.",
+      "why": "Two left turns make it face backward.",
+      "attempt": "Make the new turn go right."
+     },
+     {
+      "id": "part-way",
+      "when": {
+       "turnedDeg": {
+        "gt": 14
+       }
+      },
+      "say": "It is still {turnedDeg} degrees off.",
+      "why": "The new turn is not as long as the first one.",
+      "attempt": "Use the same time as the first turn."
+     },
+     {
+      "id": "other",
+      "when": {
+       "parked": false
+      },
+      "say": "It drove {forwardCm} cm up the field and missed the zone.",
+      "why": "One of the times or groups is not what it was.",
+      "attempt": "Press Start again and move the groups without changing the numbers."
+     }
+    ],
+    "hints": [
+     "A right turn has the minus on the right wheels.",
+     "The first turn took 1250. Use the same time to undo it."
+    ],
+    "done": "It parked and faces up the field, ready to drive.",
+    "card": "Park, then turn to face up the field."
+   }
+  ]
+ },
+ "lines": [
+  {
+   "match": "leftDrive.setPower(-*);",
+   "says": "Runs the left wheels backward at power $1."
+  },
+  {
+   "match": "rightDrive.setPower(-*);",
+   "says": "Runs the right wheels backward at power $1."
+  }
+ ],
+ "review": {
+  "ask": "Which way does this robot turn?",
+  "code": "leftDrive.setPower(-0.3);\nrightDrive.setPower(0.3);",
+  "options": [
+   {
+    "text": "Left",
+    "correct": true,
+    "says": "It turns toward the side that goes backward, and that is the left."
+   },
+   {
+    "text": "Right",
+    "says": "It turns toward the side with the minus. Here that is the left."
+   },
+   {
+    "text": "It backs up",
+    "says": "Only one side goes backward, so it spins on the spot."
+   }
+  ]
+ }
+}

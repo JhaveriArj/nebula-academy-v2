@@ -30,7 +30,7 @@ You do not need to know how to code. Your job is to ask questions.
 
 - **The page looks stuck:** reload it. The work is saved in that browser.
 - **The 3D is slow:** open Settings and pick Pictures. The lessons are the same.
-- **They are lost:** press "I'm lost" beside Run. It explains the step again.
+- **They are lost:** press Hint beside Run, or tap a dotted word to see what it means.
 
 ## Looking after people
 

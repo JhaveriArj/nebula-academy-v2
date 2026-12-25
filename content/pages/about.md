@@ -4,13 +4,13 @@ Nebula Academy helps people who have never coded do real programming jobs on an 
 
 ## What it is
 
-The **Club Path** is ten short lessons. You read real Java, guess what the robot will do, watch it, then change it. By lesson 10 you are fixing a small problem in a program that looks like a team's.
+[Learn](#/learn) is one course of 24 short lessons in six parts. You read real Java, guess what the robot will do, watch it, then change it. Each part ends with a project. In the last lesson you fix two problems in a program that looks like a team's.
 
-**Go deeper** is an optional library of 42 more lessons. They cover each idea in more detail, from the first motor to sensors and arms. You can open any of them at any time.
+Nothing is locked. If you have coded before, a few questions on that page find the right place to start.
 
 There is no account. Your progress and your code stay in this browser. You can save them to a file on the [Progress page](#/progress) and load them on another computer.
 
-If your mentor runs a class, you can join with a class code and a nickname. The class then sees which Go deeper lessons you passed, and when. It never sees your code. Leaving the class deletes what it had.
+If your mentor runs a class, you can join with a class code and a nickname. The class then sees which lessons you passed, and when. It never sees your code. Leaving the class deletes what it had.
 
 ## Is it the same as a real robot?
 
@@ -32,13 +32,9 @@ These are made by other people. All three are free.
 - [Virtual Robot Simulator](https://www.vrobotsim.com/): use it when you want to program a robot with Blocks, or with Java, in your browser.
 - [Learn Java for FTC](https://github.com/alan412/LearnJavaForFTC): a free book by Alan G. Smith. Use it when you want to learn Java in order, chapter by chapter.
 
-## Two help levels in Go deeper
-
-Explorer is for ages 9 to 12. More of the code is filled in and locked. Builder is for 13 and up. Every line is open, and each lesson has a panel that goes deeper. You can switch in Settings.
-
 ## For mentors
 
-There is a [plan for a one-hour club session](#/mentor/club), a [workshop kit](#/workshop) for events, and a guide for each part of Go deeper.
+The [mentor page](#/mentor) has a plan for a one-hour club session, a list of what goes wrong in each lesson, and sheets to print.
 
 <!-- about -->
 
