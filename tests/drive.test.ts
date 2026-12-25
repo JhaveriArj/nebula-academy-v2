@@ -1,25 +1,26 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import words from '../content/drive/drive.json';
+import words from '../content/arena/fixes.json';
 import { buildScene, judge, runClub } from '../src/club/run';
 import { startDriving } from '../src/runtime/java/interpreter';
-import { clearDrive, driveKeys, FIRST_KEYS, offerScore, readDrive, setDriveKey } from '../src/progress/driveStore';
+import { arenaKeys, clearArena, CONTROLS, readArena, setArenaKey } from '../src/progress/arenaStore';
 import { earned } from '../src/sim/biobuzz';
-import { padFor, readsInput } from '../src/ui/drive/inputs';
+import { readPad } from '../src/ui/arena/pads';
+import { jobsOf, readsInput } from '../src/ui/arena/reads';
 import type { Activity, Scene } from '../src/club/types';
 
-const read = (name: string) => readFileSync(`content/drive/${name}`, 'utf8');
+const read = (name: string) => readFileSync(`content/arena/fix/${name}`, 'utf8');
 const scene = words.scene as Scene;
-const challenge = (n: number) => words.challenges[n - 1] as unknown as Activity;
+const challenge = (n: number) => words.fixes[n - 1] as unknown as Activity;
 const play = (code: string, n: number) => judge(code, scene, challenge(n), read(challenge(n).code));
 
 describe('drive your code', () => {
   it('the first program drives, launches and picks up', () => {
-    const run = runClub(read('free.java'), { ...scene, periodMs: 9000, pad: [{ from: 0.3, to: 0.6, hold: { left_stick_y: -1 } }, { from: 1, to: 8, hold: { a: true } }] });
+    const run = runClub(read('solution-1.java'), { ...scene, periodMs: 9000, pad: [{ from: 0.3, to: 0.6, hold: { left_stick_y: -1 } }, { from: 1, to: 8, hold: { a: true } }] });
     expect(run.error).toBeNull();
     expect(run.facts.tips).toBe(1);
     expect(run.facts.shotsShort).toBe(0);
-    const pick = runClub(read('free.java'), { ...scene, start: { x: 70, y: 60, headingDeg: 0 }, preload: 0, loose: [{ x: 70, y: 110 }], periodMs: 2500, pad: [{ from: 0.2, to: 2, hold: { right_bumper: true, left_stick_y: -0.7 } }] });
+    const pick = runClub(read('solution-1.java'), { ...scene, start: { x: 70, y: 60, headingDeg: 0 }, preload: 0, loose: [{ x: 70, y: 110 }], periodMs: 2500, pad: [{ from: 0.2, to: 2, hold: { right_bumper: true, left_stick_y: -0.7 } }] });
     expect(pick.facts.held).toBe(1);
   });
 
@@ -32,7 +33,7 @@ describe('drive your code', () => {
     expect(fixed.passed).toBe(true);
   });
 
-  const wrong = readdirSync('content/drive').filter((f) => f.startsWith('wrong-'));
+  const wrong = readdirSync('content/arena/fix').filter((f) => f.startsWith('wrong-'));
   const says: Record<string, string> = {
     'wrong-2-always-slow.java': 'always', 'wrong-2-stays-slow.java': 'sticks',
     'wrong-3-too-low.java': 'short', 'wrong-3-too-high.java': 'none', 'wrong-3-sleep.java': 'sleep',
@@ -53,7 +54,7 @@ describe('drive your code', () => {
 });
 
 describe('driving a program a little at a time', () => {
-  const shell = (body: string, more = '') => read('free.java').replace(/ {8}waitForStart\(\);[\s\S]*$/, `        waitForStart();\n${body}\n    }\n${more}\n}\n`);
+  const shell = (body: string, more = '') => read('solution-1.java').replace(/ {8}waitForStart\(\);[\s\S]*$/, `        waitForStart();\n${body}\n    }\n${more}\n}\n`);
   const LOOP = 'while (opModeIsActive()) { frontLeft.setPower(-gamepad1.left_stick_y); backLeft.setPower(-gamepad1.left_stick_y); frontRight.setPower(-gamepad1.left_stick_y); backRight.setPower(-gamepad1.left_stick_y); }';
   function start(source: string) {
     const sim = buildScene(scene);
@@ -133,7 +134,7 @@ describe('the solo match score', () => {
 
 describe('controls', () => {
   it('knows which inputs the code reads', () => {
-    const code = read('free.java');
+    const code = read('solution-1.java');
     expect((['left_stick_x', 'left_stick_y', 'right_bumper', 'a'] as const).every((i) => readsInput(code, i))).toBe(true);
     expect((['b', 'x', 'y', 'left_bumper', 'right_stick_x', 'dpad_up'] as const).some((i) => readsInput(code, i))).toBe(false);
     expect(readsInput('// gamepad1.b\n', 'b')).toBe(false);
@@ -141,27 +142,52 @@ describe('controls', () => {
   });
 
   it('gives every control its own key, and swaps when two would share', () => {
-    expect(new Set(Object.values(FIRST_KEYS)).size).toBe(Object.keys(FIRST_KEYS).length);
-    setDriveKey('b', ' ');
-    expect(driveKeys().b).toBe(' ');
-    expect(driveKeys().a).toBe('b');
-    clearDrive();
-    expect(driveKeys()).toEqual(FIRST_KEYS);
+    const all = () => Object.values(arenaKeys()).flat();
+    expect(new Set(all()).size).toBe(all().length);
+    expect(setArenaKey('b', ' ')).toBe(true);
+    expect(arenaKeys().b).toEqual([' ']);
+    expect(arenaKeys().right_trigger).toEqual(['b']);
+    // A control with a second key keeps that one.
+    setArenaKey('a', 'ArrowUp');
+    expect(arenaKeys().left_up).toEqual(['w']);
+    expect(new Set(all()).size).toBe(all().length);
+    expect(CONTROLS.every((c) => arenaKeys()[c].length > 0)).toBe(true);
+    // Keys that work the page stay with the page.
+    expect(setArenaKey('b', 'm')).toBe(false);
+    clearArena();
   });
 
-  it('the arrow keys drive too, until one is given another job', () => {
-    const left = (keys = driveKeys()) => padFor(read('free.java'), keys, () => undefined).sticks[0]!.keys;
-    expect(left().up).toEqual(['w', 'ArrowUp']);
-    expect(left({ ...FIRST_KEYS, a: 'ArrowUp' }).up).toBe('w');
-    expect(left({ ...FIRST_KEYS, a: 'ArrowUp' }).down).toEqual(['s', 'ArrowDown']);
+  it('Launch and Slow press whatever the program listens to', () => {
+    const driver = readFileSync('content/arena/driver.java', 'utf8');
+    expect(jobsOf(driver)).toMatchObject({ launch: 'right_trigger', slow: 'left_trigger' });
+    expect(jobsOf(read('solution-2.java'))).toMatchObject({ launch: 'a', slow: 'left_bumper', more: ['right_bumper'], sticks: { left: true, right: false } });
+    expect(jobsOf(read('solution-5.java')).sticks.right).toBe(true);
   });
 
   it('reads any save without breaking, and keeps only what it knows', () => {
-    for (const raw of [null, 3, 'x', [], { code: 5, keys: [], earned: 'lots', done: {} }]) expect(readDrive(raw)).toEqual({ code: {}, keys: {}, earned: null, done: [] });
-    expect(readDrive({ code: { free: 'a', other: 'b' }, keys: { a: 'p', zz: 'q' }, best: 50, earned: 40, done: ['1', '9'] })).toEqual({ code: { free: 'a' }, keys: { a: 'p' }, earned: 40, done: ['1'] });
-    expect(offerScore(30)).toBe(true);
-    expect(offerScore(20)).toBe(false);
-    expect(offerScore(31)).toBe(true);
-    clearDrive();
+    for (const raw of [null, 3, 'x', [], { keys: [], fixes: 4, fixed: {} }]) expect(readArena(raw)).toMatchObject({ code: null, keys: {}, fixes: {}, fixed: [] });
+    expect(readArena({ keys: { a: 'p', zz: 'q', b: 7 }, fixes: { 1: 'x', 2: 5 }, fixed: ['1', 9] })).toMatchObject({ keys: { a: 'p' }, fixes: { 1: 'x' }, fixed: ['1'] });
+  });
+});
+
+describe('real controllers', () => {
+  const pad = (id: string, mapping: string, down: number[], axes: number[] = []) => ({ id, mapping, axes: Object.assign([0, 0, 0, 0, 0, 0, 0, 0, 0, 3], axes), buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: down.includes(i), value: down.includes(i) ? 1 : 0 })) });
+  it.each([
+    ['Xbox', 'Xbox 360 Controller (STANDARD GAMEPAD)', 'standard', [0, 7], 'xbox'],
+    ['PlayStation', 'DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)', 'standard', [0, 7], 'playstation'],
+    ['PlayStation with its own numbers', '54c-9cc-Wireless Controller 054c', '', [1, 7], 'playstation'],
+    ['F310 on X', 'Logitech Gamepad F310 (STANDARD GAMEPAD Vendor: 046d Product: c21d)', 'standard', [0, 7], 'logitech'],
+    ['F310 on D', 'Logitech Dual Action (Vendor: 046d Product: c216)', '', [1, 7], 'logitech'],
+  ])('%s: A and the right trigger are where the hand expects', (_, id, mapping, down, kind) => {
+    const r = readPad(pad(id, mapping, down));
+    expect(r.kind).toBe(kind);
+    expect(r.state).toMatchObject({ a: true, b: false, x: false, y: false, right_trigger: 1, left_trigger: 0, dpad_up: false });
+  });
+  it('an F310 on D has its right stick and D-pad in other places', () => {
+    const r = readPad(pad('Logitech Dual Action (Vendor: 046d Product: c216)', '', [], [0, 0, 1, 0, 0, -1, 0, 0, 0, 0.1429]));
+    expect(r.state).toMatchObject({ right_stick_x: 1, right_stick_y: -1, dpad_down: true, dpad_up: false });
+  });
+  it('a stick that does not quite rest in the middle does nothing', () => {
+    expect(readPad(pad('Xbox', 'standard', [], [0.07, -0.06])).state).toMatchObject({ left_stick_x: 0, left_stick_y: 0 });
   });
 });

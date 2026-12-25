@@ -68,7 +68,6 @@ const BROKEN = JSON.parse(readFileSync(join(ROOT, 'tests/broken-lines.json'), 'u
 const lessonFiles = [
   ...walk(join(ROOT, 'content/arena'), (n) => n.endsWith('.java')),
   ...walk(join(ROOT, 'content/booth'), (n) => n.endsWith('.java')),
-  ...walk(join(ROOT, 'content/drive'), (n) => n.endsWith('.java')),
   ...walk(join(ROOT, 'content/learn'), (n) => n.endsWith('.java') && !n.startsWith('wrong-')),
   ...walk(join(ROOT, 'content/season'), (n) => n.endsWith('.java')),
 ];

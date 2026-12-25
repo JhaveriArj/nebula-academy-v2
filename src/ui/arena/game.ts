@@ -3,7 +3,7 @@ import { startDriving, startTeleOp } from '../../runtime/java/interpreter';
 import { Simulation, TICK_MS, type GamepadState } from '../../sim/simulation';
 import { makeRival, SKILLS } from '../../sim/arena/rival';
 import { Round, SETUPS, type RoundId } from '../../sim/arena/rounds';
-import { Arena, type ArenaEvent, type Shown } from '../../sim/arena/world';
+import { Arena, type ArenaEvent, type Setup, type Shown } from '../../sim/arena/world';
 
 /* One arena with the player's own Java driving it. The world keeps its own clock, so when the program
    ends, breaks or is changed, balls keep rolling and the robot stays where it is. */
@@ -18,7 +18,7 @@ export interface Game {
   readonly ready: number;
   /** What the program last put on the driver's screen. */
   telemetry(): { key: string; value: string }[];
-  begin(id: RoundId): void;
+  begin(id: RoundId, change?: Setup): void;
   /** Starts this Java on the robot, where it stands. A program that cannot start leaves the old one running. */
   run(source: string): FriendlyError | null;
   /** Moves the clock on and says what to draw: a is before now, b is after, and k is how far between. */
@@ -80,11 +80,11 @@ export function createGame(R: Rapier, on: {
     get round() { return round; },
     get ready() { return ready; },
     telemetry: () => sim.telemetry.map((l) => ({ key: l.key, value: l.value })),
-    begin(id) {
+    begin(id, change) {
       session?.finish();
       session = null;
       arena.free();
-      arena = new Arena(R, SETUPS[id]);
+      arena = new Arena(R, { ...SETUPS[id], ...change });
       round = new Round(id);
       if (id === 'match') { arena.rival = makeRival(SKILLS.medium); arena.flowersOpen = false; }
       frames = [arena.show()];

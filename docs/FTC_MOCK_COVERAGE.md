@@ -24,7 +24,7 @@ on a real robot.
 |---|---|
 | two motors | `leftDrive`, `rightDrive`, `armMotor`, `clawServo`, `distanceSensor`, `colorSensor`, `imu` |
 | four motors (mecanum) | `frontLeft`, `frontRight`, `backLeft`, `backRight`, `armMotor`, `clawServo`, `distanceSensor`, `colorSensor`, `imu` |
-| arena (`#/play`) | the club robot, and `pinpoint` for its position |
+| arena (`#/drive`) | the club robot, and `pinpoint` for its position |
 
 All names: `leftDrive`, `rightDrive`, `frontLeft`, `frontRight`, `backLeft`, `backRight`, `armMotor`, `clawServo`, `distanceSensor`, `colorSensor`, `imu`.
 

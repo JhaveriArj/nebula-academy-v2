@@ -1,7 +1,7 @@
 /* The arena. It is always a dark place, so its words use the sky colors. Only the code follows the theme. */
 
-body[data-route='play'] { overflow: hidden; background: var(--sky); }
-body[data-route='play'] :is(.site-header, .site-footer) { display: none; }
+body[data-route='drive'] { overflow: hidden; background: var(--sky); }
+body[data-route='drive'] :is(.site-header, .site-footer) { display: none; }
 
 .arena { position: fixed; inset: 0; display: flex; background: var(--sky); color: var(--sky-ink); overscroll-behavior: none; }
 .arena-main { container-type: size; position: relative; flex: 1 1 0; min-width: 0; overflow: hidden; -webkit-user-select: none; user-select: none; }
@@ -54,8 +54,10 @@ body[data-route='play'] :is(.site-header, .site-footer) { display: none; }
 
 /* ---------------------------------------------------------------- code */
 
-.arena-panel { flex: 0 0 min(560px, 46%); display: flex; flex-direction: column; min-width: 0; background: var(--panel); color: var(--ink); animation: arena-slide 220ms var(--ease-out); }
-.arena-panel[hidden] { display: none; }
+.arena-panel { flex: 0 0 min(660px, 48%); display: flex; flex-direction: column; min-width: 0; background: var(--panel); color: var(--ink); animation: arena-slide 220ms var(--ease-out); }
+.arena-panel[hidden], .arena-panel [hidden] { display: none; }
+/* One orange button at a time. */
+.arena-panel:has(.arena-told .btn-go) .arena-panel-foot .btn-go { background: var(--panel); border-color: var(--line-strong); color: var(--ink); }
 @keyframes arena-slide { from { transform: translateX(40px); opacity: 0; } }
 .arena-panel-top, .arena-panel-foot { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-4); }
 .arena-panel-top { justify-content: space-between; }
@@ -67,13 +69,20 @@ body[data-route='play'] :is(.site-header, .site-footer) { display: none; }
 .arena-told .arena-error { font-weight: 650; color: var(--confused); }
 .arena-told pre { white-space: pre-wrap; font-size: var(--t-1); }
 .arena-panel-foot { flex-wrap: wrap; padding-block: var(--s-3); }
-.arena-telemetry { display: grid; grid-template-columns: repeat(2, max-content); gap: 0 var(--s-3); margin: 0 0 0 auto; font-size: var(--t-1); }
+.arena-task { flex: 0 1 auto; max-height: 38%; overflow: auto; padding: 0 var(--s-4) var(--s-3); font-size: var(--t-2); }
+.arena-task > * + * { margin-top: var(--s-2); }
+.arena-task .goals { grid-template-columns: 1fr; }
+.arena-panel .cm-line { --space: 0.5; }
+.arena-screen { display: flex; gap: var(--s-4); min-height: 40px; padding: var(--s-2) var(--s-4) var(--s-3); border-top: 1px solid var(--line); font-size: var(--t-1); }
+.arena-screen > p { flex: none; color: var(--ink-2); }
+.arena-telemetry { display: flex; flex-wrap: wrap; gap: 0 var(--s-2); margin: 0; }
+.arena-telemetry dd + dt { margin-inline-start: var(--s-3); }
 .arena-telemetry dt { color: var(--ink-2); }
 .arena-telemetry dd { margin: 0; font-weight: 650; }
 
 /* ---------------------------------------------------------------- menu */
 
-.arena-menu { width: min(720px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); margin: auto; padding: var(--s-5); overflow: auto; border: 1px solid var(--sky-line); border-radius: var(--radius); background: var(--sky-2); color: var(--sky-ink); }
+.arena-menu { color-scheme: dark; width: min(720px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); margin: auto; padding: var(--s-5); overflow: auto; border: 1px solid var(--sky-line); border-radius: var(--radius); background: var(--sky-2); color: var(--sky-ink); }
 .arena-menu::backdrop { background: color-mix(in srgb, var(--sky) 62%, transparent); }
 .arena-menu > * + * { margin-top: var(--s-4); }
 .arena-menu h2 { font-size: var(--t-6); line-height: 1.1; }
@@ -84,6 +93,20 @@ body[data-route='play'] :is(.site-header, .site-footer) { display: none; }
 .arena-rounds [aria-current] strong { color: var(--dark-flare); }
 .arena-rounds span { color: var(--sky-ink-2); }
 .arena-menu :is(button, a, summary):focus-visible { outline: 3px solid var(--sky-ink); outline-offset: 2px; }
+.arena-menu h3 { font-size: var(--t-4); }
+.arena-menu h3 + p { margin-top: var(--s-1); }
+.arena-fixes { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); padding: 0; list-style: none; }
+.arena-fixes button { display: flex; justify-content: space-between; align-items: center; gap: var(--s-3); width: 100%; min-height: var(--tap); padding: 0 var(--s-3); border: 0; border-top: 1px solid var(--sky-line); background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.arena-fixes button:hover, .arena-key-list button:hover { background: var(--sky-line); }
+.arena-fixes [aria-current] strong { color: var(--dark-flare); }
+.arena-best { color: var(--dark-pass); }
+.arena-keyset > * + * { margin-top: var(--s-3); }
+.arena-key-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 0 var(--s-4); }
+.arena-key-list button { display: flex; justify-content: space-between; align-items: center; gap: var(--s-3); min-height: 48px; padding: var(--s-1) var(--s-2); border: 0; border-top: 1px solid var(--sky-line); background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.arena-key-list button[aria-pressed='true'] { background: var(--flare); color: var(--on-flare); }
+.arena-key-list small { display: block; color: var(--sky-ink-2); font-size: var(--t-1); }
+.arena-key-list [aria-pressed='true'] small { color: inherit; }
+.arena-key-list kbd { font: inherit; font-weight: 700; }
 .arena-buttons { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .arena-menu .btn:not(.btn-go) { background: var(--sky-line); border-color: var(--sky-line); color: var(--sky-ink); }
 .arena-all summary { display: flex; align-items: center; min-height: var(--tap); cursor: pointer; font-weight: 650; }

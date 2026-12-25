@@ -43,7 +43,7 @@ export function createHeader(onQualityChange: () => void): Header {
 
   function refresh(): void {
     const at = location.hash.replace(/^#\/?/, '').split('/')[0] ?? '';
-    const here = at === 'play' ? '#/drive' : at === 'class' ? '#/mentor' : `#/${at}`;
+    const here = at === 'class' ? '#/mentor' : `#/${at}`;
     for (const a of element.querySelectorAll<HTMLAnchorElement>('.nav-link, .menu-link')) {
       if (a.getAttribute('href') === here) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');

@@ -1,16 +1,14 @@
+import type { Control, PadButton } from '../../progress/arenaStore';
 import { emptyGamepad, type GamepadState } from '../../sim/simulation';
 import { el } from '../dom';
+import { gentle, readPad, type PadKind } from './pads';
+import { CONTROL_NAMES, type Jobs } from './reads';
 
 /* Keyboard, controller and touch, turned into one FTC gamepad for the Java to read. Each is tuned on its
    own: keys ease in over a tenth of a second, sticks are gentle near the middle, thumbs get big targets. */
 
-export const KEYS = {
-  up: ['w', 'ArrowUp'], down: ['s', 'ArrowDown'], left: ['a'], right: ['d'], turnLeft: ['q', 'ArrowLeft'], turnRight: ['e', 'ArrowRight'],
-  launch: [' '], slow: ['Shift'], spit: ['x'], pickup: ['r'], field: ['f'], aim: ['t'],
-} as const;
-type Name = keyof typeof KEYS;
-const MINE = new Map<string, Name>(Object.entries(KEYS).flatMap(([n, ks]) => ks.map((k) => [k, n as Name] as const)));
 const nameOf = (e: KeyboardEvent) => (e.key.length === 1 ? e.key.toLowerCase() : e.key);
+export type HandKind = 'keys' | PadKind | 'touch';
 
 export interface Hands {
   touch: HTMLElement;
@@ -18,7 +16,11 @@ export interface Hands {
   /** Something is being pushed now. */
   busy(): boolean;
   /** What the player used last, so the words on the screen name the right control. */
-  kind(): 'keys' | 'xbox' | 'playstation' | 'touch';
+  kind(): HandKind;
+  /** What Launch and Slow press, and which other buttons this program needs. */
+  jobs(j: Jobs): void;
+  /** Call after somebody changes a key. */
+  keysChanged(): void;
   rumble(strong: number, ms: number): void;
   /** Buttons on a controller that work the page and not the robot. */
   onMenu(f: () => void): void;
@@ -26,25 +28,35 @@ export interface Hands {
   destroy(): void;
 }
 
-export function createHands(listening: () => boolean): Hands {
-  const down = new Set<Name>();
-  let kind: ReturnType<Hands['kind']> = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches ? 'touch' : 'keys';
+export function createHands(options: {
+  listening: () => boolean;
+  keys: () => Record<Control, readonly string[]>;
+  /** Which controller is mine, counting from 0. */
+  pad?: () => number;
+}): Hands {
+  const { listening } = options;
+  const down = new Set<Control>();
+  let mine = new Map<string, Control>();
+  const keysChanged = () => { mine = new Map(Object.entries(options.keys()).flatMap(([c, ks]) => ks.map((k) => [k, c as Control] as const))); down.clear(); };
+  keysChanged();
+  let jobs: Jobs = { launch: 'right_trigger', slow: 'left_trigger', more: [], sticks: { left: true, right: true } };
+  let kind: HandKind = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches ? 'touch' : 'keys';
   const busyWith = (t: EventTarget | null) => !!(t as HTMLElement | null)?.closest?.('.cm-editor, input, textarea, dialog');
   const press = (e: KeyboardEvent) => {
-    const name = MINE.get(nameOf(e));
+    const name = mine.get(nameOf(e));
     if (!name || e.metaKey || e.ctrlKey || e.altKey || !listening() || busyWith(e.target)) return;
     // Somebody moving round the page by keyboard still needs Space to press its buttons.
-    if (e.key === ' ' && (e.target as HTMLElement).matches?.('button:focus-visible')) return;
+    if (e.key === ' ' && (e.target as HTMLElement).matches?.('button:focus-visible, a:focus-visible, summary:focus-visible')) return;
     down.add(name);
     kind = 'keys';
     e.preventDefault();
   };
-  const lift = (e: KeyboardEvent) => { const n = MINE.get(nameOf(e)); if (n) down.delete(n); };
+  const lift = (e: KeyboardEvent) => { const n = mine.get(nameOf(e)); if (n) down.delete(n); };
   const forget = () => { down.clear(); for (const s of [drive, spin]) s.x = s.y = 0; held.clear(); };
 
   /* ---- touch */
   const drive = { x: 0, y: 0 }, spin = { x: 0, y: 0 };
-  const held = new Set<'launch' | 'slow'>();
+  const held = new Set<PadButton | 'launch' | 'slow'>();
   const stick = (at: { x: number; y: number }, label: string, side: string) => {
     const thumb = el('span', { class: 'arena-thumb' });
     const base = el('div', { class: `arena-stick is-${side}`, role: 'img', 'aria-label': label }, thumb, el('span', { class: 'arena-stick-name', text: label }));
@@ -62,14 +74,22 @@ export function createHands(listening: () => boolean): Hands {
     for (const n of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) base.addEventListener(n, () => { at.x = at.y = 0; thumb.style.transform = ''; });
     return base;
   };
-  const hold = (what: 'launch' | 'slow', text: string) => {
+  const hold = (what: PadButton | 'launch' | 'slow', text: string) => {
     const b = el('button', { type: 'button', class: `arena-hold is-${what}`, text });
     b.addEventListener('pointerdown', (e) => { b.setPointerCapture(e.pointerId); held.add(what); kind = 'touch'; e.preventDefault(); });
     for (const n of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) b.addEventListener(n, () => held.delete(what));
     b.addEventListener('contextmenu', (e) => e.preventDefault());
     return b;
   };
-  const touch = el('div', { class: 'arena-touch' }, stick(drive, 'Drive', 'left'), el('div', { class: 'arena-holds' }, hold('launch', 'Launch'), hold('slow', 'Slow')), stick(spin, 'Turn', 'right'));
+  const holds = el('div', { class: 'arena-holds' });
+  const paintHolds = () => {
+    held.clear();
+    // The first program's other buttons are switches a thumb can do without. Your own program may need them.
+    const more = jobs.launch === 'right_trigger' ? [] : jobs.more.slice(0, 3);
+    holds.replaceChildren(...more.map((b) => hold(b, CONTROL_NAMES[b])), hold('launch', 'Launch'), hold('slow', 'Slow'));
+  };
+  paintHolds();
+  const touch = el('div', { class: 'arena-touch' }, stick(drive, 'Drive', 'left'), holds, stick(spin, 'Turn', 'right'));
 
   addEventListener('keydown', press);
   addEventListener('keyup', lift);
@@ -81,7 +101,8 @@ export function createHands(listening: () => boolean): Hands {
   let readAt = performance.now();
   let since = 0;
   const RISE_MS = 150, FALL_MS = 60, KICK = 0.34;
-  function build(axis: string, want: number): number {
+  function build(axis: string, less: Control, more: Control): number {
+    const want = (down.has(more) ? 1 : 0) - (down.has(less) ? 1 : 0);
     const now = built.get(axis) ?? 0;
     let next: number;
     if (want === 0) next = Math.sign(now) * Math.max(0, Math.abs(now) - since / FALL_MS);
@@ -90,51 +111,62 @@ export function createHands(listening: () => boolean): Hands {
     built.set(axis, next);
     return next;
   }
-  const gentle = (v = 0, dead = 0.09): number => { const a = Math.abs(v); if (a < dead) return 0; const k = (a - dead) / (1 - dead); return Math.sign(v) * k * (0.45 + 0.55 * k); };
 
   let menu = () => undefined as void, camera = () => undefined as void;
-  let was = { menu: false, camera: false };
+  let was = { menu: false, view: false };
   let state = emptyGamepad();
-  const real = () => (typeof navigator.getGamepads === 'function' ? [...navigator.getGamepads()].find((p) => p?.connected && p.buttons.length > 9) ?? null : null);
+  const real = () => (typeof navigator.getGamepads === 'function' ? [...navigator.getGamepads()].filter((p) => p?.connected && p.buttons.length > 9)[options.pad?.() ?? 0] ?? null : null);
+  /** Pushing the launch or slow control also counts as the button this program listens to. */
+  function lend(s: GamepadState): void {
+    if (jobs.launch === 'a') s.a ||= s.right_trigger > 0.2; else if (s.a && !jobs.more.includes('a')) s.right_trigger = 1;
+    if (jobs.slow === 'left_bumper') s.left_bumper ||= s.left_trigger > 0.2;
+  }
   return {
     touch,
     read() {
       const now = performance.now();
       since = Math.min(60, now - readAt);
       readAt = now;
-      const s = emptyGamepad();
+      let s = emptyGamepad();
       const g = real();
       if (g) {
-        const on = (n: number) => g.buttons[n]?.pressed === true;
-        if (g.axes.some((a) => Math.abs(a) > 0.3) || g.buttons.some((b) => b.pressed)) kind = /054c|playstation|dualsense|dualshock/i.test(g.id) ? 'playstation' : 'xbox';
-        if (on(9) && !was.menu) menu();
-        if (on(8) && !was.camera) camera();
-        was = { menu: on(9), camera: on(8) };
-        if (listening()) {
-          s.left_stick_x = gentle(g.axes[0]); s.left_stick_y = gentle(g.axes[1]); s.right_stick_x = gentle(g.axes[2]); s.right_stick_y = gentle(g.axes[3]);
-          Object.assign(s, { a: on(0), b: on(1), x: on(2), y: on(3), left_bumper: on(4), right_bumper: on(5), dpad_up: on(12), dpad_down: on(13), dpad_left: on(14), dpad_right: on(15) });
-          s.left_trigger = g.buttons[6]?.value ?? 0; s.right_trigger = g.buttons[7]?.value ?? 0;
-          if (on(0)) s.right_trigger = 1;
-        }
+        const p = readPad(g);
+        if (p.used) kind = p.kind;
+        if (p.menu && !was.menu) menu();
+        if (p.view && !was.view) camera();
+        was = p;
+        if (listening()) s = p.state;
       }
       if (!listening()) { built.clear(); return (state = emptyGamepad()); }
-      const pull = (a: Name, b: Name) => (down.has(b) ? 1 : 0) - (down.has(a) ? 1 : 0);
-      let kx = build('x', pull('left', 'right')), ky = build('y', pull('up', 'down'));
+      let kx = build('lx', 'left_left', 'left_right'), ky = build('ly', 'left_up', 'left_down');
       // Two keys at once are no faster than one.
       const long = Math.hypot(kx, ky);
       if (long > 1) { kx /= long; ky /= long; }
       s.left_stick_x ||= kx || gentle(drive.x, 0.06);
       s.left_stick_y ||= ky || gentle(drive.y, 0.06);
-      s.right_stick_x ||= build('turn', pull('turnLeft', 'turnRight')) || gentle(spin.x, 0.06);
-      if (down.has('launch') || held.has('launch')) s.right_trigger = 1;
-      if (down.has('slow') || held.has('slow')) s.left_trigger = 1;
-      s.left_bumper ||= down.has('spit'); s.right_bumper ||= down.has('pickup'); s.y ||= down.has('field'); s.x ||= down.has('aim');
+      s.right_stick_x ||= build('rx', 'right_left', 'right_right') || gentle(spin.x, 0.06);
+      s.right_stick_y ||= build('ry', 'right_up', 'right_down') || (jobs.sticks.right ? gentle(spin.y, 0.2) : 0);
+      // A program with one stick turns with it, so the arrows and the Turn circle work that one.
+      if (!jobs.sticks.right) s.left_stick_x ||= s.right_stick_x;
+      for (const c of down) {
+        if (c === 'left_trigger' || c === 'right_trigger') s[c] = 1;
+        else if (!c.startsWith('left_') && !c.startsWith('right_') || c.endsWith('bumper')) (s as unknown as Record<string, boolean>)[c] = true;
+      }
+      for (const h of held) {
+        if (h === 'launch') s.right_trigger = 1;
+        else if (h === 'slow') s.left_trigger = 1;
+        else if (h === 'left_trigger' || h === 'right_trigger') s[h] = 1;
+        else (s as unknown as Record<string, boolean>)[h] = true;
+      }
+      lend(s);
       return (state = s);
     },
     busy: () => Object.values(state).some((v) => (typeof v === 'number' ? Math.abs(v) > 0.1 : v)),
     kind: () => kind,
+    jobs(j) { jobs = j; paintHolds(); },
+    keysChanged,
     rumble(strong, ms) {
-      if (kind !== 'xbox' && kind !== 'playstation') return;
+      if (kind === 'keys' || kind === 'touch') return;
       void real()?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: Math.min(1, strong * 1.4) }).catch(() => undefined);
     },
     onMenu(f) { menu = f; },

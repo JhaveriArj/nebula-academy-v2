@@ -1,6 +1,4 @@
 {
-  "title": "Drive your code",
-  "intro": "This Java drives the robot. Change a number, run it again, and feel the difference.",
   "scene": {
     "robot": "club",
     "field": "biobuzz",
@@ -19,7 +17,7 @@
       "label": "Launch from here"
     }
   },
-  "challenges": [
+  "fixes": [
     {
       "title": "It drives backward",
       "ask": "Push the stick forward and the robot comes toward you. Fix the code so forward means forward.",
@@ -131,7 +129,12 @@
         "Look at the line that starts with double forward.",
         "double forward = -gamepad1.left_stick_y * driveSpeed;"
       ],
-      "done": "Forward is forward again. One minus sign did it."
+      "done": "Forward is forward again. One minus sign did it.",
+      "try": "Push forward and watch which way it goes.",
+      "begin": {
+        "x": -0.75,
+        "z": 1.35
+      }
     },
     {
       "title": "It is too fast to control",
@@ -294,7 +297,12 @@
         "The question goes inside the loop, above the line that starts with double forward.",
         "if (gamepad1.left_bumper) { driveSpeed = 0.3; turnSpeed = 0.3; } else { driveSpeed = 1; turnSpeed = 1; }"
       ],
-      "done": "One button now changes how the whole robot feels. Try it: hold the left bumper and line up a shot."
+      "done": "One button now changes how the whole robot feels. Hold the left bumper and line up a shot.",
+      "try": "Drive about. Then hold the left bumper and drive again.",
+      "begin": {
+        "x": -0.75,
+        "z": 1.35
+      }
     },
     {
       "title": "It launches too early",
@@ -420,7 +428,12 @@
         "&& means and. It joins two questions into one.",
         "if (gamepad1.a && flywheelPollen.getVelocity() > 1900) {"
       ],
-      "done": "Now you can hold A whenever you like. The code picks the right moment for each ball."
+      "done": "Now you can hold A whenever you like. The code picks the right moment for each ball.",
+      "try": "Hold A right away and watch the first ball.",
+      "begin": {
+        "x": -0.3237,
+        "z": 1.26
+      }
     },
     {
       "title": "One button, two jobs",
@@ -530,7 +543,12 @@
         "Which if turns the wheels on? Look at the button it asks about.",
         "Change gamepad1.b to gamepad1.a. Both ifs now listen to the same button."
       ],
-      "done": "One button, two jobs: spin up, then feed when ready. That leaves B free for something else."
+      "done": "One button, two jobs: spin up, then feed when ready. That leaves B free for something else.",
+      "try": "Hold A on its own. Then hold B as well.",
+      "begin": {
+        "x": -0.3237,
+        "z": 1.26
+      }
     },
     {
       "title": "Slide sideways",
@@ -701,7 +719,12 @@
         "Two wheels get + slide and two get - slide. The two that match sit at opposite corners.",
         "frontLeft: forward + turn + slide. backLeft: forward + turn - slide. frontRight: forward - turn - slide. backRight: forward - turn + slide."
       ],
-      "done": "Now it can move any way at all without turning. Try pushing both sticks at once."
+      "done": "Now it can move any way at all without turning. Try pushing both sticks at once.",
+      "try": "Push the right stick to the side. Nothing happens yet.",
+      "begin": {
+        "x": -0.95,
+        "z": 1.2
+      }
     }
   ],
   "lines": [
@@ -793,23 +816,5 @@
       "match": "*.setDirection(DcMotorSimple.Direction.REVERSE);",
       "says": "Flips $1, since the right motors are mounted facing the other way."
     }
-  ],
-  "match": {
-    "intro": "Two minutes, your code, as many points as you can get.",
-    "how": [
-      "Launch three balls into the raised red CELL and the HIVE tips: 20 points.",
-      "After a tip, the other end is up. Drive around and launch from that side.",
-      "Hold the right bumper and drive into balls to pick them up. You can hold four.",
-      "End in the LOADING ZONE, the small red box at the left wall: 5 points."
-    ],
-    "differs": [
-      "The real rules also count balls that start in your raised CELL and your GARDEN, worth 10 points. We show those as Already on the field and leave them out of your score. A tip empties the CELL, so that number goes down.",
-      "This is a practice score from our own simulator. It is not an official score.",
-      "You are the only robot. A real match has four, two on each side.",
-      "There is no auto before it. You start with four POLLEN.",
-      "How much weight tips a HIVE is our estimate, picked to match the four examples in the official field guide.",
-      "People do not add NECTAR during the match, and there are no penalties.",
-      "Balls do not hit each other, and a missed shot passes the HIVE without touching it."
-    ]
-  }
+  ]
 }

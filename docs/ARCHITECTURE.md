@@ -162,7 +162,7 @@ program. The honest cost of a swap is the test suite, which would then need a he
 ```
 content/            Markdown + Java + JSON only. Never imports from src/.
   learn/            the course: order, old names, shared line notes, team jobs, one folder per lesson
-  drive/ arena/     the Drive page's programs and challenges, and the arena's
+  arena/            the Drive page: its first program, rounds, words, and five programs to fix
   home/ booth/      words for the home page and for booth mode
   season/           this season's game facts and the scored practice run
   pages/            About, join, mentor and workshop sheets
@@ -237,7 +237,7 @@ CLAUDE.md requires a note here for anything over 100 KB. Current list:
 |---|---|---|
 | `codemirror` 6 + `@codemirror/lang-java` | ~380 KB min | Over budget, and justified: a real editor with accessible keyboard handling and a Java grammar is the core of the product, and writing one is not a reasonable alternative. Loaded lazily: Home and the lesson list never pull it. |
 | `three` 0.188 | ~650 KB min, 167 KB gzip | Over budget, and justified: the flight on the home page and the angled field view are real 3D, and WebGL by hand is not a reasonable alternative. Always behind a dynamic `import()`: a page with no 3D never downloads it, and neither does a phone, a browser without WebGL, or anyone who picked pictures in Settings (`src/ui/three/capable.ts`). |
-| `@dimforge/rapier3d-compat` 0.21 | 4.3 MB min, 1.65 MB gzip | Far over budget, and justified: the arena (`#/play`) needs balls that collide, roll and pile up, a HIVE that tips from their weight, and robots that slide along walls. It is the physics engine compiled to WebAssembly. It is behind a dynamic `import()` in `src/sim/arena/world.ts`, so only the arena downloads it, and it is left out of the offline copy. Lessons keep their own small, exact physics. The page's security policy allows `'wasm-unsafe-eval'` for it, which permits WebAssembly and still forbids `eval`. |
+| `@dimforge/rapier3d-compat` 0.21 | 4.3 MB min, 1.65 MB gzip | Far over budget, and justified: the arena (`#/drive`) needs balls that collide, roll and pile up, a HIVE that tips from their weight, and robots that slide along walls. It is the physics engine compiled to WebAssembly. It is behind a dynamic `import()` in `src/sim/arena/world.ts`, so only the arena downloads it, and it is left out of the offline copy. Lessons keep their own small, exact physics. The page's security policy allows `'wasm-unsafe-eval'` for it, which permits WebAssembly and still forbids `eval`. |
 | `meshoptimizer` decoder | ~30 KB | Unpacks the 3D models, which would be about three times the size without it. Runs from this site, with no other server involved. |
 | `qrcode-generator` 2 | ~20 KB | Makes the join code on the booth page, in the browser. Loaded only there. |
 
@@ -285,19 +285,18 @@ Unset `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` and the feature does not re
 are queued locally and sent after a lesson passes, after a progress import, and once the
 browser is idle on start-up. Details, data list and setup: docs/CLASSES.md.
 
-## Drive your code
+## Drive
 
-`#/drive` (`src/ui/drive/`) runs the learner's program live while they hold the controls. Its programs,
-challenges and words are in `content/drive/`. A challenge is a lesson activity, so `src/club/run.ts`
-judges it the same way.
+`#/drive` (`src/ui/arena/`) is the arena: real physics (`src/sim/arena/`), drawn by `view.ts`, with the
+player's own Java driving the robot. The program runs on the page, not in a worker, so a key is on the
+field in the next frame or two. `openDriving` in the interpreter pauses after each trip round a loop, and
+a loop that never ends is stopped after a quarter of a second.
 
-Live driving (`src/ui/club/drive.ts`) runs on the page, not in a worker, so a key is on the field in the
-next frame or two. `openDriving` in the interpreter pauses after each trip round a loop. A `sleep` runs
-at once, and its robot time is then shown at normal speed. A loop that never ends is stopped after a
-quarter of a second. A hidden tab stops the robot.
+The programs to fix are in `content/arena/fix/`. Each one is a lesson activity, so `src/club/run.ts` judges
+it on the flat field, the same way as a lesson, in a worker.
 
-The code, keys, fixed challenges and best score are in `nebula.drive.v1` in this browser. They are not in
-the progress file.
+Keys, code, fixed programs and best scores are in `nebula.arena.v1` in this browser. They are not in the
+progress file.
 
 ## Keeping 3D fast
 

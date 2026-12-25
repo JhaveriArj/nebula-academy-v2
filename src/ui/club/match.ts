@@ -1,7 +1,7 @@
 import match from '../../../content/season/practice-match/match.json';
 import source from '../../../content/season/practice-match/PracticeAuto.java?raw';
 import season from '../../../content/season/biobuzz.json';
-import shared from '../../../content/drive/lines.json';
+import shared from '../../../content/arena/shared-lines.json';
 import { play } from '../../club/client';
 import type { ClubRun, Scene } from '../../club/types';
 import { el, mount } from '../dom';

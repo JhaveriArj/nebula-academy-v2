@@ -22,7 +22,7 @@ The season field uses the points and sizes in the BIOBUZZ game manual. The balls
 
 ## Drive your code
 
-On the [Drive page](#/drive) you write Java and then drive the robot with it. The solo match there uses BIOBUZZ points, but it is practice. Its score is not official.
+The [Drive page](#/drive) is an arena. You drive the robot, and you can open and change the Java that drives it. Its matches use BIOBUZZ points, but they are practice. The scores are not official.
 
 ## Other tools
 

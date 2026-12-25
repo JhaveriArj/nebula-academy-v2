@@ -1,20 +1,40 @@
-/* What the arena remembers, in this browser only: the camera, the sound, best times and scores, and the
-   player's own driver program. It is never in a progress file and never sent to a class. */
+/* What the arena remembers, in this browser only: the camera, the sound, the keys, best times and scores,
+   and the player's own programs. It is never in a progress file and never sent to a class. */
 
-interface Saved { camera: string; muted: boolean; code: string | null; best: Record<string, number> }
+type Stick = 'up' | 'down' | 'left' | 'right';
+export type PadButton = 'a' | 'b' | 'x' | 'y' | 'left_bumper' | 'right_bumper' | 'left_trigger' | 'right_trigger' | 'dpad_up' | 'dpad_down' | 'dpad_left' | 'dpad_right';
+/** Everything on an FTC gamepad that a key can work. */
+export type Control = `${'left' | 'right'}_${Stick}` | PadButton;
+
+interface Saved { camera: string; muted: boolean; code: string | null; best: Record<string, number>; keys: Partial<Record<Control, string>>; fixes: Record<string, string>; fixed: string[] }
 const KEY = 'nebula.arena.v1';
 const MAX_CODE = 40_000;
 let cache: Saved | null = null;
 
+/** The keys everybody starts with. The first of each is the one the page names. */
+export const FIRST_KEYS: Readonly<Record<Control, readonly string[]>> = {
+  left_up: ['w', 'ArrowUp'], left_down: ['s', 'ArrowDown'], left_left: ['a'], left_right: ['d'],
+  right_left: ['ArrowLeft', 'q'], right_right: ['ArrowRight', 'e'], right_up: ['i'], right_down: ['k'],
+  right_trigger: [' '], left_trigger: ['Shift'], left_bumper: ['x'], right_bumper: ['r'], y: ['f'], x: ['t'], a: ['g'], b: ['b'],
+  dpad_up: ['1'], dpad_down: ['2'], dpad_left: ['3'], dpad_right: ['4'],
+};
+export const CONTROLS = Object.keys(FIRST_KEYS) as Control[];
+/** Keys that work the page itself. */
+export const PAGE_KEYS: readonly string[] = ['c', 'm', 'Escape', 'Tab', 'Enter'];
+
 /** Takes only known fields of the right kind, so an edited save cannot break the page. */
 export function readArena(raw: unknown): Saved {
-  const out: Saved = { camera: 'chase', muted: false, code: null, best: {} };
+  const out: Saved = { camera: 'chase', muted: false, code: null, best: {}, keys: {}, fixes: {}, fixed: [] };
   if (typeof raw !== 'object' || raw === null) return out;
-  const { camera, muted, code, best } = raw as Record<string, unknown>;
+  const { camera, muted, code, best, keys, fixes, fixed } = raw as Record<string, unknown>;
+  const each = (of: unknown): [string, unknown][] => (typeof of === 'object' && of !== null ? Object.entries(of) : []);
   if (typeof camera === 'string' && camera.length < 20) out.camera = camera;
   out.muted = muted === true;
   if (typeof code === 'string' && code.length <= MAX_CODE) out.code = code;
-  if (typeof best === 'object' && best !== null) for (const [k, v] of Object.entries(best)) if (typeof v === 'number' && Number.isFinite(v) && v >= 0) out.best[k] = v;
+  for (const [k, v] of each(best)) if (typeof v === 'number' && Number.isFinite(v) && v >= 0) out.best[k] = v;
+  for (const [k, v] of each(keys)) if (k in FIRST_KEYS && typeof v === 'string' && v.length > 0 && v.length <= 20) out.keys[k as Control] = v;
+  for (const [k, v] of each(fixes)) if (typeof v === 'string' && v.length <= MAX_CODE) out.fixes[k] = v;
+  if (Array.isArray(fixed)) out.fixed = fixed.filter((x): x is string => typeof x === 'string');
   return out;
 }
 export function arenaSaved(): Saved {
@@ -25,6 +45,10 @@ export function saveArena(change: Partial<Saved>): void {
   Object.assign(arenaSaved(), change);
   try { localStorage.setItem(KEY, JSON.stringify(arenaSaved())); } catch { /* Full or blocked. This visit still works. */ }
 }
+export function clearArena(): void {
+  cache = null;
+  try { localStorage.removeItem(KEY); } catch { /* Blocked, so there was nothing saved. */ }
+}
 /** Keeps the best. `less` is for times, where a smaller number wins. True when this one is a new best. */
 export function offerBest(round: string, value: number, less: boolean): boolean {
   const old = arenaSaved().best[round];
@@ -32,3 +56,21 @@ export function offerBest(round: string, value: number, less: boolean): boolean 
   saveArena({ best: { ...arenaSaved().best, [round]: value } });
   return true;
 }
+
+/* ------------------------------------------------------------ keys */
+
+/** The keys that work each control now. A key somebody chose is taken away from whatever had it. */
+export function arenaKeys(): Record<Control, readonly string[]> {
+  const mine = arenaSaved().keys, taken = new Set(Object.values(mine));
+  return Object.fromEntries(CONTROLS.map((c) => [c, mine[c] ? [mine[c]] : FIRST_KEYS[c].filter((k) => !taken.has(k))])) as unknown as Record<Control, readonly string[]>;
+}
+/** Gives a control a key. A control left with none takes the old one, so everything still has a key. */
+export function setArenaKey(control: Control, key: string): boolean {
+  if (PAGE_KEYS.includes(key)) return false;
+  const old = arenaKeys()[control][0]!, keys = { ...arenaSaved().keys };
+  for (const c of CONTROLS) if (c !== control && arenaKeys()[c].every((k) => k === key)) keys[c] = old;
+  keys[control] = key;
+  saveArena({ keys });
+  return true;
+}
+export const resetArenaKeys = (): void => saveArena({ keys: {} });

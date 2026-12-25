@@ -31,7 +31,7 @@ export const ROBOT_HALF_M = 0.2286;
 const ROBOT_TALL = 0.32;
 const MAX_HELD = season.pieces.maxHeldByRobot;
 /** Where a ball leaves the robot, and how: metres up and ahead of its middle, degrees above flat. */
-export const LAUNCHER = { up: 0.36, ahead: 0.06, angleDeg: 70, metresPerTick: 0.002565, feedS: 0.24 } as const;
+export const LAUNCHER = { up: 0.36, ahead: 0.06, angleDeg: 70, metresPerTick: 0.0027, feedS: 0.24 } as const;
 const PICKUP = { halfWide: 0.205, reach: 0.1, everyS: 0.16, flowerReach: 0.13, flowerEveryS: 0.35 };
 
 export type Miss = 'slow' | 'fast' | 'close' | 'left' | 'right' | 'side' | 'out';

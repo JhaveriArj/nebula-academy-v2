@@ -122,6 +122,10 @@ export function createCodeView(options: {
   onRun: () => void;
   /** Where the folded part ends: the lines above the first one containing this. */
   foldAbove: string;
+  /** Folds a second stretch too: from the line after the last one containing `after`, up to and with the one containing `to`. */
+  foldMore?: { after: string; to: string; text: string };
+  /** Long lines run off the side and scroll, instead of wrapping. */
+  whole?: boolean;
   label: string;
 }): CodeView {
   const element = document.createElement('div');
@@ -133,8 +137,10 @@ export function createCodeView(options: {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'code-fold';
-    const range = setup(view.state);
+    const range = setup(view.state), more = moreSetup(view.state);
     button.textContent = range ? `Show set-up, lines 1 to ${view.state.doc.lineAt(range.to).number}` : 'Show more lines';
+    // Which of the two this is only shows once it is on the page.
+    if (more) requestAnimationFrame(() => { if (button.isConnected && view.posAtDOM(button) >= more.from) button.textContent = `${options.foldMore!.text}, lines ${view.state.doc.lineAt(more.from).number} to ${view.state.doc.lineAt(more.to).number}`; });
     button.addEventListener('click', onclick);
     return button;
   };
@@ -146,11 +152,23 @@ export function createCodeView(options: {
     return null;
   };
 
+  const moreSetup = (state: EditorState): { from: number; to: number } | null => {
+    const { foldMore } = options;
+    if (!foldMore) return null;
+    let from = 0;
+    for (let n = 1; n <= state.doc.lines; n++) {
+      const line = state.doc.line(n);
+      if (line.text.includes(foldMore.after)) from = n + 1;
+      if (from && n > from && line.text.includes(foldMore.to)) return { from: state.doc.line(from).from, to: line.to };
+    }
+    return null;
+  };
+
   const view = new EditorView({
     parent: element,
     state: EditorState.create({
       extensions: [
-        lineNumbers(), history(), bracketMatching(), highlightActiveLine(), indentUnit.of('    '), java(), syntaxHighlighting(colors), look, marks, tagField, hang, EditorView.lineWrapping,
+        lineNumbers(), history(), bracketMatching(), highlightActiveLine(), indentUnit.of('    '), java(), syntaxHighlighting(colors), look, marks, tagField, hang, ...(options.whole ? [] : [EditorView.lineWrapping]),
         codeFolding({ placeholderDOM: folded }),
         keymap.of([{ key: 'Mod-Enter', run: () => { options.onRun(); return true; } }, ...defaultKeymap, ...historyKeymap]),
         lock.of([]),
@@ -180,7 +198,8 @@ export function createCodeView(options: {
       view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: code }, effects: [lock.reconfigure(editable ? [] : EditorState.readOnly.of(true)), mark.of({ kind: 'running', line: null }), mark.of({ kind: 'error', line: null })] });
       element.classList.toggle('is-editable', editable);
       const range = setup(view.state);
-      if (range) view.dispatch({ effects: foldEffect.of(range), selection: { anchor: Math.min(view.state.doc.length, range.to + 1) } });
+      const more = moreSetup(view.state);
+      if (range) view.dispatch({ effects: [range, more].filter((r) => r !== null).map((r) => foldEffect.of(r)), selection: { anchor: Math.min(view.state.doc.length, range.to + 1) } });
       // Only the code box: scrollIntoView would move the whole page on a phone.
       view.scrollDOM.scrollTop = 0;
       quiet = false;

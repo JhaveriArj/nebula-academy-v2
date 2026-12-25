@@ -78,12 +78,15 @@ public class NebulaDrive extends LinearOpMode {
                 intakeOn = !intakeOn;
             }
 
-            // Field drive: up is always away from you, whichever way the robot faces.
+            // Field drive: up is always away from you.
             double heading = pinpoint.getHeading(AngleUnit.RADIANS);
             if (fieldDrive) {
                 double away = forward;
-                forward = away * Math.cos(heading) - slide * Math.sin(heading);
-                slide = away * Math.sin(heading) + slide * Math.cos(heading);
+                double over = slide;
+                double cos = Math.cos(heading);
+                double sin = Math.sin(heading);
+                forward = away * cos - over * sin;
+                slide = away * sin + over * cos;
             }
 
             // Where the open end of the red HIVE is, seen from the robot.
@@ -93,33 +96,39 @@ public class NebulaDrive extends LinearOpMode {
             if (x < 0) {
                 hiveX = -0.44;
             }
+            double speedX = pinpoint.getVelX(DistanceUnit.METER);
+            double speedY = pinpoint.getVelY(DistanceUnit.METER);
             double airTime = 0.85;
-            double toHiveX = hiveX - x - pinpoint.getVelX(DistanceUnit.METER) * airTime;
-            double toHiveY = 0.324 - y - pinpoint.getVelY(DistanceUnit.METER) * airTime;
-            double distance = Math.max(0.3, Math.hypot(toHiveX, toHiveY));
+            double toHiveX = hiveX - x - speedX * airTime;
+            double toHiveY = 0.324 - y - speedY * airTime;
+            double distance = Math.hypot(toHiveX, toHiveY);
+            distance = Math.max(0.3, distance);
 
             // A farther HIVE needs a faster throw.
-            double wheelSpeed = throwSpeed(distance) * extraThrow / 0.002565;
+            double ballSpeed = throwSpeed(distance) * extraThrow;
+            double wheelSpeed = ballSpeed / 0.0027;
             flywheelPollen.setVelocity(wheelSpeed);
             flywheelPollen2.setVelocity(-wheelSpeed);
 
-            // Launch: turn to the HIVE, then feed a ball when everything is ready.
+            // Launch: turn to the HIVE, then feed when it is ready.
             boolean launching = gamepad1.right_trigger > 0.2;
-            boolean ready = Math.abs(flywheelPollen.getVelocity() - wheelSpeed) < 90;
+            double tooSlow = wheelSpeed - flywheelPollen.getVelocity();
+            boolean ready = Math.abs(tooSlow) < 90;
             if (launching && aimHelp) {
-                double miss = Math.toDegrees(Math.atan2(toHiveY, toHiveX) - heading);
+                double toHive = Math.atan2(toHiveY, toHiveX);
+                double miss = Math.toDegrees(toHive - heading);
                 while (miss > 180) {
                     miss = miss - 360;
                 }
                 while (miss < -180) {
                     miss = miss + 360;
                 }
-                double turning = pinpoint.getHeadingVelocity(UnnormalizedAngleUnit.DEGREES);
-                turn = -miss * 0.04 + turning * 0.0024;
+                turn = -miss * 0.04 + spin(pinpoint) * 0.0024;
                 turn = Math.max(-0.8, Math.min(0.8, turn));
-                // Close enough: the ball would pass within 12 cm of the middle.
-                double wide = distance * Math.abs(Math.sin(Math.toRadians(miss)));
-                ready = ready && wide < 0.14 && Math.abs(miss) < 20;
+                // Close enough: the ball passes near the middle.
+                double wide = distance * Math.sin(Math.toRadians(miss));
+                boolean straight = Math.abs(miss) < 20;
+                ready = ready && straight && Math.abs(wide) < 0.14;
             }
             if (launching && ready) {
                 pollenServo.setPower(1);
@@ -154,10 +163,17 @@ public class NebulaDrive extends LinearOpMode {
         motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
     }
 
-    // How fast a ball must leave to land in an opening this far away and 1.12 metres higher.
+    // How fast the robot is turning, in degrees each second.
+    double spin(GoBildaPinpointDriver pinpoint) {
+        return pinpoint.getHeadingVelocity(UnnormalizedAngleUnit.DEGREES);
+    }
+
+    // How fast a ball must leave to land this far away, 1.12 metres up.
     double throwSpeed(double distance) {
         double angle = Math.toRadians(70);
-        double drop = 2 * Math.cos(angle) * Math.cos(angle) * (distance * Math.tan(angle) - 1.12);
+        double cos = Math.cos(angle);
+        double above = distance * Math.tan(angle) - 1.12;
+        double drop = 2 * cos * cos * above;
         if (drop < 0.1) {
             drop = 0.1;
         }

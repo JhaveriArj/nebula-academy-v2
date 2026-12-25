@@ -4,14 +4,17 @@ import driver from '../../../content/arena/driver.java?raw';
 import type { FriendlyError } from '../../runtime/errorTranslator';
 import { GATES, launchSpot, MATCH_S, whatNext, type RoundId } from '../../sim/arena/rounds';
 import { INNER, LAUNCHER, loadPhysics, type ArenaEvent } from '../../sim/arena/world';
-import { arenaSaved, offerBest, saveArena } from '../../progress/arenaStore';
+import { arenaKeys, arenaSaved, offerBest, saveArena } from '../../progress/arenaStore';
 import { emptyGamepad } from '../../sim/simulation';
-import { createCodeView, type CodeView } from '../club/codeView';
 import { el, mount, prefersReducedMotion } from '../dom';
 import { icon } from '../icons';
 import { hasGpu } from '../three/capable';
+import { createCodePanel, FIXES, fixDone } from './codePanel';
+import { controlRows, moreRows, namesFor } from './controls';
 import { createGame } from './game';
 import { createHands } from './hands';
+import { keysTable } from './keysDialog';
+import { jobsOf } from './reads';
 import { createSound } from './sound';
 import { CAMERAS, createView, type CameraName } from './view';
 
@@ -20,14 +23,6 @@ import { CAMERAS, createView, type CameraName } from './view';
 
 type Medal = 'gold' | 'silver' | 'bronze';
 const ROUNDS = words.rounds as { id: RoundId; name: string; says: string; medals?: Record<Medal, number> }[];
-const CONTROLS = {
-  keys: { launch: 'Space', rows: [['W A S D', 'Drive and slide'], ['← →', 'Turn'], ['Space', 'Hold to aim and launch'], ['Shift', 'Slow']] },
-  xbox: { launch: 'RT', rows: [['Left stick', 'Drive and slide'], ['Right stick', 'Turn'], ['RT', 'Hold to aim and launch'], ['LT', 'Slow']] },
-  playstation: { launch: 'R2', rows: [['Left stick', 'Drive and slide'], ['Right stick', 'Turn'], ['R2', 'Hold to aim and launch'], ['L2', 'Slow']] },
-  touch: { launch: 'Launch', rows: [['Left circle', 'Drive and slide'], ['Right circle', 'Turn'], ['Launch', 'Hold to aim and launch'], ['Slow', 'Hold for careful moves']] },
-} as const;
-const MORE = { keys: [['Q E', 'Turn, like the arrows'], ['F', 'Robot drive or field drive'], ['T', 'Aim help on or off'], ['R', 'Pick-up on or off'], ['X', 'Spit out a ball'], ['C', 'Change camera'], ['M', 'Sound on or off'], ['Tab', 'Show the Java'], ['Esc', 'Menu']],
-  pad: [['Y or triangle', 'Robot drive or field drive'], ['X or square', 'Aim help on or off'], ['RB or R1', 'Pick-up on or off'], ['LB or L1', 'Spit out a ball'], ['View or Create', 'Change camera'], ['Menu or Options', 'Menu']] } as const;
 const CAMERA_NAMES: Record<CameraName, string> = { chase: 'Behind the robot', driver: 'Driver’s spot', top: 'From above' };
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const secs = (s: number) => `${s.toFixed(1)} s`;
@@ -35,7 +30,7 @@ const secs = (s: number) => `${s.toFixed(1)} s`;
 export async function arenaPage(): Promise<HTMLElement> {
   const page = el('div', { class: 'arena' });
   if (!hasGpu()) {
-    mount(page, el('div', { class: 'arena-sorry' }, el('h1', { text: 'This browser cannot draw the arena' }), el('p', { text: 'The arena needs a graphics chip that this browser cannot reach. The flat field works here.' }), el('a', { class: 'btn btn-go', href: '#/drive', text: 'Drive on the flat field' })));
+    mount(page, el('div', { class: 'arena-sorry' }, el('h1', { text: 'This browser cannot draw the arena' }), el('p', { text: 'The arena needs a graphics chip that this browser cannot reach. The lessons work here, and so does the scored run.' }), el('div', { class: 'arena-buttons' }, el('a', { class: 'btn btn-go', href: '#/learn', text: 'Go to the lessons' }), el('a', { class: 'btn', href: '#/drive/scored-run', text: 'Watch a scored run' }))));
     return page;
   }
 
@@ -55,7 +50,7 @@ export async function arenaPage(): Promise<HTMLElement> {
     const b = el('button', { type: 'button', class: 'arena-tool', onclick }, art, text, el('kbd', { text: key }));
     return { b, text };
   };
-  const codeTool = tool('Code', 'Tab', icon('code', 20), () => openCode(!panelOpen));
+  const codeTool = tool('Code', 'Tab', icon('code', 20), () => openCode(!panel.isOpen));
   const soundTool = tool('Sound', 'M', icon('sound', 20), () => mute(!arenaSaved().muted));
   const cameraTool = tool('Camera', 'C', icon('camera', 20), () => turnCamera());
   const menuTool = tool('Menu', 'Esc', icon('lessons', 20), () => openMenu());
@@ -64,15 +59,22 @@ export async function arenaPage(): Promise<HTMLElement> {
   const loading = el('div', { class: 'arena-loading', role: 'status' }, el('p', { text: 'Opening the arena' }), el('span'));
 
   const main = el('div', { class: 'arena-main' }, stage, el('h1', { class: 'sr-only', text: 'The arena' }), board, say, shout, holding, how, tools, paused, loading, aloud);
-  const panel = el('aside', { class: 'arena-panel', 'aria-label': 'The robot’s Java', hidden: true });
-  mount(page, main, panel);
 
   /* ---------------------------------------------------------------- the game */
   const sound = createSound(arenaSaved().muted);
-  let menuOpen = false, panelOpen = false, editing = false, gone = false;
-  const hands = createHands(() => !menuOpen && !editing);
+  let menuOpen = false, gone = false;
+  const panel = createCodePanel({
+    run: runOn,
+    running() { tell('Your code is running', 1500, 'good'); stage.focus({ preventScroll: true }); },
+    closed() { stage.focus({ preventScroll: true }); },
+    toggled(open) { page.classList.toggle('has-code', open); codeTool.b.setAttribute('aria-expanded', String(open)); },
+    openFix, freeDrive: () => begin('free'),
+  });
+  mount(page, main, panel.element);
+  const hands = createHands({ listening: () => !menuOpen && !panel.editing, keys: arenaKeys });
   main.append(hands.touch);
 
+  let howKind = '';
   let sayUntil = 0, shoutUntil = 0, howUntil = Infinity, moved = false;
   function tell(text: string, ms = 1700, tone: 'good' | 'bad' | '' = ''): void {
     say.textContent = text;
@@ -90,7 +92,7 @@ export async function arenaPage(): Promise<HTMLElement> {
   }
 
   const [rapier, view] = await Promise.all([loadPhysics(), createView(stage, () => game.arena, () => tell('This computer is slow at 3D, so the picture is at its lowest detail.', 6000))]);
-  const game = createGame(rapier, { event: happened, over: finished, broke, count(n) { if (n > 0) { yell(String(n)); sound.play('count'); } else { yell('Go'); sound.play('go'); } } });
+  const game = createGame(rapier, { event: happened, over: finished, broke: (e) => panel.broke(e), count(n) { if (n > 0) { yell(String(n)); sound.play('count'); } else { yell('Go'); sound.play('go'); } } });
 
   function happened(e: ArenaEvent): void {
     view.happened(e);
@@ -103,24 +105,31 @@ export async function arenaPage(): Promise<HTMLElement> {
     else if (e.kind === 'pickup') hands.rumble(0.18, 60);
     else if (e.kind === 'bump') hands.rumble(Math.min(1, 0.3 + (e.force ?? 0)), 130);
   }
-  function broke(e: FriendlyError | null): void {
-    openCode(true);
-    if (e) showError(e); else mount(told, el('p', { text: 'Your program reached its last line, so the robot stopped. Run it to start again.' }));
-  }
 
   /* ---------------------------------------------------------------- rounds */
-  let round = ROUNDS[0]!;
-  function begin(id: RoundId): void {
+  let round = ROUNDS[0]!, jobs = jobsOf(panel.program());
+  /** Puts this Java on the robot, and points the controls at what it reads. */
+  function runOn(source: string): FriendlyError | null {
+    const wrong = game.run(source);
+    if (!wrong) { jobs = jobsOf(source); hands.jobs(jobs); howKind = ''; }
+    return wrong;
+  }
+  function openFix(n: number): void {
+    begin('free', n);
+    openCode(true, false);
+  }
+  function begin(id: RoundId, fix: number | null = null): void {
     round = ROUNDS.find((r) => r.id === id)!;
     menuOpen = false;
     if (dialog.open) dialog.close();
-    game.begin(id);
+    if (fix !== panel.fix) { panel.load(fix); runOn(panel.program()); if (fix === null) openCode(false); }
+    game.begin(id, fix === null ? {} : { start: { ...FIXES[fix]!.begin, heading: 0 } });
     view.cut();
     passed = 0;
     lastCount = 99;
     page.dataset.round = id;
     if (id === 'match') { yell('3'); sound.play('count'); }
-    tell(round.says, 4200);
+    tell(fix === null ? round.says : FIXES[fix]!.try, 4200);
     stage.focus({ preventScroll: true });
   }
   let passed = 0, lastCount = 99;
@@ -153,7 +162,7 @@ export async function arenaPage(): Promise<HTMLElement> {
   /* ---------------------------------------------------------------- the menu and the results */
   const dialog = el('dialog', { class: 'arena-menu' });
   page.append(dialog);
-  dialog.addEventListener('close', () => { menuOpen = false; if (game.round.over) begin(game.round.id); else stage.focus({ preventScroll: true }); });
+  dialog.addEventListener('close', () => { menuOpen = false; hands.keysChanged(); howKind = ''; if (game.round.over) begin(game.round.id, panel.fix); else stage.focus({ preventScroll: true }); });
   function card(title: string, body: HTMLElement, ...buttons: HTMLElement[]): void {
     menuOpen = true;
     mount(dialog, el('h2', { text: title }), body, el('div', { class: 'arena-buttons' }, ...buttons));
@@ -167,65 +176,29 @@ export async function arenaPage(): Promise<HTMLElement> {
       const best = arenaSaved().best[r.id];
       return el('li', {}, el('button', { type: 'button', onclick: () => begin(r.id), ...(r.id === round.id ? { 'aria-current': 'true' } : {}) }, el('strong', { text: r.name }), el('span', { text: r.says }), best === undefined ? null : el('span', { class: 'arena-best', text: r.id === 'match' ? `Best: ${best} points` : `Best: ${secs(best)}` })));
     }));
-    const rows = (of: readonly (readonly [string, string])[]) => el('dl', { class: 'arena-keys' }, ...of.flatMap(([k, v]) => [el('dt', { text: k }), el('dd', { text: v })]));
+    const rows = (of: ReturnType<typeof controlRows>) => el('dl', { class: 'arena-keys' }, ...of.flatMap(([k, v]) => [el('dt', { text: k }), el('dd', { text: v })]));
     const kind = hands.kind();
     const back = el('button', { type: 'button', class: 'btn btn-go', text: over ? 'Play again' : 'Carry on', onclick: () => dialog.close() });
     mount(dialog, el('div', { class: 'arena-menu-top' }, el('h2', { text: 'The arena' }), back), list,
+      el('h3', { text: 'Fix the code' }), el('p', { text: 'Five programs with one thing wrong in each. Drive it, find it, fix it.' }),
+      el('ol', { class: 'arena-fixes' }, ...FIXES.map((f, i) => el('li', {}, el('button', { type: 'button', onclick: () => openFix(i), ...(i === panel.fix ? { 'aria-current': 'true' } : {}) }, el('strong', { text: `${i + 1}. ${f.title}` }), fixDone(i) ? el('span', { class: 'arena-best', text: 'Fixed' }) : null)))),
       el('div', { class: 'arena-buttons' },
         el('button', { type: 'button', class: 'btn', text: `Camera: ${CAMERA_NAMES[camera]}`, onclick: (e: Event) => { turnCamera(); (e.currentTarget as HTMLElement).textContent = `Camera: ${CAMERA_NAMES[camera]}`; } }),
         el('button', { type: 'button', class: 'btn', text: arenaSaved().muted ? 'Sound: off' : 'Sound: on', onclick: (e: Event) => { mute(!arenaSaved().muted); (e.currentTarget as HTMLElement).textContent = arenaSaved().muted ? 'Sound: off' : 'Sound: on'; } }),
         el('button', { type: 'button', class: 'btn', text: 'Show the Java', onclick: () => { dialog.close(); openCode(true); } }),
+        el('button', { type: 'button', class: 'btn', text: 'Change keys', onclick: openKeys }),
+        el('a', { class: 'btn', href: '#/drive/scored-run', text: 'Watch a scored run' }),
         el('a', { class: 'btn', href: '#/', text: 'Leave the arena' })),
-      el('details', { class: 'arena-all' }, el('summary', { text: 'All the controls' }), rows([...CONTROLS[kind].rows, ...(kind === 'touch' ? [] : kind === 'keys' ? MORE.keys : MORE.pad)]), el('p', {}, el('a', { href: `${import.meta.env.BASE_URL}licenses.txt`, target: '_blank', rel: 'noopener', text: 'Open source code in the arena' }))));
+      el('details', { class: 'arena-all' }, el('summary', { text: 'All the controls' }), rows([...controlRows(kind, jobs), ...moreRows(kind, jobs)]), el('p', {}, el('a', { href: `${import.meta.env.BASE_URL}licenses.txt`, target: '_blank', rel: 'noopener', text: 'Open source code in the arena' }))));
     if (!dialog.open) dialog.showModal();
     back.focus();
   }
 
-  /* ---------------------------------------------------------------- the code */
-  let code: CodeView | null = null;
-  const told = el('div', { class: 'arena-told', role: 'status' });
-  const screen = el('dl', { class: 'arena-telemetry' });
-  function explain(line: number): void {
-    const text = (code?.lineText(line) ?? '').trim();
-    if (/^\/\/|^$/.test(text)) { mount(told, el('p', { text: text ? text.replace(/^\/\/\s*/, '') : words.code.blank })); return; }
-    const note = words.lines.find((l) => text.includes(l.match));
-    mount(told, el('p', { class: 'arena-line', text }), el('p', { text: note?.says ?? words.code.yours }));
+  function openKeys(): void {
+    const does = Object.fromEntries(controlRows('keys', jobs, true).flatMap(([, what, controls]) => (controls ?? []).map((c, i, all) => [c, all.length > 1 ? `${what}: ${['up', 'left', 'down', 'right'][all.length === 2 ? i * 2 + 1 : i]}` : what])));
+    card('Change keys', keysTable(does), el('button', { type: 'button', class: 'btn btn-go', text: 'Done', onclick: () => { hands.keysChanged(); howKind = ''; dialog.close(); } }));
   }
-  function showError(e: FriendlyError): void {
-    code?.error(e.line);
-    mount(told, el('p', { class: 'arena-error', text: e.line ? `Line ${e.line}. ${e.headline}` : e.headline }), e.fix ? el('p', { text: e.fix }) : null, el('details', {}, el('summary', { text: 'Show the real error' }), el('pre', { text: e.raw })));
-  }
-  function runCode(): void {
-    if (!code) return;
-    const text = code.getCode(), wrong = game.run(text);
-    code.error(null);
-    if (wrong) { showError(wrong); return; }
-    saveArena({ code: text === driver ? null : text });
-    editing = false;
-    mount(told, el('p', { text: 'Running on your robot now. Drive it and see.' }));
-    tell('Your code is running', 1500, 'good');
-    stage.focus({ preventScroll: true });
-  }
-  function openCode(on: boolean): void {
-    panelOpen = on;
-    page.classList.toggle('has-code', on);
-    panel.hidden = !on;
-    codeTool.b.setAttribute('aria-expanded', String(on));
-    if (!on) { editing = false; stage.focus({ preventScroll: true }); return; }
-    if (!code) {
-      code = createCodeView({ label: 'The robot’s Java', foldAbove: 'driveSpeed =', onChange: (t) => { code!.error(null); void t; }, onLine: explain, onRun: runCode });
-      mount(panel,
-        el('div', { class: 'arena-panel-top' }, el('h2', { text: 'The Java that drives it' }), el('button', { type: 'button', class: 'btn', text: 'Close', onclick: () => openCode(false) })),
-        code.element, told,
-        el('div', { class: 'arena-panel-foot' }, el('button', { type: 'button', class: 'btn btn-go', onclick: runCode }, icon('run', 18), 'Run'), el('button', { type: 'button', class: 'btn', text: 'Put it back', onclick: () => { code!.setCode(driver, true); runCode(); mount(told, el('p', { text: 'This is the program you started with.' })); } }), screen));
-      code.setCode(arenaSaved().code ?? driver, true);
-      mount(told, el('p', { text: words.code.intro }));
-      code.element.addEventListener('focusin', () => { editing = true; });
-      panel.addEventListener('focusout', (e) => { if (!panel.contains(e.relatedTarget as Node | null)) editing = false; });
-    }
-    // With a keyboard the cursor goes to the code. A phone would throw up its keys over the arena.
-    if (hands.kind() === 'keys') code.focus();
-  }
+  const openCode = (on: boolean, keyboard = hands.kind() === 'keys') => panel.open(on, keyboard);
 
   /* ---------------------------------------------------------------- switches */
   let camera: CameraName = CAMERAS.find((c) => c === arenaSaved().camera) ?? 'chase';
@@ -242,9 +215,9 @@ export async function arenaPage(): Promise<HTMLElement> {
     sound.wake();
     const at = e.target as HTMLElement;
     if (e.metaKey || e.ctrlKey || e.altKey || dialog.open || at.closest?.('dialog')) return;
-    if (e.key === 'Escape') { e.preventDefault(); if (panelOpen) openCode(false); else openMenu(); return; }
+    if (e.key === 'Escape') { e.preventDefault(); if (panel.isOpen) openCode(false); else openMenu(); return; }
     if (at.closest?.('.arena-panel')) return;
-    if (e.key === 'Tab' && !e.shiftKey && !at.matches?.(':focus-visible:is(button, a)')) { e.preventDefault(); openCode(!panelOpen); return; }
+    if (e.key === 'Tab' && !e.shiftKey && !at.matches?.(':focus-visible:is(button, a)')) { e.preventDefault(); openCode(!panel.isOpen); return; }
     if (e.repeat) return;
     if (e.key === 'c' || e.key === 'C') turnCamera();
     else if (e.key === 'm' || e.key === 'M') mute(!arenaSaved().muted);
@@ -257,17 +230,17 @@ export async function arenaPage(): Promise<HTMLElement> {
   stage.tabIndex = -1;
   stage.setAttribute('aria-label', 'The arena. Drive with the keyboard, a controller or touch.');
 
-  const first = game.run(arenaSaved().code ?? driver);
-  if (first) { game.run(driver); }
+  const first = runOn(panel.program());
+  if (first) game.run(driver);
 
   /* ---------------------------------------------------------------- every picture */
-  let raf = 0, last = performance.now(), howKind = '', facts = '', switches = '';
+  let raf = 0, last = performance.now(), facts = '', switches = '';
   function frame(at: number): void {
     raf = requestAnimationFrame(frame);
     const ms = Math.max(0, at - last);
     last = at;
     const pad = hands.read();
-    const still = menuOpen || editing;
+    const still = menuOpen || panel.editing;
     const { a, b, k } = game.advance(still ? 0 : ms, still ? emptyGamepad() : pad);
     const { arena } = game, me = arena.me, r = game.round, todo = whatNext(arena);
     const spot = launchSpot(arena);
@@ -291,10 +264,10 @@ export async function arenaPage(): Promise<HTMLElement> {
     }
 
     /* Words on the screen, only when they change. */
-    const kind = hands.kind();
+    const kind = hands.kind(), names = namesFor(kind, jobs);
     const s = arena.score(), p = r.progress(arena);
     const time = r.id === 'match' ? clock(Math.max(0, Math.ceil(MATCH_S - r.clock))) : r.id === 'free' ? '' : secs(r.clock);
-    const step = r.id === 'gates' ? words.next.gates : words.next[todo].replace('{launch}', CONTROLS[kind].launch);
+    const step = r.id === 'gates' ? words.next.gates : words.next[todo].replace('{launch}', names.launch);
     const now = [s.red.total, s.blue.total, time, p.done, me.held.length, step, r.id].join('|');
     if (now !== facts) {
       facts = now;
@@ -312,11 +285,11 @@ export async function arenaPage(): Promise<HTMLElement> {
     if (nowOn !== switches) {
       if (switches && lines.length < 6) { const was = switches.split('\n'); const changed = nowOn.split('\n').filter((l) => !was.includes(l)); if (changed.length === 1) tell(changed[0]!, 1300); }
       switches = nowOn;
-      if (panelOpen) mount(screen, ...lines.slice(0, 5).flatMap((l) => [el('dt', { text: l.key }), el('dd', { text: l.value })]));
+      panel.telemetry(lines);
     }
     if (kind !== howKind) {
       howKind = kind;
-      mount(how, ...CONTROLS[kind].rows.map(([key, what]) => el('div', {}, el('dt', { text: key }), el('dd', { text: what }))));
+      mount(how, ...controlRows(kind, jobs).map(([key, what]) => el('div', {}, el('dt', { text: key }), el('dd', { text: what }))));
       page.classList.toggle('is-touch', kind === 'touch');
       howUntil = Infinity; moved = false;
     }
@@ -325,7 +298,7 @@ export async function arenaPage(): Promise<HTMLElement> {
     how.classList.toggle('is-off', at > howUntil);
     if (sayUntil && at > sayUntil) { say.classList.remove('is-on'); sayUntil = 0; }
     if (shoutUntil && at > shoutUntil) { shout.classList.remove('is-on'); shoutUntil = 0; }
-    paused.hidden = !editing;
+    paused.hidden = !panel.editing;
   }
   function nearest(): { x: number; z: number } | null {
     const me = game.arena.me;
@@ -347,7 +320,7 @@ export async function arenaPage(): Promise<HTMLElement> {
     cancelAnimationFrame(raf);
     removeEventListener('keydown', onKey);
     removeEventListener('pointerdown', onDown);
-    hands.destroy(); sound.destroy(); code?.destroy(); view.destroy(); game.free();
+    hands.destroy(); sound.destroy(); panel.destroy(); view.destroy(); game.free();
   });
   // Nothing is measured or drawn until the page has a size.
   requestAnimationFrame(() => {
@@ -358,6 +331,6 @@ export async function arenaPage(): Promise<HTMLElement> {
     void view.ready().then(() => { loading.remove(); page.classList.add('is-ready'); });
   });
   // For scripts that measure the page. It holds nothing about the person.
-  if (new URLSearchParams(location.search).has('watch')) Object.assign(globalThis, { nebulaArena: { game, begin, calm: prefersReducedMotion() } });
+  if (new URLSearchParams(location.search).has('watch')) Object.assign(globalThis, { nebulaArena: { game, begin, openFix, calm: prefersReducedMotion() } });
   return page;
 }

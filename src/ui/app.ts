@@ -50,7 +50,6 @@ export function startApp(root: HTMLElement): void {
     switch (route.name) {
       case 'learn':
       case 'drive':
-      case 'play':
       case 'run':
       case 'match': {
         if (route.name === 'learn' && !lessonFor(route.param ?? '')?.ready) {
@@ -58,11 +57,10 @@ export function startApp(root: HTMLElement): void {
           break;
         }
         const ticket = ++renderTicket;
-        mount(outlet, el('p', { class: 'loading', role: 'status', text: route.name === 'learn' ? 'Opening the lesson' : route.name === 'play' ? 'Opening the arena' : route.name === 'run' ? 'Opening the robot run' : 'Opening the field' }));
+        mount(outlet, el('p', { class: 'loading', role: 'status', text: route.name === 'learn' ? 'Opening the lesson' : route.name === 'drive' ? 'Opening the arena' : route.name === 'run' ? 'Opening the robot run' : 'Opening the field' }));
         void (route.name === 'learn' ? import('./learn/lessonPage').then((m) => m.learnLessonPage(route.param!))
-          : route.name === 'drive' ? import('./drive/drivePage').then((m) => m.drivePage())
+          : route.name === 'drive' ? import('./arena/page').then((m) => m.arenaPage())
           : route.name === 'run' ? import('./pages/run').then((m) => m.runPage())
-          : route.name === 'play' ? import('./arena/page').then((m) => m.arenaPage())
           : import('./club/match').then((m) => m.matchPage())
         ).then((page) => {
           if (ticket !== renderTicket) { page.dispatchEvent(new CustomEvent('nebula:leave')); return; }
@@ -163,8 +161,7 @@ function plainPage(title: string, text: string, action: HTMLElement): HTMLElemen
 function titleFor(route: Route): string {
   const base = 'Nebula Academy';
   switch (route.name) {
-    case 'drive': return `Drive your code · ${base}`;
-    case 'play': return `The arena · ${base}`;
+    case 'drive': return `Drive · ${base}`;
     case 'run': return `The robot run · ${base}`;
     case 'match': return `Watch a scored run · ${base}`;
     case 'mentor': return `For mentors · ${base}`;

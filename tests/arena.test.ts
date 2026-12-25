@@ -1,3 +1,4 @@
+import fixes from '../content/arena/fixes.json';
 import words from '../content/arena/arena.json';
 import { readArena } from '../src/progress/arenaStore';
 import { readFileSync } from 'node:fs';
@@ -63,6 +64,20 @@ describe('driving', () => {
 });
 
 /* Drives with no sense at all, into everything. The full thousand is ARENA_DRIVES=1000. */
+describe('the programs to fix', () => {
+  const tips = (file: string, pad: Partial<GamepadState>): number => {
+    const { begin } = fixes.fixes[Number(file.at(-1)) - 1]!;
+    const arena = new Arena(R, { start: { ...begin, heading: 0 } }), sim = new Simulation({ robot: 'club', plant: arena });
+    const session = startDriving(readFileSync(new URL(`../content/arena/fix/${file}.java`, import.meta.url), 'utf8'), { sim, maxSimMs: Number.MAX_SAFE_INTEGER, maxSteps: 200_000 }) as DriveSession;
+    Object.assign(sim.gamepad1, pad);
+    while (sim.timeMs < 7000) session.step();
+    return arena.score().red.tips;
+  };
+  it('the launcher ones miss in the arena, and tip the HIVE once they are fixed', () => {
+    expect([tips('start-3', { a: true }), tips('solution-3', { a: true }), tips('start-4', { a: true }), tips('solution-4', { a: true })]).toEqual([0, 1, 0, 1]);
+  });
+});
+
 describe('random driving', () => {
   const N = Number(process.env.ARENA_DRIVES ?? 24);
   it(`${N} drives: nothing sticks, falls through or goes missing`, () => {
@@ -108,7 +123,7 @@ describe('arena words and saving', () => {
     for (const { match } of words.lines) expect(DRIVER, match).toContain(match);
   });
   it('a damaged save still opens', () => {
-    expect(readArena({ camera: 7, muted: 'yes', code: 5, best: { gates: 'x', match: 40 } })).toEqual({ camera: 'chase', muted: false, code: null, best: { match: 40 } });
+    expect(readArena({ camera: 7, muted: 'yes', code: 5, best: { gates: 'x', match: 40 } })).toMatchObject({ camera: 'chase', muted: false, code: null, best: { match: 40 } });
     expect(readArena(null).best).toEqual({});
   });
   it('a robot pushed hard into a wall still turns and slides', () => {

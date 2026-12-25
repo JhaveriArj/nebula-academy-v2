@@ -1,4 +1,4 @@
-import { clearDrive } from './driveStore';
+import { clearArena } from './arenaStore';
 import { carriedOver, course, oldLessonIds } from '../learn/course';
 
 /* Progress lives in localStorage with file export and import, because CLAUDE.md rules out
@@ -242,7 +242,7 @@ export function mergeProgress(here: ProgressFile, file: ProgressFile): ProgressF
 }
 
 export function reset(): void {
-  clearDrive();
+  clearArena();
   cache = empty();
   save();
 }
