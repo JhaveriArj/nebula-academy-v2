@@ -35,6 +35,18 @@ type V = [number, number, number];
 interface Shot { s: number; on: 'room' | 'robot'; eye: V; look: V; lens?: number; /** What a phone looks at instead, so Nebula stays in a narrow picture. */ slim?: V; slimLens?: number; /** And where it stands. */ slimEye?: V }
 /** How quickly the robot may gain speed when it follows the scroll: places per second, each second. */
 const FASTER = 2.4;
+/** The quickest the robot may drive, in metres a second, and turn, in radians a second, to catch up. */
+const TOP_SPEED = 11, TOP_TURN = 7;
+/** So this is the quickest the story may go here. It looks a little ahead, to slow down before a turn. */
+function canGo(s: number, way: number): number {
+  let most = Infinity;
+  for (let i = 0; i < 4; i++) {
+    const a = storyPose(s + way * i * 0.02), b = storyPose(s + way * (i + 1) * 0.02);
+    most = Math.min(most, (TOP_SPEED * 0.02) / Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z), (TOP_TURN * 0.02) / Math.abs(b.turn - a.turn));
+  }
+  return most;
+}
+
 const WIDE: Shot[] = [
   { s: 0, on: 'room', eye: [0.42, 0.92, 2.4], look: [-0.25, 0.66, 0.1], lens: 34, slim: [-0.42, 0.56, 0.1], slimLens: 44 },
   { s: 0.13, on: 'room', eye: [0.32, 0.92, 2.28], look: [-0.27, 0.64, 0.1], lens: 34, slim: [-0.44, 0.55, 0.1], slimLens: 44 },
@@ -375,8 +387,9 @@ export async function createJourney(host: HTMLElement, small: boolean, onGiveUp:
     const dt = Math.min(0.05, Math.max(0.001, (t - last) / 1000));
     last = t;
     /* The story follows the scroll closely, with a soft start and a soft stop. After a fast scroll the
-       robot does not race: the further behind it is, the quicker it goes, but always easing off as it nears. */
-    const from = now, gap = want - now, most = Math.min(2.6, 0.6 + 0.5 * Math.abs(gap));
+       robot does not race: the further behind it is, the quicker it goes, but always easing off as it nears.
+       A jump of several places goes quicker still, or the words would wait too long for their picture. */
+    const from = now, gap = want - now, most = Math.min(2.6, 0.6 + 0.5 * Math.abs(gap), canGo(now, Math.sign(gap)) * (1 + 0.45 * Math.max(0, Math.abs(gap) - 1)));
     const goal = clamp(gap * 9, -most, most), slower = Math.abs(goal) < Math.abs(rush) && goal * rush > 0;
     rush = slower ? goal : rush + clamp(goal - rush, -FASTER * dt, FASTER * dt);
     now += Math.sign(gap) * Math.min(Math.abs(gap), Math.max(0, rush * Math.sign(gap) * dt));

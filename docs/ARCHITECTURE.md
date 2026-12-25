@@ -335,10 +335,19 @@ same scroll always gives the same robot. Nebula is different, and plays each bea
 - `run/typing.ts` types. One key press is one letter on the page.
 - `run/actor.ts` moves the bones. Feet and hands are fixed to what they touch in the same frame. Only the
   head, antennas and small sways follow late, on springs with a fixed clock (`run/spring.ts`).
+- `run/riding.ts` holds what Nebula does in each place after the workshop. Each place has one moment of its own.
 - `run/face.ts` paints the face on the glass.
 
 There is one place where the robot waits for Nebula: it does not leave the lift until Nebula holds on.
 `tests/nebula.test.ts` checks this at slow, normal and fast scroll.
+
+The camera (`WIDE` in `run/journey.ts`) is a list of shots. It flows through them on one smooth path, and only
+rests at each shot in the workshop. After a fast scroll the robot follows at a speed a robot could have, in metres
+a second and in turning (`canGo`), so it never looks as if it races to catch up. The words wait for the robot, so
+they always belong to the picture.
+
+A very big window is drawn with at most 4.2 million dots. The shadows stay longer than the dots do, because people
+notice them more.
 
 ## Booth mode and working offline
 
