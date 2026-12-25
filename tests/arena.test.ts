@@ -8,7 +8,7 @@ import { startDriving, type DriveSession } from '../src/runtime/java/interpreter
 import { HIVE } from '../src/sim/arena/hive';
 import type { R } from '../src/sim/arena/hive';
 import { MAKES } from '../src/sim/arena/builds';
-import { DRILLS, Round, setupFor, type RoundId } from '../src/sim/arena/rounds';
+import { CUP, DRILLS, isDrill, Round, RUSH_S, rushBonus, setupFor, type RoundId } from '../src/sim/arena/rounds';
 import { makeRival, SKILLS } from '../src/sim/arena/rival';
 import { Arena, INNER, loadPhysics, NECTAR_R, type Setup } from '../src/sim/arena/world';
 import { emptyGamepad, Simulation, type GamepadState } from '../src/sim/simulation';
@@ -189,6 +189,36 @@ describe('rounds', () => {
     expect([...seen, r.clock]).toEqual(['auto 0', 'gap 30', 'driver 38', 158]);
     a.free();
   });
+  it('Auto only is 30 seconds with nobody else on the field, and the Java we give scores', () => {
+    const a = new Arena(R, setupFor('auto', picks)), r = new Round('auto');
+    expect(a.robots).toHaveLength(1);
+    for (let s = 0; s < 29; s++) r.after(a, 1, false);
+    expect([r.phase, r.over]).toEqual(['auto', false]);
+    r.after(a, 1, false);
+    expect(r.over).toBe(true);
+    a.free();
+  });
+  it('a TIP rush waits for you, ends by itself, and every TIP adds time but never more than the last', () => {
+    const a = new Arena(R, setupFor('rush', picks)), r = new Round('rush');
+    r.after(a, 5, false);
+    expect(r.left).toBe(RUSH_S);
+    r.after(a, 10, true);
+    expect(r.left).toBe(RUSH_S - 10);
+    a.hives.red.tips = 1; r.after(a, 1, false);
+    expect(r.left).toBe(RUSH_S - 11 + rushBonus(1));
+    const adds = Array.from({ length: 12 }, (_, i) => rushBonus(i + 1) - rushBonus(i));
+    expect(adds.every((n, i) => n > 0 && (i === 0 || n <= adds[i - 1]!))).toBe(true);
+    for (let s = 0; s < 200; s++) r.after(a, 1, false);
+    expect(r.over).toBe(true);
+    a.free();
+  });
+  it('the Cup has a name for each match and gets harder', () => {
+    expect(CUP).toEqual(['easy', 'medium', 'hard']);
+    expect(words.cup).toHaveLength(CUP.length);
+  });
+  it('the coach has a line and a real drill for every kind of miss', () => {
+    for (const why of [...Object.keys(words.misses), 'none', 'good']) expect(isDrill((words.coach as Record<string, { drill: RoundId }>)[why]!.drill), why).toBe(true);
+  });
 });
 
 describe('parking', () => {
@@ -215,6 +245,7 @@ describe('arena words and saving', () => {
   });
   it('a damaged save still opens', () => {
     expect(readArena({ camera: 7, muted: 'yes', code: 5, best: { gates: 'x', match: 40 } })).toMatchObject({ camera: 'chase', muted: false, code: null, best: { match: 40 } });
+    expect(readArena({ cup: 9, cups: -1, half: 'yes' })).toMatchObject({ cup: 0, cups: 0, half: false });
     expect(readArena(null).best).toEqual({});
   });
   it('a robot pushed hard into a wall still turns and slides', () => {

@@ -180,6 +180,13 @@ button.look-line:hover { background: var(--sky-line); }
 .is-silver { color: var(--sky-ink-2); }
 .is-bronze { color: var(--dark-flare); }
 
+.arena-menu div > * + .arena-coach { margin-top: var(--s-4); }
+.arena-menu div > p + p { margin-top: var(--s-2); }
+.arena-coach { padding-top: var(--s-3); border-top: 1px solid var(--sky-line); }
+.arena-coach dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: var(--s-3); margin: var(--s-2) 0; }
+.arena-coach dt { color: var(--sky-ink-2); font-size: var(--t-2); }
+.arena-coach dd { margin: 0; font-size: var(--t-4); font-weight: 750; font-variant-numeric: tabular-nums; }
+
 /* ---------------------------------------------------------------- touch */
 
 .arena-touch { display: none; }

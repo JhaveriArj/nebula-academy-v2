@@ -7,9 +7,9 @@ import { ahead, FLOWERS, INNER, PARKING, touches, wrap, type Arena, type Entry, 
 
 export const DRILLS = ['pickup', 'gates', 'slide', 'rings', 'lights', 'tip', 'shots', 'flower', 'moving', 'twice'] as const;
 export type DrillId = (typeof DRILLS)[number];
-export type RoundId = 'free' | 'first' | 'match' | 'full' | 'versus' | 'together' | DrillId;
+export type RoundId = 'free' | 'first' | 'match' | 'full' | 'cup' | 'rush' | 'auto' | 'versus' | 'together' | DrillId;
 export const isDrill = (id: RoundId): id is DrillId => (DRILLS as readonly string[]).includes(id);
-export const isMatch = (id: RoundId): boolean => id === 'match' || id === 'full' || id === 'versus' || id === 'together';
+export const isMatch = (id: RoundId): boolean => ['match', 'full', 'cup', 'auto', 'versus', 'together'].includes(id);
 export const hasTwo = (id: RoundId): boolean => id === 'versus' || id === 'together';
 
 export const MATCH_S = 120, AUTO_S = 30, GAP_S = 8;
@@ -17,6 +17,11 @@ export const MATCH_S = 120, AUTO_S = 30, GAP_S = 8;
 const FLOWER_S = 60;
 /** How long before the end the screen says to park. */
 const PARK_S = 10;
+/** A TIP rush starts with this long, and each TIP adds a little less than the one before. */
+export const RUSH_S = 60;
+export const rushBonus = (tips: number): number => Array.from({ length: tips }, (_, i) => Math.max(3, 15 - i * 3)).reduce((a, b) => a + b, 0);
+/** The Cup: three matches in a row, each against a better driver. */
+export const CUP: readonly Level[] = ['easy', 'medium', 'hard'];
 
 const LOOSE = [[-0.75, 0.62], [-1.12, 0.2], [-1.0, 1.55], [0.1, 1.25], [0.62, 1.3], [1.2, 0.95], [-1.25, -0.45], [-0.5, -1.2], [0.4, -1.1], [1.25, -0.5]] as const;
 type Spot = { x: number; z: number };
@@ -50,7 +55,8 @@ const SETUPS: Record<RoundId, Setup> = {
   flower: { bare: true, preload: 0, start: { x: -0.95, z: 1.4, heading: 0 } },
   moving: { bare: true, preload: 4, loose: [[-1.0, 0.7], [-0.7, 1.55], [0.4, 1.5], [0.9, 1.2], [1.0, 0.7], [0, 0.95]], start: { x: -1.3, z: 1.25, heading: 0 } },
   twice: { loose: [...LOOSE, [-0.85, 1.05], [0.95, 1.4], [-1.4, 0.7], [1.45, 0.4], [0.05, -1.4]], preload: 4, start: { x: -0.95, z: 1.4, heading: 0 } },
-  match: { loose: LOOSE }, full: { loose: LOOSE }, versus: { loose: LOOSE }, together: { loose: LOOSE },
+  rush: { loose: [...LOOSE, [-0.85, 1.05], [0.95, 1.4], [-1.4, 0.7], [1.45, 0.4], [0.05, -1.4]], preload: 4, start: { x: -0.95, z: 1.4, heading: 0 } },
+  auto: { loose: LOOSE }, cup: { loose: LOOSE }, match: { loose: LOOSE }, full: { loose: LOOSE }, versus: { loose: LOOSE }, together: { loose: LOOSE },
 };
 
 /** Everything the player picked before a round. */
@@ -63,7 +69,7 @@ export function setupFor(id: RoundId, { make, make2, level }: Picks): Setup {
   // The computer's robots are the two makes you did not pick.
   const [a, b] = MAKES.filter((m) => m !== make) as [Make, Make];
   const they = (m: Make, x: number, n: number): Entry => ({ who: 'blue', make: m === 'turret' ? 'quick' : m, start: blue(m === 'turret' ? 'quick' : m, x), mind: makeRival(SKILLS[level], 100 + n * 37) });
-  const others: Entry[] = id === 'match' ? [they(a, 0.95, 1)]
+  const others: Entry[] = id === 'auto' ? [] : id === 'match' || id === 'cup' ? [they(a, 0.95, 1)]
     : id === 'versus' ? [{ who: 'blue', make: make2, start: blue(make2, 0.95) }]
     : id === 'together' ? [{ who: 'red', make: make2, start: red(make2, -0.2) }, they(a, 0.95, 1), they(b, 0.2, 2)]
     : [{ who: 'red', make: a === 'turret' ? b : a, start: red(a === 'turret' ? b : a, -0.2), mind: makeRival(SKILLS[level], 71) }, they(a, 0.95, 1), they(b, 0.2, 2)];
@@ -89,9 +95,10 @@ export class Round {
 
   constructor(readonly id: RoundId) {}
 
-  get phase(): Phase { return this.id !== 'full' ? 'driver' : this.clock < AUTO_S ? 'auto' : this.clock < AUTO_S + GAP_S ? 'gap' : 'driver'; }
+  get phase(): Phase { return this.id === 'auto' ? 'auto' : this.id !== 'full' ? 'driver' : this.clock < AUTO_S ? 'auto' : this.clock < AUTO_S + GAP_S ? 'gap' : 'driver'; }
   /** Seconds left on the clock in this part of a match. */
   get left(): number {
+    if (this.id === 'rush') return Math.max(0, RUSH_S + rushBonus(this.passed) - this.clock);
     const c = this.clock, before = this.id === 'full' ? AUTO_S + GAP_S : 0;
     return Math.max(0, this.phase === 'auto' ? AUTO_S - c : this.phase === 'gap' ? before - c : before + MATCH_S - c);
   }
@@ -108,9 +115,10 @@ export class Round {
     this.clock += dt;
     if (isMatch(id)) {
       a.flowersOpen = this.phase === 'driver' && this.left <= FLOWER_S;
-      if (this.phase === 'driver' && this.left <= 0) this.over = true;
+      if ((this.phase === 'driver' || id === 'auto') && this.left <= 0) this.over = true;
       return;
     }
+    if (id === 'rush') { this.passed = a.hives.red.tips; if (this.left <= 0) this.over = true; return; }
     const mine = a.events.filter((e) => e.by === 0);
     const stay = (yes: boolean, s: number): boolean => { this.held = yes ? this.held + dt : 0; if (this.held < s) return false; this.held = 0; return true; };
     const on = (s: Spot, r: number) => Math.hypot(s.x - me.x, s.z - me.z) < r;
@@ -146,7 +154,7 @@ export class Round {
     this.was = now;
   }
 
-  get of(): number { return { free: 0, match: 0, full: 0, versus: 0, together: 0, first: 5, pickup: 4, gates: 6, slide: 5, rings: 4, lights: 5, tip: 1, shots: 3, flower: 4, moving: 2, twice: 2 }[this.id]; }
+  get of(): number { return { free: 0, match: 0, full: 0, cup: 0, rush: 0, auto: 0, versus: 0, together: 0, first: 5, pickup: 4, gates: 6, slide: 5, rings: 4, lights: 5, tip: 1, shots: 3, flower: 4, moving: 2, twice: 2 }[this.id]; }
   progress(): Progress { return { done: Math.min(this.passed, this.of), of: this.of, over: this.over }; }
 
   /** What to draw on the floor for this round. */

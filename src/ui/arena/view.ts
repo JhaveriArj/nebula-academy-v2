@@ -13,8 +13,8 @@ import { makePlace, type Place } from './place';
 /* Draws the arena. The game says where things are, 50 times a second, and this draws the moment between two
    of those, so motion is smooth on any screen. */
 
-export type CameraName = 'chase' | 'driver' | 'top' | 'film';
-export const CAMERAS: readonly CameraName[] = ['chase', 'driver', 'top'];
+export type CameraName = 'chase' | 'driver' | 'top' | 'eye' | 'film';
+export const CAMERAS: readonly CameraName[] = ['chase', 'eye', 'driver', 'top'];
 
 export interface Extras {
   aim: { points: V3[]; goes: boolean } | null;
@@ -286,6 +286,15 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
       rig.look.lerp(new THREE.Vector3(x + fx * (0.72 - n * 0.35), 0.3 + rig.up * 0.42 - n * 0.22, z + fz * (0.72 - n * 0.35)), ease(16));
       rig.fov = lerp(rig.fov, 54 + (calm ? 0 : Math.min(1, speed / 2.2) * 5), ease(4));
       hidden.value = lerp(1, 1.7, n);
+    } else if (name === 'eye') {
+      // Fixed to the front of the robot, so it turns when the robot does.
+      const fx = -Math.sin(heading), fz = -Math.cos(heading);
+      rig.eye.set(x + fx * 0.17, 0.44, z + fz * 0.17);
+      rig.look.set(x + fx * 1.6, 0.44 + look * 0.42, z + fz * 1.6);
+      rig.turn = heading;
+      rig.fov = lerp(rig.fov, 68, ease(8));
+      seen.uFade.value = 0;
+      hidden.value = 1;
     } else if (name === 'driver') {
       const both = at.length > 1 && extrasTwo ? { x: (x + at[1]!.x) / 2, z: (z + at[1]!.z) / 2 } : { x, z };
       // Two players need every corner of the floor in the picture, so it looks down from higher up.
@@ -512,7 +521,7 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
       else if (e.kind === 'back') burst(e.at, 12, 0.6, new THREE.Color(0x9ab6ff));
     },
     camera(next) { name = next; fresh = true; },
-    where(n) { const p = places[n] ?? places[0]!; const dx = camera.position.x - p.x, dz = camera.position.z - p.z, d = Math.hypot(dx, dz) || 1; p3.set(p.x + (dx / d) * 0.36, 0.02, p.z + (dz / d) * 0.36).project(camera); return { x: (p3.x + 1) / 2, y: (1 - p3.y) / 2 }; },
+    where(n) { if (name === 'eye') return { x: 0.5, y: 0.86 }; const p = places[n] ?? places[0]!; const dx = camera.position.x - p.x, dz = camera.position.z - p.z, d = Math.hypot(dx, dz) || 1; p3.set(p.x + (dx / d) * 0.36, 0.02, p.z + (dz / d) * 0.36).project(camera); return { x: (p3.x + 1) / 2, y: (1 - p3.y) / 2 }; },
     canvas: renderer.domElement,
     cut() { fresh = true; tails.clear(); },
     ready: () => { painter.draw(); return drawn(renderer); },

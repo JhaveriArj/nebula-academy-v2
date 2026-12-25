@@ -21,6 +21,22 @@
       "says": "Your Java drives for 30 seconds, then you take over. You have a partner, and there are two robots on the blue side."
     },
     {
+      "id": "cup",
+      "name": "The Cup",
+      "says": "Win three matches in a row. The computer drives better each time."
+    },
+    {
+      "id": "rush",
+      "name": "TIP rush",
+      "says": "You have one minute. Each TIP gives you more time. How many can you get?",
+      "next": ""
+    },
+    {
+      "id": "auto",
+      "name": "Auto only",
+      "says": "Your Java drives for 30 seconds, alone on the field. Change the code and beat your score."
+    },
+    {
       "id": "versus",
       "name": "Two players: red or blue",
       "says": "Two people, one computer. You drive red. Your friend drives blue."
@@ -191,6 +207,18 @@
   "first": {
     "title": "You can drive",
     "says": "You drove, picked up 3 balls and tipped the HIVE. A TIP is 20 points."
+  },
+  "cup": ["Match 1 of 3", "Match 2 of 3", "The final"],
+  "coach": {
+    "slow": { "says": "Most misses fell short. Wait for the ring to turn green, then launch.", "drill": "shots" },
+    "fast": { "says": "Most misses went over. Launch from the green ring.", "drill": "shots" },
+    "close": { "says": "Most misses were too close. Back up to the green ring first.", "drill": "tip" },
+    "left": { "says": "Most misses went left. Stop turning before you launch.", "drill": "lights" },
+    "right": { "says": "Most misses went right. Stop turning before you launch.", "drill": "lights" },
+    "side": { "says": "Most misses were at the side that is down. Drive round to the raised side.", "drill": "shots" },
+    "out": { "says": "Most misses bounced out. Launch from a little closer to the green ring.", "drill": "shots" },
+    "none": { "says": "No balls left your robot. Pick some up first.", "drill": "pickup" },
+    "good": { "says": "Your aim is good. More balls each trip means more TIPs.", "drill": "twice" }
   },
   "misses": {
     "slow": "Too slow",

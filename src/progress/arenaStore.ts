@@ -18,6 +18,10 @@ interface Saved {
   /** The first drive has been offered. */
   met: boolean;
   ghosts: Record<string, Ghost>;
+  /** The next match of the Cup, from 0, and how many Cups were won. */
+  cup: number; cups: number;
+  /** Half speed gives a new driver more time. */
+  half: boolean;
   /** A lesson's program after it was changed in here, with the one it began from. The lesson's own copy is never touched. */
   lessons: Record<string, { from: string; now: string }>;
 }
@@ -39,7 +43,7 @@ export const PAGE_KEYS: readonly string[] = ['c', 'm', 'v', 'p', 'Escape', 'Tab'
 
 /** Takes only known fields of the right kind, so an edited save cannot break the page. */
 export function readArena(raw: unknown): Saved {
-  const out: Saved = { camera: 'chase', muted: false, volume: 0.8, code: null, auto: null, turret: null, best: {}, keys: {}, fixes: {}, fixed: [], make: 'quick', make2: 'steady', level: 'easy', help: true, met: false, ghosts: {}, lessons: {} };
+  const out: Saved = { camera: 'chase', muted: false, volume: 0.8, code: null, auto: null, turret: null, best: {}, keys: {}, fixes: {}, fixed: [], make: 'quick', make2: 'steady', level: 'easy', help: true, met: false, ghosts: {}, lessons: {}, cup: 0, cups: 0, half: false };
   if (typeof raw !== 'object' || raw === null) return out;
   const from = raw as Record<string, unknown>, { camera, best, keys, fixes, fixed } = from;
   const each = (of: unknown): [string, unknown][] => (typeof of === 'object' && of !== null ? Object.entries(of) : []);
@@ -47,6 +51,9 @@ export function readArena(raw: unknown): Saved {
   out.muted = from.muted === true;
   out.met = from.met === true;
   out.help = from.help !== false;
+  out.half = from.half === true;
+  if ([0, 1, 2].includes(from.cup as number)) out.cup = from.cup as number;
+  if (Number.isInteger(from.cups) && (from.cups as number) >= 0) out.cups = from.cups as number;
   if (typeof from.volume === 'number' && from.volume >= 0 && from.volume <= 1) out.volume = from.volume;
   for (const k of ['make', 'make2'] as const) if (['quick', 'steady', 'turret'].includes(from[k] as string)) out[k] = from[k] as string;
   if (['easy', 'medium', 'hard'].includes(from.level as string)) out.level = from.level as string;

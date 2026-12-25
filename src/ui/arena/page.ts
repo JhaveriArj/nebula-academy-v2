@@ -4,7 +4,7 @@ import type { FriendlyError } from '../../runtime/errorTranslator';
 import type { Make } from '../../sim/arena/builds';
 import type { Level } from '../../sim/arena/rival';
 import { lessonSetup } from '../../sim/arena/lesson';
-import { hasTwo, isDrill, isMatch, launchSpot, whatNext, type Phase, type RoundId } from '../../sim/arena/rounds';
+import { CUP, hasTwo, isDrill, isMatch, launchSpot, whatNext, type Phase, type RoundId } from '../../sim/arena/rounds';
 import { INNER, LAUNCHER, loadPhysics, type ArenaEvent } from '../../sim/arena/world';
 import { arenaKeys, arenaSaved, LEFT_KEYS, offerBest, RIGHT_KEYS, saveArena, tankKeys } from '../../progress/arenaStore';
 import { learnHref, lessonFor, loadLearn } from '../../learn/course';
@@ -19,7 +19,7 @@ import { createGame } from './game';
 import { createHands } from './hands';
 import { keysTable } from './keysDialog';
 import { createLook } from './look';
-import { medalName, medalWords, menuBody, pointsTable, ROUNDS, secs, type RoundWords } from './menu';
+import { autoTable, coach, CUP_WORDS, medalName, medalWords, menuBody, noCounts, pointsTable, ROUNDS, secs, tipsWords, type RoundWords } from './menu';
 import { jobsOf } from './reads';
 import { createSound } from './sound';
 import { CAMERAS, createView, type CameraName } from './view';
@@ -27,7 +27,7 @@ import { CAMERAS, createView, type CameraName } from './view';
 /* The arena, full screen. You drive the moment it opens. Everything else (the code, other rounds, the
    settings) is one key or one button away and never covers the robot. */
 
-const CAMERA_NAMES: Record<CameraName, string> = { chase: 'Behind the robot', driver: 'Driver’s spot', top: 'From above', film: 'From the stands' };
+const CAMERA_NAMES: Record<CameraName, string> = { chase: 'Behind the robot', driver: 'Driver’s spot', top: 'From above', eye: 'On the robot', film: 'From the stands' };
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 /** `from` is a lesson whose finished program drives the robot. */
@@ -81,7 +81,7 @@ export async function arenaPage(from: string | null = null): Promise<HTMLElement
   let round: RoundWords = ROUNDS.find((r) => r.id === 'free')!;
   const drives = () => (arenaSaved().make === 'turret' ? 'turret' as const : 'code' as const);
   const panel = createCodePanel({
-    run(source, which) { if (which === 'lesson') { const wrong = runOn(source); if (!wrong) begin('free', 'lesson'); return wrong; } if (which !== 'auto') return runOn(source); const wrong = game.setAuto(source); if (!wrong) begin('full', 'auto'); return wrong; },
+    run(source, which) { if (which === 'lesson') { const wrong = runOn(source); if (!wrong) begin('free', 'lesson'); return wrong; } if (which !== 'auto') return runOn(source); const wrong = game.setAuto(source); if (!wrong) begin(round.id === 'auto' ? 'auto' : 'full', 'auto'); return wrong; },
     drives, show: (to) => panel.load(to === 'auto' ? 'auto' : drives()),
     running() { tell('Your code is running', 1500, 'good'); stage.focus({ preventScroll: true }); },
     closed() { stage.focus({ preventScroll: true }); },
@@ -141,10 +141,13 @@ export async function arenaPage(from: string | null = null): Promise<HTMLElement
   function happened(e: ArenaEvent): void {
     view.happened(e);
     sound.happened(e);
+    if (e.by === 0 && e.kind === 'launch') counts.launched++;
+    if (e.by === 0 && e.kind === 'in') counts.went++;
+    if (e.by === 0 && e.kind === 'miss' && e.why) counts.misses[e.why] = (counts.misses[e.why] ?? 0) + 1;
     if (e.kind === 'tip' && (e.who === 'red') !== (e.by === 0 || round.id === 'together' || round.id === 'full')) { if (e.who === 'blue') tell('Blue tipped their HIVE', 1500); return; }
     if (e.by === 1 && two()) { if (e.kind === 'pickup' || e.kind === 'launch') hands2.rumble(0.3, 80); if (e.kind === 'tip') yell('+20'); return; }
     if (e.kind !== 'tip' && e.by !== 0) return;
-    if (e.kind === 'tip') { yell('+20'); tell(e.by === 0 ? 'You tipped the HIVE' : round.id === 'full' ? 'Your partner tipped the HIVE' : 'Player 2 tipped the HIVE', 1800, 'good'); hands.rumble(1, 420); }
+    if (e.kind === 'tip') { yell('+20'); tell(e.by === 0 ? 'You tipped the HIVE' : round.id === 'full' ? 'Your partner tipped the HIVE' : two() ? 'Player 2 tipped the HIVE' : 'The HIVE tipped', 1800, 'good'); hands.rumble(1, 420); }
     else if (e.kind === 'in') { tell('In the HIVE', 900, 'good'); hands.rumble(0.35, 110); }
     else if (e.kind === 'miss' && e.why) { const w = e.why; tell(`${words.misses[w]}. ${words.missFix[w]}`, 2300, 'bad'); }
     else if (e.kind === 'launch') hands.rumble(0.5, 90);
@@ -173,7 +176,7 @@ export async function arenaPage(from: string | null = null): Promise<HTMLElement
     game.setSecond(FRESH[arenaSaved().make2 === 'turret' ? 'turret' : 'code']);
     game.careful(arenaSaved().help && typeof mine !== 'number' && mine !== 'lesson');
   }
-  function begin(id: RoundId, which: Which = drives()): void {
+  function begin(id: RoundId, which: Which = id === 'auto' ? 'auto' : drives()): void {
     const mine = which === 'lesson' ? lesson : null;
     round = mine ? { id, name: `Lesson ${mine.n}`, says: tryIt!.says, ...(mine.driver ? tryIt!.next ? { next: tryIt!.next } : {} : { next: 'Your code is driving' }) } : ROUNDS.find((r) => r.id === id)!;
     page.classList.toggle('is-watching', !!mine && !mine.driver);
@@ -185,12 +188,13 @@ export async function arenaPage(from: string | null = null): Promise<HTMLElement
     if (which !== panel.which) { panel.load(which); if (typeof which !== 'number' && which !== 'auto') openCode(false); }
     loadPrograms(which);
     const saved = arenaSaved(), fix = typeof which === 'number' ? { start: { ...FIXES[which]!.begin, heading: 0 } } : mine ? lessonSetup(loaded!.lesson) : undefined;
-    game.begin(id, { make: mine ? 'quick' : saved.make as Make, make2: saved.make2 as Make, level: saved.level as Level }, fix);
+    game.begin(id, { make: mine ? 'quick' : saved.make as Make, make2: saved.make2 as Make, level: id === 'cup' ? CUP[saved.cup]! : saved.level as Level }, fix);
     hands.keysChanged(); hands2.keysChanged();
     view.camera(two() ? 'driver' : camera);
     view.cut();
     passed = 0;
     lastCount = 99;
+    counts = noCounts(); slowed = false; cupAt = saved.cup;
     track = []; ghost = isDrill(id) ? saved.ghosts[id] ?? null : null;
     howKind = ''; howUntil = Infinity; moved = false;
     page.dataset.round = id;
@@ -211,12 +215,22 @@ export async function arenaPage(from: string | null = null): Promise<HTMLElement
         after ? el('a', { class: 'btn btn-go', href: learnHref(after.id), text: `Next: ${lessonFor(after.id)!.title}` }) : el('a', { class: 'btn btn-go', href: learnHref(stop.id), text: `Back to lesson ${stop.n}` }), button('Free drive', () => begin('free')));
     }, 900);
   }
+  let counts = noCounts();
+  /** Which match of the Cup this round is. Winning it moves the saved place on. */
+  let cupAt = 0;
+  /** Part of this round ran at half speed, so it cannot be a best. */
+  let slowed = false;
   let passed = 0, lastCount = 99, track: number[] = [], ghost: { make: string; at: number[] } | null = null;
   const GHOST_S = 0.1;
 
   function changed(p: Phase): void {
     if (p === 'gap') { yell('Hands on'); sound.play('last'); }
     if (p === 'driver') { yell('Go'); sound.play('go'); tell('Your turn to drive', 1600); lastCount = 99; }
+  }
+  function bestWords(isNew: boolean, id: RoundId): string {
+    const was = arenaSaved().best[id];
+    if (slowed) return 'Half speed is for practice, so it does not save a best.';
+    return isNew ? 'Your best in this browser.' : was === undefined ? '' : `Your best is ${isDrill(id) ? secs(was) : id === 'rush' ? tipsWords(was) : was}.`;
   }
   let resultOf: HTMLElement[] | null = null, resultRound: unknown = null;
   function finished(): void {
@@ -233,19 +247,35 @@ export async function arenaPage(from: string | null = null): Promise<HTMLElement
       sound.play('medal');
       saveArena({ met: true });
       say(words.first.title, el('p', { text: words.first.says }), button('Play a 2-minute match', () => begin('match'), true), button('Free drive', () => begin('free')), all);
+    } else if (id === 'auto') {
+      sound.play('end');
+      const p = game.arena.autoNow().red, best = !slowed && offerBest(id, p.total, false);
+      say(`Your Java scored ${p.total}`, el('div', {}, autoTable(p), el('p', { text: `${bestWords(best, id)} Change a number in the code and see if it scores more.` })),
+        button('Change the code', () => { leaving = true; dialog.close(); openCode(true); }, true), button('Run it again', () => begin(id)), tip, all);
+    } else if (id === 'rush') {
+      sound.play('end');
+      const n = game.round.passed, best = !slowed && offerBest(id, n, false), { body, drill } = coach(counts);
+      say(tipsWords(n), el('div', {}, el('p', { text: `You lasted ${Math.round(game.round.clock)} seconds. ${bestWords(best, id)}` }), body), again, button(`Drill: ${drill.name}`, () => begin(drill.id)), tip, all);
+    } else if (id === 'cup') {
+      sound.play(game.arena.score().red.total > game.arena.score().blue.total ? 'medal' : 'end');
+      const s = game.arena.score(), won = s.red.total > s.blue.total, draw = s.red.total === s.blue.total, was = cupAt, final = was === CUP.length - 1, { body, drill } = coach(counts);
+      if (won) saveArena(final ? { cup: 0, cups: arenaSaved().cups + 1 } : { cup: was + 1 });
+      say(won ? (final ? 'You won the Cup' : `${CUP_WORDS[was]}: you won`) : draw ? 'A draw' : 'Blue wins this one',
+        el('div', {}, pointsTable(s, id), won ? null : el('p', { text: `You keep your place. Play ${was === 2 ? 'the final' : `match ${was + 1}`} again.` }), body),
+        button(won ? (final ? 'Play a new Cup' : was === 1 ? 'Play the final' : 'Play match 2') : 'Play it again', () => begin('cup'), true), won ? null : button(`Drill: ${drill.name}`, () => begin(drill.id)), tip, all);
     } else if (isMatch(id)) {
       sound.play('end');
       const s = game.arena.score(), won = s.red.total - s.blue.total, alone = !two();
-      const best = alone && offerBest(id, s.red.total, false);
+      const best = alone && !slowed && offerBest(id, s.red.total, false), { body, drill } = coach(counts);
       say(won > 0 ? 'Red wins' : won < 0 ? 'Blue wins' : 'A draw', el('div', {}, pointsTable(s, id),
-        alone ? el('p', { text: best ? 'Your best score in this browser.' : `Your best is ${arenaSaved().best[id]}.` }) : null), again, tip, all);
+        alone ? el('p', { text: bestWords(best, id) }) : null, alone ? body : null), again, alone ? button(`Drill: ${drill.name}`, () => begin(drill.id)) : null, tip, all);
     } else {
       sound.play('medal');
-      const time = game.round.clock, { medal, says } = medalWords(round, time), best = offerBest(id, time, true);
+      const time = game.round.clock, { medal, says } = medalWords(round, time), best = !slowed && offerBest(id, time, true);
       if (best) saveArena({ ghosts: { ...arenaSaved().ghosts, [id]: { make: arenaSaved().make, at: track } } });
       const after = ROUNDS[ROUNDS.indexOf(round) + 1];
-      say(secs(time), el('div', {}, medal ? el('p', { class: `arena-medal is-${medal}`, text: medalName(medal) }) : null,
-        el('p', { text: `${best ? 'Your best time in this browser. Race its ghost next.' : `Your best is ${secs(arenaSaved().best[id]!)}.`} ${says}` })), again, after ? button(after.name, () => begin(after.id)) : null, tip, all);
+      say(secs(time), el('div', {}, medal && !slowed ? el('p', { class: `arena-medal is-${medal}`, text: medalName(medal) }) : null,
+        el('p', { text: `${best ? 'Your best time in this browser. Race its ghost next.' : bestWords(false, id)} ${slowed ? '' : says}` })), again, after ? button(after.name, () => begin(after.id)) : null, tip, all);
     }
   }
 
@@ -279,6 +309,7 @@ export async function arenaPage(from: string | null = null): Promise<HTMLElement
     const volume = el('input', { type: 'range', min: '0', max: '1', step: '0.05', value: String(arenaSaved().volume), 'aria-label': 'Volume' });
     volume.addEventListener('input', () => { const v = Number(volume.value); saveArena({ volume: v }); sound.volume(v); });
     volume.addEventListener('change', () => sound.play('gate'));
+    const speedWords = () => `Speed: ${arenaSaved().half ? 'half' : 'full'}`;
     const helpWords = () => `Hold bad throws: ${arenaSaved().help ? 'on' : 'off'}`;
     mount(dialog, el('div', { class: 'arena-menu-top' }, el('h2', { text: 'The arena' }), back),
       lesson ? el('div', { class: 'arena-buttons' }, el('a', { class: 'btn', href: learnHref(lesson.id), text: `Back to lesson ${lesson.n}` }), button(`Run my code from lesson ${lesson.n}`, () => begin('free', 'lesson'))) : null,
@@ -286,9 +317,10 @@ export async function arenaPage(from: string | null = null): Promise<HTMLElement
       el('h3', { text: 'Settings' }),
       el('div', { class: 'arena-buttons' },
         button(helpWords(), (e) => { saveArena({ help: !arenaSaved().help }); game.careful(arenaSaved().help && typeof panel.which !== 'number' && panel.which !== 'lesson'); (e.currentTarget as HTMLElement).textContent = helpWords(); }),
+        button(speedWords(), (e) => { saveArena({ half: !arenaSaved().half }); (e.currentTarget as HTMLElement).textContent = speedWords(); }),
         button(`Camera: ${CAMERA_NAMES[camera]}`, (e) => { turnCamera(); (e.currentTarget as HTMLElement).textContent = `Camera: ${CAMERA_NAMES[camera]}`; }),
         soundButton, el('label', { class: 'arena-volume' }, 'Volume', volume)),
-      el('p', { text: 'Hold bad throws keeps a ball in the robot until it can go in. Turn it off when you want to aim by yourself.' }),
+      el('p', { text: 'Hold bad throws keeps a ball in the robot until it can go in. Turn it off when you want to aim by yourself. Half speed gives you more time to think. The Cup is always full speed.' }),
       el('div', { class: 'arena-buttons' },
         button('Show the Java', () => { leaving = !restart; dialog.close(); openCode(true); }),
         button('Change keys', openKeys),
@@ -344,7 +376,7 @@ export async function arenaPage(from: string | null = null): Promise<HTMLElement
 
 
   /* ---------------------------------------------------------------- every picture */
-  const NAMES: Partial<Record<RoundId, string[]>> = { match: ['', 'Computer'], full: ['', 'Partner', 'Computer', 'Computer'], versus: ['Player 1', 'Player 2'], together: ['Player 1', 'Player 2', 'Computer', 'Computer'] };
+  const NAMES: Partial<Record<RoundId, string[]>> = { match: ['', 'Computer'], cup: ['', 'Computer'], full: ['', 'Partner', 'Computer', 'Computer'], versus: ['Player 1', 'Player 2'], together: ['Player 1', 'Player 2', 'Computer', 'Computer'] };
   const TWO_KEYS = [['Player 1', ''], ['W A S D', 'Drive and slide'], ['Q E', 'Turn'], ['Space', 'Hold to launch'], ['Player 2', 'Or a controller'], ['↑ ← ↓ →', 'Drive and slide'], [', .', 'Turn'], ['/', 'Hold to launch']] as const;
   let at3: { make: Make; x: number; z: number; heading: number } | null = null;
   let raf = 0, last = performance.now(), facts = '', switches = '';
@@ -367,11 +399,14 @@ export async function arenaPage(from: string | null = null): Promise<HTMLElement
     const pad = hands.read();
     const still = menuOpen || panel.editing || look.open;
     const pad2 = two() ? hands2.read() : undefined;
-    const live = game.advance(still ? 0 : ms, still ? emptyGamepad() : pad, pad2), old = look.frame(ms);
+    const half = arenaSaved().half && round.id !== 'cup' && panel.which !== 'lesson';
+    slowed ||= half && !still;
+    const live = game.advance(still ? 0 : half ? ms / 2 : ms, still ? emptyGamepad() : pad, pad2), old = look.frame(ms);
     const { a, b, k } = old ?? live;
     const { arena } = game, me = arena.me, r = game.round, todo = whatNext(arena);
     const spot = launchSpot(arena);
     const speed = Math.hypot(me.vx, me.vz);
+    if (!still && !old && game.ready === 0 && !game.round.over) { counts.metres += speed * Math.min(100, half ? ms / 2 : ms) / 1000; counts.top = Math.max(counts.top, speed); }
     const parking = r.parking, marks = r.marks(arena), helping = r.phase === 'driver' && !marks.gates.length && !marks.ring && !marks.post;
     const loose = helping && todo === 'collect' && !(r.id === 'first' && r.passed !== 1) ? nearest() : null;
     const aiming = helping && (todo === 'side' || todo === 'near' || todo === 'turn' || todo === 'launch') && !(r.id === 'first' && r.passed < 3);
@@ -391,19 +426,21 @@ export async function arenaPage(from: string | null = null): Promise<HTMLElement
     sound.follow(b.robots[0]!, old ? 0 : speed, still);
 
     if (r.passed > passed) { passed = r.passed; sound.play('gate'); hands.rumble(0.3, 80); }
-    if (isMatch(r.id) && !r.over && game.ready === 0) {
+    if ((isMatch(r.id) || r.id === 'rush' && r.running) && !r.over && game.ready === 0) {
       const left = Math.ceil(r.left);
+      if (left > 5) lastCount = 99;
       if (left <= 5 && left < lastCount && left > 0) { lastCount = left; sound.play('last'); }
     }
 
     /* Words on the screen, only when they change. */
     const kind = hands.kind(), names = namesFor(kind, jobs);
-    const s = arena.score(), p = r.progress(), match = isMatch(r.id);
+    const s = arena.score(), p = r.progress(), match = isMatch(r.id) || r.id === 'rush';
+    if (r.id === 'auto') s.red = { ...s.red, total: arena.autoNow().red.total };
     const time = match ? clock(Math.ceil(r.left)) : r.id === 'free' || r.id === 'first' ? '' : secs(r.clock);
     const fill = (t: string, n = names) => t.replace('{launch}', n.launch).replace('{drive}', n.drive).replace('{turn}', n.turn).replace('{slow}', n.slow);
     const held = me.holding && pad[jobs.launch as 'right_trigger'] ? words.holds[todo as 'side'] : null;
     const step = r.phase !== 'driver' ? words.phases[r.phase] : r.id === 'first' ? words.steps[r.passed] ?? '' : held ?? (round.next || (parking ? words.next[marks.ring!.on ? 'parked' : 'park'] : words.next[todo]));
-    const text = fill(step), part = r.phase === 'auto' ? 'Auto' : r.phase === 'gap' ? 'Get ready' : p.of ? `${p.done} of ${p.of}` : r.id === 'full' ? 'You drive' : '';
+    const text = fill(step), part = r.phase === 'auto' ? 'Auto' : r.phase === 'gap' ? 'Get ready' : p.of ? `${p.done} of ${p.of}` : r.id === 'rush' ? tipsWords(r.passed) : r.id === 'cup' ? CUP_WORDS[cupAt]! : r.id === 'full' ? 'You drive' : '';
     const now = [s.red.total, s.blue.total, time, part, p.done, me.held.length, text, r.id].join('|');
     if (now !== facts) {
       facts = now;

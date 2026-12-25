@@ -2,7 +2,7 @@ import words from '../../../content/arena/arena.json';
 import season from '../../../content/season/biobuzz.json';
 import type { Make } from '../../sim/arena/builds';
 import type { Level } from '../../sim/arena/rival';
-import { hasTwo, isMatch, type DrillId, type RoundId } from '../../sim/arena/rounds';
+import { hasTwo, isDrill, isMatch, type DrillId, type RoundId } from '../../sim/arena/rounds';
 import type { Alliance } from '../../sim/biobuzz';
 import type { Points } from '../../sim/arena/world';
 import { arenaSaved, saveArena } from '../../progress/arenaStore';
@@ -28,9 +28,10 @@ function pick<T extends string>(label: string, from: readonly { id: string; name
 export function menuBody(on: { round: RoundId; which: Which; begin(id: RoundId): void; openFix(n: number): void; robot(): void; level(): void }): HTMLElement[] {
   const row = (r: RoundWords) => {
     const best = arenaSaved().best[r.id], medal = best === undefined ? null : medalFor(r, best);
-    const mark = r.medals ? (best === undefined ? `Gold: ${r.medals.gold} s` : `${medal ? cap(medal) + ', ' : ''}${secs(best)}`) : best === undefined ? null : `Best: ${best} points`;
+    const mark = r.id === 'cup' ? `${arenaSaved().cups ? `Won: ${arenaSaved().cups}. ` : ''}Next: ${words.cup[arenaSaved().cup]}` : r.id === 'rush' && best !== undefined ? `Best: ${tipsWords(best)}` : r.medals ? (best === undefined ? `Gold: ${r.medals.gold} s` : `${medal ? cap(medal) + ', ' : ''}${secs(best)}`) : best === undefined ? null : `Best: ${best} points`;
     return el('li', {}, el('button', { type: 'button', onclick: () => on.begin(r.id), ...(r.id === on.round ? { 'aria-current': 'true' } : {}) }, el('strong', { text: r.name }), el('span', { text: r.says }), mark ? el('span', { class: medal ? `arena-best is-${medal}` : best === undefined ? 'arena-goal' : 'arena-best', text: mark }) : null));
   };
+  const gold = DRILL_WORDS.filter((r) => { const t = arenaSaved().best[r.id]; return t !== undefined && medalFor(r, t) === 'gold'; }).length;
   const robotSays = el('p', { class: 'arena-robot-says' });
   const saySo = () => { robotSays.textContent = words.robots.find((r) => r.id === arenaSaved().make)!.says; };
   saySo();
@@ -40,11 +41,33 @@ export function menuBody(on: { round: RoundId; which: Which; begin(id: RoundId):
       pick<Make>('Your robot', words.robots, () => arenaSaved().make, (make) => { saveArena({ make }); saySo(); on.robot(); }), robotSays,
       pick<Make>('Player 2’s robot', words.robots, () => arenaSaved().make2, (make2) => { saveArena({ make2 }); if (hasTwo(on.round)) on.level(); }),
       pick<Level>('The computer', words.levels, () => arenaSaved().level, (level) => { saveArena({ level }); if (isMatch(on.round)) on.level(); })),
-    el('h3', { text: 'Ten drills' }), el('p', { text: 'Each one is timed. Your best run comes back as a ghost to race.' }),
+    el('h3', { text: 'Ten drills' }), el('p', { text: 'Each one is timed. Your best run comes back as a ghost to race.' + (gold ? ` Gold medals: ${gold} of ${DRILL_WORDS.length}.` : '') }),
     el('ul', { class: 'arena-rounds is-drills' }, ...DRILL_WORDS.map(row)),
     el('h3', { text: 'Fix the code' }), el('p', { text: 'Five programs with one thing wrong in each. Drive it, find it, fix it.' }),
     el('ol', { class: 'arena-fixes' }, ...FIXES.map((f, i) => el('li', {}, el('button', { type: 'button', onclick: () => on.openFix(i), ...(i === on.which ? { 'aria-current': 'true' } : {}) }, el('strong', { text: `${i + 1}. ${f.title}` }), fixDone(i) ? el('span', { class: 'arena-best', text: 'Fixed' }) : null)))),
   ];
+}
+
+export const tipsWords = (n: number): string => (n === 1 ? '1 TIP' : `${n} TIPs`);
+export const CUP_WORDS: readonly string[] = words.cup;
+
+/** What the player's robot did in one round. */
+export interface Counts { launched: number; went: number; misses: Partial<Record<keyof typeof words.misses, number>>; metres: number; top: number }
+export const noCounts = (): Counts => ({ launched: 0, went: 0, misses: {}, metres: 0, top: 0 });
+/** A few numbers about the driving, one thing to work on, and the drill for it. */
+export function coach(c: Counts): { body: HTMLElement; drill: RoundWords } {
+  const most = (Object.entries(c.misses) as [keyof typeof words.misses, number][]).sort((a, b) => b[1] - a[1])[0];
+  // One bounce out in ten is luck, and nothing to practise.
+  const { says, drill } = words.coach[!c.launched ? 'none' : c.went / c.launched >= 0.8 || !most ? 'good' : most[0]];
+  if (!isDrill(drill as RoundId)) throw new Error(drill);
+  const facts: [string, string][] = [['Launched', String(c.launched)], ['Went in', c.launched ? `${c.went} (${Math.round((100 * c.went) / c.launched)}%)` : '0'], ['Drove', `${Math.round(c.metres)} m`], ['Top speed', `${c.top.toFixed(1)} m/s`]];
+  return { body: el('div', { class: 'arena-coach' }, el('h3', { text: 'Your driving' }), el('dl', {}, ...facts.map(([k, v]) => el('div', {}, el('dt', { text: k }), el('dd', { text: v })))), el('p', { text: says })), drill: ROUNDS.find((r) => r.id === drill)! };
+}
+
+/** What the program scored by itself. */
+export function autoTable(p: Points['auto']): HTMLElement {
+  const rows: [string, number][] = [['Left the wall', p.leave], ['HIVE tips', p.tips * season.points.auto.hiveTip], ['Parked', p.park]];
+  return el('table', { class: 'arena-points' }, el('tbody', {}, ...rows.map(([k, n]) => el('tr', {}, el('th', { scope: 'row', text: k }), el('td', { text: String(n) }))), el('tr', { class: 'is-total' }, el('th', { scope: 'row', text: 'Total' }), el('td', { text: String(p.total) }))));
 }
 
 /** The table at the end of a match, and one sentence on where red's points came from. */
