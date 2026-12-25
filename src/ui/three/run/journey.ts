@@ -62,13 +62,17 @@ const WIDE: Shot[] = [
   { s: 2.82, on: 'robot', eye: [2.6, 1.3, 0.3], look: [0.0, 0.35, -0.7], lens: 42 },
   { s: 2.93, on: 'robot', eye: [1.55, 1.95, 3.5], look: [0.15, 0.42, -2], lens: 44, slim: [0.1, 0, -1.4] },
   { s: 3, on: 'robot', eye: [1.0, 2.2, 4.0], look: [0.15, 0.5, -2.6], lens: 46, slim: [0.1, 0, -1.8] },
-  { s: 3.1, on: 'robot', eye: [2.0, 1.0, 1.7], look: [0, 0.25, -1.1], lens: 44, slim: [0, -0.1, -0.8] },
-  { s: 3.24, on: 'robot', eye: [2.5, 0.5, -0.9], look: [0, 0.3, -0.35], lens: 42, slim: [0, 0.1, -0.2] },
-  { s: 3.4, on: 'robot', eye: [1.1, 2.1, 2.7], look: [-0.1, 0.1, -1.2], lens: 44, slim: [-0.2, -0.2, -0.8], slimLens: 50 },
-  { s: 3.58, on: 'robot', eye: [1.2, 1.9, 2.6], look: [-0.1, 0.1, -1.2], lens: 44, slim: [-0.1, -0.2, -0.8], slimLens: 50 },
-  { s: 3.7, on: 'robot', eye: [1.3, 1.5, 2.3], look: [0, 0.15, -1.0], lens: 42, slim: [0, -0.1, -0.7], slimLens: 50 },
-  { s: 3.8, on: 'robot', eye: [1.35, 0.6, -1.25], look: [0, 0.24, -0.15], lens: 38, slim: [0, 0.12, -0.1], slimLens: 46 },
-  { s: 3.9, on: 'robot', eye: [0.9, 1.2, 2.8], look: [0, 0.75, -1.6], lens: 44, slim: [0, 0.3, -1.2] },
+  { s: 3.1, on: 'robot', eye: [2.3, 1.0, 1.1], look: [-0.1, 0.3, -0.45], lens: 46, slim: [0, 0.22, 0.05], slimLens: 52 },
+  { s: 3.24, on: 'robot', eye: [2.5, 0.62, -0.95], look: [0, 0.36, -0.18], lens: 42, slim: [0, 0.24, 0.05], slimLens: 52 },
+  // Beside the robot and a little ahead: Nebula on the left, the rock going by on the right.
+  { s: 3.36, on: 'robot', eye: [2.45, 1.1, -1.25], look: [0.0, 0.42, -0.5], lens: 42, slim: [0, 0.26, -0.45], slimLens: 58 },
+  { s: 3.5, on: 'robot', eye: [2.2, 1.2, -1.45], look: [0, 0.4, -0.35], lens: 42, slim: [0, 0.24, -0.35], slimLens: 58 },
+  { s: 3.6, on: 'robot', eye: [2.2, 1.5, -1.5], look: [0, 0.38, -0.35], lens: 42, slim: [0, 0.2, -0.35], slimLens: 58 },
+  // Up and over the next rock, which goes by underneath.
+  { s: 3.69, on: 'robot', eye: [1.9, 2.0, -1.5], look: [0, 0.36, -0.2], lens: 42, slim: [0, 0.1, -0.2], slimLens: 54 },
+  { s: 3.79, on: 'robot', eye: [1.35, 0.62, -1.3], look: [0, 0.34, -0.1], lens: 38, slim: [0, 0.12, -0.1], slimLens: 46 },
+  { s: 3.88, on: 'robot', eye: [1.75, 0.95, 0.6], look: [-0.1, 0.5, 0.0], lens: 42, slim: [0, 0.2, 0.05], slimLens: 50 },
+  { s: 3.96, on: 'robot', eye: [0.95, 1.15, 2.25], look: [-0.42, 0.75, -0.9], lens: 45, slim: [0, 0.35, -1.2] },
   { s: 4.04, on: 'robot', eye: [0.5, 1.15, 2.3], look: [0, 0.9, -1.6], lens: 46, slim: [0, 0.45, -1.4] },
   { s: 4.2, on: 'robot', eye: [0.95, 1.4, 2.35], look: [0.3, 1.1, -1.9], lens: 48, slim: [0, 0.75, -1.9], slimLens: 54 },
   { s: 4.5, on: 'robot', eye: [0.75, 1.45, 2.0], look: [0.32, 1.2, -1.9], lens: 48, slim: [0, 0.85, -1.9], slimLens: 56 },
@@ -88,7 +92,7 @@ const MOODS: Mood[] = [
   { key: 0xffdcb4, strength: 3.1, from: [1.7, 4.0, 2.9], sky: 0xa6a8dc, soil: 0x4a3c40, hemi: 0.85, room: 0.55, fog: 0x1a1430, thick: 0.012, dust: 0x9a7a62, rim: [0xb48cff, 2.8, [-1.5, 2.2, -4]], lamps: [[[-1.7, 1.2, -1.2], 0xffa45c, 5.5], [[1.6, 1.7, -0.7], 0x8f6bff, 5], [[-0.25, 1.0, 1.5], 0xffeede, 7.5]] },
   { key: 0xfff0dc, strength: 3.0, from: [2.4, 4.2, 3.0], sky: 0xa9dcf0, soil: 0x36506a, hemi: 1.0, room: 0.55, fog: 0x12384a, thick: 0.016, dust: 0x6fa6bc, rim: [0xc8f6ff, 4.2, [-2.6, 2.6, -2.6]], lamps: [[[0.4, 1.3, 1.9], 0xeaf4ff, 4.5], [[-1.3, 1.25, -0.8], 0x55e4ff, 5], [[1.6, 0.9, -1.2], 0xff9a5c, 3]] },
   { key: 0xffc79a, strength: 3.6, from: [2.7, 2.5, -3.0], sky: 0x8290e8, soil: 0x40284e, hemi: 0.62, room: 0.5, fog: 0x2e1748, thick: 0.017, dust: 0xb07a96, rim: [0xcdb4ff, 5.2, [-2.8, 2.4, 2.4]], lamps: [[[0.9, 1.1, -1.0], 0xfff4ea, 6.5], [[0.4, -1.4, -3.4], 0xa64dff, 15], [[-1.6, 0.9, 0.9], 0xff6aa8, 5]] },
-  { key: 0xe9fff2, strength: 2.5, from: [2.6, 3.4, 1.4], sky: 0x4fc79a, soil: 0x0f3a30, hemi: 0.6, room: 0.42, fog: 0x06271f, thick: 0.03, dust: 0x4fc08e, rim: [0x9fffd0, 1.3, [-1.5, 2.2, -4]], lamps: [[[1.6, 1.0, 1.0], 0xd6ffe8, 3.5], [[-1.4, 0.4, -1.8], 0x2ee58f, 7], [[0.6, 1.2, -2.4], 0xffd36b, 3]] },
+  { key: 0xfff4e4, strength: 2.9, from: [2.5, 3.3, -2.3], sky: 0x8fdcc4, soil: 0x1c4a40, hemi: 0.85, room: 0.5, fog: 0x0b352b, thick: 0.018, dust: 0x4fc08e, rim: [0xc8ffe6, 5.6, [-1.7, 3.8, 1.9]], lamps: [[[0.75, 1.0, -0.25], 0xf6fff6, 2.2], [[-1.4, 0.4, -1.8], 0x2ee58f, 6], [[0.6, 1.2, 2.4], 0xffd36b, 3]] },
   { key: 0xfff0d2, strength: 2.0, from: [0.8, 4.6, 2.2], sky: 0xfff3da, soil: 0x6b5a3c, hemi: 1.0, room: 0.6, fog: 0x3a2e18, thick: 0.012, dust: 0xb09a62, rim: [0xffd9a0, 1.3, [-1.5, 2.2, -4]], lamps: [[[0.2, 2.2, 0.6], 0xffe7b0, 7], [[-1.8, 1.4, -1.0], 0xffc14d, 5], [[1.8, 1.4, -1.0], 0xffe2a8, 5]] },
   { key: 0xfff6ea, strength: 3.0, from: [-1.6, 5, 2.6], sky: 0xd8dcff, soil: 0x54406e, hemi: 1.1, room: 0.62, fog: 0x1a1236, thick: 0.006, dust: 0xffb48a, rim: [0xc9b0ff, 1.3, [-1.5, 2.2, -4]], lamps: [[[-2.6, 1.8, -0.8], 0xff4a7c, 10], [[2.9, 1.8, -1.6], 0x4a86ff, 10], [[0.3, 2.4, -3.6], 0x9c6bff, 12]] },
 ];
@@ -227,6 +231,8 @@ export async function createJourney(host: HTMLElement, small: boolean, onGiveUp:
     // The big door's lamp goes from red to green, and the light falls on whoever waits in front of it.
     if (s > 1.66 && s < 2.05 && lamps[2]) { const go = ramp(s, ...BEATS.green), on = ramp(s, 1.66, 1.72) * (1 - ramp(s, 1.84, 1.93)); lamps[2].color.lerp(colorA.set(0xff4a50).lerp(colorB.set(0x5dffa0), go), on); lamps[2].position.lerp(tmp.set(at.x + 0.5, 1.15, at.z - 1.7), on); lamps[2].intensity += on * (2 + 4 * go); }
     // The welding arm throws light too.
+    // The green lamp becomes the light of the ball: on the deck, then on Nebula's face.
+    if (s > 3.66 && s < 4.2 && lamps[1]) { const on = ramp(s, 3.68, 3.75) * (1 - ramp(s, 4.02, 4.18)); lamps[1].color.lerp(colorA.set(0xffc258), on); lamps[1].position.lerp(tmp.set(prize.position.x, prize.position.y + 0.12, prize.position.z + 0.05), on); lamps[1].intensity += (1.1 - lamps[1].intensity) * on; }
     if (s < 1 && lamps[0]) lamps[0]!.intensity *= 0.55 + 0.75 * Math.abs(Math.sin(clock * 31) * Math.sin(clock * 17));
   }
 

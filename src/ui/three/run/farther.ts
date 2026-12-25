@@ -75,6 +75,11 @@ export function yard(paints: Paints, pics: Pictures): Place {
     for (let i = 0; i < 3; i++) k.box(paints.glow(IVORY, 1.7), [0.34, 0.2, 0.02], [TURN_X + s * (1.75 + i * 0.52), 2.25, face + 0.18]);
   }
   k.box('white', [8.1, 0.95, 0.4], [TURN_X, 2.95, face], undefined, 0.06).box('dark', [2.4, 0.22, 0.52], [TURN_X, 2.5, face + 0.05], undefined, 0.04).box('orange', [8.12, 0.07, 0.42], [TURN_X, 3.36, face]);
+  /* One mast on the far side of the bridge, with the name hung out over the way in. */
+  const mast = DECK.near - 0.2;
+  k.box('hull', [0.1, 2.3, 0.1], [TURN_X - 1.12, 1.15, mast], undefined, 0.02).box(glow, [0.02, 1.9, 0.02], [TURN_X - 1.12, 1.1, mast + 0.055]).box('hull', [2.2, 0.07, 0.07], [TURN_X - 0.1, 2.22, mast], undefined, 0.02).line('cable', 0.01, [[TURN_X - 1.12, 2.3, mast], [TURN_X - 0.1, 2.42, mast], [TURN_X + 0.95, 2.25, mast]], false);
+  k.box('panel', [1.8, 0.34, 0.08], [TURN_X, 1.97, mast], undefined, 0.03).box('orange', [1.8, 0.04, 0.09], [TURN_X, 2.12, mast]);
+  for (const s of [-1, 1]) { const n = sign('4 Asteroid yard', 0.19, 'rgb(226 255 240)'); n.position.set(TURN_X, 1.95, mast + s * 0.045); if (s < 0) n.rotation.y = Math.PI; deck.add(n); }
   deck.add(k.done());
   const name = sign('Control room', 0.3, 'rgb(28 34 52)');
   name.position.set(TURN_X, 2.96, face + 0.206);

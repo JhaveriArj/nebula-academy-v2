@@ -463,12 +463,12 @@ export function crater(paints: Paints, pics: Pictures): Place {
     g.fillStyle = 'rgb(20 16 10)'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `850 168px ${css('--face')}`; g.fillText('Edge ahead', 512, 236, 880);
   }).map;
   const board = new THREE.MeshStandardMaterial({ map: words, roughness: 0.55, emissive: 0xffffff, emissiveMap: words, emissiveIntensity: 0.38 });
-  for (const [x, z, wide, up, turn] of [[TURN_X - 1.62, EDGE_Z + 0.95, 0.86, 0.74, 2.3]] as const) {
-    const y = ground(x, z), high = (wide * 560) / 1024, [c, s] = [Math.cos(turn), Math.sin(turn)];
-    for (const side of [-1, 1]) k.tube('steel', 0.02, up + 0.1, [x + c * side * wide * 0.36 - s * 0.03, y + up / 2, z - s * side * wide * 0.36 - c * 0.03]);
-    k.box('dark', [wide + 0.04, high + 0.04, 0.03], [x - s * 0.017, y + up, z - c * 0.017], [0, turn, 0]);
-    for (const back of [0, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(wide, high), board); m.position.set(x - s * back * 0.034, y + up, z - c * back * 0.034); m.rotation.y = turn + back * Math.PI; group.add(m); }
-  }
+  const board0 = new THREE.Group(), [boardX, boardZ, wide, up] = [TURN_X - 1.62, EDGE_Z + 0.95, 0.86, 0.74], high = (wide * 560) / 1024;
+  const legs = new Kit(paints).box('dark', [wide + 0.04, high + 0.04, 0.03], [0, up, -0.017]);
+  for (const side of [-1, 1]) legs.tube('steel', 0.02, up + 0.1, [side * wide * 0.36, up / 2, -0.03]);
+  board0.add(legs.done());
+  for (const back of [0, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(wide, high), board); m.position.set(0, up, back * -0.034); m.rotation.y = back * Math.PI; board0.add(m); }
+  board0.position.set(boardX, ground(boardX, boardZ), boardZ); board0.rotation.set(0, 2.3, 0, 'YXZ'); group.add(board0);
   /* A mast with a dish. */
   k.tube('steel', 0.05, 3.4, [TURN_X - 4.6, 1.8, -6.6]).ring('steel', 0.3, 0.02, [TURN_X - 4.6, 2.4, -6.6], [Math.PI / 2, 0, 0]).shape('white', new THREE.SphereGeometry(0.75, 32, 12, 0, 7, 0, 0.75), [TURN_X - 4.55, 2.95, -6.5], [2.2, 0.5, 0]).line('cable', 0.012, [[TURN_X - 4.6, 3.3, -6.6], [TURN_X - 3.4, 1.8, -5.4], [TURN_X - 2.4, 2.6, DOOR_Z - 0.6]]);
 
@@ -530,6 +530,8 @@ export function crater(paints: Paints, pics: Pictures): Place {
       // Nudged loose by the scroll, and then they fall by themselves.
       fell = s > 2.56 ? fell + dt * 0.9 : s < 2.54 ? 0 : fell;
       reach.value = robot.z + 0.14;
+      // The bridge is here, so the warning folds down flat.
+      board0.rotation.x = -1.5 * ramp(s, 2.97, 3.08);
       const closed = ramp(s, 2.27, 2.42);
       for (const { d, side } of shut) d.position.x = TURN_X + side * (2.62 - 1.76 * closed);
       kick.from.set(robot.x, 0.03, robot.z + 0.16);
