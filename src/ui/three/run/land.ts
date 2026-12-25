@@ -3,6 +3,8 @@ import { ramp } from './ease';
 /* The lie of the land on the robot run. Metres, y up. */
 
 export const TURN_X = 11.8;
+/** The gates in the launch bay. */
+export const ARCH_X = [6.35, 7.55, 8.75, 9.95, 11.15];
 export const DOOR_Z = -3;
 export const EDGE_Z = -9.4;
 export const CRATER = { x: TURN_X - 1.2, r: 13 };

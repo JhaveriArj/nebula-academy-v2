@@ -8,7 +8,7 @@ export { clamp, ramp, drive } from './ease';
    page needs it, so a place costs no download. Shapes that share a paint are joined, so it is cheap to draw. */
 
 export type At = [number, number, number];
-export type Paint = 'hull' | 'panel' | 'dark' | 'steel' | 'orange' | 'violet' | 'cable' | 'red' | 'yellow' | 'white';
+export type Paint = 'hull' | 'panel' | 'dark' | 'steel' | 'orange' | 'violet' | 'cable' | 'red' | 'yellow' | 'white' | 'teal' | 'tealdark' | 'tealslat';
 
 export interface Paints { get(name: Paint): THREE.MeshStandardMaterial; glow(color: number, strength?: number): THREE.MeshBasicMaterial; glass: THREE.Material }
 
@@ -17,6 +17,7 @@ export function makePaints(worn: THREE.Texture): Paints {
   const looks: Record<Paint, [color: number, rough: number, metal: number]> = {
     hull: [0x39435a, 0.52, 0.55], panel: [0x59647d, 0.5, 0.4], dark: [0x171c29, 0.5, 0.6], steel: [0xa4aebc, 0.32, 0.95],
     orange: [0xf0692c, 0.45, 0.15], violet: [0x5b43b8, 0.45, 0.25], cable: [0x0d1018, 0.6, 0], red: [0xc9343f, 0.5, 0.1], yellow: [0xe9b02c, 0.5, 0.1], white: [0xd4dae3, 0.42, 0.15],
+    teal: [0x6fa3b4, 0.6, 0.12], tealdark: [0x31596b, 0.5, 0.3], tealslat: [0x5b8fa2, 0.55, 0.2],
   };
   const surface: Surface = { map: worn, size: 1.1, bump: 0.2, tone: 0.34, rough: 0.4 };
   return {

@@ -44,12 +44,13 @@ const WIDE: Shot[] = [
   { s: 0.7, on: 'room', eye: [1.2, 0.78, 1.95], look: [-0.28, 0.45, 0.02], lens: 37, slim: [-0.3, 0.38, 0.1], slimLens: 44 },
   { s: 0.8, on: 'room', eye: [1.15, 0.7, 1.95], look: [-0.27, 0.47, 0.02], lens: 36, slim: [-0.3, 0.38, 0.1], slimLens: 42 },
   { s: 0.88, on: 'robot', eye: [1.35, 0.6, 2.05], look: [0.05, 0.42, 0], lens: 36 },
-  { s: 1.04, on: 'robot', eye: [2.35, 0.36, 1.25], look: [0.2, 0.5, -0.08], lens: 40, slim: [0.1, 0.28, 0] },
-  { s: 1.18, on: 'robot', eye: [2.1, 0.32, 1.25], look: [0.1, 0.5, -0.05], lens: 40, slim: [0, 0.26, 0] },
-  { s: 1.32, on: 'robot', eye: [-0.35, 0.6, 2.25], look: [0.35, 0.6, -0.1], lens: 40, slim: [0, 0.3, 0], slimLens: 46 },
-  { s: 1.44, on: 'robot', eye: [-2.3, 0.95, 0.75], look: [1.2, 1.0, -0.3], lens: 50, slim: [1.2, 0.2, -0.3], slimLens: 56 },
-  { s: 1.57, on: 'robot', eye: [-1.9, 1.35, 1.45], look: [0.2, 0.45, -0.12], lens: 40, slim: [0, 0.12, 0], slimLens: 48 },
-  { s: 1.72, on: 'robot', eye: [-0.15, 1.75, 2.55], look: [0.05, 0.5, -0.35], lens: 40, slim: [0, 0.16, 0], slimLens: 46 },
+  { s: 1.04, on: 'robot', eye: [2.35, 0.5, 1.45], look: [0.15, 0.5, -0.08], lens: 40, slim: [0.1, 0.28, 0] },
+  // Ahead of the robot, looking back: the face, and each gate lighting up behind it.
+  { s: 1.2, on: 'robot', eye: [2.25, 0.62, 1.4], look: [0.05, 0.56, -0.1], lens: 38, slim: [0, 0.3, 0] },
+  { s: 1.4, on: 'robot', eye: [2.15, 0.6, 1.1], look: [-0.05, 0.56, -0.15], lens: 38, slim: [0, 0.3, 0], slimLens: 44 },
+  { s: 1.58, on: 'robot', eye: [2.0, 0.7, 0.95], look: [0, 0.48, -0.05], lens: 36, slim: [0, 0.28, 0], slimLens: 44 },
+  { s: 1.74, on: 'robot', eye: [1.82, 0.68, -0.58], look: [0, 0.42, 0.24], lens: 37, slim: [0, 0.28, 0], slimLens: 44 },
+  { s: 1.84, on: 'robot', eye: [1.9, 0.74, -0.2], look: [0, 0.45, 0.2], lens: 38, slim: [0, 0.28, 0], slimLens: 44 },
   { s: 1.97, on: 'robot', eye: [0.75, 1.02, 2.95], look: [0.02, 0.82, -1.1], lens: 42 },
   { s: 2.15, on: 'robot', eye: [0.85, 0.72, 2.35], look: [0.03, 0.62, -1], lens: 42 },
   { s: 2.34, on: 'robot', eye: [1.95, 0.55, 0.75], look: [0.02, 0.4, -0.2], lens: 38, slim: [0.02, 0.3, 0.08], slimLens: 48 },
@@ -79,17 +80,16 @@ const WIDE: Shot[] = [
 ];
 
 /** The light in each place. It blends from one to the next as the robot goes through a door. */
-interface Mood { key: number; strength: number; from: V; sky: number; soil: number; hemi: number; room: number; fog: number; thick: number; dust: number; lamps: [V, number, number][] }
+interface Mood { key: number; strength: number; from: V; sky: number; soil: number; hemi: number; room: number; fog: number; thick: number; dust: number; /** The light from behind, that draws an edge round Nebula and the robot. */ rim: [number, number, V]; lamps: [V, number, number][] }
 const MOODS: Mood[] = [
-  { key: 0xffdcb4, strength: 3.1, from: [1.7, 4.0, 2.9], sky: 0xa6a8dc, soil: 0x4a3c40, hemi: 0.85, room: 0.55, fog: 0x1a1430, thick: 0.012, dust: 0x9a7a62, lamps: [[[-1.7, 1.2, -1.2], 0xffa45c, 5.5], [[1.6, 1.7, -0.7], 0x8f6bff, 5], [[-0.25, 1.0, 1.5], 0xffeede, 7.5]] },
-  { key: 0xcfe4ff, strength: 1.9, from: [-1.6, 4.6, 2.8], sky: 0x6d9be8, soil: 0x1c2738, hemi: 0.55, room: 0.4, fog: 0x0a1a2c, thick: 0.035, dust: 0x4d7f9a, lamps: [[[-1.4, 1.5, 1.7], 0xcfeaff, 4], [[1.3, 1.5, -1], 0x3fd6ea, 5], [[0.5, 0.5, 1.9], 0xff8a52, 1.6]] },
-  { key: 0xffb98c, strength: 2.9, from: [-4.2, 2.1, -1.6], sky: 0x6a55d0, soil: 0x30183a, hemi: 0.42, room: 0.4, fog: 0x24103a, thick: 0.024, dust: 0x9c6a8a, lamps: [[[1.5, 1.1, 1.3], 0xffd8c0, 4], [[0.4, -1.4, -3.4], 0xa64dff, 15], [[-1.4, 0.7, -0.6], 0xff5c9a, 3]] },
-  { key: 0xe9fff2, strength: 2.5, from: [2.6, 3.4, 1.4], sky: 0x4fc79a, soil: 0x0f3a30, hemi: 0.6, room: 0.42, fog: 0x06271f, thick: 0.03, dust: 0x4fc08e, lamps: [[[1.6, 1.0, 1.0], 0xd6ffe8, 3.5], [[-1.4, 0.4, -1.8], 0x2ee58f, 7], [[0.6, 1.2, -2.4], 0xffd36b, 3]] },
-  { key: 0xfff0d2, strength: 2.0, from: [0.8, 4.6, 2.2], sky: 0xfff3da, soil: 0x6b5a3c, hemi: 1.0, room: 0.6, fog: 0x3a2e18, thick: 0.012, dust: 0xb09a62, lamps: [[[0.2, 2.2, 0.6], 0xffe7b0, 7], [[-1.8, 1.4, -1.0], 0xffc14d, 5], [[1.8, 1.4, -1.0], 0xffe2a8, 5]] },
-  { key: 0xfff6ea, strength: 3.0, from: [-1.6, 5, 2.6], sky: 0xd8dcff, soil: 0x54406e, hemi: 1.1, room: 0.62, fog: 0x1a1236, thick: 0.006, dust: 0xffb48a, lamps: [[[-2.6, 1.8, -0.8], 0xff4a7c, 10], [[2.9, 1.8, -1.6], 0x4a86ff, 10], [[0.3, 2.4, -3.6], 0x9c6bff, 12]] },
+  { key: 0xffdcb4, strength: 3.1, from: [1.7, 4.0, 2.9], sky: 0xa6a8dc, soil: 0x4a3c40, hemi: 0.85, room: 0.55, fog: 0x1a1430, thick: 0.012, dust: 0x9a7a62, rim: [0xb48cff, 2.8, [-1.5, 2.2, -4]], lamps: [[[-1.7, 1.2, -1.2], 0xffa45c, 5.5], [[1.6, 1.7, -0.7], 0x8f6bff, 5], [[-0.25, 1.0, 1.5], 0xffeede, 7.5]] },
+  { key: 0xfff0dc, strength: 3.0, from: [2.4, 4.2, 3.0], sky: 0xa9dcf0, soil: 0x36506a, hemi: 1.0, room: 0.55, fog: 0x12384a, thick: 0.016, dust: 0x6fa6bc, rim: [0xc8f6ff, 4.2, [-2.6, 2.6, -2.6]], lamps: [[[0.4, 1.3, 1.9], 0xeaf4ff, 4.5], [[-1.3, 1.25, -0.8], 0x55e4ff, 5], [[1.6, 0.9, -1.2], 0xff9a5c, 3]] },
+  { key: 0xffb98c, strength: 2.9, from: [-4.2, 2.1, -1.6], sky: 0x6a55d0, soil: 0x30183a, hemi: 0.42, room: 0.4, fog: 0x24103a, thick: 0.024, dust: 0x9c6a8a, rim: [0xb48cff, 1.3, [-1.5, 2.2, -4]], lamps: [[[1.5, 1.1, 1.3], 0xffd8c0, 4], [[0.4, -1.4, -3.4], 0xa64dff, 15], [[-1.4, 0.7, -0.6], 0xff5c9a, 3]] },
+  { key: 0xe9fff2, strength: 2.5, from: [2.6, 3.4, 1.4], sky: 0x4fc79a, soil: 0x0f3a30, hemi: 0.6, room: 0.42, fog: 0x06271f, thick: 0.03, dust: 0x4fc08e, rim: [0x9fffd0, 1.3, [-1.5, 2.2, -4]], lamps: [[[1.6, 1.0, 1.0], 0xd6ffe8, 3.5], [[-1.4, 0.4, -1.8], 0x2ee58f, 7], [[0.6, 1.2, -2.4], 0xffd36b, 3]] },
+  { key: 0xfff0d2, strength: 2.0, from: [0.8, 4.6, 2.2], sky: 0xfff3da, soil: 0x6b5a3c, hemi: 1.0, room: 0.6, fog: 0x3a2e18, thick: 0.012, dust: 0xb09a62, rim: [0xffd9a0, 1.3, [-1.5, 2.2, -4]], lamps: [[[0.2, 2.2, 0.6], 0xffe7b0, 7], [[-1.8, 1.4, -1.0], 0xffc14d, 5], [[1.8, 1.4, -1.0], 0xffe2a8, 5]] },
+  { key: 0xfff6ea, strength: 3.0, from: [-1.6, 5, 2.6], sky: 0xd8dcff, soil: 0x54406e, hemi: 1.1, room: 0.62, fog: 0x1a1236, thick: 0.006, dust: 0xffb48a, rim: [0xc9b0ff, 1.3, [-1.5, 2.2, -4]], lamps: [[[-2.6, 1.8, -0.8], 0xff4a7c, 10], [[2.9, 1.8, -1.6], 0x4a86ff, 10], [[0.3, 2.4, -3.6], 0x9c6bff, 12]] },
 ];
 
-const RIMS = [0xb48cff, 0xb48cff, 0xb48cff, 0x9fffd0, 0xffd9a0, 0xc9b0ff];
 const DOORS: [number, number][] = [[0.93, 1.06], [1.86, 2.16], [2.98, 3.3], [3.95, 4.08], [4.98, 5.2]];
 
 export async function createJourney(host: HTMLElement, small: boolean, onGiveUp: () => void, tell: (now: Told) => void): Promise<Journey> {
@@ -218,10 +218,11 @@ export async function createJourney(host: HTMLElement, small: boolean, onGiveUp:
     mixColor(dustColor, a.dust, b.dust, k);
     scene.backgroundIntensity = 1 + 0.4 * ramp(s, 4.9, 5.2);
     renderer.toneMappingExposure = 1.08 + 0.1 * ramp(s, 4.95, 5.2);
-    mixColor(rim.color, RIMS[i]!, RIMS[i + 1]!, k);
-    rim.target.position.copy(key.target.position); rim.position.copy(key.target.position).add(tmp.set(-1.5, 2.2, -4));
-    rim.intensity = 1.3 + 1.5 * (1 - ramp(s, 0.93, 1.06));
+    mixColor(rim.color, a.rim[0], b.rim[0], k); rim.intensity = THREE.MathUtils.lerp(a.rim[1], b.rim[1], k);
+    rim.target.position.copy(key.target.position); rim.position.copy(key.target.position).add(mid(a.rim[2], b.rim[2]));
     lamps.forEach((l, i) => { const [p, c, n] = a.lamps[i]!, [q, d, m] = b.lamps[i]!; l.position.copy(mid(p, q)).add(tmp.set(at.x, 0, at.z)); mixColor(l.color, c, d, k); l.intensity = THREE.MathUtils.lerp(n, m, k); });
+    // The big door's lamp goes from red to green, and the light falls on whoever waits in front of it.
+    if (s > 1.66 && s < 2.05 && lamps[2]) { const go = ramp(s, ...BEATS.green), on = ramp(s, 1.66, 1.72) * (1 - ramp(s, 1.84, 1.93)); lamps[2].color.lerp(colorA.set(0xff4a50).lerp(colorB.set(0x5dffa0), go), on); lamps[2].position.lerp(tmp.set(at.x + 0.5, 1.15, at.z - 1.7), on); lamps[2].intensity += on * (2 + 4 * go); }
     // The welding arm throws light too.
     if (s < 1 && lamps[0]) lamps[0]!.intensity *= 0.55 + 0.75 * Math.abs(Math.sin(clock * 31) * Math.sin(clock * 17));
   }

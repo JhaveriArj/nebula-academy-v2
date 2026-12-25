@@ -3,6 +3,7 @@ import { STILL, smooth, type Actor, type Hold, type Shape, type Stage, type Stan
 import { LOOKS, type Face } from './face';
 import { clamp, ramp } from './ease';
 import { BAR, BEATS, LINES, NEBULA, SPOT, STEP } from './story';
+import { makeRide, type Pose } from './riding';
 import { makeTypist } from './typing';
 
 /* What Nebula does, and when. The page's scroll says where the story is, and Nebula plays each beat in real
@@ -142,48 +143,43 @@ export function makeActs(actor: Actor): Acts {
     return { shape, face, look, hands, quick };
   }
 
-  /** On the step, holding on. What the later places ask for is here too. */
-  function onBoard(sc: Scene, shape: Shape): { shape: Shape; face: Face; look: THREE.Vector3; hands: [Hold, Hold]; quick: number } {
+  const ride = makeRide(actor, air);
+  /** On the step, holding on. riding.ts has what each place asks for. */
+  function onBoard(sc: Scene, shape: Shape): Pose {
     const { s, clock, moving } = sc;
     const at = (x: number, y: number, z: number) => sc.body.localToWorld(V(x, y, z));
-    const dir = (x: number, y: number, z: number) => V(x, y, z).normalize().transformDirection(sc.body.matrixWorld);
-    const grip = (i: 0 | 1, time = 0.16): Hold => ({ key: 'bar', at: at(i ? 0.068 : -0.068, BAR.y, BAR.z), by: 'grip', along: dir(i ? -0.1 : 0.1, 0.12, -1), palm: dir(0, -1, -0.12), curl: 0.92, thumb: 0.75, time, lift: 0.015, elbow: [0.9, -0.75, -0.3] });
-    const hands: [Hold, Hold] = [grip(0), grip(1)];
+    const p = ride.pose(sc, shape);
     const wild = ramp(s, BEATS.tip + 0.02, BEATS.tip + 0.05);
-    const point = ramp(s, 1.77, 1.82) * (1 - ramp(s, 2.0, 2.05)) + ramp(s, 2.7, 2.78) * (1 - ramp(s, 3.02, 3.08)) + ramp(s, 3.86, 3.9) * (1 - ramp(s, 4.0, 4.05));
-    const scare = ramp(s, 2.49, 2.53) * (1 - ramp(s, 2.6, 2.68)), door = ramp(s, 2.05, 2.1) * (1 - ramp(s, 2.16, 2.22));
-    const duck = clamp((0.9 * door + 0.95 * scare + 0.7 * (ramp(s, 3.44, 3.48) * (1 - ramp(s, 3.52, 3.56)) + ramp(s, 3.65, 3.68) * (1 - ramp(s, 3.71, 3.74)))) * (1 - wild), 0, 1);
-    shape.y -= 0.022 + 0.13 * duck + 0.012 * moving; shape.z += -0.05 * duck - 0.012; shape.bend += 0.12 + 0.5 * duck + 0.07 * moving - 0.22 * scare - sc.push * 2.2; shape.sway += sc.roll * 1.6;
-    if (point > 0.5) hands[0] = air('point', 1, [0.250, 0.560, 0.200], [0.15, 0.12, 1], [-0.3, -1, 0.1], { curl: 1, index: 0, time: 0.3, lift: 0.03 });
-    let face: Face = scare > 0.4 ? LOOKS.wow : duck > 0.4 ? LOOKS.brave : moving > 0.5 ? LOOKS.joy : LOOKS.keen;
-    const front = at(0, 0.45, -2.5);
-    let look = s < 0.9 || (s > 1.06 && s < 1.17) || (s > 2.88 && s < 2.97) || (s > 4.8 && s < 4.95) || s > 5.68 ? sc.reader
-      : s > 5 ? at(0, 1.5, -1) : s > 4.1 ? at(0.9 * Math.sin(clock * 0.7), 1.9, -2.4)
-        : s > 3.42 && s < 3.52 ? at(-1.4, 0.6, -0.6) : s > 3.63 && s < 3.72 ? at(1.4, 0.6, -0.6)
-          : s < 1.57 ? (moving > 0.05 ? at(0.3, 1.5, -1.1) : front) : s > 2.4 && s < 2.7 ? at(0.1, -0.1, -0.7) : front;
-    if (s < 0.9 && moving > 0.15) look = front;
+    const scare = ramp(s, 2.49, 2.53) * (1 - ramp(s, 2.6, 2.68));
+    const duck = clamp((0.95 * scare + 0.7 * (ramp(s, 3.44, 3.48) * (1 - ramp(s, 3.52, 3.56)) + ramp(s, 3.65, 3.68) * (1 - ramp(s, 3.71, 3.74)))) * (1 - wild), 0, 1);
+    p.shape.y -= 0.13 * duck; p.shape.z -= 0.05 * duck; p.shape.bend += 0.5 * duck - 0.22 * scare;
+    if (scare > 0.4) p.face = LOOKS.wow; else if (duck > 0.4) p.face = LOOKS.brave;
+    if (s < 0.9 || (s > 2.88 && s < 2.97) || (s > 4.8 && s < 4.95) || s > 5.68) p.look = sc.reader;
+    else if (s > 5) p.look = at(0, 1.5, -1); else if (s > 4.1) p.look = at(0.9 * Math.sin(clock * 0.7), 1.9, -2.4);
+    else if (s > 3.42 && s < 3.52) p.look = at(-1.4, 0.6, -0.6); else if (s > 3.63 && s < 3.72) p.look = at(1.4, 0.6, -0.6);
+    else if (s > 2.4 && s < 2.7) p.look = at(0.1, -0.1, -0.7);
+    if (s < 0.9 && moving > 0.15) p.look = at(0, 0.45, -2.5);
     // Just landed: nearly tips back off the step, catches it, and hopes nobody saw.
-    let quick = 1;
     if (t < 1.4 && s < 1) {
-      quick = 1.3;
-      face = t < 0.1 ? LOOKS.brave : t < 0.5 ? LOOKS.oops : LOOKS.joy;
-      if (t > 0.6 && moving < 0.15) look = sc.reader; else if (t <= 0.6) look = at(0, BAR.y + 0.12, -0.6);
-      shape = keys(t, shape, [[0, { y: -0.105, bend: 0.28, stretch: -0.08 }], [0.24, { y: -0.03, z: -0.075, bend: -0.34, stretch: 0.04, tilt: 0.09, chin: -0.12 }], [0.46, { y: -0.06, z: 0.016, bend: 0.27, tilt: -0.07 }], [0.78, {}]]);
+      p.quick = 1.3;
+      p.face = t < 0.1 ? LOOKS.brave : t < 0.5 ? LOOKS.oops : LOOKS.joy;
+      if (t > 0.6 && moving < 0.15) p.look = sc.reader; else if (t <= 0.6) p.look = at(0, BAR.y + 0.12, -0.6);
+      p.shape = keys(t, p.shape, [[0, { y: -0.105, bend: 0.28, stretch: -0.08 }], [0.24, { y: -0.03, z: -0.075, bend: -0.34, stretch: 0.04, tilt: 0.09, chin: -0.12 }], [0.46, { y: -0.06, z: 0.016, bend: 0.27, tilt: -0.07 }], [0.78, {}]]);
     }
     if (wild > 0.5 && clip !== 'wave') {
       const beat = Math.max(0, Math.sin(clock * 7));
-      hands[0] = air('cheer', 1, [0.265, 0.720 + 0.03 * beat, 0.080], [0.35, 0.95, 0.1], [-0.3, 0, 1], { curl: 0.15, time: 0.22 });
-      hands[1] = air('cheer', -1, [0.250, 0.745 + 0.03 * beat, 0.060], [0.25, 0.97, 0.1], [-0.3, 0, 1], { curl: 0.15, time: 0.26 });
-      shape.y -= 0.03 * beat; shape.bend = -0.05; face = LOOKS.joy;
+      p.hands[0] = air('cheer', 1, [0.265, 0.720 + 0.03 * beat, 0.080], [0.35, 0.95, 0.1], [-0.3, 0, 1], { curl: 0.15, time: 0.22 });
+      p.hands[1] = air('cheer', -1, [0.250, 0.745 + 0.03 * beat, 0.060], [0.25, 0.97, 0.1], [-0.3, 0, 1], { curl: 0.15, time: 0.26 });
+      p.shape.y -= 0.03 * beat; p.shape.bend = -0.05; p.face = LOOKS.joy;
     }
-    return { shape, face, look, hands, quick };
+    return p;
   }
 
   /** From one footing to the other. `k` runs from 0 to 1 over the hop. */
   function hop(sc: Scene, k: number, on: boolean): { shape: Shape; face: Face; look: THREE.Vector3; hands: [Hold, Hold]; quick: number } {
     const at = (x: number, y: number, z: number) => sc.body.localToWorld(V(x, y, z));
     const shape = keys(k, STILL, [[0, { turn: 0.3 }], [CROUCH * 0.82, { y: -0.118, z: -0.03, bend: 0.44, turn: 0.36, stretch: -0.07, chin: -0.1 }], [PUSH, { y: 0.016, z: 0.012, bend: 0.06, turn: 0.1, stretch: 0.12 }], [0.6, { y: -0.012, bend: 0.2, stretch: 0.03 }], [LAND, { y: 0, bend: 0.1, stretch: 0.05 }], [1, { y: -0.11, bend: 0.28, stretch: -0.09 }]]);
-    const bar = (i: 0 | 1): Hold => { const d = (x: number, y: number, z: number) => V(x, y, z).normalize().transformDirection(sc.body.matrixWorld); return { key: 'bar', at: at(i ? 0.068 : -0.068, BAR.y, BAR.z), by: 'grip', along: d(i ? -0.1 : 0.1, 0.12, -1), palm: d(0, -1, -0.12), curl: 0.92, thumb: 0.75, time: 0.14, lift: 0.01, elbow: [0.9, -0.75, -0.3] }; };
+    const bar = (i: 0 | 1): Hold => { const d = (x: number, y: number, z: number) => V(x, y, z).normalize().transformDirection(sc.body.matrixWorld); return { key: 'bar', at: at(i ? 0.082 : -0.082, BAR.y, BAR.z), by: 'grip', along: d(i ? -0.1 : 0.1, 0.12, -1), palm: d(0, -1, -0.12), curl: 0.95, thumb: 0.8, time: 0.14, lift: 0.01, elbow: [0.9, -0.75, -0.3] }; };
     const back = (out: number) => air('back', out, [0.200, 0.400, -0.165], [0.1, -0.75, -0.7], [-1, 0, 0], { curl: 0.6, time: CROUCH * HOP * 0.8, lift: 0, elbow: [0.4, 0.1, -1] });
     const throwUp = (out: number) => air('up', out, [0.300, out > 0 ? 0.700 : 0.560, out > 0 ? 0.075 : 0.030], [out > 0 ? 0.25 : 0.8, out > 0 ? 0.9 : 0.5, out > 0 ? 0.4 : 0.15], [-0.3, -0.5, 0.8], { curl: 0.15, time: 0.17, lift: 0, elbow: [1, -0.4, 0.1] });
     const hands: [Hold, Hold] = k < CROUCH ? [back(1), back(-1)] : !on || k < 0.68 ? [k < 0.88 ? throwUp(1) : hang(1), k < 0.88 ? throwUp(-1) : hang(-1)] : [bar(0), k < 0.72 ? throwUp(-1) : bar(1)];
@@ -197,7 +193,7 @@ export function makeActs(actor: Actor): Acts {
       const local = V((i ? 0.076 : 0.080) * out, 0, i ? -0.022 : 0.030).multiplyScalar(NEBULA).applyQuaternion(spotTurn).add(spot);
       return { key: 'floor', at: local, turn: spotTurn.clone().multiply(new THREE.Quaternion().setFromAxisAngle(UP, (i ? -0.34 : 0.22))) };
     }
-    return { key: 'step', at: V((i ? 0.084 : 0.088) * out, 0, i ? -0.030 : 0.026).multiplyScalar(NEBULA).applyQuaternion(stepTurn).add(stepAt), turn: stepTurn.clone().multiply(new THREE.Quaternion().setFromAxisAngle(UP, i ? -0.2 : 0.14)) };
+    return { key: 'step', at: V(0.104 * out, 0, i ? -0.006 : 0.010).multiplyScalar(NEBULA).applyQuaternion(stepTurn).add(stepAt), turn: stepTurn.clone().multiply(new THREE.Quaternion().setFromAxisAngle(UP, i ? -0.26 : 0.2)) };
   };
 
   return {
@@ -213,7 +209,7 @@ export function makeActs(actor: Actor): Acts {
       phase = s >= ON ? 'ride' : 'desk'; t = 9; react = 0; reactT = 9; clip = null;
       pressed = s >= BEATS.run2 ? 2 : s >= BEATS.run1 ? 1 : 0;
       typist.set(s >= BEATS.line2[1] ? ALL : s >= BEATS.line2[0] ? L1 + Math.round(((s - BEATS.line2[0]) / (BEATS.line2[1] - BEATS.line2[0])) * (ALL - L1)) : s >= BEATS.line1[1] ? L1 : s <= BEATS.line1[0] ? 0 : Math.round(((s - BEATS.line1[0]) / (BEATS.line1[1] - BEATS.line1[0])) * L1));
-      last = s; pace = 0; landed.ago = 9;
+      last = s; pace = 0; landed.ago = 9; ride.fresh();
       actor.cut();
     },
     play(name) { if (phase === 'desk' ? last < 0.17 : name === 'wave' || name === 'celebrate') { clip = name; clipT = 0; } },
@@ -256,7 +252,7 @@ export function makeActs(actor: Actor): Acts {
       }
 
       const breath = Math.sin(sc.clock * 1.9), shape: Shape = { ...STILL, bend: 0.012 * breath, y: -0.004 + 0.0022 * breath, chin: 0.01 * Math.sin(sc.clock * 1.9 - 0.8) };
-      let act: ReturnType<typeof hop>;
+      let act: Pose;
       let feet: [Foot, Foot];
       if (phase === 'on' || phase === 'off') {
         const on = phase === 'on', k = clamp(t / HOP, 0, 1), a = clamp((k - PUSH) / (LAND - PUSH), 0, 1);
@@ -271,7 +267,7 @@ export function makeActs(actor: Actor): Acts {
       } else if (phase === 'ride') {
         root.copy(stepAt); turn.copy(stepTurn);
         act = onBoard(sc, shape);
-        feet = [footing('step', 0), footing('step', 1)];
+        feet = [act.feet?.[0] ?? footing('step', 0), act.feet?.[1] ?? footing('step', 1)];
       } else {
         root.copy(spot); turn.copy(spotTurn);
         act = atDesk(sc, shape, sc.desk);
@@ -284,7 +280,7 @@ export function makeActs(actor: Actor): Acts {
   };
 
   /** The small answers to the reader: a wave, a point, a think, a cheer. */
-  function gesture(sc: Scene, act: ReturnType<typeof hop>): void {
+  function gesture(sc: Scene, act: Pose): void {
     const r = clipT, end = clip === 'celebrate' ? 0.9 : clip === 'wave' ? 1.9 : 1.7;
     if (r > end || phase === 'on' || phase === 'off' || (phase === 'desk' && sc.s > 0.17)) { clip = null; return; }
     if (clip === 'wave') {

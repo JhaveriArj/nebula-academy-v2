@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { weather } from '../weather';
-import { CRATER, CRATER_Z, DOOR_Z, EDGE_Z, TURN_X, bumps, ground } from './land';
+import { ARCH_X, CRATER, CRATER_Z, DOOR_Z, EDGE_Z, TURN_X, bumps, ground } from './land';
 import { BACK, COLS, ENTER, ROWS } from './typing';
-import { SPOT } from './story';
+import { BEATS, SPOT } from './story';
+import { bayThings } from './bay-things';
 import { shopThings } from './shop-things';
 import { Kit, bar, beam, clamp, css, drawing, gloss, ramp, spray, workArm, type At, type Bar, type Paints } from './kit';
 
@@ -260,18 +261,16 @@ export function workshop(paints: Paints, pics: Pictures): Workshop {
 
 /* ================================================================ 2. the launch bay */
 
-export const ARCHES = [6.35, 7.55, 8.75, 9.95, 11.15];
-
 export function bay(paints: Paints, pics: Pictures): Place {
   const group = new THREE.Group();
-  const archBars = ARCHES.map((x) => [bar([x, 1.86, -1.05], [x, 1.86, 1.05], TEAL, 0.05, 0), bar([x, 0.05, -1.22], [x, 1.7, -1.22], TEAL, 0.04, 0)]);
+  const archBars = ARCH_X.map((x) => [bar([x, 1.86, -1.05], [x, 1.86, 1.05], TEAL, 0.05, 0), bar([x, 0.05, -1.22], [x, 1.7, -1.22], TEAL, 0.04, 0)]);
   const wallBars = [bar([4.6, 2.7, -2.9], [10, 2.7, -2.9], 0x4d6cff, 0.05, 0.6), bar([TURN_X - 1.6, 0.05, -2.95], [TURN_X - 1.6, 2.7, -2.95], GREEN, 0.05, 0), bar([TURN_X + 1.6, 0.05, -2.95], [TURN_X + 1.6, 2.7, -2.95], GREEN, 0.05, 0), bar([TURN_X - 1.3, 1.6, -4.5], [TURN_X + 1.3, 1.6, -4.5], 0xe0508a, 0.6, 0)];
   const bars = [...archBars.flat(), ...wallBars];
   const map = plates(11.2, 6.4, 0.8, (g, k) => {
     const X = (x: number) => (x - 3.9) * k, Z = (z: number) => (z + 2.95) * k;
     g.strokeStyle = 'rgb(236 238 245)'; g.lineWidth = 0.035 * k;
     for (const z of [-0.55, 0.55]) { g.beginPath(); g.moveTo(X(4), Z(z)); g.lineTo(X(TURN_X - 0.8), Z(z)); g.stroke(); }
-    for (const [i, x] of ARCHES.entries()) { stripes(g, X(x) - 0.06 * k, Z(-1.3), 0.12 * k, 0.6 * k, 0.07 * k); stripes(g, X(x) - 0.06 * k, Z(0.7), 0.12 * k, 0.6 * k, 0.07 * k); g.fillStyle = 'rgb(240 242 250)'; g.font = `850 ${0.36 * k}px ${css('--face')}`; g.textAlign = 'center'; g.fillText(String(i + 1), X(x) + 0.42 * k, Z(1.0)); }
+    for (const [i, x] of ARCH_X.entries()) { stripes(g, X(x) - 0.06 * k, Z(-1.3), 0.12 * k, 0.6 * k, 0.07 * k); stripes(g, X(x) - 0.06 * k, Z(0.7), 0.12 * k, 0.6 * k, 0.07 * k); g.fillStyle = 'rgb(240 242 250)'; g.font = `850 ${0.36 * k}px ${css('--face')}`; g.textAlign = 'center'; g.fillText(String(i + 1), X(x) + 0.42 * k, Z(1.0)); }
     g.strokeStyle = 'rgb(240 120 60)'; g.lineWidth = 0.05 * k; g.beginPath(); g.arc(X(TURN_X), Z(0), 0.78 * k, 0, 7); g.stroke();
     stripes(g, X(TURN_X - 1.6), Z(-2.9), 3.2 * k, 0.34 * k, 0.13 * k);
     g.strokeStyle = 'rgb(236 238 245)'; for (let i = 0; i < 3; i++) { g.lineWidth = 0.06 * k; const z = -1.2 - i * 0.42; g.beginPath(); g.moveTo(X(TURN_X - 0.18), Z(z)); g.lineTo(X(TURN_X), Z(z - 0.18)); g.lineTo(X(TURN_X + 0.18), Z(z)); g.stroke(); }
@@ -281,22 +280,22 @@ export function bay(paints: Paints, pics: Pictures): Place {
 
   const k = new Kit(paints);
   /* Back wall in ribs, with the big door in it. */
-  k.box('hull', [6.35, 3.8, 0.2], [7.02, 1.9, -3.05]).box('hull', [1.7, 3.8, 0.2], [14.25, 1.9, -3.05]).box('hull', [3.2, 1.1, 0.2], [TURN_X, 3.25, -3.05]);
-  for (let x = 4.2; x < 10.1; x += 0.86) k.box('dark', [0.1, 3.6, 0.16], [x, 1.8, -2.9], undefined, 0.03).box(Math.round(x) % 2 ? 'panel' : 'hull', [0.66, 1.1, 0.05], [x + 0.43, 0.62, -2.93], undefined, 0.025).box('hull', [0.66, 1.0, 0.05], [x + 0.43, 1.8, -2.93], undefined, 0.025);
+  k.box('teal', [6.35, 3.8, 0.2], [7.02, 1.9, -3.05]).box('teal', [1.7, 3.8, 0.2], [14.25, 1.9, -3.05]).box('teal', [3.2, 1.1, 0.2], [TURN_X, 3.25, -3.05]);
+  for (let x = 4.2; x < 10.1; x += 0.86) k.box('tealdark', [0.1, 3.6, 0.16], [x, 1.8, -2.9], undefined, 0.03).box(Math.round(x) % 2 ? 'tealslat' : 'tealdark', [0.66, 1.1, 0.05], [x + 0.43, 0.62, -2.93], undefined, 0.025).box('tealslat', [0.66, 1.0, 0.05], [x + 0.43, 1.8, -2.93], undefined, 0.025);
   k.box(paints.glow(0x5a78ff, 1.7), [5.6, 0.02, 0.03], [7.1, 2.7, -2.86]);
   for (const s of [-1, 1]) k.box('dark', [0.22, 2.9, 0.4], [TURN_X + s * 1.72, 1.45, -2.94], undefined, 0.04);
   k.box('dark', [3.7, 0.24, 0.4], [TURN_X, 2.82, -2.94], undefined, 0.04);
-  k.box('hull', [0.2, 3.8, 6.2], [15.05, 1.9, 0.1]);
-  for (let z = -2.4; z < 3; z += 0.9) k.box('dark', [0.16, 3.6, 0.1], [14.9, 1.8, z], undefined, 0.03).box('panel', [0.05, 1.3, 0.7], [14.93, 0.8, z + 0.45], undefined, 0.025);
+  k.box('teal', [0.2, 3.8, 6.6], [15.05, 1.9, 0.3]);
+  for (let z = -2.4; z < 3; z += 0.9) k.box('tealdark', [0.16, 3.6, 0.1], [14.9, 1.8, z], undefined, 0.03).box('tealslat', [0.05, 1.3, 0.7], [14.93, 0.8, z + 0.45], undefined, 0.025);
   /* Roof. */
   for (let x = 4.6; x < 15; x += 1.7) k.box('dark', [0.16, 0.26, 6], [x, 3.6, 0], undefined, 0.02);
   k.line('steel', 0.06, [[4, 3.3, -2.5], [9, 3.3, -2.5], [15, 3.3, -2.5]], false).line('orange', 0.04, [[4, 3.15, -2.65], [9, 3.15, -2.65], [15, 3.15, -2.65]], false);
   for (let i = 0; i < 5; i++) k.line('cable', 0.016, [[4.8 + i * 1.7, 3.5, -1.8], [5.3 + i * 1.7, 2.8, -1.9], [5.9 + i * 1.7, 2.95, -1.8], [6.4 + i * 1.7, 3.5, -1.7]]);
   /* The arches the robot drives through. */
-  for (const x of ARCHES) {
+  for (const x of ARCH_X) {
     // Held from the back only, so nothing stands between the robot and the person watching.
-    k.box('hull', [0.16, 1.9, 0.14], [x, 0.95, -1.3], undefined, 0.03).box('dark', [0.32, 0.1, 0.36], [x, 0.05, -1.32], undefined, 0.03).box('orange', [0.17, 0.12, 0.15], [x, 0.42, -1.3], undefined, 0.02).box('hull', [0.1, 0.5, 0.1], [x, 1.76, -1.1], [0.75, 0, 0], 0.02);
-    k.box('hull', [0.16, 0.14, 2.72], [x, 1.96, 0], undefined, 0.03).line('cable', 0.013, [[x + 0.09, 0.2, -1.34], [x + 0.12, 1, -1.38], [x + 0.09, 1.9, -1.34]]);
+    k.box('tealdark', [0.16, 1.9, 0.14], [x, 0.95, -1.3], undefined, 0.03).box('dark', [0.32, 0.1, 0.36], [x, 0.05, -1.32], undefined, 0.03).box('orange', [0.17, 0.12, 0.15], [x, 0.42, -1.3], undefined, 0.02).box('tealdark', [0.1, 0.5, 0.1], [x, 1.76, -1.1], [0.75, 0, 0], 0.02);
+    k.box('tealdark', [0.16, 0.14, 2.72], [x, 1.96, 0], undefined, 0.03).line('cable', 0.013, [[x + 0.09, 0.2, -1.34], [x + 0.12, 1, -1.38], [x + 0.09, 1.9, -1.34]]);
   }
   /* Crates, drums and a fuel cart along the wall. */
   k.box('orange', [0.5, 0.42, 0.5], [4.75, 0.21, -2.2], [0, 0.15, 0], 0.03).box('panel', [0.4, 0.34, 0.4], [4.8, 0.6, -2.2], [0, -0.2, 0], 0.03).box('violet', [0.46, 0.46, 0.46], [5.4, 0.23, -2.3], [0, -0.1, 0], 0.03);
@@ -311,7 +310,7 @@ export function bay(paints: Paints, pics: Pictures): Place {
   group.add(k.done());
 
   /* Each arch has its own lights, off until the robot reaches it. */
-  const lights = ARCHES.map((x) => {
+  const lights = ARCH_X.map((x) => {
     const m = new THREE.MeshBasicMaterial({ color: 0x223038 });
     const g = new Kit(paints).box(m, [0.05, 0.03, 2.3], [x, 1.875, 0]).box(m, [0.05, 1.5, 0.022], [x, 0.98, -1.232]).done(false);
     const glow = beam(0x5fe6f5, 1.25, 1.9, 0);
@@ -333,7 +332,7 @@ export function bay(paints: Paints, pics: Pictures): Place {
 
   /* The big door: two leaves. */
   const leaf = (side: number) => {
-    const g = new Kit(paints).box('panel', [1.6, 2.7, 0.1], [0, 1.35, 0], undefined, 0.02).box('dark', [1.6, 0.1, 0.13], [0, 0.9, 0]).box('dark', [1.6, 0.1, 0.13], [0, 1.8, 0]).box('yellow', [0.07, 2.7, 0.125], [-side * 0.765, 1.35, 0]).box('hull', [0.9, 0.55, 0.13], [side * 0.1, 1.35, 0], undefined, 0.03).done();
+    const g = new Kit(paints).box('tealslat', [1.6, 2.7, 0.1], [0, 1.35, 0], undefined, 0.02).box('dark', [1.6, 0.1, 0.13], [0, 0.9, 0]).box('dark', [1.6, 0.1, 0.13], [0, 1.8, 0]).box('yellow', [0.07, 2.7, 0.125], [-side * 0.765, 1.35, 0]).box('teal', [0.9, 0.55, 0.13], [side * 0.1, 1.35, 0], undefined, 0.03).done();
     g.position.set(TURN_X + side * 0.8, 0, -3.1);
     group.add(g);
     return g;
@@ -343,19 +342,20 @@ export function bay(paints: Paints, pics: Pictures): Place {
   group.add(new Kit(paints).box(doorLight, [0.03, 2.6, 0.02], [TURN_X - 1.6, 1.35, -2.73]).box(doorLight, [0.03, 2.6, 0.02], [TURN_X + 1.6, 1.35, -2.73]).box(doorLight, [3.1, 0.03, 0.02], [TURN_X, 2.68, -2.73]).done(false));
   const lampL = warner(paints, 0xffa02c), lampR = warner(paints, 0xffa02c);
   lampL.group.position.set(TURN_X - 1.7, 2.96, -2.7); lampR.group.position.set(TURN_X + 1.7, 2.96, -2.7);
-  const name = sign('2 Launch bay', 0.36);
-  name.position.set(5.55, 2.32, -2.85);
   const steam = spray(pics.lite ? 40 : 90, pics.dots, { color: 0xb9c8e6, speed: 0.7, fall: -0.4, life: 2.2, size: 90, up: 0.3, soft: true });
   steam.from.set(lx, 0.25, lz);
   const crane = workArm(paints, 'orange', 1.2);
   crane.group.position.set(13.9, 0, -1.6);
-  group.add(lampL.group, lampR.group, name, steam.points, crane.group);
+  group.add(lampL.group, lampR.group, steam.points, crane.group);
+
+  const things = bayThings(paints, sign('2 Launch bay', 0.23, 'rgb(236 246 250)'));
+  group.add(things.group);
 
   const on = new THREE.Color(0x5fe6f5), off = new THREE.Color(0x1a2a33), red = new THREE.Color(0xd02038), green = new THREE.Color(GREEN);
   return {
     group,
     tick({ s, t, robot, turn }) {
-      ARCHES.forEach((x, i) => {
+      ARCH_X.forEach((x, i) => {
         // It lights as the nose reaches it, with a flash that settles.
         const past = s < 1.12 ? 0 : clamp((robot.x + 0.35 - x) / 0.22, 0, 1);
         const flash = past * (1 + 1.1 * Math.max(0, 1 - Math.abs(robot.x - x) / 0.5));
@@ -364,9 +364,10 @@ export function bay(paints: Paints, pics: Pictures): Place {
         lights[i]!.glow.visible = past > 0.01;
         for (const b of archBars[i]!) b.on = past * 1.3 * (0.7 + flash * 0.3);
       });
+      things.tick(s, s < 1.12 ? 0 : ARCH_X.filter((x) => robot.x + 0.3 > x).length);
       ringT.value = turn / (Math.PI / 2);
       ring.material.uniforms.uOn!.value = 1;
-      const go = ramp(s, 1.755, 1.775), open = ramp(s, 1.79, 1.99);
+      const go = ramp(s, ...BEATS.green), open = ramp(s, ...BEATS.gate);
       doorLight.color.copy(red).lerp(green, go).multiplyScalar(1.4 + go);
       wallBars[1]!.on = wallBars[2]!.on = 0.25 + go;
       for (const b of [wallBars[1]!, wallBars[2]!]) b.color.copy(red).lerp(green, go);

@@ -97,12 +97,12 @@ body[data-route='home'] .site-footer { z-index: 4; }
 
 /* A phone: the picture on top, the words under it. */
 @media (max-aspect-ratio: 85/100) {
-  .trip-sky::after { background: linear-gradient(0deg, var(--sky) 34%, color-mix(in srgb, var(--sky) 78%, transparent) 50%, transparent 64%); }
+  .trip-sky::after { background: linear-gradient(0deg, var(--sky) 40%, color-mix(in srgb, var(--sky) 86%, transparent) 54%, transparent 66%); }
   .trip-place { align-items: flex-end; padding: 0 var(--s-4) 84px; }
   .trip:not(.is-coming) .trip-place { padding-top: 42dvh; }
   .trip:not(.is-coming) .trip-hero { padding-top: 34dvh; }
   .trip-still img { object-position: 50% 22%; }
-  .trip:not(.is-coming) .trip-place::before { background: linear-gradient(0deg, var(--sky) 34%, color-mix(in srgb, var(--sky) 78%, transparent) 50%, transparent 64%); }
+  .trip:not(.is-coming) .trip-place::before { background: linear-gradient(0deg, var(--sky) 40%, color-mix(in srgb, var(--sky) 86%, transparent) 54%, transparent 66%); }
   .trip-words { width: 100%; }
   .is-coming .trip-words { left: var(--s-4); right: var(--s-4); width: auto; top: auto; bottom: 84px; translate: none; }
   .is-coming .trip-hero .trip-words { bottom: 40px; }
