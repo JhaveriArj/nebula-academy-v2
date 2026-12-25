@@ -19,8 +19,8 @@
       "title": "One line turns a wheel",
       "says": "Nebula types a line and the right wheels turn. One more line, and the left wheels join in.",
       "lines": [
-        { "code": "rightDrive.setPower(0.5);", "on": [0.4, 1.02], "typed": [0.2, 0.36] },
-        { "code": "leftDrive.setPower(0.5);", "on": [0.59, 1.02], "typed": [0.44, 0.56] }
+        { "code": "rightDrive.setPower(0.5);", "on": [0.4, 1.02] },
+        { "code": "leftDrive.setPower(0.5);", "on": [0.59, 1.02] }
       ],
       "picture": "run-1"
     },

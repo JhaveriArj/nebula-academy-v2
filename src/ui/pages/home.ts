@@ -78,14 +78,18 @@ export function homePage(): HTMLElement {
   let knots: [number, number][] = [];
   function measure(): void {
     const h = innerHeight, bottom = Math.max(topOf(END) + 1, document.documentElement.scrollHeight - h - (document.querySelector<HTMLElement>('.site-footer')?.offsetHeight ?? 0));
-    knots = [[0, 0], [topOf(1) - h * 0.3, 0.18], ...[2, 3, 4, 5, 6].map((i): [number, number] => [topOf(i) - h * 0.35, i - 1]), [topOf(END) - h * 0.25, 5.64], [bottom, 6]];
+    const from = topOf(1) - h * 0.3, road = topOf(2) - h * 0.35 - from;
+    /* The workshop has more page for the typing and for the hop. The lift and the drive away keep the pace of the
+       rest, which is about two windows of page for one place. */
+    const calm = (h * 2.075) / road, typing = (1 - calm * (0.17 + 0.19)) * 0.86;
+    knots = [[0, 0], [from, 0.18], [from + road * typing, 0.62], [from + road * (typing + calm * 0.17), 0.79], [from + road * (1 - calm * 0.19), 0.81], ...[2, 3, 4, 5, 6].map((i): [number, number] => [topOf(i) - h * 0.35, i - 1]), [topOf(END) - h * 0.25, 5.64], [bottom, 6]];
     if (new URLSearchParams(location.search).has('watch')) Object.assign(globalThis, { __knots: knots });
   }
   function story(y: number): number {
     for (let i = 1; i < knots.length; i++) { const [a, s] = knots[i - 1]!, [b, e] = knots[i]!; if (y < b) return s + ((e - s) * Math.max(0, y - a)) / Math.max(1, b - a); }
     return 6;
   }
-  function show(s: number): void {
+  function show(s: number, typed?: [number, number]): void {
     places.forEach((p, i) => p.classList.toggle('is-up', s >= UP[i]![0] && s < UP[i]![1]));
     fills.forEach((f, i) => { f.style.transform = `scaleX(${Math.max(0, Math.min(1, s - i))})`; });
     jumps.forEach((j, i) => { if (Math.min(5, Math.floor(s)) === i) j.setAttribute('aria-current', 'step'); else j.removeAttribute('aria-current'); });
@@ -95,8 +99,8 @@ export function homePage(): HTMLElement {
     content.stops.forEach((stop, i) => stop.lines.forEach((l, j) => {
       const node = stops[i]!.lines[j]!;
       node.classList.toggle('is-on', s >= l.on[0]! && s < l.on[1]!);
-      const typed = (l as { typed?: number[] }).typed;
-      if (typed && live) { const n = Math.round(l.code.length * Math.max(0, Math.min(1, (s - typed[0]!) / (typed[1]! - typed[0]!)))); const said = l.code.slice(0, n); if (node.dataset.n !== String(n)) { node.dataset.n = String(n); node.textContent = said || ' '; node.classList.toggle('is-typing', n > 0 && n < l.code.length); } }
+      // In the first place the letters come from Nebula's keyboard, one press at a time.
+      if (i === 0 && live) { const n = typed ? typed[j]! : s >= l.on[0]! ? l.code.length : 0; const said = l.code.slice(0, n); if (node.dataset.n !== String(n)) { node.dataset.n = String(n); node.textContent = said || ' '; node.classList.toggle('is-typing', n > 0 && n < l.code.length); } }
     }));
   }
 
@@ -112,7 +116,7 @@ export function homePage(): HTMLElement {
   function heard(now: Told): void {
     // Until it is on show, the words follow the page.
     if (!trip) return;
-    show(now.s);
+    show(now.s, now.typed);
     (needle.firstElementChild as HTMLElement).style.transform = `scaleX(${now.power})`;
     pace.textContent = now.speed.toFixed(1);
     volts.textContent = now.volts.toFixed(1);

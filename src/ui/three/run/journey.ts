@@ -3,12 +3,13 @@ import { posing } from '../capable';
 import { contactShadow, createPainter, dispose, drawn, fit, makeRenderer, model, studio, sun } from '../base';
 import { dress, loadGrain, loadPicture } from '../materials';
 import { makeNebula } from '../nebula';
-import { makeActor, type Clip, type Pose } from './actor';
+import { makeActor } from './actor';
+import { makeActs, type Clip } from './nebula-acts';
 import { DOOR_Z, EDGE_Z, ground } from './land';
 import { bay, crater, workshop, type Now, type Place } from './places';
 import { arena, control, makePrize, shotAt, yard } from './farther';
-import { BEATS, HALF, LAST, LINES, NEBULA, PRIZE, STEP, storyPose, type Stand } from './story';
-import { Kit, clamp, makePaints, motes, ramp } from './kit';
+import { BAR, BEATS, HALF, LAST, LINES, NEBULA, PRIZE, STEP, storyPose, type Stand } from './story';
+import { Kit, clamp, makePaints, motes, puff, ramp } from './kit';
 
 /* Nebula's robot run: the 3D behind the home page. Everything the robot does is worked out from one number,
    `s`, the place in the story, so scrolling up undoes it exactly. 0 to 1 is the workshop, 1 to 2 the launch
@@ -16,6 +17,8 @@ import { Kit, clamp, makePaints, motes, ramp } from './kit';
 
 export interface Told {
   s: number;
+  /** Letters of each line Nebula has typed. */
+  typed: [number, number];
   power: number; speed: number; volts: number;
   /** What the distance sensor reads, and where on the screen to write it. */
   gap: { cm: number; x: number; y: number; far: boolean } | null;
@@ -31,14 +34,16 @@ const WARM_AT_ONCE = 4;
 type V = [number, number, number];
 interface Shot { s: number; on: 'room' | 'robot'; eye: V; look: V; lens?: number; /** What a phone looks at instead, so Nebula stays in a narrow picture. */ slim?: V; slimLens?: number }
 const WIDE: Shot[] = [
-  { s: 0, on: 'room', eye: [0.42, 0.86, 2.42], look: [-0.2, 0.68, 0.1], lens: 34, slim: [-0.42, 0.56, 0.1], slimLens: 44 },
-  { s: 0.13, on: 'room', eye: [0.32, 0.86, 2.3], look: [-0.22, 0.66, 0.1], lens: 34, slim: [-0.44, 0.55, 0.1], slimLens: 44 },
-  { s: 0.24, on: 'room', eye: [0.16, 0.66, 1.42], look: [-0.6, 0.47, 0.2], lens: 32 },
-  { s: 0.36, on: 'room', eye: [0.28, 0.6, 1.36], look: [-0.58, 0.46, 0.2], lens: 32 },
-  { s: 0.43, on: 'room', eye: [1.22, 0.5, 0.86], look: [-0.06, 0.42, 0.06], lens: 34, slim: [-0.22, 0.4, 0.12], slimLens: 46 },
-  { s: 0.6, on: 'room', eye: [1.3, 0.56, 0.98], look: [-0.06, 0.43, 0.06], lens: 34, slim: [-0.22, 0.4, 0.12], slimLens: 46 },
-  { s: 0.7, on: 'room', eye: [1.5, 0.95, 2.1], look: [-0.08, 0.5, 0], lens: 36 },
-  { s: 0.86, on: 'robot', eye: [1.35, 0.6, 2.05], look: [0.2, 0.42, 0], lens: 36 },
+  { s: 0, on: 'room', eye: [0.42, 0.92, 2.4], look: [-0.25, 0.66, 0.1], lens: 34, slim: [-0.42, 0.56, 0.1], slimLens: 44 },
+  { s: 0.13, on: 'room', eye: [0.32, 0.92, 2.28], look: [-0.27, 0.64, 0.1], lens: 34, slim: [-0.44, 0.55, 0.1], slimLens: 44 },
+  // Over the keys, from Nebula's left: the face, both hands and what they touch.
+  { s: 0.22, on: 'room', eye: [0.16, 0.8, 1.2], look: [-0.74, 0.42, 0.28], lens: 32 },
+  { s: 0.35, on: 'room', eye: [0.3, 0.76, 1.1], look: [-0.72, 0.42, 0.27], lens: 32 },
+  { s: 0.415, on: 'room', eye: [1.17, 0.78, 1.2], look: [-0.2, 0.435, 0.02], lens: 38, slim: [-0.28, 0.38, 0.12], slimLens: 48 },
+  { s: 0.6, on: 'room', eye: [1.17, 0.84, 1.32], look: [-0.19, 0.42, 0.02], lens: 37, slim: [-0.28, 0.38, 0.12], slimLens: 48 },
+  { s: 0.7, on: 'room', eye: [1.2, 0.78, 1.95], look: [-0.28, 0.45, 0.02], lens: 37, slim: [-0.3, 0.38, 0.1], slimLens: 44 },
+  { s: 0.8, on: 'room', eye: [1.15, 0.7, 1.95], look: [-0.27, 0.47, 0.02], lens: 36, slim: [-0.3, 0.38, 0.1], slimLens: 42 },
+  { s: 0.88, on: 'robot', eye: [1.35, 0.6, 2.05], look: [0.05, 0.42, 0], lens: 36 },
   { s: 1.04, on: 'robot', eye: [2.35, 0.36, 1.25], look: [0.2, 0.5, -0.08], lens: 40, slim: [0.1, 0.28, 0] },
   { s: 1.18, on: 'robot', eye: [2.1, 0.32, 1.25], look: [0.1, 0.5, -0.05], lens: 40, slim: [0, 0.26, 0] },
   { s: 1.32, on: 'robot', eye: [-0.35, 0.6, 2.25], look: [0.35, 0.6, -0.1], lens: 40, slim: [0, 0.3, 0], slimLens: 46 },
@@ -76,7 +81,7 @@ const WIDE: Shot[] = [
 /** The light in each place. It blends from one to the next as the robot goes through a door. */
 interface Mood { key: number; strength: number; from: V; sky: number; soil: number; hemi: number; room: number; fog: number; thick: number; dust: number; lamps: [V, number, number][] }
 const MOODS: Mood[] = [
-  { key: 0xffd9ae, strength: 2.5, from: [1.6, 4.4, 2.6], sky: 0x8f86d8, soil: 0x3a2d2a, hemi: 0.55, room: 0.42, fog: 0x1a1430, thick: 0.03, dust: 0x9a7a62, lamps: [[[-1.7, 1.2, -1.2], 0xffa45c, 5], [[1.6, 1.7, -0.7], 0x8f6bff, 5], [[-0.9, 1.25, 1.5], 0xffeedd, 5.5]] },
+  { key: 0xffdcb4, strength: 3.1, from: [1.7, 4.0, 2.9], sky: 0xa6a8dc, soil: 0x4a3c40, hemi: 0.85, room: 0.55, fog: 0x1a1430, thick: 0.012, dust: 0x9a7a62, lamps: [[[-1.7, 1.2, -1.2], 0xffa45c, 5.5], [[1.6, 1.7, -0.7], 0x8f6bff, 5], [[-0.25, 1.0, 1.5], 0xffeede, 7.5]] },
   { key: 0xcfe4ff, strength: 1.9, from: [-1.6, 4.6, 2.8], sky: 0x6d9be8, soil: 0x1c2738, hemi: 0.55, room: 0.4, fog: 0x0a1a2c, thick: 0.035, dust: 0x4d7f9a, lamps: [[[-1.4, 1.5, 1.7], 0xcfeaff, 4], [[1.3, 1.5, -1], 0x3fd6ea, 5], [[0.5, 0.5, 1.9], 0xff8a52, 1.6]] },
   { key: 0xffb98c, strength: 2.9, from: [-4.2, 2.1, -1.6], sky: 0x6a55d0, soil: 0x30183a, hemi: 0.42, room: 0.4, fog: 0x24103a, thick: 0.024, dust: 0x9c6a8a, lamps: [[[1.5, 1.1, 1.3], 0xffd8c0, 4], [[0.4, -1.4, -3.4], 0xa64dff, 15], [[-1.4, 0.7, -0.6], 0xff5c9a, 3]] },
   { key: 0xe9fff2, strength: 2.5, from: [2.6, 3.4, 1.4], sky: 0x4fc79a, soil: 0x0f3a30, hemi: 0.6, room: 0.42, fog: 0x06271f, thick: 0.03, dust: 0x4fc08e, lamps: [[[1.6, 1.0, 1.0], 0xd6ffe8, 3.5], [[-1.4, 0.4, -1.8], 0x2ee58f, 7], [[0.6, 1.2, -2.4], 0xffd36b, 3]] },
@@ -119,7 +124,7 @@ export async function createJourney(host: HTMLElement, small: boolean, onGiveUp:
   const robot = new THREE.Group(), body = new THREE.Group();
   body.add(...[...bot.scene.children].filter((o) => !o.name.startsWith('wheel')));
   const rider = new Kit(paints).box('dark', [0.3, 0.022, 0.2], [0, STEP.high - 0.012, STEP.back], undefined, 0.008).box('orange', [0.3, 0.012, 0.018], [0, STEP.high - 0.004, STEP.back + 0.095])
-    .line('steel', 0.009, [[-0.12, STEP.high, 0.31], [-0.12, 0.3, 0.27], [-0.12, 0.44, 0.29]]).line('steel', 0.009, [[0.12, STEP.high, 0.31], [0.12, 0.3, 0.27], [0.12, 0.44, 0.29]]).tube('orange', 0.013, 0.27, [0, 0.445, 0.292], [0, 0, Math.PI / 2]).tube('dark', 0.016, 0.07, [-0.105, 0.445, 0.292], [0, 0, Math.PI / 2]).tube('dark', 0.016, 0.07, [0.105, 0.445, 0.292], [0, 0, Math.PI / 2])
+    .line('steel', 0.009, [[-0.12, STEP.high, 0.31], [-0.12, 0.25, 0.272], [-0.12, BAR.y - 0.004, BAR.z]]).line('steel', 0.009, [[0.12, STEP.high, 0.31], [0.12, 0.25, 0.272], [0.12, BAR.y - 0.004, BAR.z]]).tube('orange', 0.013, 0.27, [0, BAR.y, BAR.z], [0, 0, Math.PI / 2]).tube('dark', 0.0142, 0.075, [-0.0975, BAR.y, BAR.z], [0, 0, Math.PI / 2]).tube('dark', 0.0142, 0.075, [0.0975, BAR.y, BAR.z], [0, 0, Math.PI / 2])
     .tube('dark', 0.026, 0.02, [-0.09, 0.027, STEP.back + 0.06], [0, 0, Math.PI / 2]).tube('dark', 0.026, 0.02, [0.09, 0.027, STEP.back + 0.06], [0, 0, Math.PI / 2]).box('steel', [0.02, 0.04, 0.03], [-0.09, 0.055, STEP.back + 0.06]).box('steel', [0.02, 0.04, 0.03], [0.09, 0.055, STEP.back + 0.06])
     .box(paints.glow(0xff3b30, 2.4), [0.05, 0.012, 0.006], [-0.1, STEP.high - 0.012, STEP.back + 0.103]).box(paints.glow(0xff3b30, 2.4), [0.05, 0.012, 0.006], [0.1, STEP.high - 0.012, STEP.back + 0.103]).done();
   body.add(rider);
@@ -131,9 +136,10 @@ export async function createJourney(host: HTMLElement, small: boolean, onGiveUp:
   robot.add(body, ...wheels.map((w) => w.node), shade);
   scene.add(robot);
 
-  const nebulaGuy = makeActor(mascot, cloth, NEBULA);
-  const foot = contactShadow(0.2, 0.16, 0.6);
-  scene.add(nebulaGuy.group, foot);
+  const nebulaGuy = makeActor(mascot, cloth, worn, NEBULA), acts = makeActs(nebulaGuy);
+  scene.add(nebulaGuy.group);
+  /* A soft dark patch under each foot and hand, on whatever is under it. It fades as the foot lifts. */
+  const marks = [0.052, 0.052, 0.030, 0.030].map((r, i) => { const m = contactShadow(r, i < 2 ? r * 1.7 : r, 0.8); (m.material as THREE.MeshBasicMaterial).polygonOffset = true; m.rotation.order = 'YXZ'; scene.add(m); return m; });
 
   /* The sensor's beam, and the dot where it lands. */
   const beamLook = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff6b2c).multiplyScalar(2.4), transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending });
@@ -149,14 +155,16 @@ export async function createJourney(host: HTMLElement, small: boolean, onGiveUp:
   scene.add(dust.points);
 
   const camera = new THREE.PerspectiveCamera(36, 1, 0.04, 220);
-  const painter = createPainter(renderer, scene, camera, onGiveUp, { strength: 0.06, radius: 0.25, above: 1.35, lines: 300, dots: small ? 1_600_000 : 4_200_000, light: true, most: 16, shadowsLast: true });
+  const painter = createPainter(renderer, scene, camera, onGiveUp, { strength: 0.06, radius: 0.25, above: 1.35, lines: 300, dots: small ? 1_600_000 : 4_200_000, light: true, most: 16, shadowsLast: true, depth: true });
+  const landing = puff(small ? 14 : 26, pics.dots);
+  scene.add(landing.points);
 
-  if (new URLSearchParams(location.search).has('watch')) Object.assign(globalThis, { __trip: { THREE, scene, renderer, camera, places } });
+  if (new URLSearchParams(location.search).has('watch')) Object.assign(globalThis, { __trip: { THREE, scene, renderer, camera, places }, __nebula: () => ({ now, typed: acts.typed(), riding: acts.riding(), soles: nebulaGuy.soles.map((v) => v.toArray()), pads: nebulaGuy.tips.map((v) => v.toArray()), palms: nebulaGuy.palms.map((v) => v.toArray()), held: [...nebulaGuy.soles, ...nebulaGuy.palms].map((v) => body.worldToLocal(v.clone()).toArray()) }) });
   let size = { w: 1, h: 1 };
   let want = 0, now = 0, last = 0, clock = 0, raf = 0;
-  let gone = false, held = true, ready = false;
+  let gone = false, held = true, ready = false, warmed = false;
   let rateR = 0, rateL = 0;
-  let was = storyPose(0), pace = 0, sway = 0, swayRate = 0, tapping = 0, roll = 0;
+  let was = storyPose(0), pace = 0, sway = 0, swayRate = 0, roll = 0, freed = 9;
   let before = 0;
   const eye = new THREE.Vector3(), look = new THREE.Vector3(), tmp = new THREE.Vector3(), mark = new THREE.Vector3();
   const reader = new THREE.Vector3();
@@ -195,7 +203,7 @@ export async function createJourney(host: HTMLElement, small: boolean, onGiveUp:
 
   const colorA = new THREE.Color(), colorB = new THREE.Color();
   const mixColor = (to: THREE.Color, a: number, b: number, k: number) => to.copy(colorA.set(a)).lerp(colorB.set(b), k);
-  const dustColor = new THREE.Color();
+  const dustColor = new THREE.Color(), glowNow = new THREE.Color();
   function lightUp(s: number, at: Stand): void {
     // Which door the robot is nearest, and how far through it the light has changed.
     const i = Math.min(DOORS.length - 1, DOORS.findIndex(([, to], n) => s < to || n === DOORS.length - 1)), k = ramp(s, ...DOORS[i]!);
@@ -212,57 +220,14 @@ export async function createJourney(host: HTMLElement, small: boolean, onGiveUp:
     renderer.toneMappingExposure = 1.08 + 0.1 * ramp(s, 4.95, 5.2);
     mixColor(rim.color, RIMS[i]!, RIMS[i + 1]!, k);
     rim.target.position.copy(key.target.position); rim.position.copy(key.target.position).add(tmp.set(-1.5, 2.2, -4));
+    rim.intensity = 1.3 + 1.5 * (1 - ramp(s, 0.93, 1.06));
     lamps.forEach((l, i) => { const [p, c, n] = a.lamps[i]!, [q, d, m] = b.lamps[i]!; l.position.copy(mid(p, q)).add(tmp.set(at.x, 0, at.z)); mixColor(l.color, c, d, k); l.intensity = THREE.MathUtils.lerp(n, m, k); });
     // The welding arm throws light too.
     if (s < 1 && lamps[0]) lamps[0]!.intensity *= 0.55 + 0.75 * Math.abs(Math.sin(clock * 31) * Math.sin(clock * 17));
   }
 
-  /** What Nebula is doing at this point in the story. */
-  function act(s: number, at: Stand, moving: number): Pose {
-    const stand = new THREE.Vector3(-0.8, 0, 0.2);
-    const h = body.rotation.x;
-    const onStep = robot.localToWorld(new THREE.Vector3(0, STEP.high + h * -0.2, STEP.back + 0.005));
-    const hop = ramp(s, ...BEATS.hop);
-    const feet = stand.lerp(onStep, hop);
-    feet.y += Math.sin(hop * Math.PI) * 0.3;
-    const riding = robot.rotation.y + Math.PI;
-    const face = THREE.MathUtils.lerp(0.95, riding, hop);
-    const pose: Pose = { at: feet, face, look: null };
-    if (hop < 0.5) {
-      const busy = ramp(s, 0.15, 0.2) * (1 - ramp(s, BEATS.hop[0] - 0.03, BEATS.hop[0])), pressed = s > BEATS.run1 - 0.03 && s < BEATS.run2 + 0.03;
-      const tap = (i: number) => tmp.set(0, 0.014 + 0.026 * tapping * Math.max(0, Math.sin(clock * 21 + i * 2.4)), 0).add(shop.keys[i]!).add(new THREE.Vector3(Math.sin(clock * 5 + i) * 0.03 * tapping, 0, 0)).clone();
-      pose.left = [tap(0), busy]; pose.right = [tap(1), busy];
-      pose.look = s < 0.14 ? reader : s < BEATS.run1 - 0.03 ? (Math.sin(clock * 0.9) > 0.55 ? shop.screen : shop.keys[0]) : pressed ? robot.localToWorld(new THREE.Vector3(0.2, 0.1, 0.1)) : shop.keys[0];
-      pose.lean = 0.12 * busy;
-    } else {
-      const grip = (x: number) => robot.localToWorld(new THREE.Vector3(x, 0.475 - 0.02, 0.3));
-      const wild = ramp(s, BEATS.tip + 0.02, BEATS.tip + 0.05);
-      const hold = ramp(s, BEATS.hop[1] - 0.02, BEATS.hop[1] + 0.02) * (1 - wild);
-      // Free hand: points down the bay, then at the far side of the crater.
-      const point = ramp(s, 1.77, 1.82) * (1 - ramp(s, 2.0, 2.05)) + ramp(s, 2.7, 2.78) * (1 - ramp(s, 3.02, 3.08)) + ramp(s, 3.86, 3.9) * (1 - ramp(s, 4.0, 4.05));
-      const ahead = robot.localToWorld(new THREE.Vector3(-0.35, 0.75, -0.45));
-      const free = grip(-0.105).lerp(ahead, Math.min(1, point));
-      pose.right = [grip(0.105), hold];
-      pose.left = [free, hold];
-      if (point > 0.01 && s > 2.6) pose.left = [free, hold];
-      const scare = ramp(s, 2.49, 2.53) * (1 - ramp(s, 2.6, 2.68));
-      const door = ramp(s, 2.05, 2.1) * (1 - ramp(s, 2.16, 2.22));
-      pose.duck = clamp((0.16 * moving + 0.9 * door + 0.95 * scare + 0.7 * (ramp(s, 3.44, 3.48) * (1 - ramp(s, 3.52, 3.56)) + ramp(s, 3.65, 3.68) * (1 - ramp(s, 3.71, 3.74)))) * (1 - wild), 0, 1);
-      pose.lean = 0.1 * moving - 0.22 * scare;
-      pose.side = roll * 1.6;
-      const front = robot.localToWorld(new THREE.Vector3(0, 0.45, -2.5));
-      pose.look = s < 0.83 || (s > 1.06 && s < 1.17) || (s > 2.88 && s < 2.97) || (s > 4.8 && s < 4.95) || s > 5.68 ? reader
-        : s > 5 ? robot.localToWorld(new THREE.Vector3(0, 1.5, -1))
-        : s > 4.1 ? robot.localToWorld(new THREE.Vector3(0.9 * Math.sin(clock * 0.7), 1.9, -2.4))
-        : s > 3.42 && s < 3.52 ? robot.localToWorld(new THREE.Vector3(-1.4, 0.6, -0.6)) : s > 3.63 && s < 3.72 ? robot.localToWorld(new THREE.Vector3(1.4, 0.6, -0.6))
-        : s < 1.57 ? (moving > 0.05 ? robot.localToWorld(new THREE.Vector3(0.3, 1.5, -1.1)) : front)
-          : s > 2.4 && s < 2.7 ? robot.localToWorld(new THREE.Vector3(0.1, -0.1, -0.7)) : front;
-    }
-    return pose;
-  }
-
   /** The big gestures, each at its own point, and only on the way forward. */
-  const CUES: [number, Clip][] = [[BEATS.run1 + 0.02, 'celebrate'], [BEATS.run2 + 0.015, 'celebrate'], [BEATS.tip + 0.02, 'celebrate'], [BEATS.tip + 0.3, 'wave']];
+  const CUES: [number, Clip][] = [[BEATS.tip + 0.3, 'wave']];
 
   function draw(dt: number): void {
     clock += dt;
@@ -302,19 +267,28 @@ export async function createJourney(host: HTMLElement, small: boolean, onGiveUp:
     lightUp(s, at);
 
     const step = Math.abs(now - before);
-    if (!held && now > before) for (const [when, clip] of CUES) if (before < when && now >= when) nebulaGuy.act(clip);
+    if (!held && now > before) for (const [when, clip] of CUES) if (before < when && now >= when) acts.play(clip);
     before = now;
-    const typing = (s > BEATS.line1[0] && s < BEATS.run1) || (s > BEATS.line2[0] && s < BEATS.run2);
-    tapping += ((typing ? 0.45 + Math.min(0.55, step * 220) : 0) - tapping) * (1 - Math.exp(-dt * 8));
     const going = clamp(Math.abs(speed) / 1.2, 0, 1);
-    const pose = act(s, at, going);
-    nebulaGuy.tick(dt, pose);
-    foot.position.set(pose.at.x, (s > BEATS.hop[1] ? -9 : 0.004), pose.at.z);
+    acts.tick({ dt, s, want, clock, body, desk: shop, reader, moving: going, roll, push: sway });
+    const typed = acts.typed();
+    const lightOn = s < 0.9 && !acts.riding() ? 1 : 0;
+    nebulaGuy.screen(shop.glowAt, glowNow.setRGB(0.42, 0.86, 1).multiplyScalar(lightOn * 0.55));
+    marks.forEach((m, i) => {
+      const spot = i < 2 ? nebulaGuy.soles[i]! : nebulaGuy.tips[i - 2]!;
+      if (i < 2) {
+        const base = acts.riding() ? robot.localToWorld(tmp.set(0, STEP.high, 0)).y : 0, up = clamp((spot.y - base) / 0.07, 0, 1);
+        m.position.set(spot.x, base + 0.0022, spot.z); m.rotation.y = nebulaGuy.group.rotation.y; m.position.add(mark.set(0, 0, 0.014).applyQuaternion(nebulaGuy.group.quaternion).setY(0));
+        (m.material as THREE.MeshBasicMaterial).opacity = 0.8 * (1 - up);
+      } else { m.position.copy(spot); m.position.y -= 0.0015; const up = clamp((spot.y - 0.262) / 0.03, 0, 1); (m.material as THREE.MeshBasicMaterial).opacity = s < 0.8 && !acts.riding() ? 0.5 * (1 - up) : 0; }
+      m.visible = (m.material as THREE.MeshBasicMaterial).opacity > 0.01;
+    });
 
-    /* What Nebula typed so far. */
-    const [a1, b1] = BEATS.line1, [a2, b2] = BEATS.line2;
-    const typed = Math.round(clamp((s - a1) / (b1 - a1), 0, 1) * LINES[0]!.length) + Math.round(clamp((s - a2) / (b2 - a2), 0, 1) * LINES[1]!.length);
-    if (s < 1.1) { shop.type(LINES, typed, s >= BEATS.run2 ? 2 : s >= BEATS.run1 ? 1 : 0, clock); shop.lift(at.y); }
+    if (s < 1.1) { shop.type(LINES, typed[0] + typed[1], s >= BEATS.run2 ? 2 : s >= BEATS.run1 ? 1 : 0, clock); shop.lift(at.y); shop.wheels(s >= BEATS.run1 ? 1 : 0, s >= BEATS.run2 ? 1 : 0); }
+    landing.tick(acts.landed.at, acts.landed.ago, acts.landed.hard);
+    // Up close, what is far behind goes a little soft. Everywhere else the whole picture is sharp.
+    const near1 = ramp(s, 0.17, 0.23) * (1 - ramp(s, 0.36, 0.42)), near2 = ramp(s, 0.37, 0.42) * (1 - ramp(s, 0.62, 0.7));
+    painter.soften(warmed ? 0.0075 * near1 + 0.0035 * near2 : 0.001, camera.position.distanceTo(look));
 
     const facts: Now = { s, t: clock, dt, robot: robot.position, turn: at.turn, speed: Math.abs(speed), power: 0.5 };
     const near = [s < 1.4, s > 0.72 && s < 2.45, s > 1.72 && s < 4.16, s > BEATS.rise[0] - 0.02 && s < 4.16, s > 3.82 && s < BEATS.open[1] + 0.02, s > BEATS.open[0] - 0.01];
@@ -355,7 +329,7 @@ export async function createJourney(host: HTMLElement, small: boolean, onGiveUp:
     painter.draw(step > 0);
     const spinning = free ? Math.max(rateR, rateL) * WHEEL_R : 0;
     const shown = Math.min(1.5, Math.max(Math.abs(speed), spinning));
-    tell({ s, power: shown > 0.03 ? 0.5 : 0, speed: shown, volts: 12.8 - shown * 0.5 - Math.min(0.3, Math.abs(sway) * 6), gap, stick: s > 3.08 && s < 3.98 ? { x: dt > 0 ? clamp(slid / dt / 1.6, -1, 1) : 0, y: dt > 0 ? clamp(moved / dt / 1.6, -1, 1) : 0 } : null });
+    tell({ s, typed, power: shown > 0.03 ? 0.5 : 0, speed: shown, volts: 12.8 - shown * 0.5 - Math.min(0.3, Math.abs(sway) * 6), gap, stick: s > 3.08 && s < 3.98 ? { x: dt > 0 ? clamp(slid / dt / 1.6, -1, 1) : 0, y: dt > 0 ? clamp(moved / dt / 1.6, -1, 1) : 0 } : null });
   }
 
   /** Draws every part one time, small and unseen, with a breath between so the page can still scroll. */
@@ -376,8 +350,14 @@ export async function createJourney(host: HTMLElement, small: boolean, onGiveUp:
     const dt = Math.min(0.05, Math.max(0.001, (t - last) / 1000));
     last = t;
     // The story follows the scroll closely. Only the bumps of a mouse wheel are smoothed away.
-    now += clamp((want - now) * (1 - Math.exp(-dt * 11)), -4 * dt, 4 * dt);
+    const from = now, behind = Math.abs(want - now);
+    const most = Math.min(freed < 2 ? 0.55 + 6 * Math.max(0, behind - 0.5) : 4, 4, 0.15 + freed * freed * 9) * dt, close = 2.2 + 8.8 * ramp(freed, 0.4, 2);
+    freed += dt;
+    now += clamp((want - now) * (1 - Math.exp(-dt * close)), -most, most);
     if (Math.abs(want - now) < 0.00002) now = want;
+    // The robot stands still until its rider holds on, and then picks the reader up again gently.
+    const may = acts.allow(from, now);
+    if (may !== now) { now = may; freed = 0; }
     draw(held ? 0 : dt);
     if (!held) raf = requestAnimationFrame(frame);
   }
@@ -396,14 +376,17 @@ export async function createJourney(host: HTMLElement, small: boolean, onGiveUp:
   await painter.compile(scene);
   await upload(scene);
   ready = !gone;
-  if (ready) { draw(0); await drawn(renderer); await painter.settle(); await warmUp(scene); }
+  acts.place(0);
+  if (ready) { draw(0); await drawn(renderer); await painter.settle(); await warmUp(scene); warmed = true; }
 
+  acts.place(now);
   if (posing()) {
     // For taking the still pictures: any moment of the story, held.
     const pick = Number(new URLSearchParams(location.search).get('still')) || 0;
     if (pick > 0) {
       held = false;
-      for (now = Math.max(0, pick - 0.05); now < pick; now += 0.001) { draw(1 / 60); }
+      now = want = Math.max(0, pick - 0.05); acts.place(now);
+      for (; now < pick; now += 0.001) { want = now; draw(1 / 60); }
       now = want = pick;
       for (let i = 0; i < 40; i++) draw(1 / 60);
       held = true;
@@ -411,9 +394,9 @@ export async function createJourney(host: HTMLElement, small: boolean, onGiveUp:
   }
   return {
     // Until it begins, there is nothing to follow: it starts where the reader is.
-    goTo(s) { want = clamp(s, 0, LAST); if (held && !posing()) now = before = want; wake(); },
-    begin() { if (!held || posing()) return; held = false; nebulaGuy.act('wave'); wake(); },
-    act(clip) { if (!held && now < 0.15) nebulaGuy.act(clip); },
+    goTo(s) { want = clamp(s, 0, LAST); if (held && !posing()) { now = before = want; acts.place(now); } wake(); },
+    begin() { if (!held || posing()) return; held = false; acts.place(now); acts.play('wave'); wake(); },
+    act(clip) { if (!held && now < 0.15) acts.play(clip); },
     destroy() { gone = true; cancelAnimationFrame(raf); unfit(); document.removeEventListener('visibilitychange', wake); nebula.dispose(); dispose(scene, renderer); },
   };
 }

@@ -10,9 +10,13 @@ const STOP_Z = EDGE_Z + HALF + 0.17;
 /** The step Nebula rides on, measured from the middle of the robot. */
 export const STEP = { back: 0.4, high: 0.085 };
 export const NEBULA = 0.6;
+/** The handle Nebula holds, on the robot. */
+export const BAR = { y: 0.392, z: 0.286 };
+/** Where Nebula stands at the keyboard, and which way that faces. */
+export const SPOT = { x: -0.8, z: 0.2, face: 0.42 };
 
 /** Turns of the story the page also needs, so words and moves cannot drift apart. */
-export const BEATS = { line1: [0.2, 0.36], run1: 0.4, line2: [0.44, 0.56], run2: 0.59, hop: [0.64, 0.73], lower: [0.68, 0.79], leave: [0.81, 1.04], ahead: [1.2, 1.56], turn: [1.6, 1.71], stop: 1.735, cross: [2.03, 2.54],
+export const BEATS = { line1: [0.2, 0.36], run1: 0.4, line2: [0.44, 0.56], run2: 0.59, lower: [0.68, 0.79], leave: [0.81, 1.04], ahead: [1.2, 1.56], turn: [1.6, 1.71], stop: 1.735, cross: [2.03, 2.54],
   rise: [2.7, 2.98], planks: [2.98, 3.13], bridge: [3.12, 3.36], left: 3.66, pick: 3.755, door: [3.85, 3.93], enter: [3.84, 4.12],
   sort: [4.24, 4.54], start: 4.62, open: [4.96, 5.2], shots: [5.24, 5.29, 5.34, 5.4], flight: 0.085, tip: 5.5 } as const;
 /** How far the story goes. */

@@ -8,7 +8,7 @@ import { el, mount } from '../dom';
 
 interface StartQuestion { ask: string; code: string; options: { text: string; correct?: boolean }[]; lesson: string; why: string }
 
-export function startPanel(act: (clip: 'point' | 'think' | 'confused' | 'wave') => void, resume: HTMLElement | null): HTMLElement {
+export function startPanel(act: (clip: 'point' | 'think' | 'wave') => void, resume: HTMLElement | null): HTMLElement {
   const panel = el('div', { class: 'start' });
   const heading = (text: string) => el('h2', { tabindex: '-1', text });
   const settle = () => panel.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });

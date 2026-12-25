@@ -1,7 +1,11 @@
-"""The mascot: a purple astronaut-bot, 1.15 m tall, with six animation clips.
+"""The mascot: a purple astronaut-bot, 1.15 m tall.
+
+It is built twice. The model for the site has fingers that bend, and plain eyes and a plain face:
+src/ui/three/run/face.ts paints the eyes, lids, brows and mouth on them, and actor.ts does the acting.
+The model for the still pictures has its eyes modelled, and six clips to pose it with.
 
 npm run art -- mascot [--draft]
-Extra flags: --no-render, --sheet (a frame from the middle of each clip), --only=<clip>
+Extra flags: --web (only the model for the site), --no-render, --sheet (a frame from the middle of each clip), --only=<clip>
 Reference: art-source/mascot-4x.png
 """
 import math
@@ -63,7 +67,7 @@ def oval(cx, cz, rx, rz, n=28, power=2.0):
 EYE_X, EYE_Z = 0.078, -0.008
 
 
-def build_head(b):
+def build_head(b, web=False):
     face_r = R - 0.012
     # Only the front of each ball: the helmet hides the rest.
     front = Matrix.Translation(HEAD) @ Vector((0, -math.cos(math.radians(23)), -math.sin(math.radians(23)))).to_track_quat("Z", "X").to_matrix().to_4x4()
@@ -80,6 +84,11 @@ def build_head(b):
     put = on_sphere(face_r)
     for side, bone in ((-1, "eye_r"), (1, "eye_l")):
         cx = EYE_X * side
+        if web:
+            # One soft dome. Everything on it is painted, so it can look about and shut.
+            b.patch(oval(cx, EYE_Z, 0.0560, 0.0700, 40), lambda x, z, t: put(x, z, 0.0004 + 0.0076 * min(1, math.sqrt(t * 1.05))),
+                    "eye", bone, 9, (cx, EYE_Z))
+            continue
         b.patch(oval(cx, EYE_Z, 0.0525, 0.0665), lambda x, z, t: put(x, z, 0.0008 + 0.002 * min(1, t * 3)),
                 "eyeline", bone, 3, (cx, EYE_Z))
         b.patch(oval(cx, EYE_Z, 0.0455, 0.0595), lambda x, z, t: put(x, z, 0.0034 + 0.0045 * math.sqrt(t)),
@@ -241,11 +250,72 @@ def band(b, at, axis, radius, mat, bone, wide):
             26, mat, bone, Matrix.Translation(at) @ Vector(axis).to_track_quat("Z", "Y").to_matrix().to_4x4())
 
 
-def build_body(b):
+def smooth(a, b, x):
+    t = max(0.0, min(1.0, (x - a) / (b - a)))
+    return t * t * (3 - 2 * t)
+
+
+# Finger joints, in the hand's own space: x across the palm with the thumb at the low end, z along the hand.
+FINGERS = {"index_a": ((-0.019, 0, 0.043), (-0.020, 0, 0.061)), "index_b": ((-0.020, 0, 0.061), (-0.020, 0, 0.082)),
+           "rest_a": ((0.011, 0, 0.043), (0.012, 0, 0.063)), "rest_b": ((0.012, 0, 0.063), (0.012, 0, 0.088)),
+           "thumb": ((-0.024, 0.007, 0.014), (-0.039, 0.012, 0.046))}
+
+
+def finger_share(v, s):
+    """How much each joint of the hand moves this point."""
+    thumb = smooth(-0.025, -0.034, v.x) * smooth(0.052, 0.040, v.z) * smooth(0.004, 0.016, v.z)
+    along, tip = smooth(0.034, 0.052, v.z), smooth(0.054, 0.070, v.z)
+    index = smooth(-0.004, -0.013, v.x)
+    out = {"hand": (1 - thumb) * (1 - along), "thumb": thumb}
+    for n, k in (("index", index), ("rest", 1 - index)):
+        out[f"{n}_a"] = (1 - thumb) * along * (1 - tip) * k
+        out[f"{n}_b"] = (1 - thumb) * along * tip * k
+    best = sorted(out.items(), key=lambda kv: -kv[1])[:4]
+    total = sum(v for _, v in best)
+    return {f"{n}_{s}": w / total for n, w in best if w > 0}
+
+
+HAND_FRAME = {}
+
+
+def stitches(b, points, mat, bone, long=0.0062, gap=0.0052, thick=0.0013):
+    """A row of thread along a line of points on the suit."""
+    left, on = 0.0, True
+    run = [Vector(points[0])]
+    for a, c in zip(points, points[1:]):
+        a, c = Vector(a), Vector(c)
+        d, at = (c - a).length, 0.0
+        while at < d:
+            step = min(d - at, (long if on else gap) - left)
+            at, left = at + step, left + step
+            if on:
+                run.append(a.lerp(c, at / d))
+            if left >= (long if on else gap) - 1e-7:
+                if on and len(run) > 1:
+                    p, q = run[0], run[-1]
+                    m = Matrix.Translation(p.lerp(q, 0.5)) @ (q - p).to_track_quat("Z", "Y").to_matrix().to_4x4()
+                    b.lathe([(0, -(q - p).length * 0.56), (thick, 0), (0, (q - p).length * 0.56)], 4, mat, bone, m)
+                on, left = not on, 0.0
+                run = [a.lerp(c, at / d)]
+
+
+def ring_points(at, axis, radius, n=40):
+    m = Vector(axis).to_track_quat("Z", "Y").to_matrix()
+    return [Vector(at) + m @ Vector((radius * math.cos(math.tau * k / n), radius * math.sin(math.tau * k / n), 0)) for k in range(n + 1)]
+
+
+def build_body(b, web=False):
     # One soft mitten: palm, three finger lobes and a thumb, melted together
     hand = kit.melted([((0, 0, 0.026), (0.031, 0.027, 0.034)), ((0, 0, 0.004), (0.026, 0.026, 0.016)),
                        ((-0.020, 0, 0.056), (0.0155, 0.022, 0.026)), ((0.002, 0, 0.062), (0.0155, 0.023, 0.027)),
-                       ((0.022, 0, 0.056), (0.0145, 0.021, 0.024)), ((-0.034, 0.010, 0.028), (0.013, 0.014, 0.021))])
+                       ((0.022, 0, 0.056), (0.0145, 0.021, 0.024)), ((-0.034, 0.010, 0.028), (0.013, 0.014, 0.021))] if not web else
+                      # Longer, slimmer fingers with a gap at the first one, so it can press a key by itself.
+                      [((0, 0, 0.024), (0.031, 0.022, 0.032)), ((0, 0, 0.004), (0.026, 0.024, 0.016)),
+                       ((-0.0205, 0, 0.044), (0.0128, 0.0155, 0.022)), ((-0.0215, 0, 0.066), (0.0112, 0.0130, 0.0175)),
+                       ((0.003, 0, 0.046), (0.0135, 0.0165, 0.024)), ((0.003, 0, 0.070), (0.0122, 0.0140, 0.019)),
+                       ((0.024, 0, 0.042), (0.0125, 0.0155, 0.022)), ((0.0245, 0, 0.062), (0.0110, 0.0130, 0.0165)),
+                       ((-0.033, 0.009, 0.026), (0.0115, 0.0125, 0.017)), ((-0.039, 0.012, 0.041), (0.0095, 0.0105, 0.0115))],
+                      1300 if web else 420)
 
     # Neck ring, two-part
     b.lathe([(0, 0.606), (0.080, 0.606), (0.089, 0.611), (0.092, 0.619), (0.092, 0.634), (0.086, 0.641), (0.074, 0.645), (0, 0.650)],
@@ -268,6 +338,17 @@ def build_body(b):
     for a0 in (-0.86, 0.86, 2.4, -2.4):
         pts = [(a0, 0.40 + 0.17 * k / 12) for k in range(13)]
         b.strip(pts, [0.0026] * 13, lambda a, z, lift: round_torso(z, a, 0.0006 + 0.0008 * lift), "groove", "chest")
+    if web:
+        for zs in (0.4495, 0.4610):
+            stitches(b, [round_torso(zs + 0.012 * math.cos(2 * math.tau * k / 60), math.tau * k / 60, 0.0012) for k in range(61)], "thread", "chest")
+        for a0 in (-0.86, 0.86):
+            for off in (-0.055, 0.055):
+                stitches(b, [round_torso(0.468 + 0.10 * k / 8, a0 + off, 0.0012) for k in range(9)], "thread", "chest")
+        # A sewn-on patch over the hip: something was mended here.
+        corners = [(0.62, 0.418), (0.95, 0.422), (0.93, 0.446), (0.60, 0.442), (0.62, 0.418)]
+        edge = [(p[0] + (q[0] - p[0]) * k / 5, p[1] + (q[1] - p[1]) * k / 5) for p, q in zip(corners, corners[1:]) for k in range(5)]
+        b.patch(edge, lambda a, z, t: round_torso(z, a, 0.0022 if t else 0.0004), "violet", "chest", 4, (0.775, 0.432))
+        stitches(b, [round_torso(z, a, 0.0030) for a, z in [(0.775 + (a - 0.775) * 0.86, 0.432 + (z - 0.432) * 0.8) for a, z in [*edge, edge[0]]]], "thread", "chest", 0.005, 0.004)
     b.lathe([(0.0845, 0.374), (0.0925, 0.376), (0.0950, 0.382), (0.0960, 0.398), (0.0945, 0.404), (0.088, 0.406)], 36, "joint", "chest", sx=1.0, sy=0.82)
     b.ellipsoid(Vector((0, -0.0795, 0.390)), (0.019, 0.0075, 0.0145), "yellow", "chest", 20, 8)
     b.ellipsoid(Vector((0, -0.0850, 0.390)), (0.010, 0.0040, 0.0072), "amber", "chest", 14, 6)
@@ -313,7 +394,13 @@ def build_body(b):
         c, k = math.cos(math.radians(52)), math.sin(math.radians(52))
         x, y = x * c + y * k, y * c - x * k       # the back of the hand faces out and forward
         frame = Matrix((x * 1.16, y * 1.12, h * 1.08)).transposed().to_4x4()
-        b.add([Matrix.Translation(wr) @ frame @ v for v in hand[0]], hand[1], "pink", f"hand_{s}")
+        HAND_FRAME[s] = Matrix.Translation(wr) @ frame
+        b.add([HAND_FRAME[s] @ v for v in hand[0]], hand[1], "pink", [finger_share(v, s) for v in hand[0]] if web else f"hand_{s}")
+        if web:
+            for at, r, name in ((sh + d * 0.0565, 0.0392, f"upper_{s}"), (sh + d * 0.0680, 0.0392, f"upper_{s}")):
+                stitches(b, ring_points(at, d, r), "thread", name)
+            for along in (0.0445, 0.0555, 0.0885, 0.0995):
+                stitches(b, ring_points(el + f * along, f, 0.0410), "thread", f"fore_{s}")
 
         hip, knee, ankle = (mx(p, side) for p in (HIP, KNEE, ANKLE))
         d = (knee - hip).normalized()
@@ -333,6 +420,9 @@ def build_body(b):
         b.limb(knee + d * 0.010, ankle, [(0, 0.0450), (0.35, 0.0400), (0.75, 0.0300), (1, 0.0250)], "violet", f"shin_{s}", 20)
         band(b, knee + d * 0.058, d, 0.0385, "groove", f"shin_{s}", 0.0035)
         band(b, ankle - d * 0.036, d, 0.0320, "yellow", f"shin_{s}", 0.009)
+        if web:
+            stitches(b, ring_points(hip + (knee - hip).normalized() * 0.0465, knee - hip, 0.0492), "thread", f"thigh_{s}")
+            stitches(b, ring_points(knee + d * 0.0525, d, 0.0398), "thread", f"shin_{s}")
         # Shoe: a wedge with a heel, seen from the side
         side_view = [(0.040, 0.0), (0.040, 0.030), (0.030, 0.062), (-0.004, 0.066), (-0.030, 0.046), (-0.078, 0.026),
                      (-0.090, 0.012), (-0.084, 0.0), (-0.030, 0.0), (-0.012, 0.013), (0.008, 0.013), (0.014, 0.0)]
@@ -349,7 +439,8 @@ def bone(name, head, tail, parent):
     BONES[name] = (Vector(head), Vector(tail), parent)
 
 
-def build_rig(mesh_obj):
+def build_rig(mesh_obj, web=False):
+    BONES.clear()
     bone("hips", (0, 0, 0.330), (0, 0, 0.400), None)
     bone("chest", (0, 0, 0.400), (0, 0, 0.600), "hips")
     bone("head", NECK, grown(HEAD), "chest")
@@ -361,6 +452,10 @@ def build_rig(mesh_obj):
         bone(f"upper_{s}", mx(SHOULDER, side), mx(ELBOW, side), "chest")
         bone(f"fore_{s}", mx(ELBOW, side), mx(WRIST, side), f"upper_{s}")
         bone(f"hand_{s}", mx(WRIST, side), mx(HAND_END, side), f"fore_{s}")
+        if web:
+            for n, (h, t) in FINGERS.items():
+                up = {"index_b": "index_a", "rest_b": "rest_a"}.get(n, "hand")
+                bone(f"{n}_{s}", HAND_FRAME[s] @ Vector(h), HAND_FRAME[s] @ Vector(t), f"{up}_{s}")
         bone(f"thigh_{s}", mx(HIP, side), mx(KNEE, side), "hips")
         bone(f"shin_{s}", mx(KNEE, side), mx(ANKLE, side), f"thigh_{s}")
         a = mx(ANKLE, side)
@@ -690,13 +785,13 @@ def show(rig, action, slot, frame):
     bpy.context.scene.frame_set(frame)
 
 
-def build():
+def build(web=False):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.render.fps = FPS
     b = kit.Builder()
-    build_head(b)
+    build_head(b, web)
     b.verts = [grown(v) for v in b.verts]
-    build_body(b)
+    build_body(b, web)
     obj = b.to_object("mascot_mesh", kit.make_materials())
     kit.fix_normals(obj, grown(HEAD))
     kit.weighted_normals(obj)
@@ -705,29 +800,33 @@ def build():
     return obj
 
 
-def main():
-    obj = build()
-    rig = build_rig(obj)
-    acts = {n: animate(rig, n, at, sec) for n, (at, sec) in clips().items()}
-    print("vertices", len(obj.data.vertices), "triangles", sum(len(p.vertices) - 2 for p in obj.data.polygons))
-
-    for pb in rig.pose.bones:
-        pb.matrix_basis = Matrix()
-    for t in rig.animation_data.nla_tracks:
-        t.mute = False
+def export():
+    """The model for the site: no clips, because actor.ts does the acting."""
+    obj = build(web=True)
+    rig = build_rig(obj, web=True)
+    print("web vertices", len(obj.data.vertices), "triangles", sum(len(p.vertices) - 2 for p in obj.data.polygons))
     glb = kit.path("public", "3d", "mascot.glb")
-    bpy.context.scene.frame_set(0)
     bpy.ops.object.select_all(action="DESELECT")
     rig.select_set(True)
     obj.select_set(True)
     bpy.ops.export_scene.gltf(
         filepath=glb, export_format="GLB", use_selection=True, export_yup=True, export_apply=False,
-        export_animations=True, export_animation_mode="NLA_TRACKS", export_force_sampling=True,
-        export_optimize_animation_size=True, export_vertex_color="ACTIVE", export_all_vertex_colors=False,
+        export_animations=False, export_vertex_color="ACTIVE", export_all_vertex_colors=False,
         export_texcoords=False, export_tangents=False, export_draco_mesh_compression_enable=False,
         export_morph=False, export_cameras=False, export_lights=False)
     kit.shrink_glb(glb)
     print("GLB", round(os.path.getsize(glb) / 1024), "KB")
+
+
+def main():
+    export()
+    if "--web" in kit.ARGS:
+        return
+    obj = build()
+    rig = build_rig(obj)
+    acts = {n: animate(rig, n, at, sec) for n, (at, sec) in clips().items()}
+    print("vertices", len(obj.data.vertices), "triangles", sum(len(p.vertices) - 2 for p in obj.data.polygons))
+
     for t in rig.animation_data.nla_tracks:
         t.mute = True
 

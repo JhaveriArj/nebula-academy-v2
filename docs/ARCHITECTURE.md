@@ -323,6 +323,23 @@ progress file.
 frames a second it takes away one thing at a time: the glow, shadows, dots, then live 3D itself, which
 becomes pictures of the same models. A quality picked in Settings is kept.
 
+The home page also softens the background a little in its two close shots (`src/ui/three/soft-far.ts`).
+Nebula, the robot and everything near them stay sharp. On a slow computer this is among the first things to go.
+
+## Nebula on the home page
+
+The scroll says where the story is. The robot's place is worked out from that alone (`run/story.ts`), so the
+same scroll always gives the same robot. Nebula is different, and plays each beat in real time:
+
+- `run/nebula-acts.ts` decides what to do: type, react, hop, ride. A hop that has begun is always finished.
+- `run/typing.ts` types. One key press is one letter on the page.
+- `run/actor.ts` moves the bones. Feet and hands are fixed to what they touch in the same frame. Only the
+  head, antennas and small sways follow late, on springs with a fixed clock (`run/spring.ts`).
+- `run/face.ts` paints the face on the glass.
+
+There is one place where the robot waits for Nebula: it does not leave the lift until Nebula holds on.
+`tests/nebula.test.ts` checks this at slow, normal and fast scroll.
+
 ## Booth mode and working offline
 
 `#/booth` (`src/ui/booth/`) is a three-minute visit for a passer-by. Its programs and words are in

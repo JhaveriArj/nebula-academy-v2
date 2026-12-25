@@ -46,6 +46,7 @@ MATERIALS = {
     "violet": ("#6B48A2", 0.0, 0.44, 0, 1),
     "joint": ("#33255F", 0.0, 0.5, 0, 1),
     "pink": ("#F590C6", 0.0, 0.5, 0, 1),
+    "thread": ("#A98AE0", 0.0, 0.7, 0, 1),
     "magenta": ("#C4246E", 0.0, 0.42, 0, 1),
 }
 
@@ -109,7 +110,8 @@ def visor(obj):
 
 
 class Builder:
-    """Collects parts into one mesh. Each part belongs to one bone, so joints stay rigid."""
+    """Collects parts into one mesh. A part belongs to one bone, so joints stay rigid. Only the
+    fingers bend: there each point can share itself out, as {bone: how much}."""
 
     def __init__(self):
         self.verts, self.faces, self.mats, self.bones = [], [], [], []
@@ -118,7 +120,7 @@ class Builder:
         """mat is a material name, or one name for each face."""
         base = len(self.verts)
         self.verts += [Vector(v) for v in verts]
-        self.bones += [bone] * len(verts)
+        self.bones += bone if isinstance(bone, list) else [bone] * len(verts)
         for i, f in enumerate(faces):
             self.faces.append([base + k for k in f])
             self.mats.append(mat if isinstance(mat, str) else mat[i])
@@ -241,9 +243,12 @@ class Builder:
         mesh.validate()
         obj = bpy.data.objects.new(name, mesh)
         bpy.context.scene.collection.objects.link(obj)
-        for bone in sorted(set(self.bones)):
+        shares = [b if isinstance(b, dict) else {b: 1.0} for b in self.bones]
+        for bone in sorted({k for b in shares for k in b}):
             g = obj.vertex_groups.new(name=bone)
-            g.add([i for i, b in enumerate(self.bones) if b == bone], 1.0, "REPLACE")
+            for i, b in enumerate(shares):
+                if b.get(bone, 0) > 0.004:
+                    g.add([i], b[bone], "REPLACE")
         return obj
 
 
@@ -309,7 +314,7 @@ def census(obj):
 
 
 def shrink_glb(file):
-    """Each point follows one bone, so its weights fit in bytes, and so do the shading colours.
+    """A point's weights fit in bytes, and so do the shading colours.
     Plain glTF: no decoder needed."""
     import json
     import struct

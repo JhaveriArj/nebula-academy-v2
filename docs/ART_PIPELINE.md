@@ -38,7 +38,7 @@ Named parts are separate objects whose origin is their pivot. Everything else is
 | `robot-club.glb` | the same wheels, `intake` (X), `flywheel_1` `flywheel_2` (X), `feeder` (X), `flap` (X), `arm`, `claw_l`, `claw_r` |
 | `field-plain.glb` | none |
 | `field-biobuzz.glb` | `hive_red` `hive_blue` (tilt on X about the pivot; modelled level, code sets plus or minus 30 degrees) |
-| `mascot.glb` | armature with clips `idle` `point` `think` `confused` `wave` `celebrate` |
+| `mascot.glb` | armature only. Every pose is made in code, in `src/ui/three/run/` (`actor.ts` moves the bones, `nebula-acts.ts` decides what to do) |
 
 Each robot and field is baked to two pictures: `<name>-color.webp`, and `<name>-orm.webp` (soft shadow in
 red, roughness in green, metal in blue). Fine surface grain comes from the shared `grain-*.webp`.

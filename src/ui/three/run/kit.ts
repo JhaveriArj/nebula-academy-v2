@@ -58,7 +58,7 @@ export class Kit {
     return this.put(paint, least > 0.03 ? new RoundedBoxGeometry(...size, 2, Math.min(soft, least * 0.3)) : new THREE.BoxGeometry(...size), at, turn);
   }
   tube(paint: Paint | THREE.Material, radius: number, long: number, at: At, turn?: At, sides = 20, end = radius): this { return this.put(paint, new THREE.CylinderGeometry(end, radius, long, sides), at, turn); }
-  ring(paint: Paint | THREE.Material, radius: number, thick: number, at: At, turn?: At, arc = Math.PI * 2): this { return this.put(paint, new THREE.TorusGeometry(radius, thick, 10, 56, arc), at, turn); }
+  ring(paint: Paint | THREE.Material, radius: number, thick: number, at: At, turn?: At, arc = Math.PI * 2): this { return this.put(paint, new THREE.TorusGeometry(radius, thick, radius < 0.05 ? 5 : 10, radius < 0.05 ? 14 : radius < 0.2 ? 28 : 56, arc), at, turn); }
   /** A cable or pipe through some points. */
   line(paint: Paint | THREE.Material, radius: number, points: At[], sag = true): this {
     const v = points.map((p) => new THREE.Vector3(...p));
@@ -190,6 +190,27 @@ export function spray(count: number, dots: number, { color = 0xffa24d, speed = 1
   }));
   points.frustumCulled = false;
   return { points, from: uniforms.uFrom.value, push: uniforms.uPush.value, tick(t, power) { uniforms.uT.value = t; uniforms.uPower.value = power; points.visible = power > 0.001; } };
+}
+
+/** One puff of dust, thrown out flat from under a pair of feet. `ago` is the seconds since it started. */
+export function puff(count: number, dots: number): { points: THREE.Points; tick(from: THREE.Vector3, ago: number, power: number): void } {
+  const seeds = new Float32Array(count * 4), next = dice();
+  for (let i = 0; i < seeds.length; i++) seeds[i] = next();
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3), 3));
+  g.setAttribute('seed', new THREE.BufferAttribute(seeds, 4));
+  const uniforms = { uAgo: { value: 9 }, uPower: { value: 1 }, uFrom: { value: new THREE.Vector3() } };
+  const points = new THREE.Points(g, new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, uniforms,
+    vertexShader: `attribute vec4 seed; uniform float uAgo, uPower; uniform vec3 uFrom; varying float vA;
+      void main() { float life = 0.45 + 0.4 * seed.w, a = clamp(uAgo / life, 0.0, 1.0), turn = seed.x * 6.2831, out_ = 1.0 - exp(-uAgo * 7.0);
+        vec3 p = uFrom + vec3(cos(turn), 0.0, sin(turn)) * (0.045 + (0.08 + 0.14 * seed.z) * out_ * uPower); p.y += 0.008 + 0.05 * seed.y * out_ * uPower;
+        vA = smoothstep(0.0, 0.05, uAgo) * (1.0 - a) * uPower; vec4 v = viewMatrix * vec4(p, 1.0);
+        gl_PointSize = a < 1.0 ? ${(40 * dots).toFixed(1)} * (0.45 + 1.5 * out_) * (0.6 + 0.6 * seed.y) / max(0.3, -v.z) : 0.0; gl_Position = projectionMatrix * v; }`,
+    fragmentShader: `varying float vA; void main() { ${PUFF} gl_FragColor = vec4(vec3(0.86, 0.78, 0.88), k * vA * 0.6); }`,
+  }));
+  points.frustumCulled = false;
+  return { points, tick(from, ago, power) { points.visible = ago < 0.9; uniforms.uFrom.value.copy(from); uniforms.uAgo.value = ago; uniforms.uPower.value = power; } };
 }
 
 /* ---------------------------------------------------------------- pictures */

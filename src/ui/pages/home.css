@@ -8,8 +8,10 @@
 .trip-still, .trip-still img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .trip-still img { object-fit: cover; }
 /* A calm, dark side for the words. */
-.trip-sky::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--sky) 88%, transparent) 0%, color-mix(in srgb, var(--sky) 72%, transparent) 30%, transparent 56%), linear-gradient(0deg, color-mix(in srgb, var(--sky) 80%, transparent) 0, transparent 120px); }
+.trip-sky::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--sky) 88%, transparent) 0%, color-mix(in srgb, var(--sky) 72%, transparent) 27%, color-mix(in srgb, var(--sky) 34%, transparent) 37%, transparent 46%), linear-gradient(0deg, color-mix(in srgb, var(--sky) 80%, transparent) 0, transparent 120px); }
 
+/* The big headline reaches past the dark side of the picture, over the window. It brings its own shade. */
+@media (min-aspect-ratio: 85/100) { .is-coming .trip-hero h1 { position: relative; } .is-coming .trip-hero h1::before { content: ''; position: absolute; z-index: -1; inset: -56px -112px -40px -48px; background: radial-gradient(closest-side, color-mix(in srgb, var(--sky) 78%, transparent) 55%, transparent); } }
 .trip-place { position: relative; isolation: isolate; display: flex; align-items: center; min-height: calc(100dvh - 56px); padding: var(--s-6) var(--s-7) 112px; }
 .trip-place { scroll-margin-top: 56px; }
 .trip-place:focus { outline: none; }
@@ -73,15 +75,16 @@ button.trip-jump { cursor: pointer; }
 
 /* With the 3D running, the words stay put and take turns. */
 .is-coming .trip-hero { min-height: 0; height: calc(100dvh - 56px); }
-.is-coming #trip-1 { height: 175dvh; }
+.is-coming #trip-1 { height: 285dvh; }
 .is-coming #trip-2 { height: 215dvh; }
 .is-coming #trip-3 { height: 195dvh; }
 .is-coming #trip-4 { height: 215dvh; }
 .is-coming #trip-5 { height: 205dvh; }
 .is-coming #trip-6 { height: 150dvh; }
 .is-coming .trip-end { height: 100dvh; }
-.is-coming .trip-words { position: fixed; z-index: 2; left: var(--s-7); top: calc(50dvh - 4px); translate: 0 -50%; opacity: 0; transform: translateY(16px); visibility: hidden; transition: opacity 200ms linear, transform 300ms var(--ease-out), visibility 0s 200ms; }
-.is-coming .is-up .trip-words { opacity: 1; transform: none; visibility: visible; transition-delay: 0s; }
+.is-coming .trip-words { position: fixed; z-index: 2; left: var(--s-7); top: calc(50dvh - 4px); translate: 0 -50%; opacity: 0; transform: translateY(16px); visibility: hidden; transition: opacity 120ms linear, transform 300ms var(--ease-out) 120ms, visibility 0s 120ms; }
+/* The old words are gone before the new ones come. */
+.is-coming .is-up .trip-words { opacity: 1; transform: none; visibility: visible; transition: opacity 200ms linear 120ms, transform 300ms var(--ease-out) 120ms, visibility 0s; }
 .is-coming .trip-bar { position: fixed; left: 0; right: 0; bottom: 0; transition: opacity 200ms linear, visibility 0s 200ms; opacity: 0; visibility: hidden; }
 .is-coming .trip-bar.is-shown { opacity: 1; visibility: visible; transition-delay: 0s; }
 body[data-route='home'] .site-footer { z-index: 4; }

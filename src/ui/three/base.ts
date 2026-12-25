@@ -7,6 +7,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder_reference.js';
 import { getDetail } from '../../progress/store';
+import { SoftFar } from './soft-far';
 import { currentLevel, giveUpOn3d, lowerLevel, posing, saved } from './capable';
 
 /* What both 3D scenes share: a renderer, studio light, model loading, sizing, drawing quality, and a
@@ -153,6 +154,8 @@ export interface Painter {
   warm(things: THREE.Object3D[]): void;
   /** Builds the looks of these things, away from the page, for the kind of picture this painter draws. */
   compile(root: THREE.Object3D): Promise<void>;
+  /** Softens what is well behind `focus` metres. 0 turns it off. Only with `depth`, and only on high. */
+  soften(amount: number, focus: number): void;
 }
 
 /**
@@ -164,18 +167,19 @@ export interface Painter {
  * a few less dots, then pictures. A place with a lot to see keeps its shadows longest (`shadowsLast`), and a lesson its sharpness. The dots never go so low that the picture blurs. A quality the
  * person picked in Settings is kept.
  */
-export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, onGiveUp: () => void, { strength = 0.06, radius = 0.2, above = 1.6, lines = BLOOM_LINES, dots = MOST_DOTS, light = false, most = SMOOTH_MS, shadowsLast = false } = {}): Painter {
+export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, onGiveUp: () => void, { strength = 0.06, radius = 0.2, above = 1.6, lines = BLOOM_LINES, dots = MOST_DOTS, light = false, most = SMOOTH_MS, shadowsLast = false, depth = false } = {}): Painter {
   const gl = renderer.getContext() as WebGL2RenderingContext;
   const chosen = posing() || getDetail() !== 'auto';
   let size = { w: 1, h: 1 };
   let scale = chosen ? 1 : saved.scale;
   let shadowed = true;
   if (!chosen && !saved.shadows) dropShadows();
-  let composer: EffectComposer | null = null;
+  let composer: EffectComposer | null = null, far: SoftFar | null = null;
   if (currentLevel() === 'high') {
-    composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { samples: 4, ...(light ? { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat } : { type: THREE.HalfFloatType }) }));
+    composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { samples: 4, ...(depth ? { depthTexture: new THREE.DepthTexture(1, 1) } : {}), ...(light ? { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat } : { type: THREE.HalfFloatType }) }));
     // Only things brighter than white glow, which is lamps and their reflections.
     composer.addPass(new RenderPass(scene, camera));
+    if (depth) composer.addPass((far = new SoftFar(camera as THREE.PerspectiveCamera)));
     const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), strength, radius, above);
     // A glint on polished metal can be hundreds of times brighter than white. Without a limit, one
     // such dot fills half the screen with haze.
@@ -327,6 +331,7 @@ export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
   }
 
   return {
+    soften(amount, focus) { far?.set(amount, focus); },
     warm(things) {
       const back: (() => void)[] = [];
       const layers = camera.layers.mask;

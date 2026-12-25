@@ -1,6 +1,10 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { weather } from '../weather';
 import { CRATER, CRATER_Z, DOOR_Z, EDGE_Z, TURN_X, bumps, ground } from './land';
+import { BACK, COLS, ENTER, ROWS } from './typing';
+import { SPOT } from './story';
+import { shopThings } from './shop-things';
 import { Kit, bar, beam, clamp, css, drawing, gloss, ramp, spray, workArm, type At, type Bar, type Paints } from './kit';
 
 /* The places on the run. Metres, y up. The robot drives along +x through the workshop and the launch bay,
@@ -74,7 +78,7 @@ function warner(paints: Paints, color: number): { group: THREE.Group; tick(t: nu
 
 /* ================================================================ 1. the workshop */
 
-export interface Workshop extends Place { keys: [THREE.Vector3, THREE.Vector3]; screen: THREE.Vector3; type(lines: string[], shown: number, on: number, t: number): void; lift(y: number): void }
+export interface Workshop extends Place { board(col: number, row: number, high: number, to: THREE.Vector3): THREE.Vector3; press(down: (key: number) => number): void; glowAt: THREE.Vector3; type(lines: string[], shown: number, on: number, t: number): void; lift(y: number): void; /** Shows how fast the wheels turn on the test screen. */ wheels(right: number, left: number): void }
 
 export function workshop(paints: Paints, pics: Pictures): Workshop {
   const group = new THREE.Group();
@@ -101,34 +105,61 @@ export function workshop(paints: Paints, pics: Pictures): Workshop {
   k.box('dark', [6.6, 0.09, 0.3], [-0.4, 0.93, -2.62], undefined, 0.03).box('dark', [6.6, 0.09, 0.3], [-0.4, 2.92, -2.62], undefined, 0.03);
   for (let x = -4.2; x < 3.6; x += 0.62) k.box(Math.round(x * 10) % 3 ? 'panel' : 'hull', [0.56, 0.66, 0.05], [x + 0.3, 0.46, -2.59], undefined, 0.02);
   k.box(paints.glow(0x9a66ff, 1.5), [6.4, 0.018, 0.02], [-0.4, 0.84, -2.54]);
-  /* Right wall with the way out. */
-  k.box('hull', [0.2, 3.8, 1.65], [3.85, 1.9, -1.78]).box('hull', [0.2, 1.65, 1.9], [3.85, 2.98, 0]).box('hull', [0.2, 3.8, 2.2], [3.85, 1.9, 2.05]);
-  for (const z of [-0.95, 0.95]) k.box('dark', [0.34, 2.24, 0.12], [3.82, 1.12, z], undefined, 0.03).box(paints.glow(FLARE, 2.6), [0.02, 2, 0.028], [3.64, 1.1, z * 0.955]);
-  k.box('dark', [0.34, 0.14, 2.02], [3.82, 2.2, 0], undefined, 0.03);
-  /* Left wall and a rack of tools, kept dark behind the words. */
-  k.box('dark', [0.2, 3.8, 6.4], [-4.55, 1.9, 0.3]);
-  k.box('hull', [0.5, 1.7, 1.5], [-4.15, 0.85, -1.5], undefined, 0.03);
-  for (let i = 0; i < 9; i++) k.box((['violet', 'panel', 'orange'] as const)[i % 3]!, [0.05, 0.36, 0.4], [-3.88, 0.32 + Math.floor(i / 3) * 0.48, -2 + (i % 3) * 0.5], undefined, 0.02);
+  /* Right wall with the way out. The door is wide, so the camera goes through it beside Nebula. In front of it the wall is left out, as on a film set. */
+  k.box('hull', [0.2, 3.8, 1.65], [3.85, 1.9, -1.78]).box('hull', [0.2, 1.65, 3.55], [3.85, 2.98, 0.825]);
+  for (const z of [-0.95, 2.6]) k.box('dark', [0.34, 2.24, 0.12], [3.82, 1.12, z], undefined, 0.03).box(paints.glow(FLARE, 2.6), [0.02, 2, 0.028], [3.64, 1.1, z < 0 ? z + 0.043 : z - 0.043]);
+  k.box('dark', [0.34, 0.14, 3.67], [3.82, 2.2, 0.825], undefined, 0.03);
+  /* Left wall, with pipes along it. The words are in front of it. */
+  k.box('hull', [0.2, 3.8, 6.4], [-4.55, 1.9, 0.3]);
+  for (let z = -2.6; z < 3; z += 0.8) k.box('panel', [0.04, 0.9, 0.74], [-4.44, 0.47, z + 0.4], undefined, 0.02);
+  k.box(paints.glow(0x9a66ff, 1.1), [0.02, 0.016, 5.4], [-4.42, 0.96, 0.3]);
   /* Roof beams, lamps, pipes and hanging cable. */
   for (const x of [-3.6, -1.6, 0.4, 2.3]) k.box('dark', [0.14, 0.24, 5.4], [x, 3.45, -0.1], undefined, 0.02).box('hull', [0.3, 0.04, 5.4], [x, 3.33, -0.1]);
   for (const b of ceiling) k.box('dark', [0.2, 0.08, 3.6], [b.a.x, 3.22, -0.15], undefined, 0.02).box(paints.glow(b.color.getHex(), 2.4), [0.09, 0.02, 3.5], [b.a.x, 3.175, -0.15]);
   k.line('steel', 0.05, [[-4.4, 3.05, -2.2], [-1, 3.05, -2.2], [3.7, 3.05, -2.2]], false).line('orange', 0.035, [[-4.4, 2.92, -2.35], [0, 2.92, -2.35], [3.7, 2.92, -2.35]], false).line('steel', 0.035, [[-4.4, 3.12, -2.02], [0, 3.12, -2.02], [3.7, 3.12, -2.02]], false);
   for (const [x, z] of [[-1.6, -1.4], [0.45, -1.7], [1.7, -1.1]] as const) k.line('cable', 0.014, [[x, 3.3, z], [x + 0.35, 2.55, z + 0.1], [x + 0.85, 2.75, z], [x + 1.2, 3.3, z - 0.1]]);
 
-  /* The desk Nebula types at: a slim post, a tilted deck, and dials beside it. */
+  /* The desk Nebula types at: a slim post and a small tray, close enough for bent elbows. Its far edge is a
+     strip of light, which shows on Nebula's face and hands. */
   const desk = new THREE.Group();
-  desk.position.set(-0.62, 0, 0.42);
-  desk.rotation.y = 0.95;
+  desk.position.set(SPOT.x, 0, SPOT.z);
+  desk.rotation.y = SPOT.face;
+  const HIGH = 0.262, MID = 0.176, GAP = 0.0176, SLOPE = -0.04;
+  const tray = new THREE.Group();
+  tray.position.set(0, HIGH, MID); tray.rotation.x = SLOPE;
   const dk = new Kit(paints);
-  dk.box('dark', [0.3, 0.03, 0.22], [0, 0.015, 0.3], undefined, 0.01).box('hull', [0.09, 0.24, 0.07], [0, 0.13, 0.31], undefined, 0.02).box('panel', [0.4, 0.035, 0.18], [0, 0.262, 0.285], [0.24, 0, 0], 0.012).box('dark', [0.33, 0.012, 0.115], [0, 0.285, 0.278], [0.24, 0, 0], 0.004);
-  const keycaps = new THREE.InstancedMesh(new THREE.BoxGeometry(0.021, 0.01, 0.018), new THREE.MeshStandardMaterial({ color: 0x9aa3b8, roughness: 0.6, emissive: 0x7f5cff, emissiveIntensity: 0.22 }), 48);
-  const m4 = new THREE.Matrix4(), tilt = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.24, 0, 0));
-  for (let i = 0; i < 48; i++) { const [c, r] = [i % 12, Math.floor(i / 12)]; const z = 0.243 + r * 0.0235; keycaps.setMatrixAt(i, m4.compose(new THREE.Vector3(-0.143 + c * 0.026, 0.293 - (z - 0.278) * 0.245 + 0.003, z), tilt, new THREE.Vector3(1, 1, 1))); }
-  dk.line('cable', 0.01, [[0.05, 0.05, 0.33], [0.2, 0.012, 0.45], [0.42, 0.01, 0.3], [0.66, 0.02, 0.1]]);
-  desk.add(dk.done(), keycaps);
+  dk.box('dark', [0.24, 0.022, 0.2], [0, 0.011, MID + 0.07], undefined, 0.008).box('hull', [0.05, 0.225, 0.045], [0, 0.125, MID + 0.045], undefined, 0.014).tube('orange', 0.031, 0.02, [0, 0.03, MID + 0.045]).tube('steel', 0.018, 0.05, [0, 0.215, MID + 0.045])
+    .line('cable', 0.007, [[0.03, 0.215, MID + 0.07], [0.09, 0.12, MID + 0.11], [0.06, 0.02, MID + 0.15], [0.24, 0.009, MID + 0.12], [0.48, 0.009, 0.02], [0.62, 0.02, -0.28]]);
+  const tk = new Kit(paints);
+  tk.box('panel', [0.272, 0.016, 0.118], [0, -0.0165, 0.006], undefined, 0.006).box('dark', [0.226, 0.006, 0.081], [0, -0.0065, 0], undefined, 0.003).box('hull', [0.272, 0.020, 0.018], [0, -0.004, 0.060], undefined, 0.006)
+    .box(paints.glow(0x7fe6ff, 1.9), [0.2, 0.0022, 0.004], [0, 0.0068, 0.0555]).box('orange', [0.012, 0.014, 0.1], [0.1405, -0.0145, 0.004], undefined, 0.004).box('orange', [0.012, 0.014, 0.1], [-0.1405, -0.0145, 0.004], undefined, 0.004)
+    .tube('orange', 0.0075, 0.007, [0.123, -0.005, 0.030]).tube('yellow', 0.0055, 0.006, [0.123, -0.005, 0.008]);
+  const caps = new THREE.InstancedMesh(new RoundedBoxGeometry(1, 1, 1, 2, 0.16), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5, emissive: 0x6d58ff, emissiveIntensity: 0.1 }), COLS * ROWS);
+  caps.castShadow = false; caps.receiveShadow = true;
+  const m4 = new THREE.Matrix4(), flat = new THREE.Quaternion(), capAt = new THREE.Vector3(), capSize = new THREE.Vector3(GAP * 0.86, 0.0095, GAP * 0.86);
+  const plain = new THREE.Color(0xa9b0c6), dim = new THREE.Color(0x646d88), hot = new THREE.Color(0xff6b2c), tint = new THREE.Color();
+  /** Column 0 is at Nebula's left hand, and row 0 is the far one. Height 0 is the top of a key. */
+  const spotOf = (col: number, row: number, high: number, to: THREE.Vector3) => to.set((5.5 - col) * GAP, high, (1.5 - row) * GAP);
+  const downs = new Float32Array(COLS * ROWS).fill(-1);
+  const press = (down: (key: number) => number): void => {
+    let moved = false;
+    for (let i = 0; i < downs.length; i++) {
+      const d = down(i);
+      if (Math.abs(d - downs[i]!) < 1e-5) continue;
+      downs[i] = d; moved = true;
+      spotOf(i % COLS, Math.floor(i / COLS), -0.00475 - d, capAt);
+      caps.setMatrixAt(i, m4.compose(capAt, flat, capSize));
+      caps.setColorAt(i, tint.copy(i === ENTER ? hot : i === BACK || i % COLS === 0 && i > COLS ? dim : plain).lerp(hot, i === ENTER ? 0 : Math.min(1, d / 0.004) * 0.75));
+    }
+    if (moved) { caps.instanceMatrix.needsUpdate = true; caps.instanceColor!.needsUpdate = true; }
+  };
+  press(() => 0);
+  tray.add(tk.done(), caps);
+  desk.add(dk.done(), tray);
   group.add(desk);
   desk.updateMatrixWorld(true);
-  const keys = [0.075, -0.075].map((x) => desk.localToWorld(new THREE.Vector3(x, 0.335, 0.262))) as [THREE.Vector3, THREE.Vector3];
+  const board = (col: number, row: number, high: number, to: THREE.Vector3): THREE.Vector3 => tray.localToWorld(spotOf(col, row, high, to));
+  const glowAt = tray.localToWorld(new THREE.Vector3(0, 0.03, 0.05));
 
   /* A scissor lift holds the robot up, so its wheels can turn before it goes anywhere. */
   const top = new THREE.Group();
@@ -179,7 +210,7 @@ export function workshop(paints: Paints, pics: Pictures): Workshop {
   right.group.position.set(2.75, 0, -1.75);
   const bench = new Kit(paints).box('dark', [1.1, 0.06, 0.6], [-2.15, 0.6, -1.8], undefined, 0.015).box('hull', [0.08, 0.6, 0.5], [-2.55, 0.3, -1.8]).box('hull', [0.08, 0.6, 0.5], [-1.75, 0.3, -1.8]).box('steel', [0.44, 0.05, 0.3], [-2.15, 0.67, -1.8], undefined, 0.01).box('steel', [0.05, 0.16, 0.3], [-2.35, 0.74, -1.8])
     .box('violet', [0.42, 0.34, 0.42], [3.2, 0.17, -0.98], undefined, 0.03).box('panel', [0.36, 0.28, 0.34], [3.24, 0.48, -1.0], [0, 0.2, 0], 0.03).done();
-  const weld = spray(pics.lite ? 70 : 150, pics.dots, { speed: 1.5, life: 0.6, size: 4.5 });
+  const weld = spray(pics.lite ? 70 : 150, pics.dots, { speed: 1.25, life: 0.62, size: 20 });
   group.add(k.done(), left.group, right.group, bench, weld.points);
   group.add(new THREE.Mesh(new THREE.PlaneGeometry(6.4, 2), paints.glass).translateX(-0.4).translateY(1.93).translateZ(-2.66));
 
@@ -198,9 +229,13 @@ export function workshop(paints: Paints, pics: Pictures): Workshop {
   down.position.set(0, 3.2, 0.1);
   group.add(...shafts, down);
 
+  const things = shopThings(paints);
+  group.add(things.group);
+  let turning: [number, number] = [0, 0];
   const tip = new THREE.Vector3();
   return {
-    group, keys, screen: screenAt, type,
+    wheels(right, left) { turning = [right, left]; },
+    group, board, press, glowAt, type,
     lift(y) {
       top.position.y = y;
       const h = Math.max(0.02, y - 0.06), a = Math.asin(clamp(h / 0.42, 0, 1));
@@ -213,6 +248,7 @@ export function workshop(paints: Paints, pics: Pictures): Workshop {
       left.tip.getWorldPosition(tip);
       weld.from.copy(tip);
       weld.tick(t, arc);
+      things.tick(t, ...turning);
       const open = ramp(s, 0.78, 0.88);
       slab.position.y = open * 2.02;
       lamp.tick(t, ramp(s, 0.72, 0.77) * (1 - ramp(s, 1.02, 1.08)));
