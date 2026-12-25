@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { STILL, smooth, type Actor, type Hold, type Shape, type Stage, type Stand as Foot } from './actor';
 import { LOOKS, type Face } from './face';
-import { clamp, ramp } from './ease';
+import { clamp } from './ease';
 import { BAR, BEATS, LINES, NEBULA, SPOT, STEP } from './story';
 import { makeRide, type Pose } from './riding';
 import { makeTypist } from './typing';
@@ -146,12 +146,10 @@ export function makeActs(actor: Actor): Acts {
   const ride = makeRide(actor, air);
   /** On the step, holding on. riding.ts has what each place asks for. */
   function onBoard(sc: Scene, shape: Shape): Pose {
-    const { s, clock, moving } = sc;
+    const { s, moving } = sc;
     const at = (x: number, y: number, z: number) => sc.body.localToWorld(V(x, y, z));
     const p = ride.pose(sc, shape);
-    const wild = ramp(s, BEATS.tip + 0.02, BEATS.tip + 0.05);
-    if (s < 0.9 || s > 5.68) p.look = sc.reader;
-    else if (s > 5.08) p.look = at(0, 1.5, -1);
+    if (s < 0.9) p.look = sc.reader;
     if (s < 0.9 && moving > 0.15) p.look = at(0, 0.45, -2.5);
     // Just landed: nearly tips back off the step, catches it, and hopes nobody saw.
     if (t < 1.4 && s < 1) {
@@ -159,12 +157,6 @@ export function makeActs(actor: Actor): Acts {
       p.face = t < 0.1 ? LOOKS.brave : t < 0.5 ? LOOKS.oops : LOOKS.joy;
       if (t > 0.6 && moving < 0.15) p.look = sc.reader; else if (t <= 0.6) p.look = at(0, BAR.y + 0.12, -0.6);
       p.shape = keys(t, p.shape, [[0, { y: -0.105, bend: 0.28, stretch: -0.08 }], [0.24, { y: -0.03, z: -0.075, bend: -0.34, stretch: 0.04, tilt: 0.09, chin: -0.12 }], [0.46, { y: -0.06, z: 0.016, bend: 0.27, tilt: -0.07 }], [0.78, {}]]);
-    }
-    if (wild > 0.5 && clip !== 'wave') {
-      const beat = Math.max(0, Math.sin(clock * 7));
-      p.hands[0] = air('cheer', 1, [0.265, 0.720 + 0.03 * beat, 0.080], [0.35, 0.95, 0.1], [-0.3, 0, 1], { curl: 0.15, time: 0.22 });
-      p.hands[1] = air('cheer', -1, [0.250, 0.745 + 0.03 * beat, 0.060], [0.25, 0.97, 0.1], [-0.3, 0, 1], { curl: 0.15, time: 0.26 });
-      p.shape.y -= 0.03 * beat; p.shape.bend = -0.05; p.face = LOOKS.joy;
     }
     return p;
   }

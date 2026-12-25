@@ -417,7 +417,7 @@ export function arena(paints: Paints, pics: Pictures, { field, balls }: ArenaMod
       transformed += vec3(0.22 * sin(uT * 1.3 + k * 50.0), 3.7 * (1.0 - a), 0.22 * cos(uT * 1.1 + k * 30.0));`);
   };
   const paper = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.05, 0.03), paperLook, pics.lite ? 240 : 620);
-  { const m = new THREE.Matrix4(), c = new THREE.Color(); for (let i = 0; i < paper.count; i++) { paper.setMatrixAt(i, m.makeTranslation(HUB.x + (next() - 0.5) * 5, 0, HUB.z + (next() - 0.5) * 6.4)); paper.setColorAt(i, c.set(color[i % 5]!).multiplyScalar(1.25)); } }
+  { const m = new THREE.Matrix4(), c = new THREE.Color(); for (let i = 0; i < paper.count; i++) { paper.setMatrixAt(i, m.makeTranslation(HUB.x + (next() - 0.62) * 5, 0, HUB.z + 0.5 - next() * 4.2)); paper.setColorAt(i, c.set(color[i % 5]!).multiplyScalar(1.25)); } }
   paper.frustumCulled = false;
   group.add(paper);
   const jets = [-1, 1].map((x) => { const p = spray(pics.lite ? 60 : 170, pics.dots, { color: 0xffb45c, speed: 1.1, fall: 3.6, life: 1.05, size: 22, up: 1 }); p.from.set(HUB.x + x * 1.95, 0.1, HUB.z - 1.95); p.push.set(-x * 0.2, 4.2, 0); group.add(p.points); return p; });

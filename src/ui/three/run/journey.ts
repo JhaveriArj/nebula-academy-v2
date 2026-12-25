@@ -81,11 +81,13 @@ const WIDE: Shot[] = [
   { s: 4.66, on: 'robot', eye: [1.35, 1.2, 2.1], look: [0.32, 0.84, -1.2], lens: 49, slimEye: [0.3, 1.25, 2.6], slim: [0, 0.59, -1.9], slimLens: 60 },
   { s: 4.88, on: 'robot', eye: [1.3, 1.1, 2.15], look: [0.26, 0.84, -1.2], lens: 49, slimEye: [0.3, 1.2, 2.6], slim: [0, 0.52, -1.8], slimLens: 58 },
   { s: 4.99, on: 'robot', eye: [1.15, 0.95, 2.15], look: [0, 0.9, -1.4], lens: 51, slim: [0, 0.4, -1.5] },
-  { s: 5.12, on: 'robot', eye: [1.0, 0.8, 2.2], look: [0, 1.15, -1.6], lens: 56, slim: [0, 0.75, -1.6] },
-  { s: 5.26, on: 'robot', eye: [1.75, 0.95, 1.5], look: [0, 0.85, -0.6], lens: 50, slim: [0, 0.55, -0.6], slimLens: 56 },
-  { s: 5.44, on: 'robot', eye: [1.6, 0.75, 1.1], look: [0, 1.15, -1.0], lens: 52, slim: [0, 0.8, -1.0], slimLens: 58 },
-  { s: 5.6, on: 'robot', eye: [1.25, 0.6, 1.8], look: [0, 1.2, -1.1], lens: 54, slim: [0, 0.8, -1.1] },
-  { s: 6, on: 'robot', eye: [1.5, 0.75, 2.35], look: [0, 1.3, -1.2], lens: 56, slim: [0, 0.8, -1.2], slimLens: 60 },
+  { s: 5.12, on: 'robot', eye: [1.2, 0.98, 2.0], look: [0.02, 0.9, -1.3], lens: 55, slim: [-0.1, 0.65, -1.4], slimLens: 58 },
+  { s: 5.24, on: 'robot', eye: [1.45, 1.0, 1.65], look: [0.05, 0.78, -0.8], lens: 53, slim: [-0.2, 0.42, -0.6], slimLens: 60 },
+  { s: 5.44, on: 'robot', eye: [1.4, 1.0, 1.6], look: [0.03, 0.84, -0.85], lens: 55, slim: [-0.2, 0.52, -0.8], slimLens: 62 },
+  // Close enough to see the jump, the slip and the wave, with the HIVE over Nebula's shoulder.
+  { s: 5.56, on: 'robot', eye: [1.42, 1.08, 1.7], look: [0.0, 0.7, -0.8], lens: 55, slim: [-0.22, 0.42, -0.6], slimLens: 62 },
+  { s: 5.8, on: 'robot', eye: [1.42, 1.1, 1.72], look: [0.0, 0.71, -0.8], lens: 55, slim: [-0.22, 0.42, -0.6], slimLens: 62 },
+  { s: 6, on: 'robot', eye: [1.45, 1.1, 1.95], look: [0.0, 0.82, -1.0], lens: 55, slim: [-0.15, 0.55, -0.9], slimLens: 62 },
 ];
 
 /** The light in each place. It blends from one to the next as the robot goes through a door. */
@@ -96,7 +98,7 @@ const MOODS: Mood[] = [
   { key: 0xffc79a, strength: 3.6, from: [2.7, 2.5, -3.0], sky: 0x8290e8, soil: 0x40284e, hemi: 0.62, room: 0.5, fog: 0x2e1748, thick: 0.017, dust: 0xb07a96, rim: [0xcdb4ff, 5.2, [-2.8, 2.4, 2.4]], lamps: [[[0.9, 1.1, -1.0], 0xfff4ea, 6.5], [[0.4, -1.4, -3.4], 0xa64dff, 15], [[-1.6, 0.9, 0.9], 0xff6aa8, 5]] },
   { key: 0xfff4e4, strength: 2.9, from: [2.5, 3.3, -2.3], sky: 0x8fdcc4, soil: 0x1c4a40, hemi: 0.85, room: 0.5, fog: 0x0b352b, thick: 0.018, dust: 0x4fc08e, rim: [0xc8ffe6, 5.6, [-1.7, 3.8, 1.9]], lamps: [[[0.75, 1.0, -0.25], 0xf6fff6, 2.2], [[-1.4, 0.4, -1.8], 0x2ee58f, 6], [[0.6, 1.2, 2.4], 0xffd36b, 3]] },
   { key: 0xfff2dc, strength: 2.8, from: [2.0, 3.6, 2.4], sky: 0xfff3da, soil: 0xa38f6c, hemi: 1.0, room: 0.6, fog: 0x3a2e18, thick: 0.01, dust: 0xb09a62, rim: [0xffe6b8, 5.6, [-2.4, 2.7, -2.0]], lamps: [[[1.0, 1.0, 1.3], 0xfff2de, 3], [[-1.8, 1.4, -1.0], 0xffc14d, 4], [[1.8, 1.7, -1.4], 0xffe2a8, 5]] },
-  { key: 0xfff6ea, strength: 3.0, from: [-1.6, 5, 2.6], sky: 0xd8dcff, soil: 0x54406e, hemi: 1.1, room: 0.62, fog: 0x1a1236, thick: 0.006, dust: 0xffb48a, rim: [0xc9b0ff, 1.3, [-1.5, 2.2, -4]], lamps: [[[-2.6, 1.8, -0.8], 0xff4a7c, 10], [[2.9, 1.8, -1.6], 0x4a86ff, 10], [[0.3, 2.4, -3.6], 0x9c6bff, 12]] },
+  { key: 0xfff6ea, strength: 3.2, from: [2.0, 4.2, 2.6], sky: 0xd8dcff, soil: 0x54406e, hemi: 0.95, room: 0.58, fog: 0x1a1236, thick: 0.006, dust: 0xffb48a, rim: [0xd6c2ff, 5.6, [-2.4, 2.7, -2.0]], lamps: [[[1.0, 1.0, 1.2], 0xfff4ec, 2.6], [[2.9, 1.8, -1.6], 0x4a86ff, 8], [[0.3, 2.4, -3.6], 0x9c6bff, 12]] },
 ];
 
 const DOORS: [number, number][] = [[0.93, 1.06], [1.86, 2.16], [2.98, 3.3], [3.95, 4.08], [4.98, 5.2]];
@@ -239,7 +241,6 @@ export async function createJourney(host: HTMLElement, small: boolean, onGiveUp:
   }
 
   /** The big gestures, each at its own point, and only on the way forward. */
-  const CUES: [number, Clip][] = [[BEATS.tip + 0.3, 'wave']];
 
   function draw(dt: number): void {
     clock += dt;
@@ -279,7 +280,6 @@ export async function createJourney(host: HTMLElement, small: boolean, onGiveUp:
     lightUp(s, at);
 
     const step = Math.abs(now - before);
-    if (!held && now > before) for (const [when, clip] of CUES) if (before < when && now >= when) acts.play(clip);
     before = now;
     const going = clamp(Math.abs(speed) / 1.2, 0, 1);
     acts.tick({ dt, s, want, clock, body, desk: shop, reader, moving: going, roll, push: sway });

@@ -5,6 +5,7 @@ import { ramp } from './ease';
 import { BAR, BEATS, PRIZE, ROCKS, STEP, rockX } from './story';
 import { ARCH_X, DECK } from './land';
 import type { Scene } from './nebula-acts';
+import { shotAt } from './farther';
 
 /* Nebula on the back step, from the launch bay to the arena. The story's number says which moment it is, and
    each moment then plays in real time: `since` gives the seconds since it began. Whatever a hand or a foot
@@ -198,7 +199,7 @@ export function makeRide(actor: Actor, air: Air) {
       if (run < 0.3) { p.quick = 2.4; shape.y += 0.03; shape.z -= 0.045; shape.bend -= 0.4; shape.stretch += 0.07; p.face = LOOKS.wow; p.look = at(0.9, 0.6, -1.8); }
       else if (run < 0.75) { p.quick = 1.5; shape.y -= 0.05; shape.bend += 0.12; p.face = LOOKS.wow; p.look = at(1.2, 0.5, -1.6); }
       else if (run < 2.3) { p.face = LOOKS.joy; p.look = run < 1.5 ? at(0.3, 0.6, -2.3) : at(1.4, 0.8, -1.7); shape.y -= 0.012 * Math.max(0, Math.sin(run * 8)); }
-      else if (run < 4.4) { shape.bend -= 0.1; shape.tilt += 0.1; shape.y += 0.012; over(); p.face = LOOKS.proud; p.hands[1] = hip(); }
+      else if (run < 4.4 || (run > 98 && run < 103)) { shape.bend -= 0.1; shape.tilt += 0.1; shape.y += 0.012; over(); p.face = LOOKS.proud; p.hands[1] = hip(); }
       else { p.face = LOOKS.joy; const n = Math.floor(clock / 1.7) % 4; p.look = at([1.3, -0.2, 0.9, 0][n]!, 0.7, -2); if (n === 3) over(); }
       return;
     }
@@ -226,6 +227,77 @@ export function makeRide(actor: Actor, air: Air) {
     p.face = looked < 0 ? LOOKS.wow : { ...LOOKS.oops, open: 0.05, smile: -0.35, mouthSide: 0.4 }; shape.tilt += looked > 0 ? 0.13 : 0;
   }
 
+  const ball = V(), landed = BEATS.shots.map((from) => from + BEATS.flight);
+  function arena(sc: Scene, p: Pose): void {
+    const { s, clock } = sc, { shape } = p;
+    const at = (x: number, y: number, z: number) => sc.body.localToWorld(V(x, y, z));
+    const facing = (pitch: number, yaw: number, roll: number) => sc.body.getWorldQuaternion(new THREE.Quaternion()).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch, Math.PI + yaw, roll, 'YXZ')));
+    const over = (much = 1) => { shape.twist -= 0.14 * much; shape.turn -= 0.44 * much; shape.sway += 0.05 * much; shape.tilt += 0.08 * much; p.look = sc.reader; };
+    const fist = (out: 1 | -1, y: number, z: number): Hold => air('hope', out, [0.105, y, z], [-0.35, 0.9, 0.1], [-0.9, -0.2, 0], { curl: 0.95, time: 0.2, lift: 0.01, elbow: [0.9, -0.8, 0] });
+    shape.turn -= 0.2; shape.twist -= 0.1;
+    const press = watch.since('press', s > 5.218), hush = watch.since('hush', s > landed[3]! - 0.02), tip = watch.since('tip', s > BEATS.tip + 0.045);
+    if (press < 0) {
+      /* A whole crowd. For us? */
+      const seen = watch.since('crowd', true);
+      p.face = seen < 1 ? LOOKS.wow : LOOKS.joy; p.look = seen < 0.8 ? at(1.7, 1.4, -1.2) : seen < 1.5 ? at(-0.4, 1.6, -2) : at(0.5, 1.5, -1.4);
+      if (seen > 1.5 && seen < 3.2) over();
+      return;
+    }
+    if (tip < 0) {
+      if (press < 0.42 && hush < 0) {
+        /* The button: a hand up, and down flat on the handle. */
+        const up = press < 0.17;
+        p.quick = 2; p.face = LOOKS.brave; p.look = at(0, BAR.y, BAR.z);
+        if (up) p.hands[1] = air('ready', -1, [0.215, 0.700, 0.150], [-0.1, 0.8, 0.6], [0, -0.7, 0.7], { curl: 0.1, time: 0.13, lift: 0, elbow: [0.9, -0.5, 0] });
+        else { p.hands[1].curl = 0.15; p.hands[1].thumb = 0; p.hands[1].time = 0.08; shape.bend += 0.2; shape.y -= 0.035; }
+        return;
+      }
+      /* The head goes with whichever ball is in the air. */
+      const i = Math.max(0, BEATS.shots.filter((from) => s >= from).length - 1);
+      shotAt(i, s, ball); p.look = ball.clone();
+      if (passed !== 100 + i && sc.dt > 0) { actor.nudge('bend', -2.4); actor.nudge('tilt', i % 2 ? 0.6 : -0.6); }
+      passed = 100 + i;
+      if (hush < 0) { shape.bend -= 0.07; p.face = LOOKS.wow; return; }
+      /* The last one is in. Will it tip? No breath, fists under the chin, not a move. */
+      shape.y += 0.012; shape.bend += 0.1; shape.stretch += 0.03; shape.chin -= 0.05;
+      p.face = { ...LOOKS.wow, open: 0.12, smile: -0.1 }; if (hush > 0.55) { over(); shape.tilt -= 0.05; p.face = { ...LOOKS.oops, open: 0.1, smile: -0.35 }; }
+      p.hands[1] = fist(-1, 0.560, 0.200); if (hush > 0.12) p.hands[0] = fist(1, 0.540, 0.205);
+      return;
+    }
+    if (tip < 0.16) { p.quick = 2.4; shape.y -= 0.1; shape.bend += 0.25; shape.stretch -= 0.07; p.face = LOOKS.wow; p.look = at(0, 1.35, -1); p.hands = [fist(1, 0.470, 0.190), fist(-1, 0.480, 0.185)]; return; }
+    if (tip < 0.62) {
+      /* Both feet leave the step. */
+      const k = Math.min(1, (tip - 0.16) / 0.4), high = 0.12 * 4 * k * (1 - k);
+      p.quick = 2.6; shape.y += 0.03 + high / 0.6; shape.bend -= 0.14; shape.stretch += 0.08; p.face = LOOKS.joy; over(0.8);
+      const foot = (i: 0 | 1): Foot => ({ key: 'hop', at: at((i ? 1 : -1) * (0.0624 + 0.03 * (high / 0.12)), STEP.high + high * (i ? 1 : 0.82), STEP.back + (i ? 0.02 : 0.035) * (high / 0.12)), turn: facing(0.5 * (high / 0.12), i ? -0.35 : 0.3, 0), time: 0.05, lift: 0 });
+      p.feet = [foot(0), foot(1)];
+      p.hands = [air('hooray', 1, [0.250, 0.760 + high / 0.6, 0.060], [0.35, 0.95, 0.1], [-0.3, 0, 1], { curl: 0.12, time: 0.13, lift: 0 }), air('hooray', -1, [0.230, 0.730 + high / 0.6, 0.190], [0.45, 0.85, 0.3], [-0.3, 0, 1], { curl: 0.95, time: 0.16, lift: 0 })];
+      return;
+    }
+    if (tip < 1.65) {
+      /* Comes down half off the step. One foot in the air, one arm round and round, one hand just in time. */
+      const k = tip - 0.62, round = k * 13, wob = Math.exp(-k * 2.4) * Math.sin(k * 14);
+      p.quick = 1.8; p.face = LOOKS.oops; shape.turn -= 0.32; shape.twist -= 0.1; p.look = at(1.0, 0.42, 0.75);
+      shape.z -= 0.05; shape.y -= 0.05 + 0.07 * Math.max(0, 1 - k / 0.2); shape.bend += -0.3 + 0.24 * wob; shape.sway += 0.22 + 0.1 * wob; shape.tip += 0.14; shape.tilt -= 0.12;
+      p.feet = [{ key: 'slip', at: at(-0.125, STEP.high + 0.05 + 0.02 * wob, STEP.back + 0.115), turn: facing(0.55, 0.45, 0.25), time: 0.12, lift: 0.01 }, null];
+      p.hands[1] = air('whirl', -1, [0.285, 0.600 + 0.10 * Math.sin(round), 0.02 + 0.12 * Math.cos(round)], [0.8, 0.4 + 0.4 * Math.sin(round), 0.3 * Math.cos(round)], [-0.2, -0.6, 0.7], { curl: 0.1, time: 0.12, lift: 0, elbow: [1, -0.3, 0] });
+      if (k < 0.09) p.hands[0] = air('hooray', 1, [0.250, 0.690, 0.100], [0.35, 0.95, 0.1], [-0.3, 0, 1], { curl: 0.2, time: 0.13, lift: 0 }); else p.hands[0].time = 0.12;
+      return;
+    }
+    if (tip < 2.3) { p.quick = 1.4; shape.y -= 0.03; p.face = { ...LOOKS.oops, open: 0.05, smile: 0.5, blush: 1 }; over(0.9); return; }
+    if (tip < 4.8) {
+      /* Did you see that? We did that. */
+      const swing = Math.sin((tip - 2.3) * 10);
+      over(); p.face = LOOKS.joy; shape.sway += 0.03 * swing;
+      p.hands[1] = air('wave', -1, [0.165, 0.705, 0.235 + 0.035 * swing], [0, 0.95, 0.12 + 0.42 * swing], [0.8, 0, -0.6], { curl: 0.05, thumb: -0.1, time: 0.2, lift: 0.02, elbow: [0.9, -0.8, 0] });
+      return;
+    }
+    /* Proud, and a small bounce now and then. */
+    const beat = clock % 7, hop = beat > 5.4 ? Math.max(0, Math.sin((beat - 5.4) * 7)) : 0;
+    shape.y -= 0.035 * hop; shape.bend -= 0.06; p.hands[1] = air('hip', -1, [0.168, 0.402, 0.018], [-0.62, -0.62, 0.42], [-0.55, 0.1, -0.7], { curl: 0.75, time: 0.34, lift: 0.02, elbow: [1, 0.1, -0.55] });
+    if (beat < 5.3) { over(); p.face = LOOKS.proud; } else { p.face = LOOKS.joy; p.look = at(0.6, 1.4, -1.2); }
+  }
+
   return {
     fresh() { watch.fresh(); passed = 0; },
     pose(sc: Scene, shape: Shape): Pose {
@@ -235,6 +307,7 @@ export function makeRide(actor: Actor, air: Air) {
       if (sc.s >= 2.03 && sc.s < 3.09) crater(sc, p);
       if (sc.s >= 3.09 && sc.s < 4.06) yard(sc, p);
       if (sc.s >= 4.06 && sc.s < 5.08) control(sc, p);
+      if (sc.s >= 5.08) arena(sc, p);
       watch.done();
       return p;
     },
