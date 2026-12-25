@@ -39,7 +39,7 @@ JSON in `content/` only; no TypeScript.
 The main site is on **Vercel** (`vercel.json`: build, security headers, caching). Deploy with
 `vercel --prod` from a linked checkout, or connect the GitHub repo in Vercel so `main` deploys
 itself. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in the Vercel project for class
-codes; leave Vercel Analytics off. See docs/SECURITY-HEADERS.md.
+codes, and turn on `classCodes` in `content/site.json` (it is off for launch). Leave Vercel Analytics off. See docs/SECURITY-HEADERS.md.
 
 Pushing to `main` also runs two GitHub Actions workflows:
 

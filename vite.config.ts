@@ -3,6 +3,7 @@ import { existsSync, readdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { loadEnv } from 'vite';
 import { defineConfig } from 'vitest/config';
+import site from './content/site.json';
 
 // Vercel serves the site from its own domain's root. GitHub Pages serves this project from
 // /<repo>/. NEBULA_BASE overrides either (for a custom domain, say).
@@ -58,12 +59,16 @@ const offlineList = () => ({
   },
 });
 
-export default defineConfig(({ mode }) => ({
+/** With class codes off, the built site does not even hold the address of their server. */
+const noServer = { 'import.meta.env.VITE_SUPABASE_URL': '""', 'import.meta.env.VITE_SUPABASE_ANON_KEY': '""' };
+
+export default defineConfig(({ mode, command }) => ({
   base,
-  plugins: [securityMeta(loadEnv(mode, process.cwd(), 'VITE_').VITE_SUPABASE_URL), offlineList()],
+  plugins: [securityMeta(site.classCodes ? loadEnv(mode, process.cwd(), 'VITE_').VITE_SUPABASE_URL : undefined), offlineList()],
   // The Blender renders present in public/art, so src/ui/art.ts asks only for files that exist
   // and falls back to the SVG for the rest (docs/ART_PIPELINE.md). Read when the build starts.
   define: {
+    ...(command === 'build' && !site.classCodes ? noServer : {}),
     __ART_RENDERS__: JSON.stringify(
       readdirSync(fileURLToPath(new URL('public/art', import.meta.url))).filter((f) => /^[a-z0-9-]+\.webp$/.test(f)).map((f) => f.slice(0, -5)),
     ),

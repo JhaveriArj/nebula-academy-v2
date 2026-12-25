@@ -1,5 +1,10 @@
 # Mentor class codes
 
+**Turned off for launch.** The one switch is `classCodes` in `content/site.json`. While it is `false`,
+nothing about classes shows on any page, the site never calls the class server, and the built files do
+not hold its address. The Privacy page changes its words by itself. To bring classes back, set it to
+`true` and build again. The database is not touched either way.
+
 A mentor makes a class (with the mentor password) and hands out a six-character code. Kids join from their Progress page
 with the code and a nickname. The mentor then sees, per nickname, which lessons have passed
 and when. There are no accounts, no emails and no passwords.

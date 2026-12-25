@@ -1,4 +1,5 @@
 import { loadContentFile } from '../../content/loader';
+import { classesEnabled } from '../../classes/api';
 import { team } from '../team';
 import { el, mount } from '../dom';
 import { renderMarkdown } from '../markdown';
@@ -30,6 +31,9 @@ const BLANKS: Record<string, () => string> = {
   },
 };
 
+/** Words between `<!-- if classes -->` or `<!-- if no classes -->` and `<!-- end -->` show only when that is so. */
+const forClasses = (text: string): string => text.replace(/<!-- if (no )?classes -->\n?([\s\S]*?)<!-- end -->\n?/g, (_m, no: string | undefined, inside: string) => (classesEnabled() === !no ? inside : ''));
+
 export function docPage(options: DocOptions): HTMLElement {
   const page = el('div', { class: 'doc-page' });
   const print = (sheet?: HTMLElement) => {
@@ -51,7 +55,7 @@ export function docPage(options: DocOptions): HTMLElement {
     const sheet = sheets[i]!;
     loadContentFile(file)
       .then((text) => {
-        const filled = text.replace(/<!-- (\w+) -->/g, (_m, name: string) => BLANKS[name]?.() ?? '');
+        const filled = forClasses(text).replace(/<!-- (\w+) -->/g, (_m, name: string) => BLANKS[name]?.() ?? '');
         mount(sheet, kit ? el('button', { type: 'button', class: 'btn doc-print no-print', text: 'Print this sheet', onclick: () => print(sheet) }) : null,
           renderMarkdown(filled, { headingOffset: kit ? 1 : 0 }));
       })

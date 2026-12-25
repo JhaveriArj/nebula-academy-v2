@@ -10,7 +10,9 @@ Nothing is locked. If you have coded before, a few questions on that page find t
 
 There is no account. Your progress and your code stay in this browser. You can save them to a file on the [Progress page](#/progress) and load them on another computer.
 
+<!-- if classes -->
 If your mentor runs a class, you can join with a class code and a nickname. The class then sees which lessons you passed, and when. It never sees your code. Leaving the class deletes what it had.
+<!-- end -->
 
 ## Is it the same as a real robot?
 

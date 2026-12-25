@@ -277,6 +277,8 @@ The site used to have 42 lessons in tiers, and then ten more beside them. The on
 
 ## Mentor class codes (optional backend)
 
+Off for launch: `classCodes` in `content/site.json` hides it everywhere.
+
 The one network feature. Classes, nicknames and passes live in a Supabase Postgres project
 (`supabase/migrations/0001_classes.sql`); the browser reaches it with plain `fetch` to the
 REST endpoint for database functions, so there is no Supabase SDK and no new dependency. The

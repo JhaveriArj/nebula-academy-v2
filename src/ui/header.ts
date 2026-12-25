@@ -1,3 +1,4 @@
+import { classesEnabled } from '../classes/api';
 import { el } from './dom';
 import { course } from '../learn/course';
 import { getAppearance, getBigType, getDetail, getStill, learnPassedIds, setAppearance, setBigType, setDetail, setStill, type Appearance, type Detail } from '../progress/store';
@@ -22,7 +23,7 @@ export function createHeader(onQualityChange: () => void): Header {
   redraw.push(() => { const n = learnPassedIds().length; done.textContent = n ? `${n} of ${course.lessons.length} lessons done` : 'Your progress'; });
 
   const panel: HTMLElement = el('div', { id: 'settings', class: 'settings', popover: 'auto', role: 'dialog', 'aria-label': 'Settings and progress' },
-    el('div', { class: 'setting' }, done, el('a', { class: 'btn', href: '#/progress', text: 'Save, load or join a class', onclick: () => panel.hidePopover() })),
+    el('div', { class: 'setting' }, done, el('a', { class: 'btn', href: '#/progress', text: classesEnabled() ? 'Save, load or join a class' : 'Save or load your progress', onclick: () => panel.hidePopover() })),
     group<Appearance>('Light or dark', '', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], getAppearance, (v) => { setAppearance(v); applyLook(); }),
     group('Text size', '', [['off', 'Normal'], ['on', 'Larger']], () => (getBigType() ? 'on' : 'off'), (v) => { setBigType(v === 'on'); applyLook(); }),
     group<Detail | 'pictures'>('3D quality', 'Auto measures your computer and picks. Pictures are the lightest work.', [['auto', 'Auto'], ['high', 'High'], ['medium', 'Medium'], ['pictures', 'Pictures']],

@@ -43,6 +43,9 @@ After, on every route:
 
 ## The one exception: mentor class codes (opt-in)
 
+**Off for launch** (`classCodes` in `content/site.json`), so nothing in this section happens now.
+Records from classes made on the earlier site may still be in the database.
+
 When a mentor makes a class, or a kid joins one with a code, the browser calls our Supabase
 project (`<project>.supabase.co`, in the US) directly. Nothing is sent before someone chooses to
 do that: the code checks for a stored class before every call (`src/classes/membership.ts`).

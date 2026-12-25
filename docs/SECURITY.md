@@ -3,7 +3,8 @@
 What Nebula is, for an attacker: a static site (HTML, CSS, JavaScript and art) on Vercel, with
 no server code of its own, no accounts, no cookies and no logins. Kids' progress is in their own
 browser. The one thing with a server is optional mentor class codes: eight Postgres functions on
-Supabase, called over HTTPS with the public anon key ([CLASSES.md](CLASSES.md)). Headers are in
+Supabase, called over HTTPS with the public anon key ([CLASSES.md](CLASSES.md)). They are switched
+off for launch, and the site does not call them. Headers are in
 [SECURITY-HEADERS.md](SECURITY-HEADERS.md).
 
 Reviewed 2026-11-14 against a list of well-known attacks. "Does not apply" means the thing the

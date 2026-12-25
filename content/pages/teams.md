@@ -31,6 +31,7 @@ For FTC teams. It is free, there is nothing to install, and nobody needs an acco
 
 After that, a new programmer makes one small change, tests it with the wheels off the ground, and has somebody check it. They will still need help. The other lessons, and the project at the end of each part, fill the gaps.
 
+<!-- if classes -->
 ## Class codes, if you want them
 
 A class code lets a mentor see which lessons each nickname has passed. You can do everything here without one.
@@ -38,6 +39,8 @@ A class code lets a mentor see which lessons each nickname has passed. You can d
 1. A mentor opens the [mentor page](#/mentor) and makes a class. That needs the mentor password for this site, from the team that runs it.
 2. Students type the code on their [Progress page](#/progress) with a made-up name.
 3. The class page shows each nickname, the lessons they have done and the next one. Lesson 4 is not counted there yet.
+
+<!-- end -->
 
 ## Make it fit your team
 

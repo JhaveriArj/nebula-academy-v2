@@ -2,6 +2,7 @@ import { el, mount } from './dom';
 import { applyLook, createHeader } from './header';
 import { siteFooter } from './footer';
 import { classPage } from './pages/classPage';
+import { classesEnabled } from '../classes/api';
 import { refreshMembership, syncPasses } from '../classes/membership';
 import { prefersReducedMotion } from './dom';
 import { parseHash, startRouter, type Route } from './router';
@@ -93,9 +94,6 @@ export function startApp(root: HTMLElement): void {
       case 'progress':
         mount(outlet, progressPage(() => { header.refresh(); void syncPasses(); }));
         break;
-      case 'class':
-        mount(outlet, classPage(route.param ?? ''));
-        break;
       case 'teams':
         mount(outlet, docPage({ files: ['pages/teams.md'], print: true }));
         break;
@@ -122,7 +120,9 @@ export function startApp(root: HTMLElement): void {
       case 'glossary':
         mount(outlet, glossaryPage());
         break;
+      case 'class':
       case 'notfound':
+        if (route.name === 'class' && classesEnabled()) { mount(outlet, classPage(route.param ?? '')); break; }
         mount(outlet, plainPage('Page not found', 'Nothing lives at this address. The link may have a typo in it, or the page may have moved.', el('a', { class: 'btn btn-go', href: '#/', text: 'Go to the home page' })));
         break;
       default:

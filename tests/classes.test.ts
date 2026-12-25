@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { readFileSync } from 'node:fs';
 import course from '../content/learn/course.json';
+import site from '../content/site.json';
 
 /* Mentor class codes, against a stand-in for the Supabase REST endpoint. The SQL itself is in
    supabase/migrations/0001_classes.sql; these check the browser side: nothing is called when
@@ -39,6 +41,7 @@ beforeEach(() => {
   vi.stubGlobal('localStorage', new MemoryStorage());
 });
 afterEach(() => {
+  vi.doUnmock('../content/site.json');
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
@@ -57,8 +60,39 @@ describe('classes switched off', () => {
   });
 });
 
+describe('class codes turned off for the whole site', () => {
+  it('calls nothing, even with a server set and a class joined earlier', async () => {
+    vi.doMock('../content/site.json', () => ({ default: { classCodes: false } }));
+    vi.stubEnv('VITE_SUPABASE_URL', 'https://example.supabase.co/');
+    vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'anon-key');
+    localStorage.setItem('nebula-class-v1', JSON.stringify({ code: 'ABC234', className: 'Tuesday', nickname: 'Ada', memberId: 'm1', token: 't1', sent: [] }));
+    const { fetchFn } = fakeServer({});
+    vi.stubGlobal('fetch', fetchFn);
+    const store = await import('../src/progress/store');
+    store.markLearnPassed(a!.id);
+    const { classesEnabled } = await import('../src/classes/api');
+    const { joinClass, refreshMembership, syncPasses } = await import('../src/classes/membership');
+    expect(classesEnabled()).toBe(false);
+    await syncPasses();
+    await refreshMembership();
+    await expect(joinClass('ABC234', 'Ada')).rejects.toThrow();
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it('is off for launch, and no page still offers a class', () => {
+    expect(site.classCodes).toBe(false);
+    for (const f of ['privacy.md', 'pages/about.md', 'pages/teams.md']) {
+      const text = readFileSync(new URL(`../content/${f}`, import.meta.url), 'utf8');
+      const off = text.replace(/<!-- if classes -->[\s\S]*?<!-- end -->/g, '');
+      expect(off, f).not.toMatch(/makes a class|you can join with a class code|Leave the class|If nobody uses a class code/);
+      expect(text.match(/<!-- if /g)?.length, f).toBe(text.match(/<!-- end -->/g)?.length);
+    }
+  });
+});
+
 describe('classes switched on', () => {
   beforeEach(() => {
+    vi.doMock('../content/site.json', () => ({ default: { classCodes: true } }));
     vi.stubEnv('VITE_SUPABASE_URL', 'https://example.supabase.co/');
     vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'anon-key');
   });

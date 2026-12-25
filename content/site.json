@@ -1,0 +1,4 @@
+{
+  "note": "classCodes shows or hides mentor class codes on the whole site. While it is false, the site never contacts the class server. See docs/CLASSES.md.",
+  "classCodes": false
+}
