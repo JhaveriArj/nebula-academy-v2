@@ -296,7 +296,7 @@ export async function arenaPage(from: string | null = null): Promise<HTMLElement
         el('a', { class: 'btn', href: '#/', text: 'Leave the arena' })),
       el('details', { class: 'arena-all' }, el('summary', { text: 'All the controls' }), rows([...controlRows(kind, jobs), ...moreRows(kind, jobs)]),
         el('p', { text: 'Player 2 uses the arrow keys to drive, comma and full stop to turn, and / to launch. A controller works too.' }), el('p', { text: words.pads }), el('p', { text: words.flowers }),
-        el('p', {}, el('a', { href: `${import.meta.env.BASE_URL}licenses.txt`, target: '_blank', rel: 'noopener', text: 'Open source code in the arena' }))));
+        el('p', {}, el('a', { href: `${import.meta.env.BASE_URL}licenses.txt`, target: '_blank', rel: 'noopener', text: 'Open source code in this site' }))));
     if (!dialog.open) dialog.showModal();
     dialog.scrollTop = 0;
     back.focus({ preventScroll: true });

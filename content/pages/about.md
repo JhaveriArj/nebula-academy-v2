@@ -44,6 +44,6 @@ This site was built mostly with AI tools. That includes most of the code, the le
 
 <!-- credit -->
 
-It uses open source software: Three.js for the 3D, CodeMirror for the code editor, and meshoptimizer and Vite. The 3D models were made in Blender. The typefaces are Archivo and JetBrains Mono, both under the SIL Open Font License, and both come from this site.
+It uses open source software: Three.js for the 3D, CodeMirror for the code editor, Rapier for the arena's physics, and meshoptimizer and Vite. The way the HIVE tips is adapted from [ftc-biobuzz-sim](https://github.com/caryden/ftc-biobuzz-sim), by Carl Ryden and FTC teams 5064, 8569 and 22377. [All the licenses](./licenses.txt) are here. The 3D models were made in Blender. The typefaces are Archivo and JetBrains Mono, both under the SIL Open Font License, and both come from this site.
 
 Nebula Academy is not affiliated with FIRST, and FIRST does not endorse it. The official FTC guides are at [ftc-docs.firstinspires.org](https://ftc-docs.firstinspires.org/).

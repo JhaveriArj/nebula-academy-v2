@@ -13,9 +13,14 @@ records how that was checked, so it can be checked again.
    `#/mentor`, a mentor sheet, `#/about`, `#/class/<code>`), scroll the home page to the end,
    run lesson 1, and record every request, cookie and storage key.
 
-## Result, 2026-11-12
+## Result, 2026-12-25
 
-This was measured before the one course replaced the older lessons. Run it again before going live.
+18 pages of the redesign, in a clean Chrome, with a lesson run and the arena and the booth opened: 132
+requests, all to this site. No cookies, no sessionStorage. localStorage holds `nebula.progress.v2`
+and `nebula.arena.v1` (arena settings, best scores and edited arena code). The booth page, and only that
+page, adds a service worker, which keeps a copy of the site for bad Wi-Fi. No class code was used.
+
+## Result, 2026-11-12, the older site
 
 Before: every page load fetched two stylesheets from `fonts.googleapis.com` and three font files
 from `fonts.gstatic.com`. That sends the visitor's IP address, browser and the page's address to

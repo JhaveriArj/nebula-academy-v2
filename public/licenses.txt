@@ -1,5 +1,5 @@
-Open source code used by the arena
-==================================
+Open source code used by Nebula Academy
+=======================================
 
 1. ftc-biobuzz-sim, https://github.com/caryden/ftc-biobuzz-sim
    Used for: how the HIVE is built and how it tips (src/sim/arena/hive.ts). Adapted.
@@ -231,3 +231,45 @@ SOFTWARE.
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
+
+
+3. Three.js, https://threejs.org
+   Used for: every 3D scene. Not changed.
+   MIT License. Copyright (c) 2010-2026 three.js authors
+
+4. CodeMirror and Lezer, https://codemirror.net
+   Used for: the code editor. Not changed.
+   MIT License. Copyright (C) 2016-2021 by Marijn Haverbeke and others
+
+5. meshoptimizer, https://github.com/zeux/meshoptimizer
+   Used for: opening the 3D models. Not changed.
+   MIT License. Copyright (c) 2016-2026 Arseny Kapoulkine
+
+6. qrcode-generator, https://github.com/kazuhikoarase/qrcode-generator
+   Used for: the square code on the booth page. Not changed.
+   MIT License. Copyright (c) 2009 Kazuhiko Arase
+
+The MIT License, for 3 to 6:
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+7. Fonts: Archivo and JetBrains Mono
+   SIL Open Font License 1.1. The full texts are in fonts/OFL-archivo.txt and
+   fonts/OFL-jetbrains-mono.txt.

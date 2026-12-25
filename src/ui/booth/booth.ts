@@ -18,7 +18,7 @@ import { keepForOffline } from './offline';
 
 const IDLE_MS = 45_000;
 /** Where the code sends people when the booth runs from a laptop, whose own address no phone can open. */
-const PUBLIC_SITE = 'https://nebula-academy-seven.vercel.app/';
+const PUBLIC_SITE = 'https://www.nebula-academy.app/';
 
 /** The robot starts clear of the near wall, so the wall does not hide it and it has room to spin. */
 const PLAIN: Scene = { start: start.start, zone: start.zone, robot: 'tank', field: 'plain', periodMs: 30_000 };
