@@ -200,7 +200,9 @@ export function makeActor(gltf: GLTF, cloth: THREE.Texture, worn: THREE.Texture,
       /* The head turns toward what it looks at. The eyes get there first, and the neck does most of the rest. */
       headAt.copy(at(head)).addScaledVector(inner(UP), 0.21 * size);
       const want = stage.look.clone().sub(headAt).normalize().applyQuaternion(G.clone().invert());
-      const yaw = clamp(Math.atan2(want.x, want.z), -1.35, 1.35), pitch = clamp(-Math.asin(clamp(want.y, -1, 1)), -0.6, 0.75);
+      // A chest that is well turned takes the head round further, for a look over the shoulder.
+      const round = p('turn') + p('twist'), more = Math.max(0, Math.abs(round) - 0.5) * 1.9;
+      const yaw = clamp(Math.atan2(want.x, want.z), -1.35 - (round < 0 ? more : 0), 1.35 + (round > 0 ? more : 0)), pitch = clamp(-Math.asin(clamp(want.y, -1, 1)), -0.6, 0.75);
       if (Math.hypot(yaw - gaze.x, pitch - gaze.y) > 0.45 && clock - blinkAt > 0.7) blinkAt = clock + 0.04;
       gaze.set(yaw, pitch);
       neck.goal.set([yaw * 0.84, pitch * 0.72]);

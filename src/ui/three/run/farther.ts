@@ -177,7 +177,9 @@ function openUp(material: THREE.MeshStandardMaterial, reach: { value: number }):
 }
 
 /** How far apart the three machines stand. */
-const GAP = 1.24;
+const GAP = 1.1;
+/** Where the last loose line waits, from the robot. */
+const STRAY = { x: 0.47, y: 0.565, z: 0.17 };
 /** What is on the loose blocks, and which named group each belongs to. */
 const GROUPS = [
   { name: 'driveForward()', color: 0xff7a35, ink: '--dark-flare', lines: ['leftDrive.setPower(0.5);', 'rightDrive.setPower(0.5);', 'sleep(1000);'] },
@@ -217,6 +219,12 @@ export function control(paints: Paints, pics: Pictures): Place {
     const b = angle(i + 0.5);
     k.box('hull', [0.16, 3, 0.2], [HUB.x + Math.sin(b) * (R - 0.04), 1.45, HUB.z + Math.cos(b) * (R - 0.04)], [0, b, 0], 0.03);
     if (i % 2 === 0) k.box(warm, [0.05, 2.4, 0.02], [HUB.x + Math.sin(b) * (R - 0.15), 1.3, HUB.z + Math.cos(b) * (R - 0.15)], [0, b, 0]);
+  }
+  /* Desks along the wall, with keys and little lamps, and crates by the door. */
+  for (const [i, tint] of [[3, GOLD], [4, 0x35c98a], [10, 0x9a78ff], [11, GOLD]] as const) {
+    const a = angle(i), put = (r: number, y: number, side = 0): At => [HUB.x + Math.sin(a) * r + Math.cos(a) * side, y, HUB.z + Math.cos(a) * r - Math.sin(a) * side];
+    k.box('hull', [1.3, 0.62, 0.42], put(R - 0.34, 0.31), [0, a, 0], 0.03).box('panel', [1.36, 0.05, 0.5], put(R - 0.36, 0.64), [0, a, 0], 0.02).box('orange', [1.3, 0.05, 0.03], put(R - 0.56, 0.5), [0, a, 0]);
+    for (let n = 0; n < 7; n++) k.box(n % 3 === 1 ? paints.glow(tint, 1.8) : 'white', [0.09, 0.025, 0.09], put(R - 0.42, 0.675, -0.45 + n * 0.15), [0, a, 0]);
   }
   k.ring('hull', R - 0.1, 0.12, [HUB.x, 2.86, HUB.z], [Math.PI / 2, 0, 0]);
   k.ring(paints.glow(GOLD, 2), R - 0.24, 0.025, [HUB.x, 2.76, HUB.z], [Math.PI / 2, 0, 0]);
@@ -283,12 +291,13 @@ export function control(paints: Paints, pics: Pictures): Place {
     });
     return map;
   };
-  const next = dice(41), wide = 1.1;
+  const next = dice(41), wide = 1.02;
   const sheet = new THREE.PlaneGeometry(wide, 0.15);
-  const top = 2.36;
+  const top = 2.08;
   const heads = GROUPS.map((one, i) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(wide, 0.2), new THREE.MeshBasicMaterial({ map: drawing(720, 122, (g) => { g.fillStyle = `#${one.color.toString(16).padStart(6, '0')}`; g.beginPath(); g.roundRect(2, 2, 716, 118, 18); g.fill(); g.fillStyle = 'rgb(14 16 26)'; g.font = `800 66px ${face()}`; g.textBaseline = 'middle'; g.fillText(one.name, 30, 64); }).map, transparent: true, side: THREE.DoubleSide }));
     m.position.set(spot(i)[0], top, spot(i)[2] + 0.25);
+    m.rotation.y = 0.2;
     group.add(m);
     return m;
   });
@@ -297,8 +306,9 @@ export function control(paints: Paints, pics: Pictures): Place {
     const look = new THREE.MeshBasicMaterial({ map: loose, transparent: true, side: THREE.DoubleSide });
     const mesh = new THREE.Mesh(sheet, look);
     group.add(mesh);
-    const order = (j * 3 + ((i + j) % 3)) / 9;
-    return { mesh, look, loose, tidy, order, home: new THREE.Vector3(spot(i)[0], top - 0.2 - j * 0.165, spot(i)[2] + 0.25), from: new THREE.Vector3(cx - 1.55 + next() * 3.1, 0.75 + next() * 1.6, LAUNCH_Z - 0.95 - next() * 1.5), turn: new THREE.Vector3((next() - 0.5) * 1.4, (next() - 0.5) * 1.6, (next() - 0.5) * 2.4), k: next() * 6.3, side: next() - 0.5 };
+    const order = (j * 3 + ((i + j) % 3)) / 9, stray = order > 0.88;
+    // The last loose line hangs beside Nebula, small, until a finger sends it off.
+    return { mesh, look, loose, tidy, order, stray, small: stray ? 0.56 : 1, home: new THREE.Vector3(spot(i)[0], top - 0.2 - j * 0.165, spot(i)[2] + 0.25), from: stray ? new THREE.Vector3(cx + STRAY.x, STRAY.y, LAUNCH_Z + STRAY.z) : new THREE.Vector3(cx - 1.45 + next() * 2.9, 0.95 + next() * 0.9, LAUNCH_Z - 1.1 - next() * 1.3), turn: stray ? new THREE.Vector3(0, 0.6, 0.1) : new THREE.Vector3((next() - 0.5) * 0.7, 0.3 + (next() - 0.5) * 0.9, (next() - 0.5) * 1.3), k: next() * 6.3, side: next() - 0.5 };
   }));
   const pop = spray(pics.lite ? 20 : 50, pics.dots, { color: GOLD, speed: 1.3, fall: 1.5, life: 0.45, size: 5 });
   group.add(pop.points);
@@ -316,17 +326,18 @@ export function control(paints: Paints, pics: Pictures): Place {
       for (const b of blocks) {
         const at = from + (to - from - each) * b.order, k1 = ramp(s, at, at + each), left = 1 - k1;
         b.mesh.position.lerpVectors(b.from, b.home, k1);
-        b.mesh.position.x += Math.sin(k1 * Math.PI) * b.side * 0.8 + left * Math.sin(t * 0.5 + b.k) * 0.06;
-        b.mesh.position.y += Math.sin(k1 * Math.PI) * 0.25 + left * Math.sin(t * 0.8 + b.k * 2) * 0.05;
+        const drift = b.stray ? 0.12 : 1;
+        b.mesh.position.x += Math.sin(k1 * Math.PI) * b.side * 0.8 + left * Math.sin(t * 0.5 + b.k) * 0.06 * drift;
+        b.mesh.position.y += Math.sin(k1 * Math.PI) * 0.25 + left * Math.sin(t * 0.8 + b.k * 2) * 0.05 * drift;
         b.mesh.position.z += Math.sin(k1 * Math.PI) * 0.3;
-        b.mesh.rotation.set(b.turn.x * left + left * 0.1 * Math.sin(t * 0.7 + b.k), b.turn.y * left, b.turn.z * left);
+        b.mesh.rotation.set(b.turn.x * left + left * 0.1 * Math.sin(t * 0.7 + b.k), 0.2 + (b.turn.y - 0.2) * left, b.turn.z * left);
         const map = k1 > 0.97 ? b.tidy : b.loose;
         if (b.look.map !== map) b.look.map = map;
         b.look.opacity = gone;
         b.mesh.visible = gone > 0.01;
         const hit = (s - at - each) / 0.03;
         if (hit > -0.3 && hit < 1) { snap = 1 - Math.max(0, hit); pop.from.copy(b.home); }
-        b.mesh.scale.setScalar(1 + (hit > 0 && hit < 1 ? 0.09 * (1 - hit) : 0));
+        b.mesh.scale.setScalar((b.small + (1 - b.small) * k1) + (hit > 0 && hit < 1 ? 0.09 * (1 - hit) : 0));
       }
       pop.tick(t, snap > 0 ? 0.9 : 0);
       heads.forEach((h, i) => { const seen = ramp(s, BEATS.sort[0] - 0.08 + i * 0.015, BEATS.sort[0] - 0.02 + i * 0.015); h.scale.setScalar(Math.max(0.001, seen) * (1 + go * 0.03 * Math.sin(t * 6))); (h.material as THREE.MeshBasicMaterial).opacity = gone; h.visible = gone > 0.01 && seen > 0.01; });

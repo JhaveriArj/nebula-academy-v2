@@ -150,8 +150,8 @@ export function makeActs(actor: Actor): Acts {
     const at = (x: number, y: number, z: number) => sc.body.localToWorld(V(x, y, z));
     const p = ride.pose(sc, shape);
     const wild = ramp(s, BEATS.tip + 0.02, BEATS.tip + 0.05);
-    if (s < 0.9 || (s > 4.8 && s < 4.95) || s > 5.68) p.look = sc.reader;
-    else if (s > 5) p.look = at(0, 1.5, -1); else if (s > 4.1) p.look = at(0.9 * Math.sin(clock * 0.7), 1.9, -2.4);
+    if (s < 0.9 || s > 5.68) p.look = sc.reader;
+    else if (s > 5.08) p.look = at(0, 1.5, -1);
     if (s < 0.9 && moving > 0.15) p.look = at(0, 0.45, -2.5);
     // Just landed: nearly tips back off the step, catches it, and hopes nobody saw.
     if (t < 1.4 && s < 1) {

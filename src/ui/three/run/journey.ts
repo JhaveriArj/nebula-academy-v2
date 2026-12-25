@@ -32,7 +32,7 @@ const WHEEL_R = 0.048;
 const WARM_AT_ONCE = 4;
 /** Camera places. `on` says what they are measured from: the room, or the robot. */
 type V = [number, number, number];
-interface Shot { s: number; on: 'room' | 'robot'; eye: V; look: V; lens?: number; /** What a phone looks at instead, so Nebula stays in a narrow picture. */ slim?: V; slimLens?: number }
+interface Shot { s: number; on: 'room' | 'robot'; eye: V; look: V; lens?: number; /** What a phone looks at instead, so Nebula stays in a narrow picture. */ slim?: V; slimLens?: number; /** And where it stands. */ slimEye?: V }
 const WIDE: Shot[] = [
   { s: 0, on: 'room', eye: [0.42, 0.92, 2.4], look: [-0.25, 0.66, 0.1], lens: 34, slim: [-0.42, 0.56, 0.1], slimLens: 44 },
   { s: 0.13, on: 'room', eye: [0.32, 0.92, 2.28], look: [-0.27, 0.64, 0.1], lens: 34, slim: [-0.44, 0.55, 0.1], slimLens: 44 },
@@ -73,12 +73,14 @@ const WIDE: Shot[] = [
   { s: 3.79, on: 'robot', eye: [1.35, 0.62, -1.3], look: [0, 0.34, -0.1], lens: 38, slim: [0, 0.12, -0.1], slimLens: 46 },
   { s: 3.88, on: 'robot', eye: [1.75, 0.95, 0.6], look: [-0.1, 0.5, 0.0], lens: 42, slim: [0, 0.2, 0.05], slimLens: 50 },
   { s: 3.96, on: 'robot', eye: [0.95, 1.15, 2.25], look: [-0.42, 0.75, -0.9], lens: 45, slim: [0, 0.35, -1.2] },
-  { s: 4.04, on: 'robot', eye: [0.5, 1.15, 2.3], look: [0, 0.9, -1.6], lens: 46, slim: [0, 0.45, -1.4] },
-  { s: 4.2, on: 'robot', eye: [0.95, 1.4, 2.35], look: [0.3, 1.1, -1.9], lens: 48, slim: [0, 0.75, -1.9], slimLens: 54 },
-  { s: 4.5, on: 'robot', eye: [0.75, 1.45, 2.0], look: [0.32, 1.2, -1.9], lens: 48, slim: [0, 0.85, -1.9], slimLens: 56 },
-  { s: 4.66, on: 'robot', eye: [1.0, 1.3, 1.2], look: [0.42, 1.12, -2.2], lens: 52, slim: [0, 0.75, -2.2], slimLens: 62 },
-  { s: 4.86, on: 'robot', eye: [1.15, 1.25, 1.6], look: [0.38, 1.08, -2.1], lens: 52, slim: [0, 0.7, -2.1], slimLens: 62 },
-  { s: 4.97, on: 'robot', eye: [1.0, 0.95, 2.1], look: [0, 0.85, -1.5], lens: 50, slim: [0, 0.4, -1.5] },
+  { s: 4.06, on: 'robot', eye: [0.75, 1.15, 2.3], look: [-0.1, 0.85, -1.3], lens: 47, slim: [0, 0.7, -1.4] },
+  // Behind Nebula's shoulder: the face, the loose line of code and the three groups in one picture.
+  { s: 4.2, on: 'robot', eye: [1.3, 1.2, 2.2], look: [0.3, 0.86, -1.2], lens: 50, slimEye: [0.3, 1.25, 2.6], slim: [0, 0.62, -1.9], slimLens: 58 },
+  { s: 4.36, on: 'robot', eye: [1.4, 1.05, 1.85], look: [0.24, 0.8, -0.9], lens: 49, slimEye: [0.45, 1.15, 2.35], slim: [0, 0.57, -1.6], slimLens: 60 },
+  { s: 4.5, on: 'robot', eye: [1.4, 1.1, 1.9], look: [0.27, 0.82, -1.0], lens: 49, slimEye: [0.35, 1.2, 2.5], slim: [0, 0.62, -1.8], slimLens: 60 },
+  { s: 4.66, on: 'robot', eye: [1.35, 1.2, 2.1], look: [0.32, 0.84, -1.2], lens: 49, slimEye: [0.3, 1.25, 2.6], slim: [0, 0.59, -1.9], slimLens: 60 },
+  { s: 4.88, on: 'robot', eye: [1.3, 1.1, 2.15], look: [0.26, 0.84, -1.2], lens: 49, slimEye: [0.3, 1.2, 2.6], slim: [0, 0.52, -1.8], slimLens: 58 },
+  { s: 4.99, on: 'robot', eye: [1.15, 0.95, 2.15], look: [0, 0.9, -1.4], lens: 51, slim: [0, 0.4, -1.5] },
   { s: 5.12, on: 'robot', eye: [1.0, 0.8, 2.2], look: [0, 1.15, -1.6], lens: 56, slim: [0, 0.75, -1.6] },
   { s: 5.26, on: 'robot', eye: [1.75, 0.95, 1.5], look: [0, 0.85, -0.6], lens: 50, slim: [0, 0.55, -0.6], slimLens: 56 },
   { s: 5.44, on: 'robot', eye: [1.6, 0.75, 1.1], look: [0, 1.15, -1.0], lens: 52, slim: [0, 0.8, -1.0], slimLens: 58 },
@@ -93,7 +95,7 @@ const MOODS: Mood[] = [
   { key: 0xfff0dc, strength: 3.0, from: [2.4, 4.2, 3.0], sky: 0xa9dcf0, soil: 0x36506a, hemi: 1.0, room: 0.55, fog: 0x12384a, thick: 0.016, dust: 0x6fa6bc, rim: [0xc8f6ff, 4.2, [-2.6, 2.6, -2.6]], lamps: [[[0.4, 1.3, 1.9], 0xeaf4ff, 4.5], [[-1.3, 1.25, -0.8], 0x55e4ff, 5], [[1.6, 0.9, -1.2], 0xff9a5c, 3]] },
   { key: 0xffc79a, strength: 3.6, from: [2.7, 2.5, -3.0], sky: 0x8290e8, soil: 0x40284e, hemi: 0.62, room: 0.5, fog: 0x2e1748, thick: 0.017, dust: 0xb07a96, rim: [0xcdb4ff, 5.2, [-2.8, 2.4, 2.4]], lamps: [[[0.9, 1.1, -1.0], 0xfff4ea, 6.5], [[0.4, -1.4, -3.4], 0xa64dff, 15], [[-1.6, 0.9, 0.9], 0xff6aa8, 5]] },
   { key: 0xfff4e4, strength: 2.9, from: [2.5, 3.3, -2.3], sky: 0x8fdcc4, soil: 0x1c4a40, hemi: 0.85, room: 0.5, fog: 0x0b352b, thick: 0.018, dust: 0x4fc08e, rim: [0xc8ffe6, 5.6, [-1.7, 3.8, 1.9]], lamps: [[[0.75, 1.0, -0.25], 0xf6fff6, 2.2], [[-1.4, 0.4, -1.8], 0x2ee58f, 6], [[0.6, 1.2, 2.4], 0xffd36b, 3]] },
-  { key: 0xfff0d2, strength: 2.0, from: [0.8, 4.6, 2.2], sky: 0xfff3da, soil: 0x6b5a3c, hemi: 1.0, room: 0.6, fog: 0x3a2e18, thick: 0.012, dust: 0xb09a62, rim: [0xffd9a0, 1.3, [-1.5, 2.2, -4]], lamps: [[[0.2, 2.2, 0.6], 0xffe7b0, 7], [[-1.8, 1.4, -1.0], 0xffc14d, 5], [[1.8, 1.4, -1.0], 0xffe2a8, 5]] },
+  { key: 0xfff2dc, strength: 2.8, from: [2.0, 3.6, 2.4], sky: 0xfff3da, soil: 0xa38f6c, hemi: 1.0, room: 0.6, fog: 0x3a2e18, thick: 0.01, dust: 0xb09a62, rim: [0xffe6b8, 5.6, [-2.4, 2.7, -2.0]], lamps: [[[1.0, 1.0, 1.3], 0xfff2de, 3], [[-1.8, 1.4, -1.0], 0xffc14d, 4], [[1.8, 1.7, -1.4], 0xffe2a8, 5]] },
   { key: 0xfff6ea, strength: 3.0, from: [-1.6, 5, 2.6], sky: 0xd8dcff, soil: 0x54406e, hemi: 1.1, room: 0.62, fog: 0x1a1236, thick: 0.006, dust: 0xffb48a, rim: [0xc9b0ff, 1.3, [-1.5, 2.2, -4]], lamps: [[[-2.6, 1.8, -0.8], 0xff4a7c, 10], [[2.9, 1.8, -1.6], 0x4a86ff, 10], [[0.3, 2.4, -3.6], 0x9c6bff, 12]] },
 ];
 
@@ -184,7 +186,7 @@ export async function createJourney(host: HTMLElement, small: boolean, onGiveUp:
     const t = a === b ? 0 : (s - a.s) / (b.s - a.s), k = t * t * (3 - 2 * t);
     const solve = (shot: Shot): [THREE.Vector3, THREE.Vector3] => {
       const from = shot.on === 'robot' ? new THREE.Vector3(at.x, 0, at.z) : new THREE.Vector3();
-      const to = new THREE.Vector3(...((tall && shot.slim) || shot.look)).add(from), e = new THREE.Vector3(...shot.eye).add(from);
+      const to = new THREE.Vector3(...((tall && shot.slim) || shot.look)).add(from), e = new THREE.Vector3(...((tall && shot.slimEye) || shot.eye)).add(from);
       return [e, to];
     };
     const [ea, la] = solve(a), [eb, lb] = solve(b);

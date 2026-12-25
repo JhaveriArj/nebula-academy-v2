@@ -20,7 +20,7 @@
 .trip-words { position: relative; width: min(600px, 44%); }
 .trip-words > * + * { margin-top: var(--s-4); }
 .trip h1 { font-size: clamp(2.25rem, 3.9vw, var(--t-8)); font-weight: 800; font-stretch: 125%; line-height: 1; letter-spacing: -0.03em; text-wrap: balance; }
-.trip h2 { font-size: clamp(2rem, 3.4vw, var(--t-7)); font-weight: 800; font-stretch: 125%; line-height: 1.02; letter-spacing: -0.025em; text-wrap: balance; }
+.trip h2 { max-width: 39vw; font-size: clamp(2rem, 3.4vw, var(--t-7)); font-weight: 800; font-stretch: 125%; line-height: 1.02; letter-spacing: -0.025em; text-wrap: balance; }
 .trip-part { color: var(--dark-flare); font-weight: 650; font-size: var(--t-4); }
 .trip-says { font-size: var(--t-4); max-width: 38ch; }
 .trip-go { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-4); }
@@ -109,7 +109,7 @@ body[data-route='home'] .site-footer { z-index: 4; }
   .is-coming .trip-hero .trip-words { bottom: 40px; }
   .trip-words > * + * { margin-top: var(--s-3); }
   .trip h1 { font-size: 2.125rem; }
-  .trip h2 { font-size: 1.75rem; }
+  .trip h2 { max-width: none; font-size: 1.75rem; }
   .trip-says { font-size: 1.0625rem; line-height: 1.45; }
   .trip-code { width: auto; min-width: 0; margin-inline: calc(-1 * var(--s-4)); border-inline: 0; border-radius: 0; font-size: min(0.875rem, (100vw - 14px) / (var(--longest) * 0.562)); letter-spacing: -0.02em; line-height: 1.6; }
   .trip-line { padding-inline: clamp(6px, (100vw - var(--longest) * 8.2px) / 2, var(--s-4)); }
