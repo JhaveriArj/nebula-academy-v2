@@ -10,6 +10,7 @@ import { mentorPage } from './pages/mentor';
 import { docPage } from './pages/doc';
 import { jobsPage } from './pages/jobs';
 import { joinPage } from './pages/join';
+import { canDoPage } from './learn/canDo';
 import { glossaryPage } from './pages/glossary';
 import { progressPage } from './pages/progress';
 import { lessonFor } from '../learn/course';
@@ -58,7 +59,7 @@ export function startApp(root: HTMLElement): void {
         const ticket = ++renderTicket;
         mount(outlet, el('p', { class: 'loading', role: 'status', text: route.name === 'learn' ? 'Opening the lesson' : route.name === 'drive' ? 'Opening the arena' : 'Opening the field' }));
         void (route.name === 'learn' ? import('./learn/lessonPage').then((m) => m.learnLessonPage(route.param!))
-          : route.name === 'drive' ? import('./arena/page').then((m) => m.arenaPage())
+          : route.name === 'drive' ? import('./arena/page').then((m) => m.arenaPage(route.param))
           : import('./club/match').then((m) => m.matchPage())
         ).then((page) => {
           if (ticket !== renderTicket) { page.dispatchEvent(new CustomEvent('nebula:leave')); return; }
@@ -115,6 +116,9 @@ export function startApp(root: HTMLElement): void {
         });
         break;
       }
+      case 'can-do':
+        mount(outlet, canDoPage());
+        break;
       case 'glossary':
         mount(outlet, glossaryPage());
         break;
@@ -171,6 +175,7 @@ function titleFor(route: Route): string {
     case 'learn': return `${lessonFor(route.param ?? '')?.title ?? 'Learn'} · ${base}`;
     case 'privacy': return `Privacy · ${base}`;
     case 'glossary': return `Glossary · ${base}`;
+    case 'can-do': return `What I can do · ${base}`;
     case 'notfound': return `Page not found · ${base}`;
     case 'progress': return `Your progress · ${base}`;
     case 'class': return `Class ${route.param ?? ''} · ${base}`;

@@ -339,6 +339,9 @@
  "end": {
   "learned": "You just learned to build an auto that asks at every step.",
   "next": "Next you will use it to take the controls, with a loop that reads your hands.",
+  "arena": {
+   "says": "This is your whole auto on the arena floor. Watch it park."
+  },
   "practice": [
    {
     "title": "Face up the field",

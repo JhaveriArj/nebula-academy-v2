@@ -14,7 +14,7 @@
  },
  "words": {
   "on blocks": "The robot sits on something solid, so no wheel touches the floor. If a wheel turns, nothing drives away.",
-  "code lead": "The teammate who checks code before it goes on the robot."
+  "code lead": "The teammate who gives the OK before new code runs on the robot."
  },
  "tryIt": {
   "title": "Too much, too soon",
@@ -260,7 +260,7 @@
      }
     },
     "say": "The right motor ran at {rightPower}.",
-    "why": "A test should be slow enough to stop by hand signal.",
+    "why": "A test should be slow enough for someone to press stop in time.",
     "attempt": "Use 0.2."
    },
    {
@@ -376,7 +376,7 @@
    "title": "Before you press start on a real robot",
    "says": "Go through this with the code lead or a mentor. Do every line, every time.",
    "items": [
-    "The code lead said yes to this test.",
+    "The code lead gave the OK to run this new code on the robot.",
     "You are working on a copy, so the team's code is safe.",
     "The robot is on blocks, and no wheel touches anything.",
     "Hands, hair, sleeves and cables are away from anything that moves.",

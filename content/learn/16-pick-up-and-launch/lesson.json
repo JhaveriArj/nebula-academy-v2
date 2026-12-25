@@ -46,6 +46,10 @@
     "says": "Ask the wheel to spin at 2000."
    },
    {
+    "code": "flywheelPollen2.setVelocity(-2000);",
+    "says": "The second wheel faces the first, so it spins the other way."
+   },
+   {
     "code": "speed = flywheelPollen.getVelocity();",
     "says": "How fast is it now?"
    },
@@ -395,6 +399,9 @@
  "end": {
   "learned": "You just learned to run a part from a button, and to wait until it is ready.",
   "next": "Next you will use it to write a whole driver program.",
+  "arena": {
+   "says": "Your robot starts with four balls, in front of a real HIVE. Launch them all and see if it tips."
+  },
   "practice": [
    {
     "title": "Spit it out",

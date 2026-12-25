@@ -1,10 +1,10 @@
-import { movedTo } from '../learn/course';
+import { lessonFor, movedTo } from '../learn/course';
 
 /* A hash router, because GitHub Pages serves no rewrites and `#/learn/make-it-move` is the only
    thing that reliably deep-links. See docs/ARCHITECTURE.md. */
 
 export interface Route {
-  name: 'home' | 'match' | 'drive' | 'mentor' | 'about' | 'progress' | 'class' | 'jobs' | 'join' | 'teams' | 'workshop' | 'booth' | 'privacy' | 'glossary' | 'learn' | 'notfound';
+  name: 'home' | 'match' | 'drive' | 'mentor' | 'about' | 'progress' | 'class' | 'jobs' | 'join' | 'teams' | 'workshop' | 'booth' | 'privacy' | 'glossary' | 'can-do' | 'learn' | 'notfound';
   /** A lesson, a class code, or the name of a mentor sheet. */
   param: string | null;
 }
@@ -22,7 +22,7 @@ export function parseHash(hash: string): Route {
       return { name: 'learn', param: null };
     case 'play':
     case 'drive':
-      return tail === undefined ? { name: 'drive', param: null } : tail === 'scored-run' ? { name: 'match', param: null } : { name: 'notfound', param: null };
+      return tail === undefined ? { name: 'drive', param: null } : tail === 'scored-run' ? { name: 'match', param: null } : lessonFor(tail) ? { name: 'drive', param: tail } : { name: 'notfound', param: null };
     case 'run':
       return { name: 'home', param: null };
     case 'match':
@@ -40,6 +40,8 @@ export function parseHash(hash: string): Route {
       return { name: head, param: null };
     case 'learn':
       return { name: 'learn', param: tail ?? null };
+    case 'what-i-can-do':
+      return { name: 'can-do', param: null };
     case 'privacy':
       return { name: 'privacy', param: null };
     case 'glossary':

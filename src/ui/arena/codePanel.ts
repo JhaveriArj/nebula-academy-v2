@@ -6,7 +6,7 @@ import turret from '../../../content/arena/driver-turret.java?raw';
 import shared from '../../../content/arena/shared-lines.json';
 import { check, TookTooLong } from '../../club/client';
 import { explainLine } from '../../club/lines';
-import type { Activity, Scene, Verdict } from '../../club/types';
+import type { Activity, LineNote, Scene, Verdict } from '../../club/types';
 import { arenaSaved, saveArena } from '../../progress/arenaStore';
 import type { FriendlyError } from '../../runtime/errorTranslator';
 import { check as checkNames } from '../../runtime/java/checker';
@@ -26,7 +26,9 @@ const fixFile = (n: number): string => FILES[`../../../content/arena/fix/start-$
 export const fixDone = (n: number): boolean => arenaSaved().fixed.includes(String(n + 1));
 
 /** Which program: the driver's, the turret robot's, the autonomous one, or a broken one by number. */
-export type Which = 'code' | 'turret' | 'auto' | number;
+export type Which = 'code' | 'turret' | 'auto' | 'lesson' | number;
+/** The program somebody wrote in a lesson, brought here to drive. */
+export interface FromLesson { id: string; n: number; title: string; source: string; starter: string; lines: LineNote[]; fold: string; driver: boolean }
 export const FRESH = { code: driver, turret, auto };
 
 export interface CodePanel {
@@ -58,7 +60,7 @@ export function createCodePanel(on: {
   toggled(open: boolean): void;
   openFix(n: number): void;
   freeDrive(): void;
-}): CodePanel {
+}, lesson: FromLesson | null = null): CodePanel {
   let shown: { key: string; value: string }[] = [];
   let which: Which = on.drives(), isOpen = false, editing = false, hints = 0, checking = false;
   let code: CodeView | null = null;
@@ -72,9 +74,10 @@ export function createCodePanel(on: {
   const element = el('aside', { class: 'arena-panel', 'aria-label': 'The robot’s Java', hidden: true });
   element.addEventListener('focusout', (e) => { if (!element.contains(e.relatedTarget as Node | null)) editing = false; });
 
-  const fresh = (w: Which = which) => (typeof w === 'number' ? fixFile(w) : FRESH[w]);
-  const saved = (w: Which = which) => (typeof w === 'number' ? arenaSaved().fixes[w + 1] : arenaSaved()[w]) ?? fresh(w);
-  const keep = (text: string) => { if (typeof which === 'number') saveArena({ fixes: { ...arenaSaved().fixes, [which + 1]: text } }); else saveArena({ [which]: text === fresh() ? null : text }); };
+  const fresh = (w: Which = which) => (typeof w === 'number' ? fixFile(w) : w === 'lesson' ? lesson!.source : FRESH[w]);
+  const ofLesson = () => { const kept = arenaSaved().lessons[lesson!.id]; return kept?.from === lesson!.source ? kept.now : undefined; };
+  const saved = (w: Which = which) => (typeof w === 'number' ? arenaSaved().fixes[w + 1] : w === 'lesson' ? ofLesson() : arenaSaved()[w]) ?? fresh(w);
+  const keep = (text: string) => { if (which === 'lesson') saveArena({ lessons: { ...arenaSaved().lessons, [lesson!.id]: { from: lesson!.source, now: text } } }); else if (typeof which === 'number') saveArena({ fixes: { ...arenaSaved().fixes, [which + 1]: text } }); else saveArena({ [which]: text === fresh() ? null : text }); };
   const program = (w: Which = which) => (w === which ? code?.getCode() : undefined) ?? saved(w);
   const tab = (text: string, go: 'drive' | 'auto') => el('button', { type: 'button', class: 'btn', text, onclick: () => on.show(go) });
   const tabs = { drive: tab('You drive', 'drive'), auto: tab('Auto', 'auto') };
@@ -82,7 +85,7 @@ export function createCodePanel(on: {
 
   function build(): CodeView {
     if (code) return code;
-    code = createCodeView({ label: 'The robot’s Java', foldAbove: ['driveSpeed =', 'launchPlace ='], foldMore: { after: ['extraThrow =', 'launchSpeed ='], to: 'waitForStart();', text: 'Show more set-up' }, whole: true, onChange: () => code!.error(null), onLine: explain, onRun: run });
+    code = createCodeView({ label: 'The robot’s Java', foldAbove: ['driveSpeed =', 'launchPlace =', ...(lesson ? [lesson.fold] : [])], foldMore: { after: ['extraThrow =', 'launchSpeed ='], to: 'waitForStart();', text: 'Show more set-up' }, whole: true, onChange: () => code!.error(null), onLine: explain, onRun: run });
     code.element.addEventListener('focusin', () => { editing = true; });
     mount(element,
       el('div', { class: 'arena-panel-top' }, title, button('Close', () => open(false, false))),
@@ -95,18 +98,18 @@ export function createCodePanel(on: {
   function show(): void {
     if (!code) return;
     code.setCode(saved(), true);
-    title.textContent = which === 'auto' ? 'The first 30 seconds' : typeof which === 'number' ? `Fix ${which + 1} of ${FIXES.length}` : 'The Java that drives it';
+    title.textContent = which === 'auto' ? 'The first 30 seconds' : which === 'lesson' ? `Your code from lesson ${lesson!.n}` : typeof which === 'number' ? `Fix ${which + 1} of ${FIXES.length}` : 'The Java that drives it';
     checkButton.hidden = hintButton.hidden = task.hidden = typeof which !== 'number';
-    tabRow.hidden = typeof which === 'number';
+    tabRow.hidden = typeof which === 'number' || which === 'lesson';
     tabs.drive.setAttribute('aria-pressed', String(which !== 'auto')); tabs.auto.setAttribute('aria-pressed', String(which === 'auto'));
     hints = 0;
-    if (typeof which === 'number') { paintTask(); mount(told, el('p', { text: `Drive it first. ${FIXES[which]!.try}` })); } else mount(told, el('p', { text: which === 'auto' ? words.code.auto : words.code.intro }));
+    if (typeof which === 'number') { paintTask(); mount(told, el('p', { text: `Drive it first. ${FIXES[which]!.try}` })); } else mount(told, el('p', { text: which === 'auto' ? words.code.auto : which === 'lesson' ? words.code.lesson : words.code.intro }));
   }
 
   function explain(line: number): void {
     const text = (code?.lineText(line) ?? '').trim();
     if (/^\/\/|^$/.test(text)) { mount(told, el('p', { text: text ? text.replace(/^\/\/\s*/, '') : words.code.blank })); return; }
-    const says = typeof which !== 'number' ? (which === 'auto' ? words.autoLines : which === 'turret' ? [...words.turretLines, ...words.lines] : words.lines).find((l) => text.includes(l.match))?.says ?? explainLine(text, shared) : explainLine(text, fixWords.lines, shared);
+    const says = which === 'lesson' ? explainLine(text, lesson!.lines, shared) : typeof which !== 'number' ? (which === 'auto' ? words.autoLines : which === 'turret' ? [...words.turretLines, ...words.lines] : words.lines).find((l) => text.includes(l.match))?.says ?? explainLine(text, shared) : explainLine(text, fixWords.lines, shared);
     mount(told, el('p', { class: 'arena-line', text: `Line ${line}` }), el('p', { text: says ?? words.code.yours }));
   }
   function showError(e: FriendlyError): void {
@@ -119,7 +122,7 @@ export function createCodePanel(on: {
     if (wrong) { showError(wrong); return; }
     keep(text);
     editing = false;
-    mount(told, el('p', { text: which === 'auto' ? 'Watch it. Nobody is driving now, only your code.' : 'Running on your robot now. Drive it and see.' }));
+    mount(told, el('p', { text: which === 'auto' || which === 'lesson' && !lesson!.driver ? 'Watch it. Nobody is driving now, only your code.' : 'Running on your robot now. Drive it and see.' }));
     on.running();
   }
   function putBack(): void {

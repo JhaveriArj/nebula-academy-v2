@@ -18,6 +18,8 @@ interface Saved {
   /** The first drive has been offered. */
   met: boolean;
   ghosts: Record<string, Ghost>;
+  /** A lesson's program after it was changed in here, with the one it began from. The lesson's own copy is never touched. */
+  lessons: Record<string, { from: string; now: string }>;
 }
 const KEY = 'nebula.arena.v1';
 const MAX_CODE = 40_000;
@@ -37,7 +39,7 @@ export const PAGE_KEYS: readonly string[] = ['c', 'm', 'v', 'p', 'Escape', 'Tab'
 
 /** Takes only known fields of the right kind, so an edited save cannot break the page. */
 export function readArena(raw: unknown): Saved {
-  const out: Saved = { camera: 'chase', muted: false, volume: 0.8, code: null, auto: null, turret: null, best: {}, keys: {}, fixes: {}, fixed: [], make: 'quick', make2: 'steady', level: 'easy', help: true, met: false, ghosts: {} };
+  const out: Saved = { camera: 'chase', muted: false, volume: 0.8, code: null, auto: null, turret: null, best: {}, keys: {}, fixes: {}, fixed: [], make: 'quick', make2: 'steady', level: 'easy', help: true, met: false, ghosts: {}, lessons: {} };
   if (typeof raw !== 'object' || raw === null) return out;
   const from = raw as Record<string, unknown>, { camera, best, keys, fixes, fixed } = from;
   const each = (of: unknown): [string, unknown][] => (typeof of === 'object' && of !== null ? Object.entries(of) : []);
@@ -53,6 +55,7 @@ export function readArena(raw: unknown): Saved {
     const g = v as Ghost | null;
     if (typeof g?.make === 'string' && Array.isArray(g.at) && g.at.length <= MAX_GHOST && g.at.every((n) => Number.isFinite(n))) out.ghosts[k] = { make: g.make, at: g.at };
   }
+  for (const [k, v] of each(from.lessons)) { const l = v as Saved['lessons'][string] | null; if (typeof l?.from === 'string' && typeof l.now === 'string' && l.from.length <= MAX_CODE && l.now.length <= MAX_CODE) out.lessons[k] = { from: l.from, now: l.now }; }
   for (const [k, v] of each(best)) if (typeof v === 'number' && Number.isFinite(v) && v >= 0) out.best[k] = v;
   for (const [k, v] of each(keys)) if (k in FIRST_KEYS && typeof v === 'string' && v.length > 0 && v.length <= 20) out.keys[k as Control] = v;
   for (const [k, v] of each(fixes)) if (typeof v === 'string' && v.length <= MAX_CODE) out.fixes[k] = v;
@@ -100,4 +103,6 @@ export function setArenaKey(control: Control, key: string): boolean {
 export const LEFT_KEYS = { ...FIRST_KEYS, left_up: ['w'], left_down: ['s'], right_left: ['q'], right_right: ['e'] } as Readonly<Record<Control, readonly string[]>>;
 const none = Object.fromEntries(Object.keys(FIRST_KEYS).map((c) => [c, []])) as unknown as Record<Control, readonly string[]>;
 export const RIGHT_KEYS: Readonly<Record<Control, readonly string[]>> = { ...none, left_up: ['ArrowUp'], left_down: ['ArrowDown'], left_left: ['ArrowLeft'], left_right: ['ArrowRight'], right_left: [',', '<'], right_right: ['.', '>'], right_trigger: ['/', '?'], left_trigger: ["'", '"'] };
+/** A program that works each side with its own stick has the right stick on the up and down arrows, as in the lessons. */
+export const tankKeys = (): Record<Control, readonly string[]> => { const k = arenaKeys(), not = (c: Control) => k[c].filter((x) => x !== 'ArrowUp' && x !== 'ArrowDown'); return { ...k, left_up: not('left_up'), left_down: not('left_down'), right_up: ['ArrowUp'], right_down: ['ArrowDown'] }; };
 export const resetArenaKeys = (): void => saveArena({ keys: {} });

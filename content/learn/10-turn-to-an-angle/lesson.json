@@ -146,7 +146,7 @@
  },
  "build": {
   "title": "Write the loop yourself",
-  "ask": "Here is the code that only watches the clock. Take out sleep and use a while loop, so the robot faces left with any battery.",
+  "ask": "Here is the code that only watches the clock. Take out sleep and use a while loop, so the robot faces left with any battery. The name yaw is already made, at the top.",
   "code": "start.java",
   "trials": [
    {
@@ -305,6 +305,13 @@
  "end": {
   "learned": "You just learned to turn until a sensor says stop.",
   "next": "Next you will use it to drive an exact distance, by asking the wheels instead of the clock.",
+  "arena": {
+   "says": "The arena's robot is heavier, but your loop still asks the sensor. Watch it turn.",
+   "start": {
+    "x": 60,
+    "y": 100
+   }
+  },
   "practice": [
    {
     "title": "Too fast to stop",

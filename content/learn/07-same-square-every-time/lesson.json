@@ -165,7 +165,7 @@
  },
  "build": {
   "title": "Finish the square",
-  "ask": "Sides 1 and 2 are done. Write sides 3 and 4, using the names, so the robot ends where it began.",
+  "ask": "Sides 1 and 2 are done. Copy side 2 to make sides 3 and 4, so the robot ends where it began.",
   "code": "start.java",
   "goals": [
    {
@@ -359,6 +359,9 @@
  "end": {
   "learned": "You just learned to build a route you can change with one edit.",
   "next": "Next you will use it to write code that chooses what to do by itself.",
+  "arena": {
+   "says": "Watch your square on the arena floor. The robot is heavier there, so look at where it ends."
+  },
   "practice": [
    {
     "title": "Bigger, and the other way",

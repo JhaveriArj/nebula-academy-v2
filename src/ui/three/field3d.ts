@@ -6,7 +6,9 @@ import type { Scene as ClubScene } from '../../club/types';
 import type { StageView, ViewName } from '../club/stage';
 import { prefersReducedMotion } from '../dom';
 import { contactShadow, createPainter, dispose, fit, makeRenderer, model, studio, sun } from './base';
+import { makePlace } from '../arena/place';
 import { dress, loadGrain } from './materials';
+import { makeNebula } from './nebula';
 
 /* The practice field in 3D. It draws only when something changed, so it costs nothing while
    someone reads or types. Metres; the simulator's centimetres go through at(). */
@@ -24,7 +26,7 @@ export async function createField3d(host: HTMLElement, scene: ClubScene, onGiveU
   // Out of sight until stage.ts fades it in over the flat field.
   renderer.domElement.dataset.live = '';
   renderer.domElement.style.opacity = '0';
-  renderer.toneMappingExposure = 1.0;
+  renderer.toneMappingExposure = 1.1;
   let loaded;
   try {
     const grain = await loadGrain(renderer);
@@ -41,27 +43,26 @@ export async function createField3d(host: HTMLElement, scene: ClubScene, onGiveU
   }
   const [field, robot, ballModel, light] = loaded;
   const world = new THREE.Scene();
-  world.background = token('--sky-2');
+  // The arena's sky, floor and colored light, turned down so the robot and its path are what you notice.
+  const sky = makeNebula(renderer, { size: 512, glow: 0.6 });
+  world.background = sky.texture;
   const haze = new THREE.Fog(token('--sky-2'), 7, 15);
   world.environment = light;
-  world.environmentIntensity = 0.36;
-  const key = sun(2.9, 2.9, 0xfff1df);
-  const fill = new THREE.DirectionalLight(0x9fc0ff, 0.5);
-  fill.position.set(4, 3, 3);
-  const rim = new THREE.DirectionalLight(0xff9a5c, 0.35);
-  rim.position.set(3, 1.6, -4);
-  // The hall floor around the field, so it does not float in the dark.
-  const hall = new THREE.Mesh(new THREE.CircleGeometry(14, 48), new THREE.MeshStandardMaterial({ color: 0x2a3038, roughness: 0.6 }));
-  hall.rotation.x = -Math.PI / 2;
-  hall.position.y = -0.016;
-  hall.receiveShadow = true;
+  world.environmentIntensity = 0.5;
+  const key = sun(3.3, 2.9, 0xfff3e4);
+  const glow = ([[0xff3d7f, 6, -3.4, 1.8, 0.6], [0x3f7dff, 6, 3.4, 1.8, -0.6], [0x8a5cff, 9, 0, 2.4, -4]] as const).map(([color, power, x, y, z]) => {
+    const lamp = new THREE.PointLight(color, power, 8, 1.8);
+    lamp.position.set(x, y, z);
+    return lamp;
+  });
+  const hall = makePlace(true, true).group;
   // Everything but the wheels rides on the springs.
   const sprung = new THREE.Group();
   sprung.add(...[...robot.scene.children].filter((o) => !o.name.startsWith('wheel')));
   const patch = contactShadow(0.42, 0.44);
   patch.position.y = 0.0025;
   robot.scene.add(sprung, patch);
-  world.add(new THREE.HemisphereLight(0xdfe9ff, 0x6b5f55, 1.1), key, fill, rim, hall, field.scene, robot.scene);
+  world.add(new THREE.HemisphereLight(0xcfd8ff, 0x4a3f60, 1.05), key, ...glow, hall, field.scene, robot.scene);
 
   const part = (name: string) => robot.scene.getObjectByName(name) ?? null;
   const wheels = [['wheel_fl', 'frontLeft', 'leftDrive'], ['wheel_bl', 'backLeft', 'leftDrive'], ['wheel_fr', 'frontRight', 'rightDrive'], ['wheel_br', 'backRight', 'rightDrive']]
@@ -271,7 +272,7 @@ export async function createField3d(host: HTMLElement, scene: ClubScene, onGiveU
       draw();
     },
     setView(next) { view = next; aim(); draw(); },
-    destroy() { gone = true; cancelAnimationFrame(spring.raf); unfit(); dispose(world, renderer); },
+    destroy() { gone = true; cancelAnimationFrame(spring.raf); unfit(); sky.dispose(); dispose(world, renderer); },
   };
 }
 

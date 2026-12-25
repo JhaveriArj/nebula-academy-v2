@@ -70,7 +70,7 @@
  },
  "change": {
   "title": "Get it to the box",
-  "ask": "Change one number so the robot stops in the orange box.",
+  "ask": "Change one number so the robot stops in the orange box. Click a number in the code and type a new one.",
   "code": "show.java",
   "goals": [
    {
@@ -286,6 +286,9 @@
  "end": {
   "learned": "You just learned to set the power and the time of a move.",
   "next": "Next you will use it to put moves in order, like a story.",
+  "arena": {
+   "says": "Your code can drive a robot in the full arena. Go and watch it."
+  },
   "practice": [
    {
     "title": "Slow and gentle",

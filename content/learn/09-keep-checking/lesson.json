@@ -34,7 +34,7 @@
    },
    {
     "code": "&&",
-    "says": "And also..."
+    "says": "And also. Both answers have to be yes."
    },
    {
     "code": "...getDistance(...) > 80",
@@ -362,6 +362,13 @@
  "end": {
   "learned": "You just learned to repeat lines until a sensor says stop.",
   "next": "Next you will use it to turn the robot to an exact direction.",
+  "arena": {
+   "says": "There is a real drive ahead of it this time. Watch it stop before the wall.",
+   "start": {
+    "x": 60,
+    "y": 60
+   }
+  },
   "practice": [
    {
     "title": "Count to four",

@@ -33,6 +33,18 @@ export interface Practice extends Task { card: string }
 /** Something to do away from the screen, ticked off by hand. Nothing is saved. */
 export interface Checklist { title: string; says?: string; items: string[]; note?: string }
 
+/** The finished program, driving the arena's robot. Left out where it would show nothing new. */
+export interface ArenaTry {
+  /** What the last step says about it. */
+  says: string;
+  /** The hint by the robot. Left out when the arena's own hints fit, as with a program that launches. */
+  next?: string;
+  /** Where to begin, when the lesson's own spot has no room. In centimeters, like a scene. */
+  start?: { x: number; y: number; headingDeg?: number };
+  /** Balls on the floor, for a program that picks up. */
+  balls?: boolean;
+}
+
 export interface LearnLesson {
   id: string;
   minutes: number;
@@ -47,7 +59,7 @@ export interface LearnLesson {
   guess: Question & { title: string; says: string; rows: { code: string; says: string }[]; code: string; trial?: Partial<Trial>; saw: string };
   change: Task;
   build: Task & { small: SmallerStep; worked: { code: string; says: string } };
-  end: { learned: string; next: string; list?: Checklist; practice: Practice[] };
+  end: { learned: string; next: string; list?: Checklist; practice: Practice[]; arena?: ArenaTry };
   lines: LineNote[];
   /** Lines on show that a later lesson teaches, each with a short tag. */
   notYet?: LineNote[];

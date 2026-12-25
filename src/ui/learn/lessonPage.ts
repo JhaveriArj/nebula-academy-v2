@@ -8,6 +8,7 @@ import { learnDraft, learnPassed, learnPassedIds, learnStep, markLearnPassed, op
 import { createBench } from '../club/bench';
 import { el, mount, prefersReducedMotion } from '../dom';
 import { createDial } from './dial';
+import { missed, nebula, won } from './nebula';
 import { withWords } from './words';
 
 /* One lesson: Try it, Guess, Change, Build, Done. Straight to the robot, one idea at a time, and
@@ -85,8 +86,8 @@ function build({ stop, lesson, code, lines }: Loaded, review: { from: string; q:
   const words = (text: string) => withWords(text, lesson.words);
   const heading = (text: string) => el('h2', { tabindex: '-1', text });
   /** What happened, why, and what to try, in that order every time. */
-  function told(good: boolean, what: string, why: string | null, then: string | null, ...next: (HTMLElement | null)[]): HTMLElement {
-    return el('div', { class: `told${good ? ' is-good' : ''}` },
+  function told(good: boolean, what: string, why: string | null, then: string | null, helper: HTMLElement | null, ...next: (HTMLElement | null)[]): HTMLElement {
+    return el('div', { class: `told${good ? ' is-good' : ''}` }, helper,
       el('dl', {}, el('dt', { text: good ? 'It worked' : 'What happened' }), el('dd', { text: what }),
         ...(why ? [el('dt', { text: 'Why' }), el('dd', { text: why })] : []), ...(then ? [el('dt', { text: 'Try this' }), el('dd', { text: then })] : [])),
       next.some(Boolean) ? el('div', { class: 'task-next' }, ...next) : null);
@@ -210,14 +211,26 @@ function build({ stop, lesson, code, lines }: Loaded, review: { from: string; q:
       mount(task, heading('Almost there'), el('p', { text: `One thing is left: "${lesson.build.title}".` }), el('div', { class: 'task-next' }, onward('Go and finish it', 3)));
       return;
     }
-    const part1 = after && after.part !== stop.part ? ` Part ${after.part} is called "${course.parts[after.part - 1]!.name}".` : '';
-    mount(task, heading(stop.project ? `Part ${stop.part} done` : 'Lesson done'), el('p', { class: 'learned' }, end.learned, ' ', end.next, part1),
+    const arena = end.arena ? el('section', { class: 'arena-try', 'aria-label': 'Try it in the arena' }, el('div', {}, el('h3', { text: 'Try it in the arena' }), el('p', { text: end.arena.says })), el('a', { class: 'btn', href: `#/drive/${stop.id}`, text: driver ? 'Drive my code' : 'Run my code there' })) : null;
+    mount(task, ...(stop.project ? partEnd() : [heading('Lesson done'), el('p', { class: 'learned' }, end.learned, ' ', end.next)]),
       el('div', { class: 'task-next' },
-        after ? el('a', { class: 'btn btn-go', href: learnHref(after.id), text: `Next: ${after.title}` }) : el('a', { class: 'btn btn-go', href: '#/jobs', text: 'See the team jobs' }),
+        !after ? el('a', { class: 'btn btn-go', href: '#/what-i-can-do', text: 'Print what I can do' }) : null,
+        after ? el('a', { class: 'btn btn-go', href: learnHref(after.id), text: `Next: ${after.title}` }) : el('a', { class: 'btn', href: '#/jobs', text: 'See the team jobs' }),
         el('a', { class: 'btn', href: '#/learn', text: 'All lessons' })),
+      arena,
       end.list ? checklist(end.list) : null,
       ...end.practice.map((p, i) => el('section', { class: 'extra', 'aria-label': `Extra practice: ${p.title}` }, el('h3', { text: `Extra practice: ${p.title}` }), el('p', { text: p.card }),
         el('div', { class: 'task-next' }, button('Try it', () => openPart(`practice-${i}` as LearnPart))))));
+  }
+
+  /** The end of a part: a picture of the next place, everything you can do now, and what comes next. */
+  function partEnd(): HTMLElement[] {
+    const part = course.parts[stop.part - 1]!, next = course.parts[stop.part], art = `${import.meta.env.BASE_URL}art/run-${next ? stop.part : 7}-wide-1900.avif`;
+    return [
+      el('div', { class: 'part-end' }, el('img', { src: art, alt: '', width: '1900', height: '730' }),
+        el('div', {}, el('p', { text: next ? `Part ${part.n} of ${course.parts.length} finished` : 'You finished the course' }), heading(part.name))),
+      el('h3', { text: 'You can now' }), el('ul', { class: 'cans' }, ...course.lessons.filter((l) => l.part === stop.part).map((l) => el('li', { text: l.can }))),
+      el('p', { class: 'learned' }, ...(next ? [el('strong', { text: `Next, part ${next.n}: ${next.name}. ` }), next.says] : [lesson.end.next]))];
   }
 
   function checklist(list: Checklist): HTMLElement {
@@ -242,7 +255,7 @@ function build({ stop, lesson, code, lines }: Loaded, review: { from: string; q:
       v = await check(bench.code.getCode(), scene, activity, code[activity.code]!);
     } catch (e) {
       const slow = e instanceof TookTooLong;
-      mount(message, told(false, slow ? 'Your program was still going, so it was stopped.' : 'The robot did not start.', null, slow ? 'Look for a loop that never ends. Your code is safe.' : 'Your code is safe. Press Run again.'));
+      mount(message, told(false, slow ? 'Your program was still going, so it was stopped.' : 'The robot did not start.', null, slow ? 'Look for a loop that never ends. Your code is safe.' : 'Your code is safe. Press Run again.', null));
       return;
     } finally { busy = false; runButton.textContent = 'Run'; }
     if (step !== here || part !== p) return;
@@ -267,13 +280,14 @@ function build({ stop, lesson, code, lines }: Loaded, review: { from: string; q:
     if (step === 0) {
       const { tryIt } = lesson;
       runButton.classList.remove('btn-go');
-      mount(message, told(false, fill(tryIt.what, facts), fill(tryIt.why, facts), null), el('p', { text: tryIt.next }), el('div', { class: 'task-next' }, onward('Next', 1)));
+      mount(message, told(false, fill(tryIt.what, facts), fill(tryIt.why, facts), null, stop.n === 1 ? nebula('hello') : null), el('p', { text: tryIt.next }), el('div', { class: 'task-next' }, onward('Next', 1)));
       return;
     }
-    mount(task, heading(guess!.correct ? 'Your guess was right' : 'Here is what it did'), told(false, fill(lesson.guess.saw, facts), fill(guess!.says, facts), null, onward('Next: change it', 2)));
+    mount(task, heading(guess!.correct ? 'Your guess was right' : 'Here is what it did'), told(false, fill(lesson.guess.saw, facts), fill(guess!.says, facts), null, nebula(guess!.correct ? 'called' : 'surprise'), onward('Next: change it', 2)));
   }
 
   async function tellWon(p: LearnPart, v: Verdict): Promise<void> {
+    const tries = misses + 1, helper = nebula(won(misses), { tries });
     misses = 0;
     runButton.classList.remove('btn-go');
     if (p === 'build' && markLearnPassed(stop.id)) {
@@ -282,7 +296,7 @@ function build({ stop, lesson, code, lines }: Loaded, review: { from: string; q:
       if (part !== p) return;
     }
     const next = p === 'small' ? button('Back to my code', () => openPart('build'), true) : p === 'change' ? onward('Next: write it yourself', 3) : p === 'build' ? onward('Finish the lesson', 4) : onward('Back to the end of the lesson', 4);
-    mount(message, told(true, v.done, null, null, next, driver ? button('Drive it', toggleDrive) : null));
+    mount(message, told(true, v.done, null, null, helper, next, driver ? button('Drive it', toggleDrive) : null));
   }
 
   function tellMiss(p: LearnPart, v: Verdict): void {
@@ -294,7 +308,7 @@ function build({ stop, lesson, code, lines }: Loaded, review: { from: string; q:
     const { worked } = lesson.build;
     const building = p === 'build';
     mount(message,
-      told(false, say(h?.say ?? v.help!.say), h ? say(h.why) : null, say(h?.attempt ?? v.help!.attempt)),
+      told(false, say(h?.say ?? v.help!.say), h ? say(h.why) : null, say(h?.attempt ?? v.help!.attempt), nebula(missed(v.run.facts, misses), { line: Number(v.run.facts.errorLine) || '' })),
       real ? el('details', { class: 'error' }, el('summary', { text: 'Show the real error' }), el('p', { class: 'error-real', text: real.raw.split('\n')[0]! })) : null,
       building && misses >= WORKED_AFTER ? el('div', { class: 'worked' }, el('p', { text: worked.says }), el('pre', { class: 'snippet', tabindex: '0', 'aria-label': 'A similar program' }, el('code', { text: body(code[worked.code]!) }))) : null,
       building && misses >= SMALLER_AFTER ? el('div', { class: 'task-next' }, button(misses >= WORKED_AFTER ? 'Try the smaller step' : 'Try a smaller step', () => openPart('small'))) : null);
@@ -310,13 +324,13 @@ function build({ stop, lesson, code, lines }: Loaded, review: { from: string; q:
       driveButton.textContent = 'Drive it';
       if (!error) return;
       bench.code.error(error.line);
-      mount(message, told(false, error.headline, null, error.fix ?? 'Look at the line it names.'));
+      mount(message, told(false, error.headline, null, error.fix ?? 'Look at the line it names.', null));
     });
   }
 
   /** One second, then out of the way. */
   function celebrate(): Promise<void> {
-    const cheer = el('div', { class: 'cheer', 'aria-hidden': 'true' }, el('img', { src: `${import.meta.env.BASE_URL}art/m3d-celebrate.webp`, alt: '', height: '640' }), el('p', { text: stop.title }));
+    const cheer = el('div', { class: 'cheer', 'aria-hidden': 'true' }, el('img', { src: `${import.meta.env.BASE_URL}art/m3d-celebrate.webp`, alt: '', height: '640' }), el('p', { text: stop.project ? `Part ${stop.part} finished` : stop.title }));
     document.body.append(cheer);
     if (!prefersReducedMotion()) {
       cheer.querySelector('img')!.animate([{ transform: 'translateY(24%) scale(0.9)' }, { transform: 'translateY(-3%) scale(1.02)', offset: 0.45 }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });

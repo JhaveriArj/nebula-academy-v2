@@ -530,6 +530,10 @@
  "end": {
   "learned": "You just learned to fit a whole driver program into one loop.",
   "next": "Next you will use it to see why long programs need tidy names.",
+  "arena": {
+   "says": "Drive, pick up and launch, all with your own program.",
+   "balls": true
+  },
   "practice": [
    {
     "title": "Slow mode",

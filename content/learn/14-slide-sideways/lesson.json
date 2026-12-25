@@ -121,7 +121,7 @@
  },
  "build": {
   "title": "Forward and sideways together",
-  "ask": "This robot drives forward and ignores the side to side part. Add sideways to each wheel, so one stick does both.",
+  "ask": "This robot drives forward and ignores the side to side part. Add sideways to each wheel, so one stick does both. The + and - signs are the same as in the last program.",
   "code": "start.java",
   "trials": [
    {
@@ -353,6 +353,14 @@
  "end": {
   "learned": "You just learned to slide a robot by mixing four motors.",
   "next": "Next you will use it to drive while the robot tells you what it sees.",
+  "arena": {
+   "says": "Slide your robot round the arena. Your four lines do the mixing.",
+   "next": "Push the left stick sideways to slide",
+   "start": {
+    "x": 60,
+    "y": 60
+   }
+  },
   "practice": [
    {
     "title": "Add the turn",

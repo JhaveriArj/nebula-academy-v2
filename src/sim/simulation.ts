@@ -30,7 +30,7 @@ export const MAX_LINE = 1_000;
 export const TICKS_PER_REV = 537.7; // goBILDA 5203 312 rpm, the common FTC choice
 export const WHEEL_CIRC_CM = 30.16; // 96 mm wheel
 /** Measured in the arena with the quick robot: at these gears it covers the same floor in a second as a lesson's robot. */
-const GENTLE = { pairs: { forward: 0.475, sideways: 0, turn: 0.64 }, four: { forward: 0.56, sideways: 0.57, turn: 0.5 } };
+const GENTLE = { pairs: { forward: 0.475, sideways: 0, turn: 0.64 }, four: { forward: 0.56, sideways: 0.56, turn: 0.5 } };
 export const TICKS_PER_CM = TICKS_PER_REV / WHEEL_CIRC_CM;
 
 /** `club` is the team-style robot: mecanum drive plus an intake, a two-wheel launcher, a feeder

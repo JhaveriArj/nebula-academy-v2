@@ -34,7 +34,7 @@
  },
  "guess": {
   "title": "Names for moves",
-  "says": "A [[method]] is a group of lines with a name. To run it, you [[call]] it.",
+  "says": "A [[method]] is a group of lines with a name. The word [[void]] starts one. To run it, you [[call]] it.",
   "rows": [
    {
     "code": "void turnLeft() { ... }",
@@ -330,6 +330,9 @@
  "end": {
   "learned": "You just learned to give a group of lines a name.",
   "next": "Next you will use it to write one method that can drive any distance.",
+  "arena": {
+   "says": "Your methods work in the arena too. Watch each one take its turn."
+  },
   "practice": [
    {
     "title": "A square in four lines",

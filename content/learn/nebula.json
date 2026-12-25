@@ -1,0 +1,15 @@
+{
+  "hello": { "pose": "wave", "says": "Hi, I am Nebula. I will tell you what I see." },
+  "called": { "pose": "celebrate", "says": "You called it before it moved." },
+  "surprise": { "pose": "think", "says": "A guess that misses still teaches you something." },
+  "firstTry": { "pose": "celebrate", "says": "First try. I saw that." },
+  "fixed": { "pose": "celebrate", "says": "You changed it, ran it, and fixed it. That is the job." },
+  "longWay": { "pose": "celebrate", "says": "{tries} runs, and you did not quit." },
+  "unread": { "pose": "confused", "says": "I could not read line {line}." },
+  "crash": { "pose": "confused", "says": "I got as far as line {line}, then I got lost." },
+  "forever": { "pose": "confused", "says": "I would still be going now." },
+  "wall": { "pose": "confused", "says": "The robot met a wall." },
+  "still": { "pose": "think", "says": "The robot waited, but no line told it to move." },
+  "again": { "pose": "think", "says": "The robot did what the code said. Now change one thing." },
+  "stuck": { "pose": "point", "says": "Press Hint. It is there to be used." }
+}

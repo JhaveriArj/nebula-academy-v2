@@ -29,7 +29,7 @@
   "code": "broken-show.java",
   "what": "Nothing moved. Java stopped at line {errorLine}.",
   "why": "The end of line {errorLine} is missing a small mark that every line needs. Java could not tell where the line ended.",
-  "next": "A message like that is good news. It tells you which line to look at."
+  "next": "A message like that is good news. It tells you which line to look at. The lines are numbered down the left side of the code."
  },
  "guess": {
   "title": "Java reads everything first",

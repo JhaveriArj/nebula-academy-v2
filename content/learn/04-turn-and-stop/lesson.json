@@ -136,7 +136,7 @@
  },
  "build": {
   "title": "Put the drive in order",
-  "ask": "Every group is right, but the order is wrong. Move the groups so the robot drives up the field, turns left and stops in the zone.",
+  "ask": "Every group is right, but the order is wrong. Cut and paste whole groups, so the robot drives up the field, turns left and stops in the zone.",
   "code": "start.java",
   "goals": [
    {
@@ -344,6 +344,9 @@
  "end": {
   "learned": "You just learned to build a whole path from moves you know.",
   "next": "Next you will use it to make that path quicker to tune, by giving your numbers names.",
+  "arena": {
+   "says": "Your path fits the arena too. Watch the robot park with nobody at the controls."
+  },
   "practice": [
    {
     "title": "Ready for the driver",

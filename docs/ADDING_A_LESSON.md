@@ -55,6 +55,13 @@ Every lesson has the same five, so nobody has to learn how a lesson works twice.
 5. **Done** (`end`): what they learned, what they will use it for next, and extra practice. A `list` is
    for jobs away from the screen.
 
+`end.arena` puts "Try it in the arena" under the end of the lesson. It runs the learner's own finished program at
+`#/drive/<id>`, on the arena's robot, geared down to lesson speed. `says` is the sentence beside the button, `next` is
+the hint by the robot, `start` is another place to begin if the lesson's own has no room, and `balls` puts balls on the
+floor. Leave it out when the arena would show nothing new. `tests/arena-lessons.test.ts` drives every one of them.
+
+Nebula's lines after a run are in `content/learn/nebula.json`. `src/ui/learn/nebula.ts` picks one from what the run did.
+
 `words` are the new words, marked `[[like this]]` in a sentence. A tap opens the meaning. They
 also make up the glossary.
 

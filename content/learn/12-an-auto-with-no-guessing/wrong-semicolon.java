@@ -34,7 +34,7 @@ public class AnAutoWithNoGuessing extends LinearOpMode {
             rightDrive.setPower(0.5);
         }
 
-        // Turn left until yaw is 90.
+        // Turn left. It rolls on a little, so stop at 88.
         while (opModeIsActive() && yaw < 88); {
             leftDrive.setPower(-0.3);
             rightDrive.setPower(0.3);

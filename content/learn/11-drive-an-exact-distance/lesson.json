@@ -41,7 +41,7 @@
   "rows": [
    {
     "code": "leftDrive.getCurrentPosition()",
-    "says": "How many ticks so far?"
+    "says": "How many ticks so far? Both sides turn together, so one is enough."
    },
    {
     "code": "while (... < 1000)",
@@ -337,6 +337,9 @@
  "end": {
   "learned": "You just learned to measure a drive with the wheels.",
   "next": "Next you will use it to build an auto that never guesses.",
+  "arena": {
+   "says": "The wheels do the measuring in there too. Watch where it stops."
+  },
   "practice": [
    {
     "title": "Ask for centimeters",

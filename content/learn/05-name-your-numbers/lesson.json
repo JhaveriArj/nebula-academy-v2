@@ -134,7 +134,7 @@
  },
  "build": {
   "title": "Name the parking time",
-  "ask": "This robot parks with a full battery but not with a tired one. Make a name for the time, use it in sleep, then pick a number that works for both.",
+  "ask": "A tired battery makes a robot slower, so this one stops short of the zone. Make a name for the time, use it in sleep, then pick a number that works for both.",
   "code": "start.java",
   "trials": [
    {
@@ -340,6 +340,9 @@
  "end": {
   "learned": "You just learned to give a number a name.",
   "next": "Next you will use it to let the robot work out its own time.",
+  "arena": {
+   "says": "Watch it park. Then change one of your named numbers in there and run it again."
+  },
   "practice": [
    {
     "title": "The wrong kind of number",

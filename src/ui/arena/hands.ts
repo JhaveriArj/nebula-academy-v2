@@ -39,7 +39,7 @@ export function createHands(options: {
   let mine = new Map<string, Control>();
   const keysChanged = () => { mine = new Map(Object.entries(options.keys()).flatMap(([c, ks]) => ks.map((k) => [k, c as Control] as const))); down.clear(); };
   keysChanged();
-  let jobs: Jobs = { launch: 'right_trigger', slow: 'left_trigger', more: [], sticks: { left: true, right: true } };
+  let jobs: Jobs = { launch: 'right_trigger', slow: 'left_trigger', more: [], sticks: { left: true, right: true }, tank: false, lesson: false, uses: { launch: true, slow: true } };
   let kind: HandKind = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches ? 'touch' : 'keys';
   const busyWith = (t: EventTarget | null) => !!(t as HTMLElement | null)?.closest?.('.cm-editor, input, textarea, dialog');
   const press = (e: KeyboardEvent) => {
@@ -84,12 +84,13 @@ export function createHands(options: {
   const holds = el('div', { class: 'arena-holds' });
   const paintHolds = () => {
     held.clear();
+    touch.querySelectorAll('.arena-stick').forEach((s, i) => { const name = jobs.tank ? ['Left wheels', 'Right wheels'][i]! : ['Drive', 'Turn'][i]!; s.setAttribute('aria-label', name); s.querySelector('.arena-stick-name')!.textContent = name; });
     // The first program's other buttons are switches a thumb can do without. Your own program may need them.
     const more = jobs.launch === 'right_trigger' ? [] : jobs.more.slice(0, 3);
-    holds.replaceChildren(...more.map((b) => hold(b, CONTROL_NAMES[b])), hold('launch', 'Launch'), hold('slow', 'Slow'));
+    holds.replaceChildren(...more.map((b) => hold(b, CONTROL_NAMES[b])), ...(jobs.lesson && !jobs.uses.launch ? [] : [hold('launch', 'Launch')]), ...(jobs.lesson && !jobs.uses.slow ? [] : [hold('slow', 'Slow')]));
   };
-  paintHolds();
   const touch = el('div', { class: 'arena-touch' }, stick(drive, 'Drive', 'left'), holds, stick(spin, 'Turn', 'right'));
+  paintHolds();
 
   addEventListener('keydown', press);
   addEventListener('keyup', lift);

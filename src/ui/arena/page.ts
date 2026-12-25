@@ -3,14 +3,17 @@ import words from '../../../content/arena/arena.json';
 import type { FriendlyError } from '../../runtime/errorTranslator';
 import type { Make } from '../../sim/arena/builds';
 import type { Level } from '../../sim/arena/rival';
+import { lessonSetup } from '../../sim/arena/lesson';
 import { hasTwo, isDrill, isMatch, launchSpot, whatNext, type Phase, type RoundId } from '../../sim/arena/rounds';
 import { INNER, LAUNCHER, loadPhysics, type ArenaEvent } from '../../sim/arena/world';
-import { arenaKeys, arenaSaved, LEFT_KEYS, offerBest, RIGHT_KEYS, saveArena } from '../../progress/arenaStore';
+import { arenaKeys, arenaSaved, LEFT_KEYS, offerBest, RIGHT_KEYS, saveArena, tankKeys } from '../../progress/arenaStore';
+import { learnHref, lessonFor, loadLearn } from '../../learn/course';
+import { learnDraft, nextLearn } from '../../progress/store';
 import { emptyGamepad } from '../../sim/simulation';
 import { el, mount, prefersReducedMotion } from '../dom';
 import { icon } from '../icons';
 import { hasGpu } from '../three/capable';
-import { createCodePanel, FIXES, FRESH, type Which } from './codePanel';
+import { createCodePanel, FIXES, FRESH, type FromLesson, type Which } from './codePanel';
 import { controlRows, moreRows, namesFor } from './controls';
 import { createGame } from './game';
 import { createHands } from './hands';
@@ -27,12 +30,19 @@ import { CAMERAS, createView, type CameraName } from './view';
 const CAMERA_NAMES: Record<CameraName, string> = { chase: 'Behind the robot', driver: 'Driver’s spot', top: 'From above', film: 'From the stands' };
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
-export async function arenaPage(): Promise<HTMLElement> {
+/** `from` is a lesson whose finished program drives the robot. */
+export async function arenaPage(from: string | null = null): Promise<HTMLElement> {
   const page = el('div', { class: 'arena' });
   if (!hasGpu()) {
     mount(page, el('div', { class: 'arena-sorry' }, el('h1', { text: 'This browser cannot draw the arena' }), el('p', { text: 'The arena needs a graphics chip that this browser cannot reach. The lessons work here, and so does the scored run.' }), el('div', { class: 'arena-buttons' }, el('a', { class: 'btn btn-go', href: '#/learn', text: 'Go to the lessons' }), el('a', { class: 'btn', href: '#/drive/scored-run', text: 'Watch a scored run' }))));
     return page;
   }
+
+  const loaded = from && lessonFor(from) ? await loadLearn(from) : null, tryIt = loaded?.lesson.end.arena;
+  const lesson: FromLesson | null = loaded && tryIt ? {
+    id: loaded.stop.id, n: loaded.stop.n, title: loaded.stop.title, starter: loaded.code[loaded.lesson.build.code]!, source: learnDraft(loaded.stop.id, 'build') ?? loaded.code[loaded.lesson.build.code]!,
+    lines: [...loaded.lesson.lines, ...loaded.lines], fold: loaded.lesson.fold ?? 'waitForStart', driver: loaded.lesson.scene.period === 'driver',
+  } : null;
 
   /* ---------------------------------------------------------------- what is on the screen */
   const stage = el('div', { class: 'arena-stage' });
@@ -59,10 +69,11 @@ export async function arenaPage(): Promise<HTMLElement> {
   const menuTool = tool('Menu', 'Esc', icon('lessons', 20), () => openMenu());
   const tools = el('div', { class: 'arena-tools' }, codeTool.b, whyTool.b, replayTool.b, cameraTool.b, menuTool.b);
   whyTool.b.setAttribute('aria-label', 'Why did it do that?');
+  const readout = el('dl', { class: 'arena-readout', 'aria-label': 'The driver’s screen', hidden: true });
   const paused = el('p', { class: 'arena-paused', text: 'Paused while you change the code. Run it to carry on.', hidden: true });
   const loading = el('div', { class: 'arena-loading', role: 'status' }, el('p', { text: 'Opening the arena' }), el('span'));
 
-  const main = el('div', { class: 'arena-main' }, stage, el('h1', { class: 'sr-only', text: 'The arena' }), board, say, shout, holding, holding2, how, tools, paused, loading, aloud);
+  const main = el('div', { class: 'arena-main' }, stage, el('h1', { class: 'sr-only', text: 'The arena' }), board, say, shout, holding, holding2, how, readout, tools, paused, loading, aloud);
 
   /* ---------------------------------------------------------------- the game */
   const sound = createSound(arenaSaved().muted, arenaSaved().volume);
@@ -70,26 +81,27 @@ export async function arenaPage(): Promise<HTMLElement> {
   let round: RoundWords = ROUNDS.find((r) => r.id === 'free')!;
   const drives = () => (arenaSaved().make === 'turret' ? 'turret' as const : 'code' as const);
   const panel = createCodePanel({
-    run(source, which) { if (which !== 'auto') return runOn(source); const wrong = game.setAuto(source); if (!wrong) begin('full', 'auto'); return wrong; },
+    run(source, which) { if (which === 'lesson') { const wrong = runOn(source); if (!wrong) begin('free', 'lesson'); return wrong; } if (which !== 'auto') return runOn(source); const wrong = game.setAuto(source); if (!wrong) begin('full', 'auto'); return wrong; },
     drives, show: (to) => panel.load(to === 'auto' ? 'auto' : drives()),
     running() { tell('Your code is running', 1500, 'good'); stage.focus({ preventScroll: true }); },
     closed() { stage.focus({ preventScroll: true }); },
     toggled(open) { page.classList.toggle('has-code', open); codeTool.b.setAttribute('aria-expanded', String(open)); },
     openFix, freeDrive: () => begin('free'),
-  });
+  }, lesson);
   mount(page, main, panel.element);
   /** With two players, the first controller is player 2's when there is only one, so player 1 keeps the keyboard. */
   const padCount = () => (typeof navigator.getGamepads === 'function' ? [...navigator.getGamepads()].filter((p) => p?.connected && p.buttons.length > 9).length : 0);
   const two = () => hasTwo(round.id);
   const listening = () => !menuOpen && !panel.editing && !look.open;
-  const hands = createHands({ listening, keys: () => (two() ? LEFT_KEYS : arenaKeys()), pad: () => (two() && padCount() < 2 ? 9 : 0) });
+  let jobs = jobsOf(lesson?.source ?? panel.program(), !!lesson);
+  const hands = createHands({ listening, keys: () => (two() ? LEFT_KEYS : jobs.tank ? tankKeys() : arenaKeys()), pad: () => (two() && padCount() < 2 ? 9 : 0) });
   const hands2 = createHands({ listening: () => listening() && two(), keys: () => RIGHT_KEYS, pad: () => (padCount() < 2 ? 0 : 1) });
   main.append(hands.touch);
 
   /* Looking back at the last few seconds. */
   const look = createLook({
-    line: (n, inAuto) => panel.program(inAuto ? 'auto' : typeof panel.which === 'number' ? panel.which : drives()).split('\n')[n - 1] ?? '',
-    showLine(n, inAuto) { if (typeof panel.which !== 'number') panel.load(inAuto ? 'auto' : drives()); panel.point(n); },
+    line: (n, inAuto) => panel.program(inAuto ? 'auto' : typeof panel.which === 'number' || panel.which === 'lesson' ? panel.which : drives()).split('\n')[n - 1] ?? '',
+    showLine(n, inAuto) { if (typeof panel.which !== 'number' && panel.which !== 'lesson') panel.load(inAuto ? 'auto' : drives()); panel.point(n); },
     canvas: () => view.canvas,
     camera: (film) => view.camera(film ? 'film' : two() ? 'driver' : camera),
     size: (px) => { stage.style.bottom = `${px + 12}px`; },
@@ -124,7 +136,7 @@ export async function arenaPage(): Promise<HTMLElement> {
   }
 
   const [rapier, view] = await Promise.all([loadPhysics(), createView(stage, () => game.arena, () => tell('This computer is slow at 3D, so the picture is at its lowest detail.', 6000))]);
-  const game = createGame(rapier, { event: happened, phase: changed, over: finished, broke: (e) => { if (game.round.phase !== 'driver') panel.load('auto'); panel.broke(e); }, count(n) { if (n > 0) { yell(String(n)); sound.play('count'); } else { yell('Go'); sound.play('go'); } } });
+  const game = createGame(rapier, { event: happened, phase: changed, over: finished, broke: (e) => { if (panel.which === 'lesson') { if (e) panel.broke(e); else lessonOver(); return; } if (game.round.phase !== 'driver') panel.load('auto'); panel.broke(e); }, count(n) { if (n > 0) { yell(String(n)); sound.play('count'); } else { yell('Go'); sound.play('go'); } } });
 
   function happened(e: ArenaEvent): void {
     view.happened(e);
@@ -141,11 +153,10 @@ export async function arenaPage(): Promise<HTMLElement> {
   }
 
   /* ---------------------------------------------------------------- rounds */
-  let jobs = jobsOf(panel.program());
   /** Puts this Java on the robot, and points the controls at what it reads. */
   function runOn(source: string): FriendlyError | null {
     const wrong = game.run(source);
-    if (!wrong) { jobs = jobsOf(source); hands.jobs(jobs); howKind = ''; }
+    if (!wrong) { jobs = jobsOf(source, panel.which === 'lesson'); hands.jobs(jobs); hands.keysChanged(); howKind = ''; }
     return wrong;
   }
   function openFix(n: number): void {
@@ -155,13 +166,17 @@ export async function arenaPage(): Promise<HTMLElement> {
   /** A saved program with a mistake in it never stops a round from starting. */
   function loadPrograms(which: Which): void {
     const mine = which === 'auto' ? drives() : which;
-    if (runOn(panel.program(mine)) && typeof mine !== 'number') { runOn(FRESH[mine]); tell('Your saved code has an error, so the first program is running.', 5000); }
+    const ours = mine === 'lesson' ? lesson : null;
+    game.lesson(ours && { pairs: loaded!.lesson.scene.robot === 'tank', gentle: !ours.driver, count: !ours.driver });
+    if (runOn(panel.program(mine)) && typeof mine !== 'number') { runOn(mine === 'lesson' ? lesson!.starter : FRESH[mine]); tell('Your saved code has an error, so the first program is running.', 5000); }
     if (game.setAuto(panel.program('auto'))) game.setAuto(FRESH.auto);
     game.setSecond(FRESH[arenaSaved().make2 === 'turret' ? 'turret' : 'code']);
-    game.careful(arenaSaved().help && typeof mine !== 'number');
+    game.careful(arenaSaved().help && typeof mine !== 'number' && mine !== 'lesson');
   }
   function begin(id: RoundId, which: Which = drives()): void {
-    round = ROUNDS.find((r) => r.id === id)!;
+    const mine = which === 'lesson' ? lesson : null;
+    round = mine ? { id, name: `Lesson ${mine.n}`, says: tryIt!.says, ...(mine.driver ? tryIt!.next ? { next: tryIt!.next } : {} : { next: 'Your code is driving' }) } : ROUNDS.find((r) => r.id === id)!;
+    page.classList.toggle('is-watching', !!mine && !mine.driver);
     menuOpen = false;
     restart = false;
     look.stop();
@@ -169,8 +184,8 @@ export async function arenaPage(): Promise<HTMLElement> {
     if (id !== 'first') saveArena({ met: true });
     if (which !== panel.which) { panel.load(which); if (typeof which !== 'number' && which !== 'auto') openCode(false); }
     loadPrograms(which);
-    const saved = arenaSaved(), fix = typeof which === 'number' ? { start: { ...FIXES[which]!.begin, heading: 0 } } : undefined;
-    game.begin(id, { make: saved.make as Make, make2: saved.make2 as Make, level: saved.level as Level }, fix);
+    const saved = arenaSaved(), fix = typeof which === 'number' ? { start: { ...FIXES[which]!.begin, heading: 0 } } : mine ? lessonSetup(loaded!.lesson) : undefined;
+    game.begin(id, { make: mine ? 'quick' : saved.make as Make, make2: saved.make2 as Make, level: saved.level as Level }, fix);
     hands.keysChanged(); hands2.keysChanged();
     view.camera(two() ? 'driver' : camera);
     view.cut();
@@ -179,9 +194,22 @@ export async function arenaPage(): Promise<HTMLElement> {
     track = []; ghost = isDrill(id) ? saved.ghosts[id] ?? null : null;
     howKind = ''; howUntil = Infinity; moved = false;
     page.dataset.round = id;
-    if (isMatch(id)) { yell('3'); sound.play('count'); }
+    if (isMatch(id) || mine && !mine.driver) { yell('3'); sound.play('count'); }
     tell(typeof which === 'number' ? FIXES[which]!.try : round.says, 4200);
     stage.focus({ preventScroll: true });
+  }
+  /** The last line has run and the robot has stopped. */
+  function lessonOver(): void {
+    round = { ...round, next: 'Your code has finished' };
+    const { stop } = loaded!, after = nextLearn(), points = game.arena.score().red.total, s = game.arena.timeS;
+    const button = (text: string, onclick: () => void, go = false) => el('button', { type: 'button', class: go ? 'btn btn-go' : 'btn', text, onclick });
+    sound.play('medal');
+    setTimeout(() => {
+      if (gone || panel.which !== 'lesson' || dialog.open || look.open || game.ready > 0) return;
+      card(el('h2', { text: 'That was your code' }), el('p', { text: `It drove the arena’s robot for ${s.toFixed(1)} seconds, and nobody touched the controls.${points ? ` It scored ${points} points.` : ''}` }),
+        button('Run it again', () => begin('free', 'lesson')), button('Change the code', () => { leaving = true; dialog.close(); openCode(true); }),
+        after ? el('a', { class: 'btn btn-go', href: learnHref(after.id), text: `Next: ${lessonFor(after.id)!.title}` }) : el('a', { class: 'btn btn-go', href: learnHref(stop.id), text: `Back to lesson ${stop.n}` }), button('Free drive', () => begin('free')));
+    }, 900);
   }
   let passed = 0, lastCount = 99, track: number[] = [], ghost: { make: string; at: number[] } | null = null;
   const GHOST_S = 0.1;
@@ -253,10 +281,11 @@ export async function arenaPage(): Promise<HTMLElement> {
     volume.addEventListener('change', () => sound.play('gate'));
     const helpWords = () => `Hold bad throws: ${arenaSaved().help ? 'on' : 'off'}`;
     mount(dialog, el('div', { class: 'arena-menu-top' }, el('h2', { text: 'The arena' }), back),
+      lesson ? el('div', { class: 'arena-buttons' }, el('a', { class: 'btn', href: learnHref(lesson.id), text: `Back to lesson ${lesson.n}` }), button(`Run my code from lesson ${lesson.n}`, () => begin('free', 'lesson'))) : null,
       ...menuBody({ round: round.id, which: panel.which, begin: (id) => begin(id), openFix, robot: start, level: start }),
       el('h3', { text: 'Settings' }),
       el('div', { class: 'arena-buttons' },
-        button(helpWords(), (e) => { saveArena({ help: !arenaSaved().help }); game.careful(arenaSaved().help && typeof panel.which !== 'number'); (e.currentTarget as HTMLElement).textContent = helpWords(); }),
+        button(helpWords(), (e) => { saveArena({ help: !arenaSaved().help }); game.careful(arenaSaved().help && typeof panel.which !== 'number' && panel.which !== 'lesson'); (e.currentTarget as HTMLElement).textContent = helpWords(); }),
         button(`Camera: ${CAMERA_NAMES[camera]}`, (e) => { turnCamera(); (e.currentTarget as HTMLElement).textContent = `Camera: ${CAMERA_NAMES[camera]}`; }),
         soundButton, el('label', { class: 'arena-volume' }, 'Volume', volume)),
       el('p', { text: 'Hold bad throws keeps a ball in the robot until it can go in. Turn it off when you want to aim by yourself.' }),
@@ -383,7 +412,7 @@ export async function arenaPage(): Promise<HTMLElement> {
       under.textContent = part;
       if (next.textContent !== text) { next.textContent = text; holding.classList.toggle('is-held', !!held); }
       pips.forEach((pip, i) => pip.classList.toggle('is-on', i < me.held.length));
-      (holding.firstElementChild as HTMLElement).hidden = !!(marks.gates.length || r.id === 'rings' || r.id === 'lights');
+      (holding.firstElementChild as HTMLElement).hidden = !!(marks.gates.length || r.id === 'rings' || r.id === 'lights' || panel.which === 'lesson' && loaded!.lesson.scene.robot === 'tank');
       holding.firstElementChild!.setAttribute('aria-label', `${me.held.length} of 4 balls in the robot`);
       view.place.board({ red: s.red.total, blue: s.blue.total, clock: time || '★', title: round.name, note: part || (match ? 'You are red' : 'Tip the HIVE') });
     }
@@ -399,7 +428,9 @@ export async function arenaPage(): Promise<HTMLElement> {
     const lines = game.telemetry();
     const nowOn = lines.map((l) => `${l.key}: ${l.value}`).join('\n');
     if (nowOn !== switches) {
-      if (switches && lines.length < 6) { const was = switches.split('\n'); const changed = nowOn.split('\n').filter((l) => !was.includes(l)); if (changed.length === 1) tell(changed[0]!, 1300); }
+      readout.hidden = panel.which !== 'lesson' || !lines.length;
+      if (!readout.hidden) mount(readout, el('div', { class: 'arena-readout-name', text: 'Driver’s screen' }), ...lines.slice(0, 5).map((l) => el('div', {}, el('dt', { text: l.key }), el('dd', { text: l.value }))));
+      else if (switches && lines.length < 6) { const was = switches.split('\n'); const changed = nowOn.split('\n').filter((l) => !was.includes(l)); if (changed.length === 1) tell(changed[0]!, 1300); }
       switches = nowOn;
       panel.telemetry(lines);
     }
@@ -430,7 +461,7 @@ export async function arenaPage(): Promise<HTMLElement> {
     return best;
   }
 
-  begin(arenaSaved().met ? 'free' : 'first');
+  if (lesson) begin('free', 'lesson'); else begin(arenaSaved().met ? 'free' : 'first');
   page.addEventListener('nebula:leave', () => {
     gone = true;
     cancelAnimationFrame(raf);

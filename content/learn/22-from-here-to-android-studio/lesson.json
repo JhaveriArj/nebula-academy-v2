@@ -36,6 +36,10 @@
     "says": "The name your code uses."
    },
    {
+    "code": "hardwareMap.get(DcMotor.class, ...)",
+    "says": "Get a motor from the robot's list."
+   },
+   {
     "code": "\"rightDrive\"",
     "says": "The name on the robot's list. This one picks the motor."
    }

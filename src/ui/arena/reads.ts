@@ -21,10 +21,12 @@ export const keyName = (k: string): string => (k === ' ' ? 'Space' : k.startsWit
 
 /** Launch and Slow each work one button: the triggers for the first program here, or A and the left bumper for
     a program that launches with A, as the lessons do. */
-export interface Jobs { launch: PadButton; slow: PadButton; /** Other buttons the program reads. */ more: PadButton[]; /** Sticks it reads. */ sticks: { left: boolean; right: boolean } }
-export function jobsOf(source: string): Jobs {
+export interface Jobs { launch: PadButton; slow: PadButton; /** Other buttons the program reads. */ more: PadButton[]; /** Sticks it reads. */ sticks: { left: boolean; right: boolean };
+  /** Each stick works the wheels on its own side. */ tank: boolean; /** A lesson's program: only what it reads is on show. */ lesson: boolean; uses: { launch: boolean; slow: boolean } }
+export function jobsOf(source: string, lesson = false): Jobs {
   const has = (b: keyof GamepadState) => readsInput(source, b);
   const launch: PadButton = !has('right_trigger') && has('a') ? 'a' : 'right_trigger';
   const slow: PadButton = !has('left_trigger') && (launch === 'a' || has('left_bumper')) ? 'left_bumper' : 'left_trigger';
-  return { launch, slow, more: BUTTONS.filter((b) => b !== launch && b !== slow && has(b)), sticks: { left: has('left_stick_x') || has('left_stick_y'), right: has('right_stick_x') || has('right_stick_y') } };
+  return { launch, slow, more: BUTTONS.filter((b) => b !== launch && b !== slow && has(b)), sticks: { left: has('left_stick_x') || has('left_stick_y'), right: has('right_stick_x') || has('right_stick_y') },
+    tank: has('left_stick_y') && has('right_stick_y') && !has('left_stick_x') && !has('right_stick_x'), lesson, uses: { launch: has(launch), slow: has(slow) } };
 }

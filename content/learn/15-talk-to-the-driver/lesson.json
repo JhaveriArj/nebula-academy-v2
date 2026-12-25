@@ -29,7 +29,7 @@
  },
  "tryIt": {
   "title": "Driving with no information",
-  "says": "The wall is far across the field, and the driver cannot tell how close the robot is. Press Run and watch the driver's screen.",
+  "says": "The wall is far across the field, and the driver cannot tell how close the robot is. Press Run and watch the driver's screen, under the field.",
   "code": "silent.java",
   "what": "The robot drove, and the driver's screen stayed blank.",
   "why": "Nothing in the code sends a message.",
@@ -300,6 +300,14 @@
  "end": {
   "learned": "You just learned to put live numbers on the driver's screen.",
   "next": "Next you will use it to know when a launcher is ready.",
+  "arena": {
+   "says": "Drive around and watch the distance change on the driver's screen.",
+   "next": "Drive at a wall and watch the number",
+   "start": {
+    "x": 60,
+    "y": 60
+   }
+  },
   "practice": [
    {
     "title": "Say it in words",

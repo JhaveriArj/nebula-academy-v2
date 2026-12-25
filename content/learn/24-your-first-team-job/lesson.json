@@ -305,9 +305,12 @@
  "end": {
   "learned": "You just learned to change a team program without breaking it.",
   "next": "You have finished the course. Pick a real job, and ask your code lead if you can take it.",
+  "arena": {
+   "says": "Run the team auto with your change in it, in front of the crowd."
+  },
   "list": {
    "title": "Share your change",
-   "says": "Most teams keep their code on [[GitHub]]. You make a [[branch]], save a [[commit]], and open a [[pull request]]. Ask the code lead to do it with you once.",
+   "says": "Most teams keep their code on [[GitHub]]. You make a [[branch]], save a [[commit]], and open a [[pull request]]. Ask the code lead to do it with you once. The git lines go in the Terminal tab of Android Studio.",
    "items": [
     "git clone copies the team project to your computer. You do this one time.",
     "git switch -c my-change makes a branch with a name you pick.",

@@ -220,6 +220,7 @@
     "gates": "Drive through the orange gate"
   },
   "code": {
+    "lesson": "Tap a line to see what it does. What you change here stays here. Your lesson is safe.",
     "intro": "This Java drives your robot. Tap a line to see what it does. Change a number, then press Run.",
     "yours": "This one is yours. Run it and see what the robot does.",
     "blank": "A blank line. It only makes the code easier to read.",

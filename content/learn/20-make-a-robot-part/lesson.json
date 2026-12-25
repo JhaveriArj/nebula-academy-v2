@@ -41,7 +41,7 @@
    },
    {
     "code": "wheels = new Wheels();",
-    "says": "Make one, and call it wheels."
+    "says": "Make one called wheels, near the top."
    },
    {
     "code": "wheels.stop();",
@@ -323,6 +323,9 @@
  "end": {
   "learned": "You just learned to keep one robot part in its own class.",
   "next": "Next you will use it to find your way around a real team program.",
+  "arena": {
+   "says": "Your Wheels part drives the arena's robot. Nothing in it has to change."
+  },
   "practice": [
    {
     "title": "A speed limit",

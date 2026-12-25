@@ -1,4 +1,4 @@
-import { arenaKeys, type Control } from '../../progress/arenaStore';
+import { arenaKeys, tankKeys, type Control } from '../../progress/arenaStore';
 import type { HandKind } from './hands';
 import { CONTROL_NAMES, keyName, type Jobs } from './reads';
 
@@ -28,6 +28,15 @@ export function namesFor(kind: HandKind, jobs: Jobs): Names {
 export function controlRows(kind: HandKind, jobs: Jobs, all = false): Row[] {
   const keys = arenaKeys(), own = !ours(jobs), k = (c: Control) => keys[c].map(keyName)[0]!;
   const name = namesFor(kind, jobs);
+  if (jobs.lesson) {
+    const { sticks, tank, uses } = jobs, t = tankKeys(), show = (...c: Control[]) => c.map((x) => keyName((tank ? t : keys)[x][0]!)).join(' ');
+    const at = kind === 'keys' ? null : kind === 'touch' ? ['Left circle', 'Right circle'] : [PADS[kind].left, PADS[kind].right];
+    return [
+      ...(sticks.left ? [[at?.[0] ?? (tank ? show('left_up', 'left_down') : show(...LEFT)), tank ? 'Left wheels' : 'Left stick']] as Row[] : []),
+      ...(sticks.right ? [[at?.[1] ?? (tank ? show('right_up', 'right_down') : show(...TURN)), tank ? 'Right wheels' : 'Right stick']] as Row[] : []),
+      ...(uses.launch ? [[name.launch, 'Hold to launch']] as Row[] : []), ...(uses.slow ? [[name.slow, CONTROL_NAMES[jobs.slow]]] as Row[] : []),
+      ...jobs.more.slice(0, 4).map((b) => [kind === 'keys' ? k(b) : kind === 'touch' ? CONTROL_NAMES[b] : PADS[kind][b as 'a'] ?? CONTROL_NAMES[b], b === 'right_bumper' ? 'Pick up' : CONTROL_NAMES[b]] as Row)];
+  }
   const drive = !jobs.sticks.right ? 'Drive and turn' : own ? 'Left stick' : 'Drive and slide', turn = own ? 'Right stick' : 'Turn';
   const launch = own ? `Hold ${CONTROL_NAMES[jobs.launch]}` : 'Hold to aim and launch', slow = own ? `Hold ${CONTROL_NAMES[jobs.slow]}` : 'Slow';
   const rows: Row[] = kind === 'keys'

@@ -115,7 +115,7 @@
  },
  "build": {
   "title": "Add the last step",
-  "ask": "This program launches and stays there. Write a method called park, so it ends in the LOADING ZONE. Use the methods and numbers that are already in the file.",
+  "ask": "This program launches and stays there. Write a method called park, so it ends in the LOADING ZONE. The file already has the methods you need. The times are at the top.",
   "code": "start.java",
   "goals": [
    {
@@ -305,6 +305,9 @@
  "end": {
   "learned": "You just learned to find your way around a long program.",
   "next": "Next you will use it to move your code to a real project.",
+  "arena": {
+   "says": "Watch the whole auto: four launches, a HIVE tip and a drive to the LOADING ZONE."
+  },
   "practice": [
    {
     "title": "Another shape",

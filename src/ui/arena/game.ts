@@ -1,6 +1,6 @@
 import { translateDiagnostic, translateLimit, translateThrow, type FriendlyError } from '../../runtime/errorTranslator';
 import { startDriving, startTeleOp } from '../../runtime/java/interpreter';
-import { emptyGamepad, Simulation, TICK_MS, type GamepadState } from '../../sim/simulation';
+import { emptyGamepad, Simulation, TICK_MS, type GamepadState, type SimOptions } from '../../sim/simulation';
 import { isMatch, Round, setupFor, type Phase, type Picks, type RoundId } from '../../sim/arena/rounds';
 import { Arena, type ArenaEvent, type Setup, type Shown } from '../../sim/arena/world';
 
@@ -30,6 +30,8 @@ export interface Game {
   /** What the program last put on the driver's screen. */
   telemetry(): { key: string; value: string }[];
   begin(id: RoundId, picks: Picks, change?: Setup): void;
+  /** The player's robot runs a lesson's program now, geared down to the lesson's speed. `count` gives it a count-in. */
+  lesson(opts: (NonNullable<SimOptions['lesson']> & { count: boolean }) | null): void;
   /** Starts this Java on the robot, where it stands. A program that cannot start leaves the old one running. */
   run(source: string): FriendlyError | null;
   /** The program for the first 30 seconds of a full match. */
@@ -58,7 +60,9 @@ export function createGame(R: Rapier, on: {
 }): Game {
   let arena = new Arena(R, setupFor('free', { make: 'quick', make2: 'quick', level: 'easy' })), round = new Round('free');
   const plant = (n: number) => (n === 0 ? arena : arena.seat(n));
-  const newSeat = (n: number, source = ''): Seat => ({ n, source, sim: new Simulation({ robot: 'club', plant: plant(n) }), session: null });
+  let lesson: Parameters<Game['lesson']>[0] = null;
+  const newSim = (n: number) => new Simulation({ robot: 'club', plant: plant(n), ...(n === 0 && lesson ? { lesson } : {}) });
+  const newSeat = (n: number, source = ''): Seat => ({ n, source, sim: newSim(n), session: null });
   let one = newSeat(0), two: Seat | null = null;
   let driver = '', auto = '', second = '';
   let frames: Shown[] = [arena.show()];
@@ -90,7 +94,7 @@ export function createGame(R: Rapier, on: {
   }
   /** Opens a program on a robot. Only the first robot's clock moves the world, so only it is noticed. */
   function open(seat: Seat, text: string, periodMs?: number): FriendlyError | null {
-    const next = new Simulation({ robot: 'club', plant: plant(seat.n) }), old = { sim: seat.sim, power, line, running };
+    const next = newSim(seat.n), old = { sim: seat.sim, power, line, running };
     // Lines before the start button run while the program opens, so they are noticed on the new robot parts.
     seat.sim = next;
     if (seat.n === 0) { power = {}; line = {}; running = 0; }
@@ -146,7 +150,7 @@ export function createGame(R: Rapier, on: {
       frames = [arena.show()];
       past = []; tip = []; tipAt = -1;
       now = 0; settle = -1; touched = false;
-      ready = isMatch(id) ? READY_S : 0;
+      ready = isMatch(id) || lesson?.count ? READY_S : 0;
       const text = phase === 'auto' ? auto : driver;
       if (text) open(one, text);
       if (two) open(two, second || driver);
@@ -163,6 +167,7 @@ export function createGame(R: Rapier, on: {
       if (!wrong) auto = text;
       return wrong;
     },
+    lesson(opts) { lesson = opts; },
     setSecond(text) { second = text; },
     careful(on) { help = on; setCareful(); },
     advance(ms, pad, pad2) {

@@ -32,7 +32,7 @@
  },
  "guess": {
   "title": "A sum inside the code",
-  "says": "At half power, this robot's [[speed]] is 50 cm each second. So 100 cm takes two seconds.",
+  "says": "At half power, this robot's [[speed]] is 50 cm each second. So 100 cm takes two seconds. The 1000 turns seconds into milliseconds.",
   "rows": [
    {
     "code": "distance * 1000 / speed",
@@ -335,6 +335,9 @@
  "end": {
   "learned": "You just learned to let the code work out a number for you.",
   "next": "Next you will use it to drive a square that closes every time.",
+  "arena": {
+   "says": "Your math picks the time in there too. Change the distance and see how far it goes."
+  },
   "practice": [
    {
     "title": "Back up a little",

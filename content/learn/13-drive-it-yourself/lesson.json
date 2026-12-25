@@ -282,7 +282,7 @@
    "It needs a minus too.",
    "The line is: rightDrive.setPower(-gamepad1.right_stick_y);"
   ],
-  "done": "Two sticks, two sides. Press Drive it and take it for a drive.",
+  "done": "Two sticks, two sides. Press Drive it. W and S are the left stick, and the up and down keys are the right one.",
   "small": {
    "title": "A smaller step",
    "ask": "Both lines are here, but the right wheels listen to the wrong stick. Change one word.",
@@ -361,6 +361,14 @@
  "end": {
   "learned": "You just learned to read a stick and drive with it.",
   "next": "Next you will use it to slide a robot sideways.",
+  "arena": {
+   "says": "Take the sticks. Your code drives the arena's robot, and it is faster.",
+   "next": "You are driving with your own code",
+   "start": {
+    "x": 60,
+    "y": 60
+   }
+  },
   "practice": [
    {
     "title": "A calmer robot",

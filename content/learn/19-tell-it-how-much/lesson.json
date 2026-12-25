@@ -141,7 +141,7 @@
  },
  "build": {
   "title": "Get an answer back",
-  "ask": "Write a method called timeFor. Hand it a distance, and it gives back the time with [[return]]. Then drive 50 cm, turn, and drive 100 cm with it.",
+  "ask": "Write a method called timeFor. Hand it a distance, and it gives back the time with [[return]]. It starts with int, because its answer is a whole number. Then drive 50 cm, turn, and drive 100 cm with it.",
   "code": "start.java",
   "goals": [
    {
@@ -303,6 +303,9 @@
  "end": {
   "learned": "You just learned to hand a method a number and get an answer back.",
   "next": "Next you will use it to build a robot part that looks after itself.",
+  "arena": {
+   "says": "Change a distance in there, press Run, and watch the drive get longer."
+  },
   "practice": [
    {
     "title": "Two numbers",

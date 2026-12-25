@@ -32,7 +32,7 @@
   "rows": [
    {
     "code": "distance = distanceSensor.get...",
-    "says": "Measure how far away the wall is."
+    "says": "Measure how far away the wall is, in centimeters (CM)."
    },
    {
     "code": "if (distance < 60) {",
@@ -382,6 +382,13 @@
  "end": {
   "learned": "You just learned to let the robot look and then choose.",
   "next": "Next you will use it to look again and again while the robot moves.",
+  "arena": {
+   "says": "The robot starts near a wall. Watch which way it chooses.",
+   "start": {
+    "x": 60,
+    "y": 300
+   }
+  },
   "practice": [
    {
     "title": "Keep the answer",
