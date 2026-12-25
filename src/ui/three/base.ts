@@ -195,7 +195,8 @@ export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
   /** Dots for each CSS pixel, before anything is taken away. */
   const full = (): number => Math.min(devicePixelRatio, 2, Math.max(1, Math.sqrt(dots / (size.w * size.h))));
   let lowest = false, slowRow = 0;
-  const floor = (): number => Math.min(lowest ? LAST_RATIO : LEAST_RATIO, devicePixelRatio * (lowest ? 0.7 : 0.8));
+  // A very big window has a limit on dots of its own, and the floor stays under it, or the limit would do nothing.
+  const floor = (): number => Math.min(lowest ? LAST_RATIO : LEAST_RATIO, devicePixelRatio * (lowest ? 0.7 : 0.8), full() * 0.88);
   function applySize(): void {
     const ratio = posing() ? devicePixelRatio : Math.max(floor(), full() * scale);
     renderer.setPixelRatio(ratio);

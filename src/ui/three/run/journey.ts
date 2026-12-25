@@ -33,6 +33,8 @@ const WARM_AT_ONCE = 4;
 /** Camera places. `on` says what they are measured from: the room, or the robot. */
 type V = [number, number, number];
 interface Shot { s: number; on: 'room' | 'robot'; eye: V; look: V; lens?: number; /** What a phone looks at instead, so Nebula stays in a narrow picture. */ slim?: V; slimLens?: number; /** And where it stands. */ slimEye?: V }
+/** How quickly the robot may gain speed when it follows the scroll: places per second, each second. */
+const FASTER = 2.4;
 const WIDE: Shot[] = [
   { s: 0, on: 'room', eye: [0.42, 0.92, 2.4], look: [-0.25, 0.66, 0.1], lens: 34, slim: [-0.42, 0.56, 0.1], slimLens: 44 },
   { s: 0.13, on: 'room', eye: [0.32, 0.92, 2.28], look: [-0.27, 0.64, 0.1], lens: 34, slim: [-0.44, 0.55, 0.1], slimLens: 44 },
@@ -51,11 +53,12 @@ const WIDE: Shot[] = [
   { s: 1.58, on: 'robot', eye: [2.0, 0.7, 0.95], look: [0, 0.48, -0.05], lens: 36, slim: [0, 0.28, 0], slimLens: 44 },
   { s: 1.74, on: 'robot', eye: [1.82, 0.68, -0.58], look: [0, 0.42, 0.24], lens: 37, slim: [0, 0.28, 0], slimLens: 44 },
   { s: 1.84, on: 'robot', eye: [1.9, 0.74, -0.2], look: [0, 0.45, 0.2], lens: 38, slim: [0, 0.28, 0], slimLens: 44 },
-  { s: 1.99, on: 'robot', eye: [0.95, 0.98, 2.75], look: [0.02, 0.7, -0.9], lens: 42 },
-  // Round to the front while it drives, so the face, the beam and the edge are all in one picture.
-  { s: 2.16, on: 'robot', eye: [0.88, 0.84, 1.95], look: [-0.26, 0.56, -0.3], lens: 41, slim: [0.02, 0.3, 0.05], slimLens: 46 },
-  // Through the door beside the robot: 1.2 m from the middle, and the door is 1.6 m to each side.
-  { s: 2.28, on: 'robot', eye: [1.04, 0.76, -0.3], look: [-0.05, 0.4, 0.4], lens: 54, slim: [0, 0.34, 0.2], slimLens: 56 },
+  // A little behind, so the open door and the moon show, then beside the robot all the way through and round
+  // to the front. The door is 1.6 m to each side, so the camera keeps nearer than that while it passes.
+  { s: 2.01, on: 'robot', eye: [1.7, 0.92, 1.75], look: [0, 0.62, -0.55], lens: 43, slim: [0, 0.4, -0.3], slimLens: 46 },
+  { s: 2.12, on: 'robot', eye: [1.22, 0.86, 1.3], look: [-0.1, 0.55, -0.2], lens: 48, slim: [0, 0.32, 0], slimLens: 50 },
+  { s: 2.22, on: 'robot', eye: [1.1, 0.8, 0.35], look: [-0.06, 0.46, 0.08], lens: 55, slim: [0, 0.32, 0.12], slimLens: 58 },
+  { s: 2.31, on: 'robot', eye: [1.35, 0.72, -0.7], look: [0, 0.42, 0.18], lens: 47, slim: [0, 0.3, 0.12], slimLens: 52 },
   { s: 2.4, on: 'robot', eye: [1.9, 0.64, -1.3], look: [0, 0.42, 0.08], lens: 38, slim: [0, 0.26, 0.05], slimLens: 46 },
   { s: 2.52, on: 'robot', eye: [1.6, 0.56, -1.9], look: [0.02, 0.3, -0.02], lens: 38, slim: [0, 0.2, 0], slimLens: 46 },
   { s: 2.69, on: 'robot', eye: [1.55, 0.6, -1.75], look: [0.02, 0.32, 0], lens: 38, slim: [0, 0.2, 0], slimLens: 46 },
@@ -70,9 +73,9 @@ const WIDE: Shot[] = [
   { s: 3.6, on: 'robot', eye: [2.2, 1.5, -1.5], look: [0, 0.38, -0.35], lens: 42, slim: [0, 0.2, -0.35], slimLens: 58 },
   // Up and over the next rock, which goes by underneath.
   { s: 3.69, on: 'robot', eye: [1.9, 2.0, -1.5], look: [0, 0.36, -0.2], lens: 42, slim: [0, 0.1, -0.2], slimLens: 54 },
-  { s: 3.79, on: 'robot', eye: [1.35, 0.62, -1.3], look: [0, 0.34, -0.1], lens: 38, slim: [0, 0.12, -0.1], slimLens: 46 },
-  { s: 3.88, on: 'robot', eye: [1.75, 0.95, 0.6], look: [-0.1, 0.5, 0.0], lens: 42, slim: [0, 0.2, 0.05], slimLens: 50 },
-  { s: 3.96, on: 'robot', eye: [0.95, 1.15, 2.25], look: [-0.42, 0.75, -0.9], lens: 45, slim: [0, 0.35, -1.2] },
+  { s: 3.79, on: 'robot', eye: [1.6, 0.64, -0.95], look: [0, 0.35, -0.05], lens: 38, slim: [0, 0.12, -0.1], slimLens: 46 },
+  { s: 3.88, on: 'robot', eye: [1.75, 0.92, 0.65], look: [-0.08, 0.5, -0.1], lens: 42, slim: [0, 0.2, 0.05], slimLens: 50 },
+  { s: 3.96, on: 'robot', eye: [1.2, 1.12, 2.0], look: [-0.3, 0.72, -0.75], lens: 45, slim: [0, 0.35, -1.2] },
   { s: 4.06, on: 'robot', eye: [0.75, 1.15, 2.3], look: [-0.1, 0.85, -1.3], lens: 47, slim: [0, 0.7, -1.4] },
   // Behind Nebula's shoulder: the face, the loose line of code and the three groups in one picture.
   { s: 4.2, on: 'robot', eye: [1.3, 1.2, 2.2], look: [0.3, 0.86, -1.2], lens: 50, slimEye: [0.3, 1.25, 2.6], slim: [0, 0.62, -1.9], slimLens: 58 },
@@ -89,6 +92,28 @@ const WIDE: Shot[] = [
   { s: 5.8, on: 'robot', eye: [1.42, 1.1, 1.72], look: [0.0, 0.71, -0.8], lens: 55, slim: [-0.22, 0.42, -0.6], slimLens: 62 },
   { s: 6, on: 'robot', eye: [1.45, 1.1, 1.95], look: [0.0, 0.82, -1.0], lens: 55, slim: [-0.15, 0.55, -0.9], slimLens: 62 },
 ];
+
+/* The camera's way through the story: the angle round the subject, how far out, how high, where it looks and
+   the lens. It flows through each shot instead of stopping at it, and turns round only where the shots do. */
+interface Way { s: number[]; at: number[][]; slope: number[][] }
+function wayOf(tall: boolean): Way {
+  const s = WIDE.map((k) => k.s), at = WIDE.map((k) => {
+    const l = (tall && k.slim) || k.look, e = (tall && k.slimEye) || k.eye;
+    return [Math.atan2(e[0] - l[0], e[2] - l[2]), Math.hypot(e[0] - l[0], e[2] - l[2]), e[1] - l[1], ...l, (tall && k.slimLens) || k.lens || 36];
+  });
+  const slope = at.map((v, i) => v.map((x, n) => {
+    // In the workshop it comes to rest at every shot: there Nebula works, and the camera waits.
+    if (s[i]! < 0.9 || i === at.length - 1) return 0;
+    const h = s[i]! - s[i - 1]!, g = s[i + 1]! - s[i]!, a = (x - at[i - 1]![n]!) / h, b = (at[i + 1]![n]! - x) / g;
+    return a * b <= 0 ? 0 : (3 * (h + g)) / ((2 * g + h) / a + (g + 2 * h) / b);
+  }));
+  return { s, at, slope };
+}
+const WIDE_PATH = wayOf(false), SLIM_PATH = wayOf(true);
+function along({ s, at, slope }: Way, now: number): number[] {
+  const j = s.findIndex((x) => x > now), b = j < 0 ? s.length - 1 : Math.max(1, j), a = b - 1, h = s[b]! - s[a]!, t = clamp((now - s[a]!) / h, 0, 1), t2 = t * t, t3 = t2 * t;
+  return at[a]!.map((x, n) => (2 * t3 - 3 * t2 + 1) * x + (t3 - 2 * t2 + t) * h * slope[a]![n]! + (3 * t2 - 2 * t3) * at[b]![n]! + (t3 - t2) * h * slope[b]![n]!);
+}
 
 /** The light in each place. It blends from one to the next as the robot goes through a door. */
 interface Mood { key: number; strength: number; from: V; sky: number; soil: number; hemi: number; room: number; fog: number; thick: number; dust: number; /** The light from behind, that draws an edge round Nebula and the robot. */ rim: [number, number, V]; lamps: [V, number, number][] }
@@ -175,27 +200,16 @@ export async function createJourney(host: HTMLElement, small: boolean, onGiveUp:
   let want = 0, now = 0, last = 0, clock = 0, raf = 0;
   let gone = false, held = true, ready = false, warmed = false;
   let rateR = 0, rateL = 0;
-  let was = storyPose(0), pace = 0, sway = 0, swayRate = 0, roll = 0, freed = 9;
+  let was = storyPose(0), pace = 0, sway = 0, swayRate = 0, roll = 0, rush = 0;
   let before = 0;
   const eye = new THREE.Vector3(), look = new THREE.Vector3(), tmp = new THREE.Vector3(), mark = new THREE.Vector3();
   const reader = new THREE.Vector3();
 
   function shoot(s: number, at: Stand): void {
-    const tall = camera.aspect < 0.85, wide = camera.aspect >= 1.5;
-    let i = WIDE.findIndex((k) => k.s > s);
-    if (i < 0) i = WIDE.length;
-    const a = WIDE[Math.max(0, i - 1)]!, b = WIDE[Math.min(WIDE.length - 1, i)]!;
-    const t = a === b ? 0 : (s - a.s) / (b.s - a.s), k = t * t * (3 - 2 * t);
-    const solve = (shot: Shot): [THREE.Vector3, THREE.Vector3] => {
-      const from = shot.on === 'robot' ? new THREE.Vector3(at.x, 0, at.z) : new THREE.Vector3();
-      const to = new THREE.Vector3(...((tall && shot.slim) || shot.look)).add(from), e = new THREE.Vector3(...((tall && shot.slimEye) || shot.eye)).add(from);
-      return [e, to];
-    };
-    const [ea, la] = solve(a), [eb, lb] = solve(b);
-    // Round the subject, not straight through it, when the camera swings a long way.
-    eye.lerpVectors(ea, eb, k); look.lerpVectors(la, lb, k);
-    const away = THREE.MathUtils.lerp(ea.distanceTo(la), eb.distanceTo(lb), k);
-    eye.sub(look).setLength(away).add(look);
+    const tall = camera.aspect < 0.85, wide = camera.aspect >= 1.5, path = tall ? SLIM_PATH : WIDE_PATH;
+    const [round, out, up, lx, ly, lz, lens] = along(path, s) as [number, number, number, number, number, number, number];
+    look.set(lx + at.x, ly, lz + at.z);
+    eye.set(Math.sin(round) * out, up, Math.cos(round) * out).add(look);
     // A person holds this camera: it is never quite still.
     if (!held) eye.add(tmp.set(Math.sin(clock * 0.43) * 0.012, Math.sin(clock * 0.61 + 1) * 0.009, Math.cos(clock * 0.37) * 0.01));
     camera.position.copy(eye);
@@ -203,8 +217,7 @@ export async function createJourney(host: HTMLElement, small: boolean, onGiveUp:
     /* A wide window always shows the same height, and a narrow one the same width, so a picture cut the
        same way by CSS lines up with it. The words are on the left, or below on a phone, so the subject
        moves the other way. */
-    const lens = (shot: Shot) => (tall && shot.slimLens) || shot.lens || 36;
-    const half = Math.tan(THREE.MathUtils.degToRad(THREE.MathUtils.lerp(lens(a), lens(b), k) / 2));
+    const half = Math.tan(THREE.MathUtils.degToRad(lens / 2));
     camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(wide ? half : tall ? (half * 0.86) / camera.aspect : (half * 1.5) / camera.aspect));
     if (tall) camera.setViewOffset(size.w, size.h, 0, 0.4 * size.w, size.w, size.h);
     else camera.setViewOffset(size.w, size.h, wide ? -0.33 * size.h : -0.22 * size.w, 0, size.w, size.h);
@@ -361,15 +374,16 @@ export async function createJourney(host: HTMLElement, small: boolean, onGiveUp:
     if (gone || document.hidden) return;
     const dt = Math.min(0.05, Math.max(0.001, (t - last) / 1000));
     last = t;
-    // The story follows the scroll closely. Only the bumps of a mouse wheel are smoothed away.
-    const from = now, behind = Math.abs(want - now);
-    const most = Math.min(freed < 2 ? 0.55 + 6 * Math.max(0, behind - 0.5) : 4, 4, 0.15 + freed * freed * 9) * dt, close = 2.2 + 8.8 * ramp(freed, 0.4, 2);
-    freed += dt;
-    now += clamp((want - now) * (1 - Math.exp(-dt * close)), -most, most);
+    /* The story follows the scroll closely, with a soft start and a soft stop. After a fast scroll the
+       robot does not race: the further behind it is, the quicker it goes, but always easing off as it nears. */
+    const from = now, gap = want - now, most = Math.min(2.6, 0.6 + 0.5 * Math.abs(gap));
+    const goal = clamp(gap * 9, -most, most), slower = Math.abs(goal) < Math.abs(rush) && goal * rush > 0;
+    rush = slower ? goal : rush + clamp(goal - rush, -FASTER * dt, FASTER * dt);
+    now += Math.sign(gap) * Math.min(Math.abs(gap), Math.max(0, rush * Math.sign(gap) * dt));
     if (Math.abs(want - now) < 0.00002) now = want;
     // The robot stands still until its rider holds on, and then picks the reader up again gently.
     const may = acts.allow(from, now);
-    if (may !== now) { now = may; freed = 0; }
+    if (may !== now) { now = may; rush = 0; }
     draw(held ? 0 : dt);
     if (!held) raf = requestAnimationFrame(frame);
   }
