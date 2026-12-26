@@ -6,6 +6,11 @@ records how that was checked, so it can be checked again.
 
 ## How to re-run it
 
+`npm run build`, then `npm run test:privacy`. It opens every page in Chrome and fails on a request to
+another address, a cookie, an unexpected saved name, a box to type personal details in, or anything
+left after Clear everything. GitHub runs it on every pull request. `SITE=https://www.nebula-academy.app/
+npm run test:privacy` checks the live site. By hand:
+
 1. `npm run build` with the same settings as the live site (`.env.local` holding the Supabase
    URL and anon key, as GitHub Actions has).
 2. `npx vite preview --port 5200`.

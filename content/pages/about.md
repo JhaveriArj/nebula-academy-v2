@@ -38,13 +38,11 @@ These are made by other people. All three are free.
 
 The [mentor page](#/mentor) has a plan for a one-hour club session, a list of what goes wrong in each lesson, and sheets to print.
 
-<!-- about -->
-
 ## Who made this
 
-This site was built mostly with AI tools. That includes most of the code, the lesson text, the 3D models and the pictures.
+Nebula Academy is an independent student project. It is not run by, or officially connected to, any school or robotics team.
 
-<!-- credit -->
+This site was built mostly with AI tools. That includes most of the code, the lesson text, the 3D models and the pictures.
 
 It uses open source software: Three.js for the 3D, CodeMirror for the code editor, Rapier for the arena's physics, and meshoptimizer and Vite. The way the HIVE tips is adapted from [ftc-biobuzz-sim](https://github.com/caryden/ftc-biobuzz-sim), by Carl Ryden and FTC teams 5064, 8569 and 22377. [All the licenses](./licenses.txt) are here. The 3D models were made in Blender. The typefaces are Archivo and JetBrains Mono, both under the SIL Open Font License, and both come from this site.
 

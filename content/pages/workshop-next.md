@@ -14,8 +14,6 @@ FIRST Tech Challenge is a robot competition for students aged 12 to 18. Teams de
 - **Start a team:** it needs two adults to lead it. See [firstinspires.org/programs/ftc/get-started](https://www.firstinspires.org/programs/ftc/get-started)
 - **Grown-ups can help too:** see [firstinspires.org/community/volunteers](https://www.firstinspires.org/community/volunteers)
 
-<!-- team -->
-
 ## Show somebody
 
 Show a person at home what `sleep(1000)` does. If you can explain it, you know it.

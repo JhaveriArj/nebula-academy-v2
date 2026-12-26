@@ -17,7 +17,8 @@
     "gen:coverage": "vite-node scripts/gen-coverage.ts",
     "gen:stubs": "vite-node scripts/gen-stubs.ts",
     "art": "node scripts/art.mjs",
-    "test:browser": "node scripts/test-browser.mjs"
+    "test:browser": "node scripts/test-browser.mjs",
+    "test:privacy": "node scripts/test-privacy.mjs"
   },
   "dependencies": {
     "@codemirror/commands": "^6.7.1",

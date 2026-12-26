@@ -259,10 +259,7 @@ details[open] > summary::before { rotate: 90deg; }
 .join-ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-6); margin-top: var(--s-6); padding-top: var(--s-5); border-top: 2px solid var(--ink); }
 .join-way { display: flex; flex-direction: column; }
 .join-way h2 { font-size: var(--t-5); }
-.join-way p + p, .join-way h2 + p, .join-team { margin-top: var(--s-2); }
-.join-team div { display: flex; gap: var(--s-2); }
-.join-team dt { flex: none; width: 4em; font-weight: 700; }
-.join-team dd { margin: 0; }
+.join-way p + p, .join-way h2 + p { margin-top: var(--s-2); }
 .join-go { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: auto; padding-top: var(--s-4); }
 .join-asks { display: grid; gap: var(--s-5); margin-top: var(--s-7); }
 .join-asks h2 { font-size: var(--t-4); }

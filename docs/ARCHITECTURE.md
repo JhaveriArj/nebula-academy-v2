@@ -367,5 +367,5 @@ no phone can open a laptop's `localhost`.
 ## Pages of words
 
 About, Privacy, the mentor sheets, the workshop kit and the page for other teams are Markdown in
-`content/pages/`, drawn by `docPage` in `src/ui/pages/doc.ts`. Each file prints as its own sheet. Team
-details are in `content/pages/team.json`; an empty one is left off the page.
+`content/pages/`, drawn by `docPage` in `src/ui/pages/doc.ts`. Each file prints as its own sheet. The
+site names no team or school. The contact on the Privacy page is `contactEmail` in `content/site.json`.

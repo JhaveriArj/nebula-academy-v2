@@ -33,7 +33,7 @@ The order of the lessons is in content/learn/course.json. A lesson's id is its s
 src/runtime/errorTranslator.ts maps javac/runtime errors to kid-friendly messages WITH the line number and the likely fix. Add a case for every new error kids will hit in a lesson. Keep the original error visible behind a "Show the real error" toggle.
 
 ## Commands
-npm run dev · npm run check · npm run test:browser (real Chrome, after a build: page shake, blank field, playback speed) · npm run build · npm run new-lesson <part> <slug> (copies lesson 1 and renumbers the rest)
+npm run dev · npm run check · npm run test:browser (real Chrome, after a build: page shake, blank field, playback speed) · npm run test:privacy (real Chrome, after a build: no outside requests, no cookies, Clear everything) · npm run build · npm run new-lesson <part> <slug> (copies lesson 1 and renumbers the rest)
 
 ## When unsure
 Prefer the choice that is simpler for a 10-year-old over the choice that is more "correct" for an engineer. Do not add a dependency over 100 KB without a note in docs/ARCHITECTURE.md saying why.

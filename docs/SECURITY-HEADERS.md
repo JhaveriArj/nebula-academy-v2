@@ -8,7 +8,7 @@ The site is served by Vercel from its own domain's root (`vite.config.ts` sets `
 
 | Header | Value | Why |
 |---|---|---|
-| `Content-Security-Policy` | `frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'` | stops other sites framing ours; a meta tag cannot set `frame-ancestors`. Browsers enforce both policies, so this one only adds limits |
+| `Content-Security-Policy` | the same policy as the meta tag, plus `frame-ancestors 'none'` | the browser itself refuses connections to any other address, and other sites cannot frame ours. The hash of the script in `index.html` is written here by hand; a test fails if it goes stale. Turning class codes on needs their server added to `connect-src` here too |
 | `X-Frame-Options` | `DENY` | the same, for older browsers |
 | `X-Content-Type-Options` | `nosniff` | no type guessing |
 | `Referrer-Policy` | `no-referrer` | as the meta tag |

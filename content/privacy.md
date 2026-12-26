@@ -1,59 +1,63 @@
-# Privacy, for parents and mentors
+# Privacy
 
-> **Draft.** This page has not been checked by a lawyer or a privacy expert. It needs review by
-> a person qualified to review it before anyone relies on it.
+*Last updated: 26 December 2026*
 
 ## The short version
 
-Nebula Academy does not collect anything about you or your child. There is no account, no
-sign-up, no email, no ads and no tracking. A child's work stays on the computer they use.
+- You do not need an account. We never ask for your name, email, age or school.
+- Your lessons, code and scores stay in your own browser.
+- There are no ads, no trackers and no cookies.
+- You cannot post anything or talk to anyone on this site.
+- The companies that host the site can see basic connection details, as they do for every website.
+
+## Who runs this site
+
+Nebula Academy is a free, independent student project. It is not a business, and it is not run by, or officially connected to, any school, robotics team or FIRST.
 
 ## What we collect
 
-Nothing. We do not ask for a name, an email, an age or a school. We do not use cookies. We do
-not use analytics. The site does not load anything from other companies: no ads, no fonts from
-a font service, no social buttons and no tracking scripts. Every part of the site comes from
-the site itself.
+We do not collect personal information. There is nowhere on this site to type your name or contact details, and nothing you write in a lesson is sent to us.
 
-Like every website, the company that hosts the site (Vercel, in the United States) sees the
-address of the computer that asks for each page. We do not turn on its visitor analytics, and we
-do not keep those records. An older copy of the site at a github.io address is hosted by GitHub
-in the same way.
+Please do not type private information into the code boxes. It would stay in your browser, but other people who use the same computer could see it.
 
-## What is stored on this device
+## What stays in your browser
 
-Lesson progress is saved in the web browser on the computer being used. This is called local
-storage. It holds:
+The site saves these things in your browser so you can carry on later:
 
-- which lessons are passed, and when;
-- the code written in each lesson;
-- display choices, such as light or dark and text size;
-- in the arena: the code, the keys someone picked, which programs are fixed, the camera and sound
-  settings, and the best times and scores. These are never in a saved progress file.
+- the lessons you have finished, and when
+- the step you were on, and when you last opened a lesson
+- the code you wrote
+- settings such as text size, colors, sound and controls
+- your arena scores, best times, best runs and arena code
 
-This never leaves the computer unless you choose to save it to a file. The file is yours: you
-can keep it, move it to another computer, or delete it.
+This is called local storage. We cannot see it. Anyone who uses the same browser can. The older github.io address shares its storage with any other github.io pages by the same owner, so use the main address if you can. On a shared or school computer, clear it when you finish.
 
-Browsers keep local storage per web address, so progress saved at one address does not appear
-at another. To move from the older github.io copy, save a file on its Progress page and load it
-here. That older address is shared with the owner's other GitHub Pages projects, which could in
-principle read what is saved there; the main address is the site's own.
+The booth page also saves a copy of the site's own files, so it works without Wi-Fi. It keeps nothing about the people who try it.
 
-The booth page, used at events, also keeps a copy of the site's own files so it works with no
-Wi-Fi. It saves nothing about the people who try it.
+## Files you choose to save
+
+You can save your progress as a file, copy your code or save an arena video. These go to your own device, and we never receive them. The site does not use your camera or microphone. Arena videos show only the game.
+
+## What the hosting companies see
+
+The site is hosted by **Vercel**. An older address, on github.io, is hosted by **GitHub**. When your browser asks for a page, these companies receive technical details such as your IP address, the files you asked for, the time, and the type of browser. An IP address can show a rough location, such as a city. They use this to deliver the site and keep it safe.
+
+No page on this site loads a visitor statistics tool. We do not use these details to find out who you are, and we do not sell or share them. Read [Vercel's privacy notice](https://vercel.com/legal/privacy-policy) and [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+
+## Links to other sites
+
+Some pages link to other websites, such as FIRST, GitHub and other robot simulators. Those sites have their own privacy rules. If you are under 13, ask an adult before you make an account or share information on any of them.
+
+## Children
+
+This site is made for beginners, and some of them may be under 13. That is why it works without accounts, names, messages or public profiles. If we ever learn that we have received a child's personal information, we will delete it.
 
 <!-- if no classes -->
-## Class codes are turned off
+## Class codes
 
-An earlier version of this site had class codes. A mentor could make a class, and a child could
-join it with a code and a nickname. This version does not have them. It never contacts the class
-server, so it sends nothing there.
+Class codes are turned off. An earlier version of the site let a mentor make a class, and a student could join with a nickname. This version does not offer classes and never contacts the class server.
 
-If a child joined a class before, their nickname and the lessons they passed may still be on that
-server, which is run by a company called Supabase in the United States. Ask the mentor who gave out
-the code to have them deleted. The browser that was used may also still hold the old class code and
-nickname. Clearing this site's data in the browser's settings removes those.
-
+If you joined a class before, your nickname and the lessons you passed may still be on that server, which is run by a company called Supabase in the United States. Contact us and we will delete them.
 <!-- end -->
 <!-- if classes -->
 ## The one exception: class codes
@@ -76,15 +80,23 @@ If nobody uses a class code, nothing is sent to the class server at all.
 Before using class codes with children under 13, please check with your school or team about
 asking parents first.
 
+"Clear everything" also removes the class from the browser, but not from the class server. Leave the
+class first. A mentor should delete a class first, because the key that deletes it is only in their
+browser.
 <!-- end -->
 
-## How to clear everything
+## How to delete everything
 
-- **On the Progress page,** you can save a copy of the progress first if you want to keep it.
-- **To delete it,** press "Clear everything" on the Progress page. That removes the passed
-  lessons and saved code from this browser, and nothing else. Clearing this site's data in the
-  browser's settings also works.
-<!-- if classes -->
-- **To leave a class,** open the Progress page and press "Leave the class" first, so the nickname
-  and passes are deleted from the server too.
-<!-- end -->
+Open the [Progress page](#/progress) and press **Clear everything**. You can also clear this site's data in your browser's settings. Do this on each browser and device you used. If you want to keep your work, save it to a file first.
+
+We have no account or profile of you to delete.
+
+## If this page changes
+
+If the site ever starts collecting something new, we will change this page first and say so clearly at the top. We will not start collecting information from children without following the rules for asking parents.
+
+## Contact
+
+<!-- contact -->
+
+This page was written by the student who makes the site. It has not been reviewed by a lawyer.

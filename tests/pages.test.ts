@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createGame } from '../src/ui/arena/game';
@@ -8,7 +9,7 @@ import booth from '../content/booth/booth.json';
 import jobs from '../content/learn/jobs.json';
 import course from '../content/learn/course.json';
 import start from '../content/home/start.json';
-import team from '../content/pages/team.json';
+import home from '../content/home/home.json';
 import { runClub } from '../src/club/run';
 import type { Scene } from '../src/club/types';
 import { parseHash } from '../src/ui/router';
@@ -46,8 +47,17 @@ describe('pages for people around the lessons', () => {
     for (const [file, text] of [...texts, ['privacy.md', readFileSync('content/privacy.md', 'utf8')]] as [string, string][]) expect(text.match(/\b(tiers?|go deeper|club path|explorer|builder)\b/gi) ?? [], file).toEqual([]);
   });
 
-  it('blanks the team has not filled in are empty, not made up', () => {
-    for (const value of Object.values(team)) expect(typeof value).toBe('string');
+  it('names no team, school or person of our own', () => {
+    const all = [...texts, ['home.json', JSON.stringify(home)], ['index.html', readFileSync('index.html', 'utf8')], ['privacy.md', readFileSync('content/privacy.md', 'utf8')]] as [string, string][];
+    for (const file of readdirSync('src', { recursive: true, encoding: 'utf8' })) if (file.endsWith('.ts')) all.push([file, readFileSync(`src/${file}`, 'utf8')]);
+    for (const file of readdirSync('content/learn', { recursive: true, encoding: 'utf8' })) if (/\.(json|java)$/.test(file)) all.push([file, readFileSync(`content/learn/${file}`, 'utf8')]);
+    for (const [file, text] of all) expect(text.match(/\b(our|my) (team|club|school|robot|coach)\b|high school|robotics room/gi) ?? [], file).toEqual([]);
+  });
+
+  it('says it is independent, on every page and on the About page', () => {
+    const line = 'It is not run by, or officially connected to, any school or robotics team.';
+    expect(readFileSync('src/ui/footer.ts', 'utf8')).toContain(line);
+    expect(readFileSync('content/pages/about.md', 'utf8')).toContain(line);
   });
 });
 
@@ -90,5 +100,18 @@ describe('booth mode', () => {
     expect(existsSync('public/sw.js')).toBe(true);
     const users = readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.ts') && readFileSync(`src/${f}`, 'utf8').includes('serviceWorker.register'));
     expect(users).toEqual(['ui/booth/offline.ts']);
+  });
+});
+
+describe('the security policy', () => {
+  const headers = JSON.parse(readFileSync('vercel.json', 'utf8')).headers[0].headers as { key: string; value: string }[];
+  const policy = headers.find((h) => h.key === 'Content-Security-Policy')!.value;
+  it('allows this site only, and the script in index.html by its hash', () => {
+    const inline = [...readFileSync('index.html', 'utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1]!).digest('base64')}'`);
+    expect(policy).toContain(`script-src 'self' 'wasm-unsafe-eval' ${inline.join(' ')};`);
+    expect(policy).toMatch(/^default-src 'self';/);
+    // Class codes would need their server added here as well as in vite.config.ts.
+    expect(policy).toContain("connect-src 'self';");
+    expect(policy).not.toMatch(/https?:|\*/);
   });
 });

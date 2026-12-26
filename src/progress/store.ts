@@ -1,4 +1,3 @@
-import { clearArena } from './arenaStore';
 import { carriedOver, course, oldLessonIds } from '../learn/course';
 
 /* Progress lives in localStorage with file export and import, because CLAUDE.md rules out
@@ -241,11 +240,9 @@ export function mergeProgress(here: ProgressFile, file: ProgressFile): ProgressF
   return both;
 }
 
-export function reset(): void {
-  clearArena();
-  cache = empty();
-  save();
-}
+/** Drops what is in memory. clearEverything in clear.ts removes the saved copy, and nothing is saved
+    again until somebody does something. */
+export function forgetProgress(): void { cache = null; }
 
 /* ------------------------------------------------------------ how it looks */
 

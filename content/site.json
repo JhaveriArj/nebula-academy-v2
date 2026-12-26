@@ -1,4 +1,7 @@
 {
   "note": "classCodes shows or hides mentor class codes on the whole site. While it is false, the site never contacts the class server. See docs/CLASSES.md.",
-  "classCodes": false
+  "classCodes": false,
+  "contactNote": "The email address on the Privacy page. While it is empty, the page points to the GitHub issues instead. Use an address for the project, never a personal one.",
+  "contactEmail": "",
+  "issues": "https://github.com/JhaveriArj/nebula-academy-v2/issues"
 }

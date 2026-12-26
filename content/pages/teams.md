@@ -36,7 +36,7 @@ After that, a new programmer makes one small change, tests it with the wheels of
 
 A class code lets a mentor see which lessons each nickname has passed. You can do everything here without one.
 
-1. A mentor opens the [mentor page](#/mentor) and makes a class. That needs the mentor password for this site, from the team that runs it.
+1. A mentor opens the [mentor page](#/mentor) and makes a class. That needs the mentor password for this site, from the person who runs it.
 2. Students type the code on their [Progress page](#/progress) with a made-up name.
 3. The class page shows each nickname, the lessons they have done and the next one. Lesson 4 is not counted there yet.
 
@@ -44,6 +44,6 @@ A class code lets a mentor see which lessons each nickname has passed. You can d
 
 ## Make it fit your team
 
-Our practice robot uses generic part names, such as `leftDrive`, `intake` and `pollenServo`. Yours will be different. Print a list of your own names and keep it beside the computer.
+The practice robot here uses generic part names, such as `leftDrive`, `intake` and `pollenServo`. Yours will be different. Print a list of your own names and keep it beside the computer.
 
 The numbers here are made up for the simulator. They will not work on your robot, and that is a good first lesson about tuning.

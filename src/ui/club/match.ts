@@ -52,7 +52,7 @@ export function matchPage(): HTMLElement {
           el('p', { text: match.ask }), result,
           el('ol', { class: 'parts' }, ...match.parts.map((p) => el('li', {}, el('code', { text: `${p.method}()` }), el('span', { text: p.says })))),
           el('details', {}, el('summary', { text: 'How this differs from a real match' }), el('ul', { class: 'differs' }, ...match.differs.map((d) => el('li', { text: d }))),
-            el('p', { class: 'quiet' }, `Points and field sizes come from the ${season.name} game manual, checked on ${new Date(`${season.checkedOn}T12:00:00`).toLocaleDateString('en-US', { dateStyle: 'long' })}. `, el('a', { href: season.source, rel: 'noreferrer', text: 'Open the manual' })))),
+            el('p', { class: 'quiet' }, `Points and field sizes come from the ${season.name} game manual, checked on ${new Date(`${season.checkedOn}T12:00:00`).toLocaleDateString('en-US', { dateStyle: 'long' })}. `, el('a', { href: season.source, rel: 'noopener noreferrer', text: 'Open the manual' })))),
         el('div', { class: 'tabs', role: 'group', 'aria-label': 'Show' }, ...tabs),
         bench.codePanel,
         el('div', { class: 'runbar' }, go, slow)),

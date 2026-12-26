@@ -179,6 +179,6 @@ function titleFor(route: Route): string {
     case 'notfound': return `Page not found · ${base}`;
     case 'progress': return `Your progress · ${base}`;
     case 'class': return `Class ${route.param ?? ''} · ${base}`;
-    default: return `${base}: learn the code that runs our robot`;
+    default: return `${base}: learn the code that runs a real robot`;
   }
 }

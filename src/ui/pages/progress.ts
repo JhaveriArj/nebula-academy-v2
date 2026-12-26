@@ -1,5 +1,6 @@
 import { course } from '../../learn/course';
-import { exportJson, importJson, learnPassedIds, reset } from '../../progress/store';
+import { exportJson, importJson, learnPassedIds } from '../../progress/store';
+import { clearEverything } from '../../progress/clear';
 import { kidClassPanel } from '../classViews';
 import { el, mount } from '../dom';
 
@@ -44,10 +45,10 @@ export function progressPage(onChange: () => void): HTMLElement {
   // Clearing cannot be undone, so it asks, and says what is lost.
   const dialog = el('dialog', { class: 'lost', 'aria-labelledby': 'clear-title' },
     el('h2', { id: 'clear-title', text: 'Clear everything?' }),
-    el('p', { text: 'Every passed lesson and all your saved code in this browser will be gone. A file you have already saved is not affected.' }),
+    el('p', { text: 'Your lessons, code, scores and settings in this browser will be gone, and so will the offline copy the booth page made. A file you have already saved is not affected.' }),
     el('div', { class: 'task-next' },
       el('button', { type: 'button', class: 'btn', autofocus: true, text: 'Keep my progress', onclick: () => dialog.close() }),
-      el('button', { type: 'button', class: 'btn btn-danger', text: 'Yes, clear everything', onclick: () => { reset(); dialog.close(); mount(status, 'Cleared. You can start again from lesson 1.'); onChange(); paint(); } })));
+      el('button', { type: 'button', class: 'btn btn-danger', text: 'Yes, clear everything', onclick: () => { void clearEverything().then((clean) => { dialog.close(); if (clean) mount(status, 'Cleared. You can start again from lesson 1.'); else failed('This browser did not let the site clear it all. Clear this site\'s data in the browser\'s settings.'); onChange(); paint(); }); } })));
 
   paint();
   return el('div', { class: 'doc-page' },
@@ -62,7 +63,7 @@ export function progressPage(onChange: () => void): HTMLElement {
     kidClassPanel(),
     el('section', { class: 'doc' },
       el('h2', { text: 'Start again' }),
-      el('p', { text: 'This clears every passed lesson and all the code you have written, in this browser only.' }),
+      el('p', { text: 'This clears everything the site saved in this browser: lessons, code, scores, settings and the offline copy the booth page made.' }),
       el('div', { class: 'task-next' }, el('button', { type: 'button', class: 'btn', text: 'Clear everything', onclick: () => dialog.showModal() }))),
     dialog);
 }

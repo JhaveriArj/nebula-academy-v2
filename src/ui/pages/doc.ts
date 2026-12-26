@@ -1,6 +1,6 @@
 import { loadContentFile } from '../../content/loader';
 import { classesEnabled } from '../../classes/api';
-import { team } from '../team';
+import site from '../../../content/site.json';
 import { el, mount } from '../dom';
 import { renderMarkdown } from '../markdown';
 
@@ -18,18 +18,10 @@ export interface DocOptions {
   back?: { text: string; href: string };
 }
 
-const BLANKS: Record<string, () => string> = {
-  credit: () => team.credit,
-  about: () => {
-    const facts = [['Name', team.teamName], ['FTC team number', team.teamNumber], ['School', team.school]].filter(([, v]) => v).map(([k, v]) => `- **${k}:** ${v}`);
-    return facts.length ? ['## Our team', '', ...facts].join('\n') : '';
-  },
-  team: () => {
-    const facts = [['Name', [team.teamName, team.teamNumber].filter(Boolean).join(', ')], ['Where', team.school], ['When', team.whenWeMeet], ['Contact', team.contact]];
-    const list = facts.filter(([, v]) => v).map(([k, v]) => `- **${k}:** ${v}`);
-    return list.length ? ['## Our team', '', ...list].join('\n') : '';
-  },
-};
+/** Where people can reach the project: the address in content/site.json, or its public GitHub page until there is one. */
+const contact = (): string => site.contactEmail
+  ? `Email [${site.contactEmail}](mailto:${site.contactEmail}). Children should ask an adult to do this.`
+  : `Open an issue on [our GitHub page](${site.issues}). Issues are public, so do not include names or private details. Children should ask an adult to do this.`;
 
 /** Words between `<!-- if classes -->` or `<!-- if no classes -->` and `<!-- end -->` show only when that is so. */
 const forClasses = (text: string): string => text.replace(/<!-- if (no )?classes -->\n?([\s\S]*?)<!-- end -->\n?/g, (_m, no: string | undefined, inside: string) => (classesEnabled() === !no ? inside : ''));
@@ -55,7 +47,7 @@ export function docPage(options: DocOptions): HTMLElement {
     const sheet = sheets[i]!;
     loadContentFile(file)
       .then((text) => {
-        const filled = forClasses(text).replace(/<!-- (\w+) -->/g, (_m, name: string) => BLANKS[name]?.() ?? '');
+        const filled = forClasses(text).replace('<!-- contact -->', contact);
         mount(sheet, kit ? el('button', { type: 'button', class: 'btn doc-print no-print', text: 'Print this sheet', onclick: () => print(sheet) }) : null,
           renderMarkdown(filled, { headingOffset: kit ? 1 : 0 }));
       })

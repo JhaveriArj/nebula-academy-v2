@@ -147,7 +147,7 @@ export function inline(text: string): string {
   });
 
   out = out.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_m, label: string, href: string) => {
-    const safe = /^(https?:|#|\.?\/)/.test(href) ? href : '#';
+    const safe = /^(https?:|mailto:|#|\.?\/)/.test(href) ? href : '#';
     const external = /^https?:/.test(safe);
     return `<a href="${safe}"${external ? ' target="_blank" rel="noopener noreferrer"' : ''}>${label}</a>`;
   });
