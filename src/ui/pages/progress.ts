@@ -1,10 +1,9 @@
 import { course } from '../../learn/course';
 import { exportJson, importJson, learnPassedIds } from '../../progress/store';
 import { clearEverything } from '../../progress/clear';
-import { kidClassPanel } from '../classViews';
 import { el, mount } from '../dom';
 
-/* Your work: save it to a file, load it, join a class, or start again. Which lessons are done is
+/* Your work: save it to a file, load it, or start again. Which lessons are done is
    on the Learn page. There is no account and no server, so a file is how work moves between
    a school Chromebook and home. */
 
@@ -60,7 +59,6 @@ export function progressPage(onChange: () => void): HTMLElement {
         el('button', { type: 'button', class: 'btn btn-go', text: 'Save to a file', onclick: save }),
         el('button', { type: 'button', class: 'btn', text: 'Load from a file', onclick: () => file.click() }), file),
       status),
-    kidClassPanel(),
     el('section', { class: 'doc' },
       el('h2', { text: 'Start again' }),
       el('p', { text: 'This clears everything the site saved in this browser: lessons, code, scores, settings and the offline copy the booth page made.' }),

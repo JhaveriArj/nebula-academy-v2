@@ -110,7 +110,6 @@ describe('the security policy', () => {
     const inline = [...readFileSync('index.html', 'utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1]!).digest('base64')}'`);
     expect(policy).toContain(`script-src 'self' 'wasm-unsafe-eval' ${inline.join(' ')};`);
     expect(policy).toMatch(/^default-src 'self';/);
-    // Class codes would need their server added here as well as in vite.config.ts.
     expect(policy).toContain("connect-src 'self';");
     expect(policy).not.toMatch(/https?:|\*/);
   });

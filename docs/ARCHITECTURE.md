@@ -175,7 +175,6 @@ src/
   learn/            the course's order, old names, and loading a lesson
   ui/               router, components, pages, theme
   progress/         localStorage + export/import
-  classes/          optional mentor class codes over Supabase REST (docs/CLASSES.md)
 ftc-stubs/          generated real .java stubs, for the CI javac gate only
 public/art/         all SVG art + exported Blender renders + README
 art/                Blender scene scripts, .blend files, raw renders (docs/ART_PIPELINE.md)
@@ -273,19 +272,6 @@ The site used to have 42 lessons in tiers, and then ten more beside them. The on
   `src/ui/router.ts` swaps an old address for the new one.
 - `was` in `course.json` lists what counts as each new lesson. `carry` in `src/progress/store.ts` fills
   in those passes each time a save is read. The old records are kept as they were.
-- A class still gets old names (docs/CLASSES.md).
-
-## Mentor class codes (optional backend)
-
-Off for launch: `classCodes` in `content/site.json` hides it everywhere.
-
-The one network feature. Classes, nicknames and passes live in a Supabase Postgres project
-(`supabase/migrations/0001_classes.sql`); the browser reaches it with plain `fetch` to the
-REST endpoint for database functions, so there is no Supabase SDK and no new dependency. The
-tables are closed to the public key and every function checks a mentor key or a kid token.
-Unset `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` and the feature does not render. Passes
-are queued locally and sent after a lesson passes, after a progress import, and once the
-browser is idle on start-up. Details, data list and setup: docs/CLASSES.md.
 
 ## Drive
 

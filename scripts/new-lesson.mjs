@@ -25,7 +25,7 @@ if (course.lessons.some((l) => l.id === slug)) die(`There is already a lesson ca
 
 const at = course.lessons.findIndex((l) => l.part === part.n && l.project);
 const title = slug.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase());
-course.lessons.splice(at, 0, { n: 0, part: part.n, id: slug, dir: '', title, can: 'Say what they can do now', teaches: { java: [], parts: [] }, was: [], sendAs: null, ready: false });
+course.lessons.splice(at, 0, { n: 0, part: part.n, id: slug, dir: '', title, can: 'Say what they can do now', teaches: { java: [], parts: [] }, was: [], ready: false });
 
 // Later folders first, so no folder is ever moved onto another one.
 const moves = [];

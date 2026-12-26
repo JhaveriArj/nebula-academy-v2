@@ -186,14 +186,9 @@ describe('the course', () => {
   it('sends every old lesson, and every answer of the check, to a lesson that exists', () => {
     const ids = course.lessons.map((l) => l.id);
     for (const to of Object.values(moved)) expect(ids).toContain(to);
-    for (const l of course.lessons) for (const old of [...l.was.flat(), ...(l.sendAs ? [l.sendAs] : [])]) expect(Object.keys(moved)).toContain(old);
+    for (const l of course.lessons) for (const old of l.was.flat()) expect(Object.keys(moved)).toContain(old);
     for (const q of checkJson.questions) { expect(ids).toContain(q.lesson); expect(q.options.filter((o) => 'correct' in o)).toHaveLength(1); }
     expect(ids).toContain(checkJson.allRight.lesson);
-  });
-  it('sends each lesson to a class under a name of its own, one the database takes', () => {
-    const names = course.lessons.flatMap((l) => l.sendAs ?? []);
-    expect(new Set(names).size).toBe(names.length);
-    for (const n of names) expect(n).toMatch(/^t[0-5]-[a-z0-9-]{1,60}$/);
   });
   it('puts the right answer in every place, not mostly in one', () => {
     if (ready.length < 12) return;

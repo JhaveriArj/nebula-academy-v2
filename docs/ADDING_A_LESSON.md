@@ -20,7 +20,6 @@ later lessons up by one. Then change the copy.
 | `can` | "After this you can ..." |
 | `teaches` | The Java ideas and robot parts this lesson is the one to introduce |
 | `was` | Older lessons that count as this one. A new lesson has `[]` |
-| `sendAs` | The name a mentor's class knows it by, see docs/CLASSES.md. A new lesson has `null` |
 | `ready` | `false` keeps it out of the list while you work on it |
 
 If a new lesson teaches something that a later one uses, put it before that one. `npm run check`

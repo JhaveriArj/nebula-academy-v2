@@ -8,7 +8,7 @@ The site is served by Vercel from its own domain's root (`vite.config.ts` sets `
 
 | Header | Value | Why |
 |---|---|---|
-| `Content-Security-Policy` | the same policy as the meta tag, plus `frame-ancestors 'none'` | the browser itself refuses connections to any other address, and other sites cannot frame ours. The hash of the script in `index.html` is written here by hand; a test fails if it goes stale. Turning class codes on needs their server added to `connect-src` here too |
+| `Content-Security-Policy` | the same policy as the meta tag, plus `frame-ancestors 'none'` | the browser itself refuses connections to any other address, and other sites cannot frame ours. The hash of the script in `index.html` is written here by hand; a test fails if it goes stale. |
 | `X-Frame-Options` | `DENY` | the same, for older browsers |
 | `X-Content-Type-Options` | `nosniff` | no type guessing |
 | `Referrer-Policy` | `no-referrer` | as the meta tag |
@@ -17,9 +17,7 @@ The site is served by Vercel from its own domain's root (`vite.config.ts` sets `
 | `Strict-Transport-Security` | two years | HTTPS only |
 | `Cache-Control` on `/assets/*` | one year, immutable | file names carry a content hash |
 
-Vercel Web Analytics and Speed Insights stay off (CLAUDE.md: no analytics). The class-code
-settings (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, both public by design) are set as
-Vercel environment variables; the Supabase service_role key is never set anywhere.
+Vercel Web Analytics and Speed Insights stay off (CLAUDE.md: no analytics).
 
 Its own domain also fixes a GitHub Pages problem: every project under one `github.io` name shares
 one origin, and so one localStorage. The GitHub Pages copy still deploys from `main` for anyone
@@ -38,11 +36,10 @@ alone because it needs inline scripts and a websocket):
 
 - **Content-Security-Policy.** Scripts only from this site, plus the one inline script in
   `index.html` by its SHA-256 hash (computed from the built HTML, so it cannot go stale). Fonts,
-  images, workers and fetches only from this site; `connect-src` adds the class-code server's
-  origin when `VITE_SUPABASE_URL` is set at build time. `object-src 'none'`, `base-uri 'self'`,
+  images, workers and fetches only from this site. `object-src 'none'`, `base-uri 'self'`,
   `form-action 'self'`. Styles allow `'unsafe-inline'`: code sets style attributes and CodeMirror
   falls back to `<style>` tags in browsers without constructable stylesheets; no untrusted HTML
-  reaches the page (nicknames and class names are set as text, lesson Markdown is escaped).
+  reaches the page (lesson Markdown is escaped).
 - **Referrer-Policy: `no-referrer`.** A link out of the site (FTC docs, GitHub) tells the other
   site nothing about which page or lesson the kid came from.
 

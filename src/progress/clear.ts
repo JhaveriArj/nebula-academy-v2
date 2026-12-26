@@ -7,6 +7,11 @@ import { forgetProgress } from './store';
     github.io address keep theirs. */
 const OURS = /^nebula[.-]/;
 
+/** Older versions had class codes, and left these keys in the browser. Nothing reads them any more. */
+export function dropOldKeys(): void {
+  try { for (const key of ['nebula-class-v1', 'nebula-mentor-classes-v1']) localStorage.removeItem(key); } catch { /* A browser that blocks storage has none to clear. */ }
+}
+
 /** Removes all the site saved in this browser. True when nothing of ours is left. */
 export async function clearEverything(): Promise<boolean> {
   forgetProgress();

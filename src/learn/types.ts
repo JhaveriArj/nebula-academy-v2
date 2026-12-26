@@ -18,8 +18,6 @@ export interface CourseLesson {
   teaches: { java: string[]; parts: string[] };
   /** Old lessons that count as this one: any of these lists, if everything in it was passed. */
   was: string[][];
-  /** The name a mentor's class knows it by. The database only takes the old names. */
-  sendAs: string | null;
   ready: boolean;
 }
 export interface Course { parts: CoursePart[]; lessons: CourseLesson[] }

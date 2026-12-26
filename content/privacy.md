@@ -52,39 +52,6 @@ Some pages link to other websites, such as FIRST, GitHub and other robot simulat
 
 This site is made for beginners, and some of them may be under 13. That is why it works without accounts, names, messages or public profiles. If we ever learn that we have received a child's personal information, we will delete it.
 
-<!-- if no classes -->
-## Class codes
-
-Class codes are turned off. An earlier version of the site let a mentor make a class, and a student could join with a nickname. This version does not offer classes and never contacts the class server.
-
-If you joined a class before, your nickname and the lessons you passed may still be on that server, which is run by a company called Supabase in the United States. Contact us and we will delete them.
-<!-- end -->
-<!-- if classes -->
-## The one exception: class codes
-
-A mentor can make a class and give out a class code. If a child joins a class, the site sends
-three things to our class server, which is run by a company called Supabase in the United
-States:
-
-- the class code;
-- a nickname the child types (we ask for a first name or a made-up name, never a full name);
-- which lessons they pass, and when.
-
-Their code, their real name and everything else stay on the computer. The mentor can see the
-nicknames and passed lessons in their class. A child can leave the class at any time, and that
-deletes their nickname and passes from the server. A mentor can delete the whole class, which
-deletes everything in it.
-
-If nobody uses a class code, nothing is sent to the class server at all.
-
-Before using class codes with children under 13, please check with your school or team about
-asking parents first.
-
-"Clear everything" also removes the class from the browser, but not from the class server. Leave the
-class first. A mentor should delete a class first, because the key that deletes it is only in their
-browser.
-<!-- end -->
-
 ## How to delete everything
 
 Open the [Progress page](#/progress) and press **Clear everything**. You can also clear this site's data in your browser's settings. Do this on each browser and device you used. If you want to keep your work, save it to a file first.

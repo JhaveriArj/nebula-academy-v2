@@ -25,15 +25,6 @@ export function carriedOver(passed: Record<string, string>): Record<string, stri
   return out;
 }
 
-/** The names a class is sent: the database only takes the old ones, so each lesson borrows one. */
-export const sentName = (id: string): string | null => lessonFor(id)?.sendAs ?? null;
-
-/** Which lessons a member of a class has passed, from old names sent by any version of the site. */
-export function passedFromClass(names: string[]): Set<string> {
-  const sent = Object.fromEntries(names.map((n) => [n, 'sent']));
-  return new Set([...Object.keys(carriedOver(sent)), ...course.lessons.filter((l) => l.sendAs && sent[l.sendAs]).map((l) => l.id)]);
-}
-
 export interface Loaded { stop: CourseLesson; lesson: LearnLesson; code: Record<string, string>; lines: LineNote[] }
 
 const get = async <T>(table: Record<string, () => Promise<unknown>>, path: string): Promise<T> => {

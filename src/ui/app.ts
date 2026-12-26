@@ -1,9 +1,7 @@
 import { el, mount } from './dom';
 import { applyLook, createHeader } from './header';
 import { siteFooter } from './footer';
-import { classPage } from './pages/classPage';
-import { classesEnabled } from '../classes/api';
-import { refreshMembership, syncPasses } from '../classes/membership';
+import { dropOldKeys } from '../progress/clear';
 import { prefersReducedMotion } from './dom';
 import { parseHash, startRouter, type Route } from './router';
 import { homePage } from './pages/home';
@@ -65,7 +63,7 @@ export function startApp(root: HTMLElement): void {
         ).then((page) => {
           if (ticket !== renderTicket) { page.dispatchEvent(new CustomEvent('nebula:leave')); return; }
           mount(outlet, page);
-          page.addEventListener('nebula:passed', () => { header.refresh(); void syncPasses(); });
+          page.addEventListener('nebula:passed', () => header.refresh());
           if (!firstPage) outlet.focus({ preventScroll: true });
         }).catch(() => {
           if (ticket !== renderTicket) return;
@@ -92,7 +90,7 @@ export function startApp(root: HTMLElement): void {
         mount(outlet, docPage({ files: ['privacy.md'] }));
         break;
       case 'progress':
-        mount(outlet, progressPage(() => { header.refresh(); void syncPasses(); }));
+        mount(outlet, progressPage(() => header.refresh()));
         break;
       case 'teams':
         mount(outlet, docPage({ files: ['pages/teams.md'], print: true }));
@@ -120,9 +118,7 @@ export function startApp(root: HTMLElement): void {
       case 'glossary':
         mount(outlet, glossaryPage());
         break;
-      case 'class':
       case 'notfound':
-        if (route.name === 'class' && classesEnabled()) { mount(outlet, classPage(route.param ?? '')); break; }
         mount(outlet, plainPage('Page not found', 'Nothing lives at this address. The link may have a typo in it, or the page may have moved.', el('a', { class: 'btn btn-go', href: '#/', text: 'Go to the home page' })));
         break;
       default:
@@ -153,7 +149,7 @@ export function startApp(root: HTMLElement): void {
     ?? ((cb: () => void) => setTimeout(cb, 1500));
   idle(() => void import('./learn/lessonPage').catch(() => undefined));
   // A kid in a class: send any passes made while offline, and notice if they were removed.
-  idle(() => { void refreshMembership().then(() => syncPasses()).catch(() => undefined); });
+  dropOldKeys();
 }
 
 function plainPage(title: string, text: string, action: HTMLElement): HTMLElement {
@@ -178,7 +174,6 @@ function titleFor(route: Route): string {
     case 'can-do': return `What I can do · ${base}`;
     case 'notfound': return `Page not found · ${base}`;
     case 'progress': return `Your progress · ${base}`;
-    case 'class': return `Class ${route.param ?? ''} · ${base}`;
     default: return `${base}: learn the code that runs a real robot`;
   }
 }

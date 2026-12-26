@@ -4,8 +4,8 @@ import { lessonFor, movedTo } from '../learn/course';
    thing that reliably deep-links. See docs/ARCHITECTURE.md. */
 
 export interface Route {
-  name: 'home' | 'match' | 'drive' | 'mentor' | 'about' | 'progress' | 'class' | 'jobs' | 'join' | 'teams' | 'workshop' | 'booth' | 'privacy' | 'glossary' | 'can-do' | 'learn' | 'notfound';
-  /** A lesson, a class code, or the name of a mentor sheet. */
+  name: 'home' | 'match' | 'drive' | 'mentor' | 'about' | 'progress' | 'jobs' | 'join' | 'teams' | 'workshop' | 'booth' | 'privacy' | 'glossary' | 'can-do' | 'learn' | 'notfound';
+  /** A lesson, or the name of a mentor sheet. */
   param: string | null;
 }
 
@@ -48,8 +48,6 @@ export function parseHash(hash: string): Route {
       return { name: 'glossary', param: null };
     case 'progress':
       return { name: 'progress', param: null };
-    case 'class':
-      return tail ? { name: 'class', param: tail.toUpperCase() } : { name: 'mentor', param: null };
     default:
       return { name: 'notfound', param: null };
   }
