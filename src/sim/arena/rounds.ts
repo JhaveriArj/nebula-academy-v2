@@ -2,6 +2,7 @@ import { BUILDS, MAKES, TURRET, type Make } from './builds';
 import { HIVE } from './hive';
 import { makeRival, SKILLS, type Level } from './rival';
 import type { GamepadState } from '../simulation';
+import { flowersOpenAt, matchClock, type Phase } from './rules';
 import { ahead, FLOWERS, INNER, PARKING, touches, wrap, type Arena, type Entry, type Setup } from './world';
 
 /* What there is to do in the arena. Each round sets out the field and says when it is over. */
@@ -13,9 +14,6 @@ export const isDrill = (id: RoundId): id is DrillId => (DRILLS as readonly strin
 export const isMatch = (id: RoundId): boolean => ['match', 'full', 'cup', 'auto', 'versus', 'together'].includes(id);
 export const hasTwo = (id: RoundId): boolean => id === 'versus' || id === 'together';
 
-export const MATCH_S = 120, AUTO_S = 30, GAP_S = 8;
-/** How long before the end the FLOWERS open. */
-const FLOWER_S = 60;
 /** How long before the end the screen says to park. */
 const PARK_S = 10;
 /** A TIP rush starts with this long, and each TIP adds a little less than the one before. */
@@ -23,6 +21,8 @@ export const RUSH_S = 60;
 export const rushBonus = (tips: number): number => Array.from({ length: tips }, (_, i) => Math.max(3, 15 - i * 3)).reduce((a, b) => a + b, 0);
 /** The Cup: three matches in a row, each against a better driver. */
 export const CUP: readonly Level[] = ['easy', 'medium', 'hard'];
+
+export type { Phase } from './rules';
 
 const LOOSE = [[-0.75, 0.62], [-1.12, 0.2], [-1.0, 1.55], [0.1, 1.25], [0.62, 1.3], [1.2, 0.95], [-1.25, -0.45], [-0.5, -1.2], [0.4, -1.1], [1.25, -0.5]] as const;
 type Spot = { x: number; z: number };
@@ -82,7 +82,6 @@ export function setupFor(id: RoundId, { make, make2, level }: Picks): Setup {
 }
 
 export interface Progress { done: number; of: number; over: boolean }
-export type Phase = 'auto' | 'gap' | 'driver';
 export interface Marks { gates: (Gate & { state: 'done' | 'next' | 'later' })[]; ring: (Spot & { on: boolean }) | null; post: Spot | null }
 
 export class Round {
@@ -100,13 +99,10 @@ export class Round {
 
   constructor(readonly id: RoundId) {}
 
-  get phase(): Phase { return this.id === 'auto' ? 'auto' : this.id !== 'full' ? 'driver' : this.clock < AUTO_S ? 'auto' : this.clock < AUTO_S + GAP_S ? 'gap' : 'driver'; }
+  private get part(): ReturnType<typeof matchClock> { return matchClock(this.clock, this.id === 'auto' ? 'auto' : this.id === 'full' ? 'both' : 'driver'); }
+  get phase(): Phase { return this.part.phase; }
   /** Seconds left on the clock in this part of a match. */
-  get left(): number {
-    if (this.id === 'rush') return Math.max(0, RUSH_S + rushBonus(this.passed) - this.clock);
-    const c = this.clock, before = this.id === 'full' ? AUTO_S + GAP_S : 0;
-    return Math.max(0, this.phase === 'auto' ? AUTO_S - c : this.phase === 'gap' ? before - c : before + MATCH_S - c);
-  }
+  get left(): number { return this.id === 'rush' ? Math.max(0, RUSH_S + rushBonus(this.passed) - this.clock) : this.part.left; }
 
   /** The last seconds of a match, when the thing to do is park. */
   get parking(): boolean { return isMatch(this.id) && this.phase === 'driver' && this.left <= PARK_S && !this.over; }
@@ -129,7 +125,7 @@ export class Round {
     if (!this.running) return;
     this.clock += dt;
     if (isMatch(id)) {
-      a.flowersOpen = this.phase === 'driver' && this.left <= FLOWER_S;
+      a.flowersOpen = flowersOpenAt(this.phase, this.left);
       if ((this.phase === 'driver' || id === 'auto') && this.left <= 0) this.over = true;
       return;
     }
