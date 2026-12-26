@@ -85,13 +85,22 @@ async function start() {
 }
 const press = (page, text) => page.evaluate((t) => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === t && x.offsetParent); if (!b) throw new Error(`no button called ${t}`); b.click(); }, text);
 
+let arena = 'The arena ran.';
+/** The arena is up. GitHub's machines have no graphics chip, so there, and only there, the page that
+    says so counts too. */
+async function arenaUp(page) {
+  const got = await page.waitForFunction((ci) => (document.querySelector('.arena.is-ready') ? 'ran' : ci && /cannot draw the arena/.test(document.querySelector('#main').textContent) ? 'no chip' : null), { timeout: 90_000 }, !!process.env.CI);
+  if (await got.jsonValue() === 'no chip') arena = 'No graphics chip here, so the arena showed its message instead of running.';
+  await wait(1000);
+}
+
 async function pages(list) {
   const { browser, page, open, look } = await start();
   try {
     for (const hash of list) {
       try {
         await open(hash);
-        if (hash === '#/drive') { await page.waitForSelector('.arena.is-ready', { timeout: 90_000 }); await wait(1000); }
+        if (hash === '#/drive') await arenaUp(page);
         if (hash === '#/learn/make-it-move') { await press(page, 'Run'); await page.waitForSelector('.told', { timeout: 60_000 }); }
         await look();
       } catch (e) { problems.add(`${hash || 'home'}: ${e.message.split('\n')[0]}`); }
@@ -122,7 +131,7 @@ async function clearing() {
     await open('#/learn/make-it-move');
     await page.evaluate(() => { for (const k of ['nebula.progress.v1', 'nebula-class-v1', 'nebula-mentor-classes-v1']) localStorage.setItem(k, '{}'); });
     await open('#/drive');
-    await page.waitForSelector('.arena.is-ready', { timeout: 90_000 });
+    await arenaUp(page);
     await open('#/progress');
     await press(page, 'Clear everything');
     await press(page, 'Yes, clear everything');
@@ -138,5 +147,5 @@ const half = Math.ceil(PAGES.length / 2);
 if (process.env.CI) { await pages(PAGES); await clearing(); } else await Promise.all([pages(PAGES.slice(0, half)), pages(PAGES.slice(half)), clearing()]);
 server?.close();
 if (problems.size) { console.error(`test:privacy found ${problems.size} problems:\n${[...problems].slice(0, 40).map((p) => `  ${p}`).join('\n')}`); process.exit(1); }
-console.log(`test:privacy: ok. ${PAGES.length} pages, ${requests} requests, all to ${origin}. No cookies. Clear everything left nothing.`);
+console.log(`test:privacy: ok. ${PAGES.length} pages, ${requests} requests, all to ${origin}. No cookies. Clear everything left nothing. ${arena}`);
 process.exit(0);
