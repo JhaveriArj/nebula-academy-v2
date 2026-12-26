@@ -17,7 +17,11 @@ async function save(page) {
     // Names in assets/ change with their contents, so one we have is still right.
     const wanted = files.filter((f) => f !== HOME && !(f.includes('/assets/') && have.has(f)));
     for (let i = 0; i < wanted.length; i += 8) await cache.addAll(wanted.slice(i, i + 8).map((f) => new Request(f, { cache: 'no-cache' })));
-    await cache.add(new Request(HOME, { cache: 'no-cache' }));
+    // Asked for by the folder's address. Vercel redirects index.html there, and a browser will not open
+    // a saved page that came through a redirect.
+    const home = await fetch(scope, { cache: 'no-cache' });
+    if (!home.ok || home.redirected) throw new Error('no page');
+    await cache.put(HOME, home);
     // Old files go only once every new one has arrived.
     for (const url of have) if (!files.includes(url)) await cache.delete(url);
     page?.postMessage('saved');
