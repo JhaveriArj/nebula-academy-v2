@@ -3,11 +3,11 @@ import words from '../../../content/arena/arena.json';
 import places from '../../../content/booth/start.json';
 import { arenaKeys, arenaSaved } from '../../progress/arenaStore';
 import { launchSpot, whatNext, type RoundId } from '../../sim/arena/rounds';
-import { INNER, LAUNCHER, loadPhysics, type ArenaEvent } from '../../sim/arena/world';
+import { INNER, loadPhysics, type ArenaEvent } from '../../sim/arena/world';
 import { emptyGamepad } from '../../sim/simulation';
 import { FRESH } from '../arena/codePanel';
 import { controlRows, namesFor } from '../arena/controls';
-import { createGame } from '../arena/game';
+import { createGame } from '../../sim/arena/game';
 import { createHands } from '../arena/hands';
 import { jobsOf } from '../arena/reads';
 import { createSound } from '../arena/sound';
@@ -93,7 +93,7 @@ export async function boothArena(onGiveUp: () => void): Promise<BoothArena> {
       .sort((p, q) => Math.hypot(p.p.x - me.x, p.p.z - me.z) - Math.hypot(q.p.x - me.x, q.p.z - me.z))[0] : null;
     const arrow = ball ? { x: ball.p.x, z: ball.p.z } : null;
     view.show(a, b, k, {
-      aim: driving && me.held.length && todo !== 'tipping' ? arena.aim(me, me.flywheel * LAUNCHER.metresPerTick) : null,
+      aim: driving && me.held.length && todo !== 'tipping' ? arena.aim(me) : null,
       spot: ring, gates: [], arrow, toward: ring ?? arrow, post: null, ghost: null, two: false, names: [],
       look: driving && (todo === 'launch' || todo === 'tipping') ? (pad.right_trigger > 0.2 ? 1 : 0.6) : 0,
     });

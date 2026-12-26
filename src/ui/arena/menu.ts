@@ -2,6 +2,9 @@ import words from '../../../content/arena/arena.json';
 import season from '../../../content/season/biobuzz.json';
 import type { Make } from '../../sim/arena/builds';
 import type { Level } from '../../sim/arena/rival';
+import type { Item } from '../../sim/arena/story';
+import { rankingOf } from '../../sim/arena/score';
+import referee from '../../../content/arena/referee.json';
 import { hasTwo, isDrill, isMatch, type DrillId, type RoundId } from '../../sim/arena/rounds';
 import type { Alliance } from '../../sim/biobuzz';
 import type { Points } from '../../sim/arena/world';
@@ -25,13 +28,16 @@ function pick<T extends string>(label: string, from: readonly { id: string; name
   return el('div', { class: 'arena-pick', role: 'group', 'aria-label': label }, el('span', { text: label }), ...all);
 }
 
-export function menuBody(on: { round: RoundId; which: Which; begin(id: RoundId): void; openFix(n: number): void; robot(): void; level(): void }): { play: HTMLElement[]; picks: HTMLElement } {
+export function menuBody(on: { round: RoundId; which: Which; begin(id: RoundId): void; openFix(n: number): void; openMatch(file: File): void; robot(): void; level(): void }): { play: HTMLElement[]; picks: HTMLElement } {
   const row = (r: RoundWords) => {
     const best = arenaSaved().best[r.id], medal = best === undefined ? null : medalFor(r, best);
     const mark = r.id === 'cup' ? `${arenaSaved().cups ? `Won: ${arenaSaved().cups}. ` : ''}Next: ${words.cup[arenaSaved().cup]}` : r.id === 'rush' && best !== undefined ? `Best: ${tipsWords(best)}` : r.medals ? (best === undefined ? `Gold: ${r.medals.gold} s` : `${medal ? cap(medal) + ', ' : ''}${secs(best)}`) : best === undefined ? null : `Best: ${best} points`;
     return el('li', {}, el('button', { type: 'button', onclick: () => on.begin(r.id), ...(r.id === on.round ? { 'aria-current': 'true' } : {}) }, el('strong', { text: r.name }), el('span', { text: r.says }), mark ? el('span', { class: medal ? `arena-best is-${medal}` : best === undefined ? 'arena-goal' : 'arena-best', text: mark }) : null));
   };
   const gold = DRILL_WORDS.filter((r) => { const t = arenaSaved().best[r.id]; return t !== undefined && medalFor(r, t) === 'gold'; }).length;
+  const partnerSays = el('p', { class: 'arena-robot-says' });
+  const sayPartner = () => { partnerSays.textContent = words.partners.find((r) => r.id === arenaSaved().partner)!.says; };
+  sayPartner();
   const robotSays = el('p', { class: 'arena-robot-says' });
   const saySo = () => { robotSays.textContent = words.robots.find((r) => r.id === arenaSaved().make)!.says; };
   saySo();
@@ -40,16 +46,24 @@ export function menuBody(on: { round: RoundId; which: Which; begin(id: RoundId):
   const more = MODES.filter((r) => !r.front), fixing = typeof on.which === 'number';
   return { play: [
     el('ul', { class: 'arena-rounds' }, ...MODES.filter((r) => r.front).map(row)),
-    fold('Drills', `Ten short ones. Each is timed, and your best run comes back as a ghost to race.${gold ? ` Gold medals: ${gold} of ${DRILL_WORDS.length}.` : ''}`, isDrill(on.round) && !fixing,
+    fold('Drills', `${DRILL_WORDS.length} short ones. Each is timed, and your best run comes back as a ghost to race.${gold ? ` Gold medals: ${gold} of ${DRILL_WORDS.length}.` : ''}`, isDrill(on.round) && !fixing,
       el('ul', { class: 'arena-rounds is-drills' }, ...DRILL_WORDS.map(row))),
-    fold('More ways to play', 'Longer matches, the Cup, two players, and code to fix.', fixing || more.some((r) => r.id === on.round),
+    fold('More ways to play', 'Free drive, the Cup, two players, saved matches, and code to fix.', fixing || more.some((r) => r.id === on.round),
       el('ul', { class: 'arena-rounds' }, ...more.map(row)),
+      el('h3', { text: 'Saved matches' }), el('p', { text: 'You can save a match as a file when it ends. Open one here to watch it again. The file stays on your computer.' }), filePick(on.openMatch),
       el('h3', { text: 'Fix the code' }), el('p', { text: 'Five programs with one thing wrong in each. Drive it, find it, fix it.' }),
       el('ol', { class: 'arena-fixes' }, ...FIXES.map((f, i) => el('li', {}, el('button', { type: 'button', onclick: () => on.openFix(i), ...(i === on.which ? { 'aria-current': 'true' } : {}) }, el('strong', { text: `${i + 1}. ${f.title}` }), fixDone(i) ? el('span', { class: 'arena-best', text: 'Fixed' }) : null))))),
   ], picks: el('div', { class: 'arena-picks' },
       pick<Make>('Your robot', words.robots, () => arenaSaved().make, (make) => { saveArena({ make }); saySo(); on.robot(); }), robotSays,
       pick<Make>('Player 2’s robot', words.robots, () => arenaSaved().make2, (make2) => { saveArena({ make2 }); if (hasTwo(on.round)) on.level(); }),
-      pick<Level>('The computer', words.levels, () => arenaSaved().level, (level) => { saveArena({ level }); if (isMatch(on.round)) on.level(); })) };
+      pick<Level>('The computer', words.levels, () => arenaSaved().level, (level) => { saveArena({ level }); if (isMatch(on.round)) on.level(); }),
+      pick<string>('Your partner in an official match', words.partners, () => arenaSaved().partner, (partner) => { saveArena({ partner }); sayPartner(); if (on.round === 'full') on.level(); }), partnerSays) };
+}
+
+function filePick(open: (f: File) => void): HTMLElement {
+  const input = el('input', { type: 'file', accept: '.json,application/json', class: 'sr-only', tabindex: '-1', 'aria-hidden': 'true' }) as HTMLInputElement;
+  input.addEventListener('change', () => { const f = input.files?.[0]; input.value = ''; if (f) open(f); });
+  return el('div', { class: 'arena-buttons' }, el('button', { type: 'button', class: 'btn', text: 'Open a saved match', onclick: () => input.click() }), input);
 }
 
 export const tipsWords = (n: number): string => (n === 1 ? '1 TIP' : `${n} TIPs`);
@@ -78,14 +92,17 @@ export function autoTable(p: Points['auto']): HTMLElement {
 export function pointsTable(s: Record<Alliance, Points>, id: RoundId): HTMLElement {
   const rows: [string, (p: Points) => number][] = [
     ...(id === 'full' ? [['Left the wall in Auto', (p) => p.auto.leave], ['HIVE tips in Auto', (p) => p.auto.tips * season.points.auto.hiveTip], ['Parked in Auto', (p) => p.auto.park]] as [string, (p: Points) => number][] : []),
-    ['HIVE tips', (p) => p.tipPoints], ['Balls left in the HIVE', (p) => p.cell], ['Balls in the GARDEN', (p) => p.garden], ['Parked at the end', (p) => p.park]];
+    ['HIVE TIPS', (p) => p.tipPoints], ['Balls left in the raised CELL', (p) => p.cell],
+    ...(id === 'full' ? [['Lowest NECTAR in a FLOWER', (p) => p.nectar], ['Balls in FLOWERS it owns', (p) => p.flower], ['Balls in the GARDEN', (p) => p.garden]] as [string, (p: Points) => number][] : []), ['Parked at the end', (p) => p.park],
+    ...(id === 'full' ? [['Fouls by the other side', (p) => p.fouls]] as [string, (p: Points) => number][] : [])];
+  const rank = id === 'full' ? rankingOf(s) : null;
   const won = rows.map(([name, of]) => [name, of(s.red)] as const).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
   const says = !won.length ? 'Red did not score this time. A HIVE tip is ' + season.points.driver.hiveTip + ' points, so start there.'
     : `Most of red’s points came from: ${won[0]![0]} (${won[0]![1]}).${s.red.park === 0 ? ` Parking at the end would add ${season.points.driver.park} for each robot.` : ''}`;
   return el('div', {},
     el('table', { class: 'arena-points' }, el('thead', {}, el('tr', {}, el('td'), el('th', { scope: 'col', text: 'Red' }), el('th', { scope: 'col', text: 'Blue' }))),
       el('tbody', {}, ...rows.map(([name, of]) => el('tr', {}, el('th', { scope: 'row', text: name }), el('td', { text: String(of(s.red)) }), el('td', { text: String(of(s.blue)) }))),
-        el('tr', { class: 'is-total' }, el('th', { scope: 'row', text: 'Total' }), el('td', { text: String(s.red.total) }), el('td', { text: String(s.blue.total) })))),
+        el('tr', { class: 'is-total' }, el('th', { scope: 'row', text: 'Total' }), el('td', { text: String(s.red.total) }), el('td', { text: String(s.blue.total) })), rank ? el('tr', {}, el('th', { scope: 'row', text: 'Ranking points' }), el('td', { text: String(rank.red.total) }), el('td', { text: String(rank.blue.total) })) : null)),
     el('p', { text: says }));
 }
 export const medalWords = (r: RoundWords, time: number): { medal: Medal | null; says: string } => {
@@ -93,3 +110,17 @@ export const medalWords = (r: RoundWords, time: number): { medal: Medal | null; 
   return { medal, says: better ? `${cap(better)} is ${secs(r.medals![better])}.` : '' };
 };
 export const medalName = cap;
+
+const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+type RuleWords = { name: string; call: string };
+export const ruleWords = (id: string): RuleWords => (referee.rules as Record<string, RuleWords>)[id]!;
+/** One line of what the referee called. */
+export const callWords = (i: Item): string => `${referee.levels[i.call!.level]}: ${ruleWords(i.call!.rule).name}. Rule ${i.call!.rule}.`;
+/** Every point in the order it came. Tapping one plays that moment. */
+export function moments(items: readonly Item[], watch: (i: Item) => void): HTMLElement {
+  return el('details', { class: 'arena-moments' }, el('summary', { text: `See every point happen (${items.length})` }), el('p', { text: 'Tap one to watch it.' }),
+    el('ol', {}, ...items.map((i) => el('li', {}, el('button', { type: 'button', onclick: () => watch(i) }, el('span', { text: clock(i.t) }), el('b', { class: `is-${i.who}`, text: i.who === 'red' ? 'Red' : 'Blue' }),
+      el('span', { text: i.call ? callWords(i) : `${words.points[i.kind as 'tip']}${i.balls ? ` (${i.balls})` : ''}` }), el('strong', { text: i.points ? `+${i.points}${i.rank ? ' ranking' : ''}` : '' }))))));
+}
+/** What our match leaves out, said where the score is. */
+export const simplified = (): HTMLElement => el('details', { class: 'arena-moments' }, el('summary', { text: 'What is simpler than a real match' }), el('p', { text: words.official.say }), el('ul', {}, ...[...words.official.more, ...referee.simple].map((t) => el('li', { text: t }))));

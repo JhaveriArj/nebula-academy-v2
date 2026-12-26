@@ -7,6 +7,7 @@ import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.qualcomm.robotcore.hardware.Servo;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.UnnormalizedAngleUnit;
@@ -19,6 +20,7 @@ public class NebulaDrive extends LinearOpMode {
     double turnSpeed = 0.55;
     double slowSpeed = 0.35;
     double extraThrow = 1.07;
+    int armUp = 1200;
 
     DcMotor frontLeft;
     DcMotor frontRight;
@@ -28,6 +30,8 @@ public class NebulaDrive extends LinearOpMode {
     DcMotorEx flywheelPollen;
     DcMotorEx flywheelPollen2;
     CRServo pollenServo;
+    DcMotor armMotor;
+    Servo clawServo;
     GoBildaPinpointDriver pinpoint;
 
     @Override
@@ -40,6 +44,8 @@ public class NebulaDrive extends LinearOpMode {
         flywheelPollen = hardwareMap.get(DcMotorEx.class, "flywheelPollen");
         flywheelPollen2 = hardwareMap.get(DcMotorEx.class, "flywheelPollen2");
         pollenServo = hardwareMap.get(CRServo.class, "pollenServo");
+        armMotor = hardwareMap.get(DcMotor.class, "armMotor");
+        clawServo = hardwareMap.get(Servo.class, "clawServo");
         pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, "pinpoint");
         frontRight.setDirection(DcMotorSimple.Direction.REVERSE);
         backRight.setDirection(DcMotorSimple.Direction.REVERSE);
@@ -47,6 +53,9 @@ public class NebulaDrive extends LinearOpMode {
         steady(frontRight);
         steady(backLeft);
         steady(backRight);
+        armMotor.setTargetPosition(0);
+        armMotor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
+        armMotor.setPower(1);
 
         waitForStart();
 
@@ -134,6 +143,18 @@ public class NebulaDrive extends LinearOpMode {
                 pollenServo.setPower(1);
             } else {
                 pollenServo.setPower(0);
+            }
+
+            // The arm lifts a ball over a FLOWER. The claw lets it go.
+            if (gamepad1.a) {
+                armMotor.setTargetPosition(armUp);
+            } else {
+                armMotor.setTargetPosition(0);
+            }
+            if (gamepad1.b) {
+                clawServo.setPosition(1);
+            } else {
+                clawServo.setPosition(0);
             }
 
             // Pick up balls all the time, unless you switch it off.

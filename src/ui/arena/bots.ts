@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { Alliance } from '../../sim/biobuzz';
 import { BUILDS, type Make } from '../../sim/arena/builds';
+import { ARM } from '../../sim/arena/physics';
 import { contactShadow } from '../three/base';
 
 /* The three robots you can drive. The quick one is the club robot with its arm off. The other two are built here
@@ -16,6 +17,8 @@ export interface Bot {
   head: THREE.Object3D | null;
   /** Balls ride under the turret on that robot, side by side, and in an open hopper on the others. */
   tucked: boolean;
+  /** Lifts the arm, from 0 down to 1 up. */
+  arm(up: number): void;
   part(name: string): THREE.Object3D | null;
 }
 
@@ -135,8 +138,28 @@ export function makeBot(model: GLTF, who: Alliance, make: Make, fade: (m: THREE.
       put(head, rod(0.014, 0.054, 20), lamp, 0, 0.172, 0.06, 0.4);
     }
   }
+  /* The arm: a mast that grows out of the front, and a fork that holds one ball over a FLOWER. */
+  const { half } = BUILDS[make], big = root.scale.x;
+  const mast = new THREE.Group();
+  mast.scale.setScalar(1 / big);
+  sprung.add(mast);
+  const rails = [-1, 1].map((s) => { put(mast, box(0.02, 0.2, 0.02), dark, s * 0.075, 0.23, -half + 0.05); return put(mast, new THREE.BoxGeometry(0.012, 1, 0.012), metal, s * 0.075, 0.3, -half + 0.05); });
+  const fork = new THREE.Group();
+  mast.add(fork);
+  put(fork, box(0.17, 0.022, 0.02), coat, 0, 0, 0);
+  const prongs = [-1, 1].map((s) => put(fork, new THREE.BoxGeometry(0.012, 0.016, 1), metal, s * 0.056, 0, 0));
+  const claw = put(fork, new THREE.TorusGeometry(0.052, 0.007, 8, 28, Math.PI * 1.7), lamp, 0, -0.012, 0, -Math.PI / 2, 0, -Math.PI * 0.35);
+  const arm = (up: number) => {
+    const y = ARM.down + (ARM.up - ARM.down) * up, out = 0.01 + (ARM.out + 0.05) * Math.min(1, up * 1.6);
+    mast.visible = up > 0.01;
+    for (const r of rails) { r.scale.y = Math.max(0.02, y - 0.2); r.position.y = 0.2 + (y - 0.2) / 2; }
+    fork.position.set(0, y, -half + 0.05);
+    for (const p of prongs) { p.scale.z = out; p.position.z = -out / 2; }
+    claw.position.z = -out;
+  };
+  arm(0);
   const shade = contactShadow(0.44, 0.46);
   shade.position.y = 0.003;
   root.add(shade);
-  return { root, sprung, head, tucked: make === 'turret', part: (n) => parts.get(n) ?? null };
+  return { root, sprung, head, arm, tucked: make === 'turret', part: (n) => parts.get(n) ?? null };
 }

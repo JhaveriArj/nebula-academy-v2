@@ -7,21 +7,21 @@
       "says": "One minute. Learn to drive, pick up and launch by doing it."
     },
     {
-      "id": "free",
-      "front": true,
-      "name": "Free drive",
-      "says": "No clock. Drive, launch and try things."
-    },
-    {
       "id": "match",
       "front": true,
-      "name": "2-minute match",
-      "says": "You are red. One computer robot is blue. Tip your HIVE for 20 points."
+      "name": "Quick match",
+      "says": "Two minutes, one against one. Only TIPS, balls left in the HIVE and parking count."
     },
     {
       "id": "full",
-      "name": "Full match",
-      "says": "Your Java drives for 30 seconds, then you take over. You have a partner, and there are two robots on the blue side."
+      "name": "Official match",
+      "says": "Two against two, with everything: FLOWERS, NECTAR, GARDENS, fouls and ranking points.",
+      "front": true
+    },
+    {
+      "id": "free",
+      "name": "Free drive",
+      "says": "No clock. Drive, launch and try things."
     },
     {
       "id": "cup",
@@ -130,13 +130,46 @@
     },
     {
       "id": "flower",
-      "name": "Rob a FLOWER",
+      "name": "Take from a FLOWER",
       "says": "A FLOWER is a green tube of balls at the wall. Push your pick-up against one and take 4.",
       "next": "Push your front against the FLOWER with the orange post",
       "medals": {
         "gold": 4,
         "silver": 8,
         "bronze": 22
+      }
+    },
+    {
+      "id": "plant",
+      "name": "Own a FLOWER",
+      "says": "Pick up red NECTAR, then use the arm to drop it in the top of a FLOWER. Do it at 2 FLOWERS.",
+      "next": "",
+      "medals": {
+        "gold": 20,
+        "silver": 32,
+        "bronze": 75
+      }
+    },
+    {
+      "id": "send",
+      "name": "Send NECTAR",
+      "says": "Tip the HIVE to unlock a NECTAR. Send it in, then pick it up.",
+      "next": "",
+      "medals": {
+        "gold": 11,
+        "silver": 17,
+        "bronze": 45
+      }
+    },
+    {
+      "id": "pin",
+      "name": "Back away",
+      "says": "Hold the blue robot against the wall until the PIN warning. Then back away 2 feet, before the foul. Do it twice.",
+      "next": "",
+      "medals": {
+        "gold": 12,
+        "silver": 20,
+        "bronze": 50
       }
     },
     {
@@ -215,17 +248,48 @@
     "title": "You can drive",
     "says": "You drove, picked up 3 balls and tipped the HIVE. A TIP is 20 points."
   },
-  "cup": ["Match 1 of 3", "Match 2 of 3", "The final"],
+  "cup": [
+    "Match 1 of 3",
+    "Match 2 of 3",
+    "The final"
+  ],
   "coach": {
-    "slow": { "says": "Most misses fell short. Wait for the ring to turn green, then launch.", "drill": "shots" },
-    "fast": { "says": "Most misses went over. Launch from the green ring.", "drill": "shots" },
-    "close": { "says": "Most misses were too close. Back up to the green ring first.", "drill": "tip" },
-    "left": { "says": "Most misses went left. Stop turning before you launch.", "drill": "lights" },
-    "right": { "says": "Most misses went right. Stop turning before you launch.", "drill": "lights" },
-    "side": { "says": "Most misses were at the side that is down. Drive round to the raised side.", "drill": "shots" },
-    "out": { "says": "Most misses bounced out. Launch from a little closer to the green ring.", "drill": "shots" },
-    "none": { "says": "No balls left your robot. Pick some up first.", "drill": "pickup" },
-    "good": { "says": "Your aim is good. More balls each trip means more TIPs.", "drill": "twice" }
+    "slow": {
+      "says": "Most misses fell short. Wait for the ring to turn green, then launch.",
+      "drill": "shots"
+    },
+    "fast": {
+      "says": "Most misses went over. Launch from the green ring.",
+      "drill": "shots"
+    },
+    "close": {
+      "says": "Most misses were too close. Back up to the green ring first.",
+      "drill": "tip"
+    },
+    "left": {
+      "says": "Most misses went left. Stop turning before you launch.",
+      "drill": "lights"
+    },
+    "right": {
+      "says": "Most misses went right. Stop turning before you launch.",
+      "drill": "lights"
+    },
+    "side": {
+      "says": "Most misses were at the side that is down. Drive round to the raised side.",
+      "drill": "shots"
+    },
+    "out": {
+      "says": "Most misses bounced out. Launch from a little closer to the green ring.",
+      "drill": "shots"
+    },
+    "none": {
+      "says": "No balls left your robot. Pick some up first.",
+      "drill": "pickup"
+    },
+    "good": {
+      "says": "Your aim is good. More balls each trip means more TIPs.",
+      "drill": "twice"
+    }
   },
   "misses": {
     "slow": "Too slow",
@@ -254,7 +318,17 @@
     "tipping": "The HIVE is tipping",
     "gates": "Drive through the orange gate",
     "park": "Park for 5 points. Drive to the green ring",
-    "parked": "Parked. Stay here"
+    "parked": "Parked. Stay here",
+    "nectar": "Pick up the red NECTAR",
+    "toFlower": "Take the NECTAR to a FLOWER",
+    "lift": "Hold {arm} to lift the arm",
+    "forward": "Keep holding {arm}. Drive straight into the FLOWER",
+    "drop": "Press {let} to let it go",
+    "send": "Press {send} to send in a NECTAR",
+    "fromFlower": "Push your front against a FLOWER",
+    "pin1": "Push the blue robot against the wall",
+    "pin2": "Back away now",
+    "pin3": "Stay 2 feet away"
   },
   "code": {
     "lesson": "Tap a line to see what it does. What you change here stays here. Your lesson is safe.",
@@ -395,13 +469,28 @@
     {
       "match": "telemetry",
       "says": "Sends words to the driver's screen."
+    },
+    {
+      "match": "int armUp",
+      "says": "How far the arm motor turns to reach over a FLOWER. 1200 is all the way up."
+    },
+    {
+      "match": "armMotor.setTargetPosition(armUp)",
+      "says": "Tells the arm to go up and hold there while you hold A."
+    },
+    {
+      "match": "clawServo.setPosition(1)",
+      "says": "Opens the claw, so the ball drops."
+    },
+    {
+      "match": "armMotor.setMode",
+      "says": "The arm motor drives to a place and stops there by itself."
     }
   ],
   "phases": {
     "auto": "Your Java is driving. Hands off.",
     "gap": "Get ready. You drive next."
   },
-  "flowers": "Robots in this arena can take balls out of a FLOWER, but cannot put them in. So nobody earns FLOWER points here.",
   "pads": "Xbox, PlayStation and Logitech F310 controllers should work. We have only tested them with a pretend controller, so tell your mentor if a button is wrong.",
   "turretLines": [
     {
@@ -554,5 +643,72 @@
       "match": "REVERSE",
       "says": "The motors on the right are mounted the other way round, so this makes forward mean forward."
     }
-  ]
+  ],
+  "partners": [
+    {
+      "id": "own",
+      "name": "Do your own thing",
+      "says": "Your partner picks its own jobs."
+    },
+    {
+      "id": "collect",
+      "name": "You launch, I collect",
+      "says": "Your partner brings balls to your launching place and leaves the HIVE to you."
+    },
+    {
+      "id": "flowers",
+      "name": "I take FLOWERS",
+      "says": "Your partner works the FLOWERS and brings NECTAR to them at the end."
+    }
+  ],
+  "why": {
+    "collect": "More balls make the HIVE tip. A TIP is 20 points.",
+    "side": "Balls only go in the end that is up.",
+    "near": "A throw needs room to come down into the HIVE.",
+    "turn": "The launcher has to face the HIVE.",
+    "launch": "Enough weight tips the HIVE for 20 points.",
+    "tipping": "Use this time to look for more balls.",
+    "nectar": "FLOWERS are open for NECTAR. Highest NECTAR owns the FLOWER.",
+    "toFlower": "You get 2 points for every ball in a FLOWER you own.",
+    "lift": "The top of a FLOWER is higher than your robot.",
+    "forward": "Guides on the front line you up.",
+    "drop": "The lowest NECTAR in a FLOWER earns 5 more.",
+    "send": "It is unlocked, and FLOWERS are open.",
+    "park": "Every robot parked at the end is 5 points.",
+    "parked": "You keep these points if you stay."
+  },
+  "official": {
+    "open": "FLOWERS are open for NECTAR.",
+    "unlocked": "{n} of {of} unlocked",
+    "none": "All sent in",
+    "locked": "That NECTAR is still locked. A TIP unlocks one. Press again to send it anyway, for a minor foul.",
+    "blocked": "Something is in the way in the LOADING ZONE. Press again to send it anyway, for a minor foul.",
+    "sent": "NECTAR is in the LOADING ZONE.",
+    "soft": "On Easy, fouls are shown but give no points.",
+    "say": "Built from the public rules of this season’s game. This is not an official simulator.",
+    "more": [
+      "A person beside a real field judges each foul. Here the computer uses one plain test for each.",
+      "A robot that falls over is stood up again after a few seconds.",
+      "All robots here have the same kind of pick-up, launcher and arm.",
+      "How balls bounce, roll and fly is partly our guess.",
+      "The weight that tips a HIVE is our estimate. It matches all six tests in the official setup guide.",
+      "There are no referees’ signals, no penalties for people, and no broken robots."
+    ]
+  },
+  "points": {
+    "leave": "Left the wall in Auto",
+    "autoTip": "HIVE TIP in Auto",
+    "autoPark": "Parked in Auto",
+    "tip": "HIVE TIP",
+    "cell": "Balls left in the raised CELL",
+    "garden": "Balls in the GARDEN",
+    "nectar": "Lowest NECTAR in a FLOWER",
+    "flower": "Balls in a FLOWER it owns",
+    "park": "Parked at the end",
+    "win": "Win",
+    "tie": "Tie",
+    "swarm": "SWARM: 16 points from LEAVE and PARK",
+    "pollinator1": "POLLINATOR: 4 TIPS",
+    "pollinator2": "POLLINATOR: 7 TIPS"
+  }
 }

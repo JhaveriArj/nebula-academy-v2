@@ -12,9 +12,11 @@ interface Saved {
   camera: string; muted: boolean; volume: number; best: Record<string, number>; keys: Partial<Record<Control, string>>; fixes: Record<string, string>; fixed: string[];
   /** The player's own programs: `code` drives, `auto` runs the first 30 seconds, and `turret` drives the turret robot. */
   code: string | null; auto: string | null; turret: string | null;
-  make: string; make2: string; level: string;
+  make: string; make2: string; level: string; partner: string;
   /** Help holds a ball until it can go in. */
   help: boolean;
+  /** Help lets a robot slide along a wall. */
+  slide: boolean;
   /** The first drive has been offered. */
   met: boolean;
   ghosts: Record<string, Ghost>;
@@ -39,11 +41,11 @@ export const FIRST_KEYS: Readonly<Record<Control, readonly string[]>> = {
 };
 export const CONTROLS = Object.keys(FIRST_KEYS) as Control[];
 /** Keys that work the page itself. */
-export const PAGE_KEYS: readonly string[] = ['c', 'm', 'v', 'p', 'Escape', 'Tab', 'Enter'];
+export const PAGE_KEYS: readonly string[] = ['c', 'm', 'v', 'p', 'n', 'Escape', 'Tab', 'Enter'];
 
 /** Takes only known fields of the right kind, so an edited save cannot break the page. */
 export function readArena(raw: unknown): Saved {
-  const out: Saved = { camera: 'chase', muted: false, volume: 0.8, code: null, auto: null, turret: null, best: {}, keys: {}, fixes: {}, fixed: [], make: 'quick', make2: 'steady', level: 'easy', help: true, met: false, ghosts: {}, lessons: {}, cup: 0, cups: 0, half: false };
+  const out: Saved = { camera: 'chase', muted: false, volume: 0.8, code: null, auto: null, turret: null, best: {}, keys: {}, fixes: {}, fixed: [], make: 'quick', make2: 'steady', level: 'easy', partner: 'own', slide: true, help: true, met: false, ghosts: {}, lessons: {}, cup: 0, cups: 0, half: false };
   if (typeof raw !== 'object' || raw === null) return out;
   const from = raw as Record<string, unknown>, { camera, best, keys, fixes, fixed } = from;
   const each = (of: unknown): [string, unknown][] => (typeof of === 'object' && of !== null ? Object.entries(of) : []);
@@ -51,6 +53,8 @@ export function readArena(raw: unknown): Saved {
   out.muted = from.muted === true;
   out.met = from.met === true;
   out.help = from.help !== false;
+  out.slide = from.slide !== false;
+  if (['own', 'collect', 'flowers'].includes(from.partner as string)) out.partner = from.partner as string;
   out.half = from.half === true;
   if ([0, 1, 2].includes(from.cup as number)) out.cup = from.cup as number;
   if (Number.isInteger(from.cups) && (from.cups as number) >= 0) out.cups = from.cups as number;

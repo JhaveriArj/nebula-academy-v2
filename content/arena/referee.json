@@ -1,0 +1,23 @@
+{
+  "note": "What the computer referee says. The rule numbers are from the official manual, sections 11.4.1 to 11.4.6. Ours is a simple version: where the manual leaves it to a person to judge, the computer uses one plain test.",
+  "rules": {
+    "G402": { "name": "Spoiling the other side’s Auto", "call": "In the first 30 seconds, stay off the other side’s robots and balls." },
+    "G407": { "name": "More than 4 balls", "call": "You have 4 balls already. Back away from that one." },
+    "G408": { "name": "The other side’s NECTAR", "call": "That NECTAR belongs to the other side. Let it go." },
+    "G409": { "name": "Catching falling balls", "call": "Let balls from a HIVE land on the floor before you take them." },
+    "G410": { "name": "NECTAR in a FLOWER too early", "call": "NECTAR may go into a FLOWER only in the last 60 seconds." },
+    "G417": { "name": "Ramming the HIVE", "call": "Do not ram the frame of the HIVE." },
+    "G418": { "name": "Ramming a FLOWER", "call": "Drive up to a FLOWER gently. Do not ram it." },
+    "G420": { "name": "Tipping a robot over", "call": "Do not push a robot so hard that it falls over." },
+    "G421": { "name": "PIN", "call": "You held a robot in place for more than 3 seconds.", "warn": "Back away. Pin: {s}" },
+    "G426": { "name": "NECTAR sent in early", "call": "Each TIP unlocks one NECTAR. That one was still locked." },
+    "G427": { "name": "NECTAR in the wrong place", "call": "NECTAR must touch the floor of the LOADING ZONE before a robot." }
+  },
+  "levels": { "warning": "Warning", "card": "Yellow card", "minor": "Minor foul", "major": "Major foul" },
+  "simple": [
+    "A PIN starts when a robot is held against something solid for half a second and is trying to move.",
+    "A person decides if a team broke a rule on purpose. Our computer cannot, so it warns the first time and is stricter if it happens again.",
+    "A robot that falls over is stood up again after a few seconds. In a real match it stays down.",
+    "Nobody can break the arena, pull a robot apart or step onto the field."
+  ]
+}

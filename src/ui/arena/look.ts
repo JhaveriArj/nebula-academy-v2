@@ -2,7 +2,7 @@ import type { GamepadState } from '../../sim/simulation';
 import type { Shown } from '../../sim/arena/world';
 import { el, mount } from '../dom';
 import { icon } from '../icons';
-import { PARTS, type Moment } from './game';
+import { PARTS, type Moment } from '../../sim/arena/game';
 import { CONTROL_NAMES } from './reads';
 import type { Control } from '../../progress/arenaStore';
 
@@ -86,7 +86,7 @@ export function createLook(on: {
     if (play.dataset.on !== String(playing)) { play.dataset.on = String(playing); play.textContent = playing ? 'Pause' : 'Play'; }
     if (!m || film || i === painted) return;
     painted = i;
-    const keys = pressed(m.pad), most = (p: string) => (p === 'flywheelPollen' ? 2800 : 1);
+    const keys = pressed(m.pad), most = (p: string) => (p === 'flywheelPollen' ? 2800 : p === 'armMotor' ? 1200 : 1);
     mount(facts,
       el('div', { class: 'look-hands' }, el('h3', { text: 'You' }), el('div', { class: 'look-sticks' }, ring('Left stick', m.pad.left_stick_x, m.pad.left_stick_y), ring('Right stick', m.pad.right_stick_x, m.pad.right_stick_y)),
         el('p', { text: keys.length ? `Holding: ${keys.join(', ')}` : 'No buttons held' })),

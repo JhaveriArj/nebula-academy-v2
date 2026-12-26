@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { createGame } from '../src/ui/arena/game';
+import { createGame } from '../src/sim/arena/game';
 import { loadPhysics } from '../src/sim/arena/world';
 import { emptyGamepad } from '../src/sim/simulation';
 import boothStart from '../content/booth/start.json';

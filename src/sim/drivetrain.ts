@@ -56,6 +56,8 @@ export class Drivetrain {
   readonly rims = [0, 0, 0, 0];
   /** How fast each wheel is sliding over the floor, m/s. */
   readonly slip = [0, 0, 0, 0];
+  /** How hard each wheel is pressed down, as a part of an even share of the weight. */
+  readonly share = [1, 1, 1, 1];
   volts = FULL_V;
   amps = 0;
   /** The robot's own speed: forward, to its right, and turning left. m/s and rad/s. */
@@ -103,7 +105,7 @@ export class Drivetrain {
       draw += Math.max(0, effort * p) * STALL_A;
 
       const slip = rim - (v.forward + SIDE[i]! * v.right + TURN[i]! * REACH * v.turn);
-      const grip = this.mostPush * Math.tanh(slip / SLIP_SOFT);
+      const grip = this.mostPush * this.share[i]! * Math.tanh(slip / SLIP_SOFT);
       this.slip[i] = slip;
       push += grip;
       slide += SIDE[i]! * grip;

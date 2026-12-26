@@ -32,7 +32,9 @@ body[data-route='drive'] :is(.site-header, .site-footer) { display: none; }
 .arena-hold-row[hidden], .arena-pips[hidden] { display: none; }
 .arena-hold-row.is-held { outline: 2px solid var(--dark-flare); }
 .arena-next { margin: 0; font-size: var(--t-3); font-weight: 650; }
-.arena-pips { display: flex; gap: 5px; }
+.arena-why { margin: 2px 0 0; color: var(--sky-ink-2); font-size: var(--t-1); line-height: 1.3; }
+.arena-why:empty { display: none; }
+.arena-pips { display: flex; flex: none; gap: 5px; }
 .arena-pips i { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--sky-ink-2); }
 .arena-pips i.is-on { background: var(--piece-pollen); border-color: var(--piece-pollen); }
 
@@ -47,6 +49,17 @@ body[data-route='drive'] :is(.site-header, .site-footer) { display: none; }
 .arena-tool:hover { background: var(--sky-2); }
 .arena-tool kbd { color: var(--sky-ink-2); font: inherit; font-weight: 500; }
 .arena :is(.arena-tool, .arena-hold):focus-visible { outline: 3px solid var(--sky-ink); outline-offset: 2px; }
+/* Asks the person beside the field for a NECTAR. */
+.arena-send { position: absolute; right: var(--s-3); bottom: var(--s-4); display: grid; grid-template-columns: max-content max-content; gap: 0 var(--s-3); align-items: baseline; min-height: var(--tap); padding: var(--s-2) var(--s-4); border: 2px solid transparent; border-radius: var(--radius); background: color-mix(in srgb, var(--sky) 82%, transparent); color: var(--sky-ink); font: inherit; text-align: start; cursor: pointer; }
+.arena-send[hidden] { display: none; }
+.arena-send strong { font-size: var(--t-3); }
+.arena-send kbd { color: var(--sky-ink-2); font: inherit; font-size: var(--t-2); }
+.arena-send span { grid-column: 1 / -1; color: var(--sky-ink-2); font-size: var(--t-2); }
+.arena-send.is-open { border-color: var(--dark-pass); }
+.arena-send:hover { background: var(--sky-2); }
+.arena-send:focus-visible { outline: 3px solid var(--sky-ink); outline-offset: 2px; }
+.is-touch .arena-send { bottom: auto; top: calc(var(--s-3) + 60px); }
+.is-looking .arena-send { visibility: hidden; }
 .arena-paused { top: 45%; left: 50%; translate: -50% -50%; padding: var(--s-3) var(--s-4); border-radius: var(--radius); background: var(--sky); font-size: var(--t-3); font-weight: 650; text-align: center; }
 
 /* What a lesson's program tells its driver. */
@@ -185,6 +198,13 @@ button.look-line:hover { background: var(--sky-line); }
 .arena-points tbody th { text-align: start; font-weight: 500; }
 .arena-points .is-total :is(th, td) { font-weight: 800; font-size: var(--t-4); }
 .arena-points + p { margin-top: var(--s-3); }
+.arena-moments { margin-top: var(--s-3); border-top: 1px solid var(--sky-line); }
+.arena-moments summary { display: flex; align-items: center; min-height: var(--tap); font-weight: 650; cursor: pointer; }
+.arena-moments :is(ol, ul) { margin: var(--s-2) 0 0; padding: 0; list-style: none; }
+.arena-moments ul { padding-inline-start: 1.2em; list-style: disc; color: var(--sky-ink-2); }
+.arena-moments button { display: grid; grid-template-columns: 3rem 3rem minmax(0, 1fr) max-content; gap: var(--s-3); align-items: center; width: 100%; min-height: var(--tap); padding: 0 var(--s-2); border: 0; border-top: 1px solid var(--sky-line); background: none; color: inherit; font: inherit; font-size: var(--t-2); font-variant-numeric: tabular-nums; text-align: start; cursor: pointer; }
+.arena-moments button:hover { background: var(--sky-line); }
+.arena-moments b.is-red { color: var(--dark-flare); }
 .arena-medal { font-size: var(--t-5); font-weight: 800; }
 .is-gold { color: var(--piece-pollen); }
 .is-silver { color: var(--sky-ink-2); }

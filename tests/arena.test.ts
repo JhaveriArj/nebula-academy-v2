@@ -33,7 +33,8 @@ function start(setup: Setup = {}): { arena: Arena; sim: Simulation; run(seconds:
 }
 
 describe('the HIVE tips by weight alone', () => {
-  it.each(season.hiveTest.rows)('$nectar NECTAR and $pollen POLLEN: tips $tips', ({ nectar, pollen, tips }) => {
+  // Section 12.3 of the Event Field Setup Guide. Real balls land in it, and the last one is tossed or set in gently.
+  it.each(season.hiveTest.rows)('12.3: $nectar NECTAR and $pollen POLLEN, the last one $last: tips $tips', ({ nectar, pollen, last, tips }) => {
     const arena = new Arena(R, { bare: true, preload: 0 });
     const hive = arena.hives.red;
     const free = arena.balls.filter((b) => b.kind === 'pollen');
@@ -48,7 +49,12 @@ describe('the HIVE tips by weight alone', () => {
       const y = 0.1, z = hive.way * (HIVE.back + 0.09), x = HIVE.pivotX.red + ((i % 4) - 1.5) * 0.1;
       b.at = 'free'; b.awake = true;
       b.body.setEnabled(true);
-      b.body.setTranslation({ x, y: HIVE.pivotY + y * c - z * s, z: y * s + z * c }, true);
+      if (last === 'tossed' && i === pollen - 1) {
+        // From an arm's length outside the opening, at about the speed of an easy underarm throw.
+        const m = hive.middle(), way = { y: -Math.sin(HIVE.tilt), z: -hive.way * Math.cos(HIVE.tilt) };
+        b.body.setTranslation({ x: m.x, y: m.y - way.y * 0.4, z: m.z - way.z * 0.4 }, true);
+        b.body.setLinvel({ x: 0, y: way.y * 2.5 + 0.6, z: way.z * 2.5 }, true);
+      } else b.body.setTranslation({ x, y: HIVE.pivotY + y * c - z * s, z: y * s + z * c }, true);
       wait(0.8);
     }
     wait(3);
@@ -137,8 +143,8 @@ describe('three robots', () => {
       const session = startDriving(text, { sim, maxSimMs: Number.MAX_SAFE_INTEGER, maxSteps: 200_000 }) as DriveSession;
       let going = true;
       for (let i = 0; i < 1500 && going; i++) going = session.step();
-      expect(arena.autoNow().red, make).toMatchObject({ leave: 3, tips: 1 });
-      arena.endAuto();
+      arena.referee.watch('auto', 0, 0.02); arena.referee.watch('gap', 8, 0.02); arena.referee.watch('driver', 120, 0.02);
+      expect(arena.score().red.auto, make).toMatchObject({ leave: 3, tips: 1 });
       expect(arena.score().red.tipPoints, make).toBe(0);
       expect(arena.score().red.total, make).toBeGreaterThanOrEqual(23);
       arena.free();

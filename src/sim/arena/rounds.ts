@@ -1,15 +1,18 @@
 import { BUILDS, MAKES, TURRET, type Make } from './builds';
 import { HIVE } from './hive';
-import { makeRival, SKILLS, type Level } from './rival';
+import { makePerson, makeRival, SKILLS, type Level } from './rival';
 import type { GamepadState } from '../simulation';
-import { flowersOpenAt, matchClock, type Phase } from './rules';
-import { ahead, FLOWERS, INNER, PARKING, touches, wrap, type Arena, type Entry, type Setup } from './world';
+import { matchClock, type Phase, type RuleSet } from './rules';
+import { ahead, FLOWERS, nectarOf, INNER, PARKING, touches, wrap, type Arena, type Ask, type Entry, type Robot, type Setup } from './world';
+import { flowerPoints } from './score';
 
 /* What there is to do in the arena. Each round sets out the field and says when it is over. */
 
-export const DRILLS = ['pickup', 'gates', 'slide', 'rings', 'lights', 'tip', 'shots', 'flower', 'moving', 'twice'] as const;
+export const DRILLS = ['pickup', 'gates', 'slide', 'rings', 'lights', 'tip', 'shots', 'flower', 'plant', 'send', 'pin', 'moving', 'twice'] as const;
 export type DrillId = (typeof DRILLS)[number];
 export type RoundId = 'free' | 'first' | 'match' | 'full' | 'cup' | 'rush' | 'auto' | 'versus' | 'together' | DrillId;
+const ROUND_IDS: readonly string[] = ['free', 'first', 'match', 'full', 'cup', 'rush', 'auto', 'versus', 'together', ...DRILLS];
+export const isRound = (id: unknown): id is RoundId => typeof id === 'string' && ROUND_IDS.includes(id);
 export const isDrill = (id: RoundId): id is DrillId => (DRILLS as readonly string[]).includes(id);
 export const isMatch = (id: RoundId): boolean => ['match', 'full', 'cup', 'auto', 'versus', 'together'].includes(id);
 export const hasTwo = (id: RoundId): boolean => id === 'versus' || id === 'together';
@@ -47,6 +50,14 @@ const GENTLE = { drive: 0.25, turn: 0.35 };
 const FIRST_R = 0.15, NEAR_HIVE = 0.25;
 const FACES: readonly Spot[] = [{ x: 0.9, z: 1.1 }, { x: -1.1, z: -0.9 }, { x: -1.7, z: 1.1 }, { x: -0.3, z: 1.7 }, { x: -1.7, z: 0.3 }];
 
+/** The blue robot in the PIN drill. It stays by its wall, and pushes back when somebody leans on it. */
+function shy(a: Arena, me: Robot): Ask {
+  const you = a.me, near = Math.hypot(you.x - me.x, you.z - me.z) < 0.6, dx = near ? 0 : -0.95 - me.x, dz = near ? -1 : INNER - 0.24 - me.z;
+  const [fx, fz] = ahead(me.heading), off = Math.max(-0.3, Math.min(0.3, -wrap(me.heading))), k = near ? 0.24 : Math.min(0.35, Math.hypot(dx, dz)) / Math.max(0.05, Math.hypot(dx, dz));
+  const f = (dx * fx + dz * fz) * k, r = (-dx * fz + dz * fx) * k;
+  return { wheels: [f + r - off, f - r + off, f - r - off, f + r + off].map((power) => ({ power, coast: false, steady: true })), intake: 0 };
+}
+
 const SETUPS: Record<RoundId, Setup> = {
   free: { loose: LOOSE, preload: 4, start: { x: -0.75, z: 1.35, heading: 0 } },
   first: { bare: true, preload: 0, loose: LINE, start: { x: -1.25, z: 1.5, heading: 0 } },
@@ -58,27 +69,34 @@ const SETUPS: Record<RoundId, Setup> = {
   tip: { bare: true, preload: 3, start: { x: -1.25, z: 0.3, heading: 0 } },
   shots: { bare: true, preload: 4, loose: [[-1.1, 1.1], [-0.9, 0.95], [0.4, 1.2], [0.6, 1.4], [0.75, 1.1], [-1.2, 1.4]], start: { x: -1.25, z: -0.9, heading: Math.PI } },
   flower: { bare: true, preload: 0, start: { x: -0.95, z: 1.4, heading: 0 } },
+  plant: { bare: true, noFlowers: true, nectar: [[-0.95, 0.3], [-1.3, -0.3], [-0.95, -0.7]], preload: 0, start: { x: -0.95, z: 0.9, heading: 0 } },
+  send: { bare: true, preload: 4, stock: true, start: { x: -0.95, z: 1.1, heading: 0 } },
+  pin: { bare: true, preload: 0, start: { x: -0.95, z: 0.6, heading: Math.PI }, others: [{ who: 'blue', make: 'quick', start: { x: -0.95, z: INNER - 0.24, heading: 0 }, preload: 0, mind: shy }] },
   moving: { bare: true, preload: 4, loose: [[-1.0, 0.7], [-0.7, 1.55], [0.4, 1.5], [0.9, 1.2], [1.0, 0.7], [0, 0.95]], start: { x: -1.3, z: 1.25, heading: 0 } },
   twice: { loose: [...LOOSE, [-0.85, 1.05], [0.95, 1.4], [-1.4, 0.7], [1.45, 0.4], [0.05, -1.4]], preload: 4, start: { x: -0.95, z: 1.4, heading: 0 } },
   rush: { loose: [...LOOSE, [-0.85, 1.05], [0.95, 1.4], [-1.4, 0.7], [1.45, 0.4], [0.05, -1.4]], preload: 4, start: { x: -0.95, z: 1.4, heading: 0 } },
-  auto: { loose: LOOSE }, cup: { loose: LOOSE }, match: { loose: LOOSE }, full: { loose: LOOSE }, versus: { loose: LOOSE }, together: { loose: LOOSE },
+  auto: { loose: LOOSE }, cup: { loose: LOOSE }, match: { loose: LOOSE }, full: { stock: true }, versus: { loose: LOOSE }, together: { loose: LOOSE },
 };
 
 /** Everything the player picked before a round. */
-export interface Picks { make: Make; make2: Make; level: Level }
-export function setupFor(id: RoundId, { make, make2, level }: Picks): Setup {
-  if (!isMatch(id)) return { ...SETUPS[id], make };
+export type Partner = 'collect' | 'flowers' | 'own';
+export interface Picks { make: Make; make2: Make; level: Level; /** What your partner does in an official match. */ partner?: Partner; seed?: number }
+/** What counts in each round. */
+const rulesFor = (id: RoundId): RuleSet => (id === 'full' || id === 'plant' || id === 'send' || id === 'pin' ? 'official' : isMatch(id) && id !== 'auto' ? 'quick' : 'open');
+export function setupFor(id: RoundId, { make, make2, level, partner = 'own', seed = 1 }: Picks): Setup & { rules: RuleSet; soft?: boolean; people?: ReturnType<typeof makePerson>[] } {
+  const rules = rulesFor(id);
+  if (!isMatch(id)) return { ...SETUPS[id], make, rules };
   // In a match everybody begins against their own wall, so driving off it earns LEAVE.
   const wall = (m: Make) => INNER - BUILDS[m].half - 0.003;
   const red = (m: Make, x: number) => ({ x, z: wall(m), heading: 0 }), blue = (m: Make, x: number) => ({ x, z: -wall(m), heading: Math.PI });
   // The computer's robots are the two makes you did not pick.
   const [a, b] = MAKES.filter((m) => m !== make) as [Make, Make];
-  const they = (m: Make, x: number, n: number): Entry => ({ who: 'blue', make: m === 'turret' ? 'quick' : m, start: blue(m === 'turret' ? 'quick' : m, x), mind: makeRival(SKILLS[level], 100 + n * 37) });
+  const they = (m: Make, x: number, n: number): Entry => ({ who: 'blue', make: m === 'turret' ? 'quick' : m, start: blue(m === 'turret' ? 'quick' : m, x), mind: makeRival(SKILLS[level], seed * 10 + n) });
   const others: Entry[] = id === 'auto' ? [] : id === 'match' || id === 'cup' ? [they(a, 0.95, 1)]
     : id === 'versus' ? [{ who: 'blue', make: make2, start: blue(make2, 0.95) }]
-    : id === 'together' ? [{ who: 'red', make: make2, start: red(make2, -0.2) }, they(a, 0.95, 1), they(b, 0.2, 2)]
-    : [{ who: 'red', make: a === 'turret' ? b : a, start: red(a === 'turret' ? b : a, -0.2), mind: makeRival(SKILLS[level], 71) }, they(a, 0.95, 1), they(b, 0.2, 2)];
-  return { ...SETUPS[id], make, start: red(make, -0.95), others };
+    : id === 'together' ? [{ who: 'red', make: make2, start: red(make2, -0.3) }, they(a, 0.95, 1), they(b, 0.3, 2)]
+    : [{ who: 'red', make: a === 'turret' ? b : a, start: red(a === 'turret' ? b : a, -0.3), mind: makeRival(SKILLS[level === 'easy' ? 'medium' : level], seed * 10 + 7, partner) }, they(a, 0.95, 1), they(b, 0.3, 2)];
+  return { ...SETUPS[id], make, rules, start: red(make, -0.95), others, ...(id === 'full' ? { soft: level === 'easy', people: [makePerson('blue', SKILLS[level], seed)] } : {}) };
 }
 
 export interface Progress { done: number; of: number; over: boolean }
@@ -94,6 +112,10 @@ export class Round {
   /** Seconds in the right place. */
   private held = 0;
   private was: Spot | null = null;
+  /** Where the PIN going on now has got to, in the PIN drill. */
+  private pinned: 'none' | 'on' | 'off' | 'late' | 'done' = 'none';
+  /** In the PIN drill: push, back away, or stay away. */
+  get pinStep(): 'pin1' | 'pin2' | 'pin3' { return this.pinned === 'none' ? 'pin1' : this.pinned === 'done' ? 'pin3' : 'pin2'; }
   /** The step of the first drive is done, and the sticks have not been let go yet. */
   waiting = false;
 
@@ -125,7 +147,7 @@ export class Round {
     if (!this.running) return;
     this.clock += dt;
     if (isMatch(id)) {
-      a.flowersOpen = flowersOpenAt(this.phase, this.left);
+      a.referee.watch(this.phase, this.left, dt);
       if ((this.phase === 'driver' || id === 'auto') && this.left <= 0) this.over = true;
       return;
     }
@@ -134,6 +156,15 @@ export class Round {
     const stay = (yes: boolean, s: number): boolean => { this.held = yes ? this.held + dt : 0; if (this.held < s) return false; this.held = 0; return true; };
     const on = (s: Spot, r: number) => Math.hypot(s.x - me.x, s.z - me.z) < r;
     const slow = Math.hypot(me.vx, me.vz) < 0.12;
+    if (id === 'plant' || id === 'send' || id === 'pin') a.referee.watch('driver', id === 'plant' ? 60 : 100, dt);
+    if (id === 'plant') this.passed = FLOWERS.filter((_, i) => flowerPoints(a, i).owner === me.who).length;
+    if (id === 'send') this.passed = a.robots[0]!.held.some((b) => b.kind === nectarOf(me.who)) ? 3 : a.referee.sent.red ? Math.max(2, this.passed) : a.hives.red.tips ? Math.max(1, this.passed) : 0;
+    if (id === 'pin') {
+      // Back away before the count is up. A foul means that one does not count.
+      const count = a.referee.pins.find((p) => p.by === 0 && p.count > 0);
+      if (count) { this.pinned = count.fouls ? 'late' : count.away > 0.6 && this.pinned === 'on' ? 'off' : this.pinned === 'none' ? 'on' : this.pinned; if (this.pinned === 'off') { this.passed++; this.pinned = 'done'; } }
+      else this.pinned = 'none';
+    }
     if (id === 'pickup' || id === 'flower') this.passed = me.held.length;
     if (id === 'shots') for (const e of mine) { if (e.kind === 'in') this.passed++; if (e.kind === 'miss') this.passed = 0; }
     if (id === 'moving') for (const e of mine) if (e.kind === 'in' && e.moving) this.passed++;
@@ -164,7 +195,7 @@ export class Round {
     this.was = now;
   }
 
-  get of(): number { return { free: 0, match: 0, full: 0, cup: 0, rush: 0, auto: 0, versus: 0, together: 0, first: 5, pickup: 4, gates: 6, slide: 5, rings: 4, lights: 5, tip: 1, shots: 3, flower: 4, moving: 2, twice: 2 }[this.id]; }
+  get of(): number { return { free: 0, match: 0, full: 0, cup: 0, rush: 0, auto: 0, versus: 0, together: 0, first: 5, pickup: 4, gates: 6, slide: 5, rings: 4, lights: 5, tip: 1, shots: 3, flower: 4, plant: 2, send: 3, pin: 2, moving: 2, twice: 2 }[this.id]; }
   progress(): Progress { return { done: Math.min(this.passed, this.of), of: this.of, over: this.over }; }
 
   /** What to draw on the floor for this round. */
@@ -177,22 +208,39 @@ export class Round {
     return {
       gates: (GATES[this.id] ?? []).map((g, i) => ({ ...g, state: i < n ? 'done' : i === n ? 'next' : 'later' })),
       ring: stop ? { ...stop, on: Math.hypot(stop.x - a.me.x, stop.z - a.me.z) < (this.id === 'first' ? FIRST_R : STOP_R) } : null,
-      post: this.id === 'first' && n === 1 ? { x: LINE[1]![0], z: LINE[1]![1] } : this.id === 'lights' ? FACES[n] ?? null : this.id === 'flower' && a.me.held.length < 4 ? nearFlower(a) : null,
+      post: this.id === 'first' && n === 1 ? { x: LINE[1]![0], z: LINE[1]![1] } : this.id === 'lights' ? FACES[n] ?? null : this.id === 'flower' && a.me.held.length < 4 ? nearFlower(a) : this.id === 'plant' ? (plantAt(a) ?? null) : null,
     };
   }
 }
 
 function nearFlower(a: Arena): Spot | null {
-  const full = FLOWERS.filter((_, i) => a.balls.some((b) => b.at === 'flower' && b.flower === i));
+  const full = FLOWERS.filter((_, i) => a.balls.some((b) => b.at === 'free' && b.flower === i && b.p.y < 0.1));
   return full.sort((p, q) => Math.hypot(p.x - a.me.x, p.z - a.me.z) - Math.hypot(q.x - a.me.x, q.z - a.me.z))[0] ?? null;
 }
 
 /** A good place to launch from: in front of the end of the red HIVE that is up. */
 export function launchSpot(a: Arena, n = 0): Spot { const { who } = a.robots[n]!; return { x: HIVE.pivotX[who], z: a.hives[who].way * 1.32 }; }
 
-export type Next = 'collect' | 'side' | 'near' | 'turn' | 'launch' | 'tipping';
+/** The nearest FLOWER your NECTAR would take over, when you have some to put in. */
+function plantAt(a: Arena, n = 0): Spot | null {
+  const me = a.robots[n]!, own = nectarOf(me.who);
+  if (me.claw?.kind !== own && !me.held.some((b) => b.kind === own)) return null;
+  return FLOWERS.filter((_, i) => flowerPoints(a, i).owner !== me.who).sort((p, q) => Math.hypot(p.x - me.x, p.z - me.z) - Math.hypot(q.x - me.x, q.z - me.z))[0] ?? null;
+}
+
+export type Next = 'collect' | 'side' | 'near' | 'turn' | 'launch' | 'tipping' | 'nectar' | 'toFlower' | 'lift' | 'forward' | 'drop' | 'send';
+/** The one best thing to do next. */
 export function whatNext(a: Arena, n = 0): Next {
-  const me = a.robots[n]!, hive = a.hives[me.who];
+  const me = a.robots[n]!, hive = a.hives[me.who], ref = a.referee;
+  if (ref.rules === 'official' && ref.flowersOpen) {
+    const at = plantAt(a, n);
+    if (at) {
+      const away = Math.hypot(at.x - me.x, at.z - me.z), touching = away < me.build.half + 0.085;
+      return away > 0.95 ? 'toFlower' : me.arm < 0.9 ? 'lift' : !touching ? 'forward' : 'drop';
+    }
+    if (a.has(me) < 4 && nectarFor(a, n)) return 'nectar';
+    if (a.has(me) < 4 && ref.unlocked(me.who)) return 'send';
+  }
   if (me.filling) return 'collect';
   if (hive.moving) return 'tipping';
   if (me.z * hive.way < 0.35) return 'side';
@@ -202,3 +250,10 @@ export function whatNext(a: Arena, n = 0): Next {
   const to = Math.atan2(-(HIVE.pivotX[me.who] - me.x), -(hive.way * 0.324 - me.z));
   return me.build.turret && Math.abs(wrap(to - me.heading)) > TURRET.rangeRad / 2 - 0.05 ? 'turn' : 'launch';
 }
+/** The nearest NECTAR of your own colour on the floor. */
+export function nectarFor(a: Arena, n = 0): Spot | null {
+  const me = a.robots[n]!, own = nectarOf(me.who);
+  return a.balls.filter((b) => b.at === 'free' && b.kind === own && b.p.y < 0.12 && b.flower < 0 && Math.abs(b.p.x) < INNER && Math.abs(b.p.z) < INNER).map((b) => b.p).sort((p, q) => Math.hypot(p.x - me.x, p.z - me.z) - Math.hypot(q.x - me.x, q.z - me.z))[0] ?? null;
+}
+/** Which FLOWER to drive to with NECTAR. */
+export const flowerFor = plantAt;

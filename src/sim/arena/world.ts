@@ -3,7 +3,8 @@ import type { WheelAsk } from '../drivetrain';
 import type { Plant, RobotPose } from '../simulation';
 import type { R } from './hive';
 import { CENTRE, Physics, wrap, type Ask, type Robot, type Setup } from './physics';
-import { autoOf, scoreOf, scoresNow, type AutoPoints, type Points } from './score';
+import { Referee, type RuleSet } from './rules';
+import { scoreOf, scoresNow, type AutoPoints, type Points } from './score';
 
 export * from './physics';
 export type { AutoPoints, Points } from './score';
@@ -13,13 +14,16 @@ export type { AutoPoints, Points } from './score';
 
 export class Arena extends Physics implements Plant {
   private readonly asks = new Map<number, Ask>();
-  /** What the autonomous part earned, once it is over. */
-  private banked: Record<Alliance, AutoPoints> | null = null;
+  readonly referee: Referee;
+  /** The people beside the field for the computer's side. */
+  private readonly people: readonly ((a: Arena) => void)[];
   /** Between the two parts of a match nobody may drive. */
   halted = false;
 
-  constructor(rapier: R, setup: Setup = {}) {
+  constructor(rapier: R, setup: Setup & { rules?: RuleSet; soft?: boolean; people?: readonly ((a: Arena) => void)[] } = {}) {
     super(rapier, setup);
+    this.people = setup.people ?? [];
+    this.referee = new Referee(this, setup.rules ?? 'open', setup.soft);
     for (const b of this.balls) b.already = scoresNow(this, b) !== null;
   }
 
@@ -46,10 +50,11 @@ export class Arena extends Physics implements Plant {
     };
   }
 
-  tick(wheels: WheelAsk[], parts: { intake: number; feeder: number; flywheel: number; turret?: number }): { rimsCmS: readonly number[]; launched: boolean; hitWall: boolean } {
+  tick(wheels: WheelAsk[], parts: Parameters<Plant['tick']>[1]): { rimsCmS: readonly number[]; launched: boolean; hitWall: boolean } {
     const me = this.me, before = me.launches;
     this.events = [];
     this.run(this.robots.map((r): Ask => (this.halted ? IDLE : r.mind ? r.mind(this, r) : r === me ? { wheels, ...parts } : this.asks.get(r.n) ?? IDLE)));
+    if (!this.halted) for (const p of this.people) p(this);
     return { rimsCmS: me.drive.rims.map((v) => v * 100), launched: me.launches > before, hitWall: me.hitWall };
   }
 
@@ -57,10 +62,8 @@ export class Arena extends Physics implements Plant {
     for (const b of this.balls) if (b.already && b.awake && scoresNow(this, b) === null) b.already = false;
   }
 
-  score(): Record<Alliance, Points> { return scoreOf(this, this.banked); }
-  autoNow(): Record<Alliance, AutoPoints> { return autoOf(this); }
-  /** Autonomous is over: what it earned is kept, and a TIP from now on is a driver's. */
-  endAuto(): void { this.banked = this.autoNow(); }
+  score(): Record<Alliance, Points> { return scoreOf(this, this.referee); }
+  autoNow(): Record<Alliance, AutoPoints> { return this.referee.autoNow(); }
 }
 
 const IDLE: Ask = { wheels: [0, 1, 2, 3].map(() => ({ power: 0, coast: false, steady: true })), intake: 0 };

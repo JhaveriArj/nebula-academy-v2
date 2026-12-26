@@ -17,14 +17,16 @@ export interface Build {
   pickHalf: number;
   /** Seconds to feed one ball. */
   feedS: number;
+  /** How high its weight sits, metres. */
+  weightUp: number;
   /** Its launcher turns by itself. */
   turret: boolean;
 }
 
 export const BUILDS: Record<Make, Build> = {
-  quick: { drive: { ...ARENA_DRIVE, massKg: 11 }, ticksPerRev: ARENA_TICKS_PER_REV, half: 0.206, pickHalf: 0.18, feedS: 0.26, turret: false },
-  steady: { drive: { freeRpm: 312, stallNm: 24.3 * 0.0980665, wheelR: 0.052, massKg: 18 }, ticksPerRev: 537.7, half: 0.2286, pickHalf: 0.215, feedS: 0.2, turret: false },
-  turret: { drive: { ...ARENA_DRIVE, wheelR: 0.048, massKg: 14 }, ticksPerRev: ARENA_TICKS_PER_REV, half: 0.2286, pickHalf: 0.19, feedS: 0.3, turret: true },
+  quick: { drive: { ...ARENA_DRIVE, massKg: 11 }, ticksPerRev: ARENA_TICKS_PER_REV, half: 0.206, pickHalf: 0.18, feedS: 0.26, weightUp: 0.11, turret: false },
+  steady: { drive: { freeRpm: 312, stallNm: 24.3 * 0.0980665, wheelR: 0.052, massKg: 18 }, ticksPerRev: 537.7, half: 0.2286, pickHalf: 0.215, feedS: 0.2, weightUp: 0.095, turret: false },
+  turret: { drive: { ...ARENA_DRIVE, wheelR: 0.048, massKg: 14 }, ticksPerRev: ARENA_TICKS_PER_REV, half: 0.2286, pickHalf: 0.19, feedS: 0.3, weightUp: 0.125, turret: true },
 };
 export const MAKES = Object.keys(BUILDS) as Make[];
 

@@ -19,12 +19,16 @@ export interface Hands {
   kind(): HandKind;
   /** What Launch and Slow press, and which other buttons this program needs. */
   jobs(j: Jobs): void;
+  /** This round has FLOWERS to reach, so touch gets the arm's buttons. */
+  arm(on: boolean): void;
   /** Call after somebody changes a key. */
   keysChanged(): void;
   rumble(strong: number, ms: number): void;
   /** Buttons on a controller that work the page and not the robot. */
   onMenu(f: () => void): void;
   onCamera(f: () => void): void;
+  /** D-pad up, when the program does not read it. */
+  onSend(f: () => void): void;
   destroy(): void;
 }
 
@@ -81,13 +85,14 @@ export function createHands(options: {
     b.addEventListener('contextmenu', (e) => e.preventDefault());
     return b;
   };
+  let arm = false;
   const holds = el('div', { class: 'arena-holds' });
   const paintHolds = () => {
     held.clear();
     touch.querySelectorAll('.arena-stick').forEach((s, i) => { const name = jobs.tank ? ['Left wheels', 'Right wheels'][i]! : ['Drive', 'Turn'][i]!; s.setAttribute('aria-label', name); s.querySelector('.arena-stick-name')!.textContent = name; });
     // The first program's other buttons are switches a thumb can do without. Your own program may need them.
-    const more = jobs.launch === 'right_trigger' ? [] : jobs.more.slice(0, 3);
-    holds.replaceChildren(...more.map((b) => hold(b, CONTROL_NAMES[b])), ...(jobs.lesson && !jobs.uses.launch ? [] : [hold('launch', 'Launch')]), ...(jobs.lesson && !jobs.uses.slow ? [] : [hold('slow', 'Slow')]));
+    const more = jobs.launch === 'right_trigger' ? (arm ? jobs.more.filter((b) => b === 'a' || b === 'b') : []) : jobs.more.slice(0, 3);
+    holds.replaceChildren(...more.map((b) => hold(b, arm && b === 'a' ? 'Lift' : arm && b === 'b' ? 'Let go' : CONTROL_NAMES[b])), ...(jobs.lesson && !jobs.uses.launch ? [] : [hold('launch', 'Launch')]), ...(jobs.lesson && !jobs.uses.slow ? [] : [hold('slow', 'Slow')]));
   };
   const touch = el('div', { class: 'arena-touch' }, stick(drive, 'Drive', 'left'), holds, stick(spin, 'Turn', 'right'));
   paintHolds();
@@ -113,8 +118,8 @@ export function createHands(options: {
     return next;
   }
 
-  let menu = () => undefined as void, camera = () => undefined as void;
-  let was = { menu: false, view: false };
+  let menu = () => undefined as void, camera = () => undefined as void, send = () => undefined as void;
+  let was = { menu: false, view: false, up: false };
   let state = emptyGamepad();
   const real = () => (typeof navigator.getGamepads === 'function' ? [...navigator.getGamepads()].filter((p) => p?.connected && p.buttons.length > 9)[options.pad?.() ?? 0] ?? null : null);
   /** Pushing the launch or slow control also counts as the button this program listens to. */
@@ -135,7 +140,8 @@ export function createHands(options: {
         if (p.used) kind = p.kind;
         if (p.menu && !was.menu) menu();
         if (p.view && !was.view) camera();
-        was = p;
+        if (p.state.dpad_up && !was.up && listening() && !jobs.more.includes('dpad_up')) send();
+        was = { ...p, up: p.state.dpad_up };
         if (listening()) s = p.state;
       }
       if (!listening()) { built.clear(); return (state = emptyGamepad()); }
@@ -165,6 +171,7 @@ export function createHands(options: {
     busy: () => Object.values(state).some((v) => (typeof v === 'number' ? Math.abs(v) > 0.1 : v)),
     kind: () => kind,
     jobs(j) { jobs = j; paintHolds(); },
+    arm(on) { arm = on; paintHolds(); },
     keysChanged,
     rumble(strong, ms) {
       if (kind === 'keys' || kind === 'touch') return;
@@ -172,6 +179,7 @@ export function createHands(options: {
     },
     onMenu(f) { menu = f; },
     onCamera(f) { camera = f; },
+    onSend(f) { send = f; },
     destroy() { removeEventListener('keydown', press); removeEventListener('keyup', lift); removeEventListener('blur', forget); document.removeEventListener('visibilitychange', forget); },
   };
 }

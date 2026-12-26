@@ -174,7 +174,7 @@ export interface Plant {
   readonly pose: RobotPose;
   readonly ticksPerCm: number;
   readonly flywheel: { spinMs: number; loss: number };
-  tick(wheels: WheelAsk[], parts: { intake: number; feeder: number; flywheel: number; turret?: number }): { rimsCmS: readonly number[]; launched: boolean; hitWall: boolean };
+  tick(wheels: WheelAsk[], parts: { intake: number; feeder: number; flywheel: number; turret?: number; arm?: number; open?: boolean }): { rimsCmS: readonly number[]; launched: boolean; hitWall: boolean };
   /** Centimetres and degrees, and how fast each changes in a second, on the field's own axes. */
   position(): { x: number; y: number; vx: number; vy: number; turning: number };
 }
@@ -310,7 +310,12 @@ export class Simulation {
       for (const n of CLUB_MOTORS) this.motors.set(n, newMotor());
       this.servos.set('pollenServo', { position: 0, min: 0, max: 1, continuousPower: 0 });
       // Only in the arena, for the robot whose launcher turns.
-      if (opts.plant) this.servos.set('turretServo', { position: 0.5, min: 0, max: 1, continuousPower: 0 });
+      if (opts.plant) {
+        this.servos.set('turretServo', { position: 0.5, min: 0, max: 1, continuousPower: 0 });
+        // The arm that reaches over a FLOWER.
+        this.motors.set('armMotor', newMotor());
+        this.servos.set('clawServo', { position: 0, min: 0, max: 1, continuousPower: 0 });
+      }
     } else {
       this.motors.set('armMotor', newMotor());
       this.servos.set('clawServo', { position: 0, min: 0, max: 1, continuousPower: 0 });
@@ -572,17 +577,7 @@ export class Simulation {
       omega = -turnCw / trackCm;
     }
 
-    // Arm, with the encoder limits a real arm has.
-    const arm = this.motors.get('armMotor');
-    if (arm) {
-      let p = arm.power;
-      if (arm.mode === 'RUN_TO_POSITION') {
-        const error = arm.targetTicks - arm.ticks;
-        p = Math.abs(error) < 10 ? 0 : Math.sign(error) * Math.abs(arm.power);
-      }
-      if (arm.reversed) p = -p;
-      arm.ticks = clamp(arm.ticks + p * ARM_TICKS_PER_S * dt, ARM_MIN_TICKS, ARM_MAX_TICKS);
-    }
+    this.stepArm(dt);
 
     if (this.kind === 'club') this.stepMechanisms(dt);
 
@@ -669,14 +664,31 @@ export class Simulation {
     return asks;
   }
 
+  /** The arm, with the encoder limits a real arm has. */
+  private stepArm(dt: number): void {
+    const arm = this.motors.get('armMotor');
+    if (arm) {
+      let p = arm.power;
+      if (arm.mode === 'RUN_TO_POSITION') {
+        const error = arm.targetTicks - arm.ticks;
+        p = Math.abs(error) < 10 ? 0 : Math.sign(error) * Math.abs(arm.power);
+      }
+      if (arm.reversed) p = -p;
+      arm.ticks = clamp(arm.ticks + p * ARM_TICKS_PER_S * dt, ARM_MIN_TICKS, ARM_MAX_TICKS);
+    }
+  }
+
   private stepPlant(plant: Plant, asked: (m: MotorState) => number, dt: number): void {
     this.stepMechanisms(dt);
+    this.stepArm(dt);
     const shaft = (n: string) => this.motors.get(n)?.shaftTicksS ?? 0;
     const did = plant.tick(this.wheelAsks(asked), {
       intake: shaft('intake') / FREE_SPEED,
       feeder: this.servos.get('pollenServo')?.continuousPower ?? 0,
       flywheel: Math.max(0, (shaft('flywheelPollen') - shaft('flywheelPollen2')) / 2),
       turret: this.servos.get('turretServo')?.position ?? 0.5,
+      arm: (this.motors.get('armMotor')?.ticks ?? 0) / ARM_MAX_TICKS,
+      open: (this.servos.get('clawServo')?.position ?? 0) > 0.5,
     });
     MECANUM_MOTORS.forEach((n, i) => {
       const m = this.motors.get(this.lesson?.pairs ? (n === 'frontLeft' ? 'leftDrive' : n === 'frontRight' ? 'rightDrive' : '') : n);

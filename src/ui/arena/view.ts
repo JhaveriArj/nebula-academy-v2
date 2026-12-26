@@ -17,7 +17,7 @@ export type CameraName = 'chase' | 'driver' | 'top' | 'eye' | 'film';
 export const CAMERAS: readonly CameraName[] = ['chase', 'eye', 'driver', 'top'];
 
 export interface Extras {
-  aim: { points: V3[]; goes: boolean } | null;
+  aim: { points: V3[]; goes: boolean; wide: number } | null;
   /** Where to drive to launch, or null. */
   spot: { x: number; z: number; on: boolean } | null;
   gates: { x: number; z: number; turn: number; state: 'next' | 'later' | 'done' }[];
@@ -111,7 +111,7 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
   for (const m of mats) seeThrough(m, 0.85);
 
   /* ---- robots. Built when somebody new comes onto the field, and kept for the next round. */
-  interface Body extends Bot { under: THREE.Mesh; label: THREE.Sprite | null; tilt: number; rate: number; lean: number; leanRate: number; speed: number; slide: number; flapRest: number }
+  interface Body extends Bot { under: THREE.Mesh; label: THREE.Sprite | null; flapRest: number }
   const built: { key: string; body: Body }[] = [];
   let bodies: Body[] = [], cast = '';
   const names = new Map<string, THREE.Texture>();
@@ -123,7 +123,7 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
     under.position.y = 0.004;
     bot.root.add(under);
     world.add(bot.root);
-    return { ...bot, under, label: null, tilt: 0, rate: 0, lean: 0, leanRate: 0, speed: 0, slide: 0, flapRest: bot.part('flap')?.rotation.x ?? 0 };
+    return { ...bot, under, label: null, flapRest: bot.part('flap')?.rotation.x ?? 0 };
   }
   /** Puts the right robots on the field, with a name over each one that is not yours. */
   function castRobots(labels: readonly string[]): void {
@@ -351,30 +351,16 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
 
   function pose(body: Body, r: Shown['robots'][number], s: Shown['robots'][number], k: number, dt: number, gap: number): { x: number; z: number; heading: number; speed: number } {
     const x = lerp(r.x, s.x, k), z = lerp(r.z, s.z, k), heading = turnTo(r.heading, s.heading, k);
-    body.root.position.set(x, 0, z);
-    body.root.rotation.y = heading;
-    const fx = -Math.sin(heading), fz = -Math.cos(heading);
+    // It leans and rises on its wheels just as it does in the physics.
+    body.root.position.set(x, lerp(r.y, s.y, k), z);
+    body.root.quaternion.set(r.q.x, r.q.y, r.q.z, r.q.w).slerp(q.set(s.q.x, s.q.y, s.q.z, s.q.w), k);
+    body.arm(lerp(r.arm, s.arm, k));
     const vx = (s.x - r.x) / gap, vz = (s.z - r.z) / gap;
-    const forward = vx * fx + vz * fz, slide = -vx * fz + vz * fx;
-    if (!calm) {
-      // The frame dips and leans on its wheels when the speed changes. Only the picture moves.
-      const pull = (v: number, was: number) => THREE.MathUtils.clamp((v - was) * 0.55, -0.16, 0.16);
-      body.rate += pull(forward, body.speed); body.leanRate += pull(slide, body.slide);
-      for (let t = dt; t > 0; t -= 0.004) {
-        const h = Math.min(0.004, t);
-        body.rate += (-body.tilt * 520 - body.rate * 19) * h; body.tilt += body.rate * h;
-        body.leanRate += (-body.lean * 520 - body.leanRate * 19) * h; body.lean += body.leanRate * h;
-      }
-      body.speed = forward; body.slide = slide;
-      body.sprung.rotation.set(THREE.MathUtils.clamp(body.tilt, -0.045, 0.045), 0, THREE.MathUtils.clamp(-body.lean, -0.045, 0.045));
-    }
     ['wheel_fl', 'wheel_fr', 'wheel_bl', 'wheel_br'].forEach((n, i) => { const w = body.part(n); if (w) w.rotation.x = -lerp(r.wheels[i]!, s.wheels[i]!, k); });
     if (body.head) body.head.rotation.y = turnTo(r.turret, s.turret, k);
     const spin = body.part('intake');
     if (spin) spin.rotation.x -= s.intake * 26 * dt;
     for (const n of ['flywheel_1', 'flywheel_2']) { const w = body.part(n); if (w) w.rotation.x -= Math.min(24, s.flywheel * 0.02) * dt; }
-    const feeder = body.part('feeder');
-    if (feeder && s.held < r.held) body.rate += 0.35;
     const flap = body.part('flap');
     if (flap) flap.rotation.x = body.flapRest;
     return { x, z, heading, speed: Math.hypot(vx, vz) };
@@ -466,7 +452,8 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
         const end = aim.points[aim.points.length - 1]!;
         aimEnd.position.set(end.x, Math.max(0.012, end.y), end.z);
         if (end.y < POLLEN_R + 0.03) aimEnd.rotation.set(-Math.PI / 2, 0, 0); else aimEnd.lookAt(camera.position);
-        aimEnd.scale.setScalar(aim.goes ? 1 + 0.12 * Math.sin(time * 9) : 0.8);
+        // The ring is as wide as the place a throw can land.
+        aimEnd.scale.setScalar(Math.max(0.6, aim.wide / 0.085) * (aim.goes && !calm ? 1 + 0.08 * Math.sin(time * 9) : 1));
       }
       spot.visible = !!extras.spot;
       if (extras.spot) {
