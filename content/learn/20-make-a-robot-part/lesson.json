@@ -441,6 +441,10 @@
    "says": "Gives the right motor this power: $1."
   },
   {
+   "match": "// TODO: *",
+   "says": "A job for you: $1."
+  },
+  {
    "match": "// *",
    "says": "A note for you: $1"
   }

@@ -262,3 +262,31 @@ describe('arena words and saving', () => {
     arena.free();
   });
 });
+
+describe('the first drive', () => {
+  /** Holds one key until the step is done and a while after, as a beginner does, then lets go. */
+  it.each(MAKES)('one held key finishes each step and never goes past it: %s', (make) => {
+    const { arena, run, sim } = start(setupFor('first', { make, make2: 'quick', level: 'easy' })), round = new Round('first');
+    const at: { x: number; z: number }[] = [];
+    for (const [step, key] of ([{ left_stick_y: -1 }, { right_stick_x: 1 }, { left_stick_y: -1 }, { left_stick_y: -1 }] as Partial<GamepadState>[]).entries()) {
+      const from = sim.timeMs;
+      let done = 0;
+      while (sim.timeMs - from < 9000 && (!done || sim.timeMs - done < 1500)) {
+        run(0.02, round.ease({ ...emptyGamepad(), ...key }), () => round.after(arena, 0.02, true));
+        if (!done && round.passed > step) done = sim.timeMs;
+      }
+      expect(round.passed, `step ${step}`).toBe(step + 1);
+      at.push({ x: arena.me.x, z: arena.me.z });
+      round.ease(emptyGamepad());
+      run(0.3, {}, () => round.after(arena, 0.02, true));
+    }
+    // Still inside the ring after the first step, and near the launch spot after the last.
+    expect(Math.hypot(at[0]!.x + 1.25, at[0]!.z - 0.95)).toBeLessThan(0.3);
+    expect(Math.hypot(at[3]!.x + 0.324, at[3]!.z - 1.32)).toBeLessThan(0.35);
+    // The last step is at full speed, and holding launch ends the drive.
+    expect(round.ease({ ...emptyGamepad(), left_stick_y: -1 }).left_stick_y).toBe(-1);
+    for (let i = 0; i < 1000 && !round.over; i++) run(0.02, { right_trigger: 1 }, () => round.after(arena, 0.02, true));
+    expect(round.over).toBe(true);
+    arena.free();
+  });
+});

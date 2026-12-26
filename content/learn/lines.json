@@ -1,5 +1,13 @@
 [
   {
+    "match": "// TODO: *",
+    "says": "A job for you: $1."
+  },
+  {
+    "match": "// TODO #: *",
+    "says": "A job for you: $2."
+  },
+  {
     "match": "//",
     "says": "A note for people. The robot skips it."
   },
@@ -60,6 +68,10 @@
     "says": "The lines below run when the answer was no."
   },
   {
+    "match": "} else if (*) {",
+    "says": "If the answer was no, asks another question: $1. Yes runs the lines below."
+  },
+  {
     "match": "sleep(*);",
     "says": "The program waits here for $1 milliseconds. The motors keep doing what you last told them."
   },
@@ -68,7 +80,7 @@
     "says": "Turns $1 off."
   },
   {
-    "match": "*.setPower(-*);",
+    "match": "*.setPower(-#);",
     "says": "Runs $1 backward at power $2. It keeps going until another line changes it."
   },
   {
@@ -78,6 +90,10 @@
   {
     "match": "*.setDirection(DcMotorSimple.Direction.REVERSE);",
     "says": "This motor is mounted the other way around, so plus means forward for $1 too."
+  },
+  {
+    "match": "*.setDirection(DcMotorSimple.Direction.FORWARD);",
+    "says": "Says that plus means forward for $1."
   },
   {
     "match": "IMU imu=*;",
@@ -96,8 +112,16 @@
     "says": "Finds the real part named \"$3\" on the robot and keeps it as $1."
   },
   {
+    "match": "DcMotor *, *;",
+    "says": "Makes a place for each of these motors: $1, $2. The set-up below fills them."
+  },
+  {
     "match": "DcMotor *;",
     "says": "Makes a place for a motor called $1. The set-up below fills it."
+  },
+  {
+    "match": "DcMotorEx *, *;",
+    "says": "Makes a place for each of these motors: $1, $2. The set-up below fills them."
   },
   {
     "match": "DcMotorEx *;",
@@ -116,8 +140,12 @@
     "says": "Makes a place for a sensor called $1. The set-up below fills it."
   },
   {
-    "match": "*.setPower(*);",
+    "match": "*.setPower(#);",
     "says": "Tells $1 to run with power $2. It keeps going until another line changes it."
+  },
+  {
+    "match": "*.setPower(*);",
+    "says": "Gives $1 this power: $2. It keeps going until another line changes it."
   },
   {
     "match": "*.setVelocity(*);",
@@ -154,5 +182,17 @@
   {
     "match": "}",
     "says": "Closes the group of lines that the matching { opened."
+  },
+  {
+    "match": "* = *;",
+    "says": "From here on, $1 is $2."
+  },
+  {
+    "match": "void *(*) {",
+    "says": "Here is what $1 does. The lines run when somebody calls it."
+  },
+  {
+    "match": "*(*);",
+    "says": "Runs the lines inside $1, and hands over $2."
   }
 ]

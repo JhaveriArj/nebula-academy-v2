@@ -29,9 +29,9 @@
  },
  "tryIt": {
   "title": "Driving with no information",
-  "says": "The wall is far across the field, and the driver cannot tell how close the robot is. Press Run and watch the driver's screen, under the field.",
+  "says": "The wall is far across the field, and the driver cannot tell how close the robot is. A message from the robot shows in the bottom corner of the field. Press Run and look for one.",
   "code": "silent.java",
-  "what": "The robot drove, and the driver's screen stayed blank.",
+  "what": "The robot drove, and no message came up.",
   "why": "Nothing in the code sends a message.",
   "next": "The robot can measure the distance. It can also say so."
  },

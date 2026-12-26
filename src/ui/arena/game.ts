@@ -7,7 +7,7 @@ import { Arena, type ArenaEvent, type Setup, type Shown } from '../../sim/arena/
 /* One arena with the player's own Java driving it. The world keeps its own clock, so when the program
    ends, breaks or is changed, balls keep rolling and the robot stays where it is. */
 
-export type Session = { step(): boolean; finish(): { thrown: Parameters<typeof translateThrow>[0] | null; stopReason: string; stopLine: number } };
+export type Session = { step(): boolean; finish(): { thrown: Parameters<typeof translateThrow>[0] | null; stopReason: string; stopLine: number; waitMs?: number } };
 type Rapier = ConstructorParameters<typeof Arena>[0];
 
 /** The motors the "why did it do that" view shows, in the order it shows them. */
@@ -46,6 +46,8 @@ export interface Game {
 }
 
 const READY_S = 3;
+/** As long as a whole lesson. A program that waits longer is stopped, and told why. */
+const LONGEST_WAIT_MS = 30_000;
 /** After the buzzer, balls in the air still land. */
 const SETTLE_S = 2.2;
 
@@ -99,7 +101,7 @@ export function createGame(R: Rapier, on: {
     seat.sim = next;
     if (seat.n === 0) { power = {}; line = {}; running = 0; }
     const options = {
-      sim: next, maxSimMs: Number.MAX_SAFE_INTEGER, maxSteps: 200_000, teleOpForMs: Number.MAX_SAFE_INTEGER, ...(periodMs ? { periodMs } : {}),
+      sim: next, maxSimMs: Number.MAX_SAFE_INTEGER, maxSteps: 200_000, maxWaitMs: LONGEST_WAIT_MS, teleOpForMs: Number.MAX_SAFE_INTEGER, ...(periodMs ? { periodMs } : {}),
       ...(seat.n === 0 ? { onTick: snap, onStatement: (n: number) => { notice(); running = n; } } : {}),
     };
     const opened = startTeleOp(text, options) ?? startDriving(text, options);
@@ -121,7 +123,7 @@ export function createGame(R: Rapier, on: {
     for (const m of sim.motors.values()) { m.power = 0; m.velocity = null; }
     for (const s of sim.servos.values()) s.continuousPower = 0;
     if (!r) return null;
-    return r.thrown ? translateThrow(r.thrown, seat.source) : r.stopReason === 'steps' || r.stopReason === 'time' ? translateLimit(r.stopReason, sim.timeMs, r.stopLine) : null;
+    return r.thrown ? translateThrow(r.thrown, seat.source) : r.stopReason === 'steps' || r.stopReason === 'time' || r.stopReason === 'wait' ? translateLimit(r.stopReason, r.waitMs ?? sim.timeMs, r.stopLine) : null;
   }
   function changed(to: Phase): void {
     phase = to;
@@ -184,7 +186,7 @@ export function createGame(R: Rapier, on: {
       if (phase !== 'driver') pad = emptyGamepad();
       touched ||= Object.values(pad).some((v) => (typeof v === 'number' ? Math.abs(v) > 0.1 : v));
       while (arena.timeS < now) {
-        Object.assign(one.sim.gamepad1, pad);
+        Object.assign(one.sim.gamepad1, round.ease(pad));
         if (two?.session) { Object.assign(two.sim.gamepad1, pad2 ?? emptyGamepad()); if (!two.session.step()) close(two); }
         if (one.session) {
           if (!one.session.step()) { const why = close(one); if (phase === 'driver' || why) on.broke(why); }

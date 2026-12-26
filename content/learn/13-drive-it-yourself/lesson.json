@@ -51,7 +51,7 @@
   ],
   "ask": "The driver pushes the stick forward. What does the robot do?",
   "code": "show.java",
-  "saw": "It went {forwardCm} cm.",
+  "saw": "It drove backward. Below zero means back: {forwardCm} cm.",
   "options": [
    {
     "text": "Drive backward",
@@ -456,6 +456,10 @@
   ]
  },
  "lines": [
+  {
+   "match": "*.setPower(-gamepad1.* * #);",
+   "says": "Reads the stick, turns the sign around, multiplies by $4, and gives the answer to $1."
+  },
   {
    "match": "double power = -gamepad1.left_stick_y;",
    "says": "Reads the left stick and turns the sign around, so forward is above zero."

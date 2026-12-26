@@ -1,6 +1,7 @@
 import { BUILDS, MAKES, TURRET, type Make } from './builds';
 import { HIVE } from './hive';
 import { makeRival, SKILLS, type Level } from './rival';
+import type { GamepadState } from '../simulation';
 import { ahead, FLOWERS, INNER, PARKING, touches, wrap, type Arena, type Entry, type Setup } from './world';
 
 /* What there is to do in the arena. Each round sets out the field and says when it is over. */
@@ -38,13 +39,17 @@ const STOP_R = 0.2;
 /** Places to stop on, and places to turn to. */
 const STOPS: Partial<Record<RoundId, readonly Spot[]>> = {
   rings: [{ x: -1.15, z: 0.1 }, { x: -1.0, z: -1.2 }, { x: 0.6, z: -1.2 }, { x: 1.15, z: 0.4 }],
-  first: [{ x: -0.95, z: 0.95 }],
+  first: [{ x: -1.25, z: 0.95 }],
 };
+/** The first drive: three balls in a line from the ring to where you launch, and how gently it drives. */
+const LINE: readonly (readonly [number, number])[] = [[-0.77, 1.185], [-0.65, 1.22], [-0.53, 1.255]];
+const GENTLE = { drive: 0.25, turn: 0.35 };
+const FIRST_R = 0.15, NEAR_HIVE = 0.25;
 const FACES: readonly Spot[] = [{ x: 0.9, z: 1.1 }, { x: -1.1, z: -0.9 }, { x: -1.7, z: 1.1 }, { x: -0.3, z: 1.7 }, { x: -1.7, z: 0.3 }];
 
 const SETUPS: Record<RoundId, Setup> = {
   free: { loose: LOOSE, preload: 4, start: { x: -0.75, z: 1.35, heading: 0 } },
-  first: { bare: true, preload: 0, loose: [[-1.15, 0.45], [-1.0, 0.12], [-1.2, -0.2]], start: { x: -0.95, z: 1.5, heading: 0 } },
+  first: { bare: true, preload: 0, loose: LINE, start: { x: -1.25, z: 1.5, heading: 0 } },
   pickup: { bare: true, preload: 0, loose: [[-0.95, 0.55], [-1.15, -0.55], [-0.35, -1.25], [0.75, -1.15], [1.2, 0.2], [0.55, 1.2]], start: { x: -0.95, z: 1.4, heading: 0 } },
   gates: { bare: true, preload: 0, start: { x: -1.1, z: 1.45, heading: 0 } },
   slide: { bare: true, preload: 0, start: { x: -1.25, z: 1.2, heading: 0 } },
@@ -90,8 +95,8 @@ export class Round {
   /** Seconds in the right place. */
   private held = 0;
   private was: Spot | null = null;
-  private turned = 0;
-  private heading: number | null = null;
+  /** The step of the first drive is done, and the sticks have not been let go yet. */
+  waiting = false;
 
   constructor(readonly id: RoundId) {}
 
@@ -105,6 +110,16 @@ export class Round {
 
   /** The last seconds of a match, when the thing to do is park. */
   get parking(): boolean { return isMatch(this.id) && this.phase === 'driver' && this.left <= PARK_S && !this.over; }
+
+  /** The first drive is gentle until its last step. Each step ends with the robot standing still, until the
+      sticks are let go, so a held key never carries it past the place it was sent to. */
+  ease(pad: GamepadState): GamepadState {
+    if (this.id !== 'first') return pad;
+    const { left_stick_x: x, left_stick_y: y, right_stick_x: turn, right_stick_y: up } = pad;
+    if (Math.max(Math.abs(x), Math.abs(y), Math.abs(turn), Math.abs(up)) < 0.1) this.waiting = false;
+    const k = this.waiting ? { drive: 0, turn: 0 } : this.passed < this.of - 1 ? GENTLE : { drive: 1, turn: 1 };
+    return { ...pad, left_stick_x: x * k.drive, left_stick_y: y * k.drive, right_stick_x: turn * k.turn, right_stick_y: up * k.turn };
+  }
 
   /** Call after every tick. `touched` is true once the player has done something. */
   after(a: Arena, dt: number, touched: boolean): void {
@@ -131,13 +146,12 @@ export class Round {
     if (id === 'lights') { const to = FACES[this.passed]!; if (stay(Math.abs(wrap(Math.atan2(-(to.x - me.x), -(to.z - me.z)) - me.heading)) < 0.12 && Math.abs(me.turning) < 0.6, 0.2)) this.passed++; }
     if (id === 'gates' || id === 'slide') this.through(me, GATES[id]!);
     if (id === 'first') {
-      this.turned += this.heading === null ? 0 : wrap(me.heading - this.heading);
-      this.heading = me.heading;
-      const spot = launchSpot(a);
-      if (this.passed === 0 && on(STOPS.first![0]!, 0.3)) this.passed = 1;
-      else if (this.passed === 1 && me.held.length >= 3) { this.passed = 2; this.turned = 0; }
-      else if (this.passed === 2 && Math.abs(this.turned) > 1.4) this.passed = 3;
-      else if (this.passed === 3 && Math.hypot(spot.x - me.x, spot.z - me.z) < 0.5) this.passed = 4;
+      const spot = launchSpot(a), was = this.passed, [bx, bz] = LINE[1]!;
+      if (this.passed === 0 && on(STOPS.first![0]!, FIRST_R)) this.passed = 1;
+      else if (this.passed === 1 && (me.held.length >= 3 || Math.abs(wrap(Math.atan2(-(bx - me.x), -(bz - me.z)) - me.heading)) < 0.12)) this.passed = 2;
+      else if (this.passed === 2 && me.held.length >= 3) this.passed = 3;
+      else if (this.passed === 3 && on(spot, NEAR_HIVE)) this.passed = 4;
+      if (this.passed > was) this.waiting = true;
       if (a.hives.red.tips > 0) this.passed = 5;
     }
     if (this.passed >= this.of) this.over = true;
@@ -166,8 +180,8 @@ export class Round {
     }
     return {
       gates: (GATES[this.id] ?? []).map((g, i) => ({ ...g, state: i < n ? 'done' : i === n ? 'next' : 'later' })),
-      ring: stop ? { ...stop, on: Math.hypot(stop.x - a.me.x, stop.z - a.me.z) < (this.id === 'first' ? 0.3 : STOP_R) } : null,
-      post: this.id === 'lights' ? FACES[n] ?? null : this.id === 'flower' && a.me.held.length < 4 ? nearFlower(a) : null,
+      ring: stop ? { ...stop, on: Math.hypot(stop.x - a.me.x, stop.z - a.me.z) < (this.id === 'first' ? FIRST_R : STOP_R) } : null,
+      post: this.id === 'first' && n === 1 ? { x: LINE[1]![0], z: LINE[1]![1] } : this.id === 'lights' ? FACES[n] ?? null : this.id === 'flower' && a.me.held.length < 4 ? nearFlower(a) : null,
     };
   }
 }

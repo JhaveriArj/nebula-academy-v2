@@ -92,9 +92,11 @@ export class JavaRuntimeError extends Error {
     in the usual sense, and the lesson UI offers a different fix for it. */
 export class ExecutionLimit extends Error {
   constructor(
-    readonly reason: 'time' | 'steps' | 'stopped',
+    readonly reason: 'time' | 'steps' | 'stopped' | 'wait',
     readonly line: number,
     readonly javaStack: string[] = [],
+    /** How long the program asked to wait, when that is why it was stopped. */
+    readonly waitMs?: number,
   ) {
     super(`execution stopped (${reason})`);
     this.name = 'ExecutionLimit';

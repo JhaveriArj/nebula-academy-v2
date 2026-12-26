@@ -490,7 +490,7 @@
   },
   {
    "match": "int leaveTime = *;",
-   "says": "How long to drive away from the wall: $1 ms."
+   "says": "How long to drive away from the wall: $1 milliseconds."
   },
   {
    "match": "double launchSeconds = *;",
@@ -498,11 +498,11 @@
   },
   {
    "match": "int slideTime = *;",
-   "says": "How long to slide: $1 ms."
+   "says": "How long to slide: $1 milliseconds."
   },
   {
    "match": "int forwardTime = *;",
-   "says": "How long to drive to the parking spot: $1 ms."
+   "says": "How long to drive to the parking spot: $1 milliseconds."
   },
   {
    "match": "sleep(leaveTime);",
@@ -555,6 +555,10 @@
   {
    "match": "*.setDirection(DcMotorSimple.Direction.REVERSE);",
    "says": "$1 is mounted facing the other way, so its forward is turned around."
+  },
+  {
+   "match": "// TODO: *",
+   "says": "A job for you: $1."
   },
   {
    "match": "// *",

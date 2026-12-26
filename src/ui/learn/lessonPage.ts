@@ -205,6 +205,7 @@ function build({ stop, lesson, code, lines }: Loaded, review: { from: string; q:
     mount(hintBox, ...all.slice(0, hints).map((h, i) => el('p', { class: 'hint' }, el('strong', { text: `Hint ${i + 1}: ` }), h)));
     hintButton.hidden = hints === all.length;
     hintBox.scrollIntoView({ block: 'nearest' });
+    requestAnimationFrame(() => bench.code.toWork());
   }
 
   async function finish(): Promise<void> {
@@ -273,7 +274,7 @@ function build({ stop, lesson, code, lines }: Loaded, review: { from: string; q:
     const report = () => {
       if (!p) tellShow(v.run.facts); else if (v.passed) void tellWon(p, v); else tellMiss(p, v);
       const line = v.run.error?.line;
-      if (line) requestAnimationFrame(() => bench.code.error(line));
+      requestAnimationFrame(() => { if (line) bench.code.error(line); else if (p) bench.code.toWork(); });
       // Last, because showing the field and marking a line both scroll a phone's page too.
       if (narrow()) requestAnimationFrame(() => requestAnimationFrame(() => task.scrollIntoView({ block: 'start' })));
       else requestAnimationFrame(() => { task.scrollTop += message.getBoundingClientRect().top - task.getBoundingClientRect().top - 12; });
@@ -295,7 +296,8 @@ function build({ stop, lesson, code, lines }: Loaded, review: { from: string; q:
 
   async function tellWon(p: LearnPart, v: Verdict): Promise<void> {
     const tries = misses + 1, helper = nebula(won(misses), { tries });
-    misses = 0;
+    // The smaller step is on the way to the build, so the misses before it still count.
+    if (p !== 'small') misses = 0;
     stood = p === 'build';
     runButton.classList.remove('btn-go');
     if (p === 'build' && markLearnPassed(stop.id)) {
@@ -316,8 +318,10 @@ function build({ stop, lesson, code, lines }: Loaded, review: { from: string; q:
     const { worked } = lesson.build;
     const building = p === 'build';
     mount(message,
-      told(false, say(h?.say ?? v.help!.say), h ? say(h.why) : null, say(h?.attempt ?? v.help!.attempt), nebula(missed(v.run.facts, misses), { line: Number(v.run.facts.errorLine) || '' })),
-      real ? el('details', { class: 'error' }, el('summary', { text: 'Show the real error' }), el('p', { class: 'error-real', text: real.raw.split('\n')[0]! })) : null,
+      told(false, say(h?.say ?? v.help!.say), h ? say(h.why) : null, say(h?.attempt ?? v.help!.attempt), nebula(missed(v.run.facts, misses), { line: Number(v.run.facts.errorLine) || '' }),
+        // On a phone the field is on top of the code after a run.
+        narrow() ? button('Change my code', () => { show('code'); bench.codePanel.scrollIntoView({ block: 'center' }); bench.code.toWork(); }) : null),
+      real && real.kind !== 'limit' ? el('details', { class: 'error' }, el('summary', { text: 'Show the real error' }), el('p', { class: 'error-real', text: real.raw.split('\n')[0]! })) : null,
       building && misses >= WORKED_AFTER ? el('div', { class: 'worked' }, el('p', { text: worked.says }), el('pre', { class: 'snippet', tabindex: '0', 'aria-label': 'A similar program' }, el('code', { text: body(code[worked.code]!) }))) : null,
       building && misses >= SMALLER_AFTER ? el('div', { class: 'task-next' }, button(misses >= WORKED_AFTER ? 'Try the smaller step' : 'Try a smaller step', () => openPart('small'))) : null);
   }

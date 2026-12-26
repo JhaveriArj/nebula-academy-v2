@@ -12,6 +12,8 @@ const FRAME_EVERY = 2;
 /** Enough for a 30-second loop. Past this, slow motion says where it stopped keeping notes. */
 export const MAX_STEPS = 6000;
 
+const LONGEST_WAIT_MS = 10_000;
+
 export function buildScene(scene: Scene, trial?: Trial): Simulation {
   return new Simulation({
     robot: scene.robot,
@@ -48,6 +50,8 @@ export function runClub(source: string, scene: Scene, starter = source, trial?: 
   const run = runJava(source, {
     sim,
     periodMs,
+    // A wait longer than the whole period can only be a slip, so nobody sits through it.
+    maxWaitMs: Math.max(LONGEST_WAIT_MS, periodMs),
     // A program built from init() and loop() runs until the period ends too.
     teleOpForMs: periodMs,
     onTick: (s) => {
@@ -86,6 +90,10 @@ export function runClub(source: string, scene: Scene, starter = source, trial?: 
   // Reaching the end of the period is how a match ends, not a loop that got stuck.
   const error = firstProblem(run, sim, source);
   const facts = measure(run, sim, at, source, starter, seen);
+  // The words name the same line that is marked in the code.
+  if (error?.line) facts.errorLine = error.line;
+  // A missing import is found by us, before the program is read.
+  if (error && error.kind !== 'limit') facts.error ||= 'cant.resolve';
   const shown = new Set(frames.filter((f) => f.telemetry.length).map((f) => JSON.stringify(f.telemetry)));
   return {
     error, frames, steps, stepsCut,
@@ -103,9 +111,10 @@ export function judge(source: string, scene: Scene, activity: Activity, starter:
   const shown = failed ?? runs[0]!;
   const all = runs.map(({ run, trial }) => (run.error ? activity.goals.map(() => false) : met(run.facts, trial)));
   let help = failed ? chooseHelp(activity.goals, activity.help, shown.run.facts, shown.trial?.name) : null;
-  // A loop that never ends hides everything after it. Other errors fall back to their own fix.
+  // A far too long wait or a loop that never ends hides everything after it. Other errors fall back to their own fix.
   const problem = shown.run.error;
-  if (help && problem?.fix && (problem.kind === 'limit' || help.id === 'goal')) help = { id: 'error', say: problem.headline, attempt: problem.fix, idea: null };
+  const ours = help && activity.help.find((h) => h.id === help!.id);
+  if (help && problem?.fix && !(ours && 'waitSeconds' in ours.when) && (problem.kind === 'limit' || help.id === 'goal')) help = { id: problem.kind === 'limit' ? 'limit' : 'error', say: problem.headline, attempt: problem.fix, idea: null };
   return {
     passed: !failed,
     goals: activity.goals.map((g, i) => ({ label: g.label, met: all.every((m) => m[i]) })),

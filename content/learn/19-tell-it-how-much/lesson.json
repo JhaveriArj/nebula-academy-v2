@@ -207,7 +207,7 @@
     "when": {
      "unchanged": true
     },
-    "say": "It ended {sidewaysCm} cm to the side and missed the box.",
+    "say": "It ended {sidewaysCm} cm to the side and missed the box. Below zero means left.",
     "why": "Both drives are still a number of milliseconds.",
     "attempt": "Write timeFor first. Then use it: driveFor(timeFor(100));"
    },
@@ -236,7 +236,7 @@
     "when": {
      "error": ""
     },
-    "say": "It ended {sidewaysCm} cm to the side and missed the box.",
+    "say": "It ended {sidewaysCm} cm to the side and missed the box. Below zero means left.",
     "why": "A distance is wrong, or the sum is.",
     "attempt": "Ask for 50 cm, then 100 cm. The sum is distance * 1000 / 50."
    }
@@ -289,7 +289,7 @@
      "when": {
       "error": ""
      },
-     "say": "It ended {sidewaysCm} cm to the side and missed the box.",
+     "say": "It ended {sidewaysCm} cm to the side and missed the box. Below zero means left.",
      "why": "A distance is wrong, or the sum is.",
      "attempt": "Ask for 50 cm, then 100 cm. The sum is distance * 1000 / 50."
     }
@@ -391,6 +391,10 @@
  },
  "lines": [
   {
+   "match": "waitForStart();",
+   "says": "The program stops here until the match starts."
+  },
+  {
    "match": "void driveFor(int time) {",
    "says": "Here is how to drive for a while. The call hands over a number, and it is called time in here."
   },
@@ -419,6 +423,10 @@
    "says": "Works out $1($2) first, then hands the answer to turnFor."
   },
   {
+   "match": "driveFor(#, #);",
+   "says": "Runs the lines inside driveFor, with $1 as the time and $2 as the power."
+  },
+  {
    "match": "driveFor(*);",
    "says": "Runs the lines inside driveFor, with $1 as the time."
   },
@@ -428,11 +436,15 @@
   },
   {
    "match": "void *() {",
-   "says": "Here is how to $1. The lines run when somebody calls it."
+   "says": "Here is what $1 does. The lines run when somebody calls it."
   },
   {
    "match": "*();",
    "says": "Runs the lines inside $1, then comes back here."
+  },
+  {
+   "match": "// TODO: *",
+   "says": "A job for you: $1."
   },
   {
    "match": "// *",

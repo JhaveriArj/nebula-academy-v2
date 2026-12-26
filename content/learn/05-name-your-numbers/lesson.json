@@ -134,7 +134,7 @@
  },
  "build": {
   "title": "Name the parking time",
-  "ask": "A tired battery makes a robot slower, so this one stops short of the zone. Make a name for the time, use it in sleep, then pick a number that works for both.",
+  "ask": "A tired battery makes a robot slower, so this one stops short of the zone. Make a name for the time and use it in sleep. Then pick a number that works with a full battery and a tired one.",
   "code": "start.java",
   "trials": [
    {
@@ -413,7 +413,8 @@
  "lines": [
   {
    "match": "int drivePower = 0.5;",
-   "says": "int is for whole numbers, and 0.5 is not one. Java stops here."
+   "says": "int is for whole numbers, and 0.5 is not one. Java stops here.",
+   "broken": true
   },
   {
    "match": "double *Power = *;",

@@ -388,7 +388,7 @@
     ],
     "hints": [
      "Both motors need the same size of number. Keep the minus on the left one.",
-     "Try 0.2."
+     "Try -0.2 on the left and 0.2 on the right."
     ],
     "done": "It stopped at {turnedDeg}. A slow turn stops sooner, and teams give up a little time for that."
    }

@@ -31,6 +31,8 @@ export function measure(run: RunResult, sim: Simulation, scene: Scene, source: s
     errorLine: error?.line ?? run.thrown?.line ?? 0,
     errorName: error?.symbol ?? '',
     stop: run.stopReason,
+    /** How long the sleep was that got the run stopped early, or 0. */
+    waitSeconds: Math.round((run.waitMs ?? 0) / 1000),
     seconds: Math.round((sim.atProgramEnd?.timeMs ?? sim.timeMs) / 100) / 10,
 
     movedCm: Math.round(Math.hypot(dx, dy)),

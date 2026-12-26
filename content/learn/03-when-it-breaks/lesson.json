@@ -354,27 +354,33 @@
  "lines": [
   {
    "match": "rightDrive.setPower(*)",
-   "says": "This line has no ; at the end, so Java cannot tell where it stops."
+   "says": "This line has no ; at the end, so Java cannot tell where it stops.",
+   "broken": true
   },
   {
    "match": "sleep(*)",
-   "says": "This line has no ; at the end, so Java cannot tell where it stops."
+   "says": "This line has no ; at the end, so Java cannot tell where it stops.",
+   "broken": true
   },
   {
    "match": "rightDrive.setpower(*);",
-   "says": "Java does not know the word setpower. Look at its letters."
+   "says": "Java does not know the word setpower. Look at its letters.",
+   "broken": true
   },
   {
    "match": "leftdrive.setPower(*);",
-   "says": "Java does not know the name leftdrive. Look at its letters."
+   "says": "Java does not know the name leftdrive. Look at its letters.",
+   "broken": true
   },
   {
    "match": "rightDrive.setPower(0.5;",
-   "says": "One bracket was opened and never closed."
+   "says": "One bracket was opened and never closed.",
+   "broken": true
   },
   {
    "match": "slep(*);",
-   "says": "Java does not know the word slep."
+   "says": "Java does not know the word slep.",
+   "broken": true
   }
  ],
  "review": {

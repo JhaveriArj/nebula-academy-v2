@@ -222,12 +222,12 @@
    {
     "id": "no-divide",
     "when": {
-     "forwardCm": {
-      "gt": 170
+     "waitSeconds": {
+      "gt": 0
      }
     },
-    "say": "It drove {forwardCm} cm and went past the box.",
-    "why": "The time came out too long.",
+    "say": "You told it to wait for {waitSeconds} seconds.",
+    "why": "The sum came out far too big.",
     "attempt": "Check that the sum divides by speed at the end."
    },
    {
@@ -308,12 +308,12 @@
     {
      "id": "no-divide",
      "when": {
-      "forwardCm": {
-       "gt": 170
+      "waitSeconds": {
+       "gt": 0
       }
      },
-     "say": "It drove {forwardCm} cm and went past the box.",
-     "why": "The time came out too long.",
+     "say": "You told it to wait for {waitSeconds} seconds.",
+     "why": "The sum came out far too big.",
      "attempt": "Check that the sum divides by speed at the end."
     },
     {
@@ -452,7 +452,7 @@
   },
   {
    "match": "int turnTime = degrees * *;",
-   "says": "Works out the turning time. Each degree takes $1 milliseconds."
+   "says": "Works out the turning time. Each degree takes $2 milliseconds."
   }
  ],
  "review": {

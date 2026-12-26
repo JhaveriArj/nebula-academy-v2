@@ -76,3 +76,25 @@ describe('the recording', () => {
     expect(withoutComments('a = "// no"; // yes')).toBe('a = "// no";       ');
   });
 });
+
+describe('a wait that is far too long', () => {
+  const long = first.read('start.java').replace('setPower(0)', 'setPower(0.5)').replace('setPower(0)', 'setPower(0.5)');
+  it('stops early and says how long it was', () => {
+    const { scene, build } = first.lesson, { passed, help, run } = judge(long.replace('sleep(1000)', 'sleep(10500000)'), scene, build, long);
+    expect(passed).toBe(false);
+    expect(help).toMatchObject({ say: 'You told it to wait for 10,500 seconds.', attempt: 'Try a smaller number.' });
+    expect(run.endedAtMs).toBeLessThan(3000);
+  });
+  it('a long wait that fits in the run is left alone', () => {
+    expect(runClub(long.replace('sleep(1000)', 'sleep(9000)'), first.lesson.scene).error).toBeNull();
+  });
+});
+
+describe('the line a message names', () => {
+  const { scene, build } = first.lesson, good = first.read('solution.java');
+  it.each([['a missing import', good.replace(/import .*DcMotor;\n/, '')], ['a missing }', good.replace(/\}\s*\}\s*$/, '}')], ['a missing ;', good.replace('sleep(2000);', 'sleep(2000)')]])('is the line marked in the code: %s', (_, code) => {
+    const { help, run } = judge(code, scene, build, good);
+    expect(run.error!.line).toBeGreaterThan(0);
+    expect(help!.say).toBe(`Java stopped at line ${run.error!.line}, so the robot never started.`);
+  });
+});

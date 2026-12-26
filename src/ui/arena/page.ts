@@ -409,7 +409,7 @@ export async function arenaPage(from: string | null = null): Promise<HTMLElement
     const speed = Math.hypot(me.vx, me.vz);
     if (!still && !old && game.ready === 0 && !game.round.over) { counts.metres += speed * Math.min(100, half ? ms / 2 : ms) / 1000; counts.top = Math.max(counts.top, speed); }
     const parking = r.parking, marks = r.marks(arena), helping = r.phase === 'driver' && !marks.gates.length && !marks.ring && !marks.post;
-    const loose = helping && todo === 'collect' && !(r.id === 'first' && r.passed !== 1) ? nearest() : null;
+    const loose = helping && todo === 'collect' && !(r.id === 'first' && r.passed !== 2) ? nearest() : null;
     const aiming = helping && (todo === 'side' || todo === 'near' || todo === 'turn' || todo === 'launch') && !(r.id === 'first' && r.passed < 3);
     if (ghost && !r.over) { const n = Math.min(ghost.at.length / 3 - 1, r.clock / GHOST_S), i = Math.max(0, Math.floor(n)) * 3, j = Math.min(ghost.at.length - 3, i + 3), f = n - Math.floor(n), g = ghost.at, turn = Math.atan2(Math.sin((g[j + 2]! - g[i + 2]!) / 1000), Math.cos((g[j + 2]! - g[i + 2]!) / 1000));
       at3 = { make: ghost.make as Make, x: (g[i]! + (g[j]! - g[i]!) * f) / 1000, z: (g[i + 1]! + (g[j + 1]! - g[i + 1]!) * f) / 1000, heading: g[i + 2]! / 1000 + turn * f };
@@ -418,8 +418,8 @@ export async function arenaPage(from: string | null = null): Promise<HTMLElement
     view.show(a, b, k, {
       aim: !old && r.phase === 'driver' && me.held.length && todo !== 'tipping' && !(r.id === 'first' && r.passed < 3) ? arena.aim(me, me.flywheel * LAUNCHER.metresPerTick) : null,
       spot: old ? null : marks.ring ?? (aiming ? { ...spot, on: Math.hypot(me.x - spot.x, me.z - spot.z) < 0.35 } : null),
-      gates: old ? [] : marks.gates, post: old ? null : marks.post,
-      arrow: old ? null : loose,
+      gates: old ? [] : marks.gates, post: old || r.id === 'first' ? null : marks.post,
+      arrow: old ? null : r.id === 'first' ? marks.post ?? loose : loose,
       toward: old ? null : marks.gates.find((g) => g.state === 'next') ?? marks.ring ?? marks.post ?? loose ?? (aiming ? spot : null),
       ghost: old ? null : at3, two: two(), names: NAMES[r.id] ?? [],
       look: !old && r.phase === 'driver' && (todo === 'launch' || todo === 'tipping') && !marks.gates.length ? (pad.right_trigger > 0.2 ? 1 : 0.6) : 0,
@@ -440,7 +440,7 @@ export async function arenaPage(from: string | null = null): Promise<HTMLElement
     const time = match ? clock(Math.ceil(r.left)) : r.id === 'free' || r.id === 'first' ? '' : secs(r.clock);
     const fill = (t: string, n = names) => t.replace('{launch}', n.launch).replace('{drive}', n.drive).replace('{turn}', n.turn).replace('{slow}', n.slow);
     const held = me.holding && pad[jobs.launch as 'right_trigger'] ? words.holds[todo as 'side'] : null;
-    const step = r.phase !== 'driver' ? words.phases[r.phase] : r.id === 'first' ? words.steps[r.passed] ?? '' : held ?? (round.next || (parking ? words.next[marks.ring!.on ? 'parked' : 'park'] : words.next[todo]));
+    const step = r.phase !== 'driver' ? words.phases[r.phase] : r.id === 'first' ? (r.waiting && !r.over ? words.letGo[kind === 'keys' ? 'keys' : 'sticks'] : words.steps[r.passed] ?? '') : held ?? (round.next || (parking ? words.next[marks.ring!.on ? 'parked' : 'park'] : words.next[todo]));
     const text = fill(step), part = r.phase === 'auto' ? 'Auto' : r.phase === 'gap' ? 'Get ready' : p.of ? `${p.done} of ${p.of}` : r.id === 'rush' ? tipsWords(r.passed) : r.id === 'cup' ? CUP_WORDS[cupAt]! : r.id === 'full' ? 'You drive' : '';
     const now = [s.red.total, s.blue.total, time, part, p.done, me.held.length, text, r.id].join('|');
     if (now !== facts) {

@@ -443,6 +443,10 @@
    "says": "Runs the lines inside driveSide, then comes back here."
   },
   {
+   "match": "// TODO: *",
+   "says": "A job for you: $1."
+  },
+  {
    "match": "// *",
    "says": "A note for you: $1"
   }

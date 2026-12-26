@@ -102,3 +102,15 @@ A `broken-*.java` file is broken on purpose. It must fail on the line listed for
 `tests/broken-lines.json`.
 
 `content/learn/jobs.json` lists the team jobs and the lessons that get you ready for each one.
+
+## Notes that explain a line
+
+`lines` in lesson.json, and `content/learn/lines.json` for every lesson, explain one line of code each.
+In `match`, `*` is anything the learner typed and `#` is a number. `$1`, `$2` repeat them in `says`.
+A note is shown only while Java can read the line. A note about a mistake has `"broken": true`, and is
+shown only while Java cannot.
+
+## A wait that is too long
+
+A `sleep` longer than 10 seconds, or than the whole run if that is longer, is stopped after 2 seconds
+and the learner is told how long it was. Help that looks at `waitSeconds` replaces that message.

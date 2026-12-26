@@ -334,7 +334,8 @@ export function translateMissingImport(missing: MissingImport, source: string): 
   };
 }
 
-export function translateLimit(reason: RunStopReason, simMs: number, line: number): FriendlyError {
+/** Why a run was stopped early. For 'wait', `ms` is how long the program asked to wait. */
+export function translateLimit(reason: RunStopReason, ms: number, line: number): FriendlyError {
   const base = { kind: 'limit' as const, line, column: null, raw: `execution stopped: ${reason}` };
   switch (reason) {
     case 'steps':
@@ -347,9 +348,11 @@ export function translateLimit(reason: RunStopReason, simMs: number, line: numbe
     case 'simTime':
       return {
         ...base,
-        headline: `The robot ran for ${Math.round(simMs / 1000)} seconds and the loop around line ${line} is still going.`,
+        headline: `The robot ran for ${Math.round(ms / 1000)} seconds and the loop around line ${line} is still going.`,
         fix: 'Give the loop a condition that becomes false: a timer, an encoder target, or a sensor reading. Your code is safe and nothing was lost.',
       };
+    case 'wait':
+      return { ...base, headline: `You told it to wait for ${Math.round(ms / 1000).toLocaleString('en-US')} seconds.`, fix: 'Try a smaller number.' };
     case 'stopped':
       return { ...base, headline: 'You stopped the robot.', fix: null };
     default:

@@ -13,11 +13,12 @@ public class MakeItMove extends LinearOpMode {
 
         waitForStart();
 
-        // TODO: choose two powers and a time
+        // Change these three numbers
         leftDrive.setPower(0);
         rightDrive.setPower(0);
         sleep(1000);
 
+        // Stop the wheels
         leftDrive.setPower(0);
         rightDrive.setPower(0);
     }

@@ -22,11 +22,12 @@
  "words": {
   "code": "The lines a robot follows. This code is written in Java, the language most robot teams here use.",
   "power": "How hard a motor turns the wheels. 0 is off and 1 is full power.",
-  "milliseconds": "Tiny pieces of time. 1000 milliseconds is one second."
+  "milliseconds": "Tiny pieces of time. 1000 milliseconds is one second.",
+  "note": "A line that starts with //. It is for people. The robot skips it."
  },
  "tryIt": {
   "title": "This robot stops too soon",
-  "says": "It should stop in the orange box. The [[code]] beside it tells it what to do. Press Run and watch.",
+  "says": "It should stop in the orange box. The [[code]] below tells it what to do. Press Run and watch.",
   "code": "show.java",
   "what": "It drove {forwardCm} cm and stopped before the box.",
   "why": "The code ran the wheels for one second and then turned them off.",
@@ -70,7 +71,7 @@
  },
  "change": {
   "title": "Get it to the box",
-  "ask": "Change one number so the robot stops in the orange box. Click a number in the code and type a new one.",
+  "ask": "Change one number so the robot stops in the orange box. Click or tap a number in the code, then type a new one.",
   "code": "show.java",
   "goals": [
    {
@@ -156,7 +157,7 @@
  },
  "build": {
   "title": "Write your own move",
-  "ask": "This robot has no power yet. Choose both powers and the time, so it drives straight and stops in the box.",
+  "ask": "This robot has no power yet. Change the first three numbers: both powers, then the time. Leave the last two at 0, because they stop the wheels. A line with // is a [[note]] for you. The robot skips it.",
   "code": "start.java",
   "goals": [
    {
@@ -274,7 +275,7 @@
   "done": "It drove {forwardCm} cm and stopped in the box. You chose every number.",
   "small": {
    "title": "A smaller step",
-   "ask": "The left wheels already have power. Give the right wheels the same power, so the robot drives straight into the box.",
+   "ask": "The left wheels already have power. Give the right wheels the same power in the second line, so the robot drives straight into the box.",
    "code": "small.java",
    "done": "Both sides push the same, so it drives straight. Now set all the numbers in your own code."
   },
@@ -384,7 +385,7 @@
      }
     ],
     "hints": [
-     "Lower both powers, then press Run to see how far it gets.",
+     "Lower the first two numbers, then press Run to see how far it gets.",
      "At half the power, it needs about twice the time."
     ],
     "done": "It stopped in the box at power {leftPower}. Slow moves need more time.",
@@ -393,10 +394,6 @@
   ]
  },
  "lines": [
-  {
-   "match": "// TODO: *",
-   "says": "A note for you: $1."
-  },
   {
    "match": "leftDrive.setPower(*);",
    "says": "Runs the left wheels at power $1. They keep going until another line changes that."

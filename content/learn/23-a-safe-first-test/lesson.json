@@ -62,7 +62,7 @@
  },
  "change": {
   "title": "Make it safe to watch",
-  "ask": "Change the numbers in this program, so it uses 0.3 power or less, for one second or less.",
+  "ask": "Change the first three numbers, so the robot uses 0.3 power or less, for one second or less. Leave the two zeros. They stop the wheels.",
   "code": "fast.java",
   "goals": [
    {
@@ -163,7 +163,7 @@
    }
   ],
   "hints": [
-   "There are three numbers to change.",
+   "The first two numbers are powers. The third is the time.",
    "0.2, 0.2 and 500 work well."
   ],
   "done": "It moves a little, and then it is over."
@@ -482,6 +482,10 @@
   {
    "match": "telemetry.addData(\"Wall\", distanceSensor.getDistance(DistanceUnit.CM));",
    "says": "Gets a line ready with the distance to the wall."
+  },
+  {
+   "match": "// TODO: *",
+   "says": "A job for you: $1."
   },
   {
    "match": "// *",

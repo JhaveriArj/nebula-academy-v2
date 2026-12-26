@@ -13,7 +13,7 @@
   "periodMs": 15000
  },
  "words": {
-  "comment": "A line that starts with //. It is a note for people. The robot skips it."
+  "comment": "The proper name for a note that starts with //."
  },
  "tryIt": {
   "title": "This robot should come back",
@@ -25,7 +25,7 @@
  },
  "guess": {
   "title": "One line at a time",
-  "says": "The robot does one line, then the next. A line with // is a [[comment]], a note for people.",
+  "says": "The robot does one line, then the next. A note that starts with // is called a [[comment]].",
   "rows": [
    {
     "code": "leftDrive.setPower(0.5);",
@@ -126,7 +126,7 @@
  },
  "build": {
   "title": "Write the last part",
-  "ask": "The notes tell the whole story, but steps 3 and 4 have no code. Copy lines from above and change them, so the robot backs up and stops.",
+  "ask": "The notes tell the whole story, but steps 3 and 4 have no code. TODO marks a job for you. Copy lines from above and change them, so the robot backs up and stops.",
   "code": "start.java",
   "goals": [
    {

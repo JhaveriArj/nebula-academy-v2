@@ -17,6 +17,7 @@ public class MakeItMove extends LinearOpMode {
         rightDrive.setPower(0.8);
         sleep(1250);
 
+        // Stop the wheels
         leftDrive.setPower(0);
         rightDrive.setPower(0);
     }

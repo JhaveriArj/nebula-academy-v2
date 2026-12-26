@@ -4,6 +4,7 @@ import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { java } from '@codemirror/lang-java';
 import { bracketMatching, codeFolding, foldedRanges, foldEffect, HighlightStyle, indentUnit, syntaxHighlighting, unfoldEffect } from '@codemirror/language';
 import { tags as t } from '@lezer/highlight';
+import { numberAt } from '../../club/numbers';
 
 /* The code panel: read it, tap a line to have it explained, edit it when a step asks
    for that. The set-up lines at the top start folded, with their real line numbers kept, because
@@ -20,6 +21,8 @@ export interface CodeView {
   /** Lights the line that is running. */
   running(line: number | null): void;
   error(line: number | null): void;
+  /** Moves past the folded set-up when the box has got small, so the lines to change are the ones in view. */
+  toWork(): void;
   /** Small words at the ends of lines: what an if answered, or what an untaught line is for. */
   tags(list: readonly LineTag[]): void;
   lineText(n: number): string;
@@ -91,6 +94,48 @@ const hang = ViewPlugin.fromClass(class {
   constructor(view: EditorView) { this.decorations = indents(view); }
   update(u: ViewUpdate) { if (u.docChanged || u.viewportChanged) this.decorations = indents(u.view); }
 }, { decorations: (v) => v.decorations });
+
+/* A click or a tap on a number picks up all of it, so what is typed next replaces it. A second click on
+   the same number puts the cursor where it landed, as usual. */
+const pickNumbers = ViewPlugin.fromClass(class {
+  /** The number the last click was on. Typing, leaving the code or new code forgets it. */
+  private last: number | null = null;
+  private down = { x: 0, y: 0, touch: false };
+  private later = 0;
+  constructor(private readonly view: EditorView) {}
+  update(u: ViewUpdate) { if (u.docChanged || (u.focusChanged && !u.view.hasFocus)) this.forget(); }
+  destroy() { this.forget(); }
+  /** A minus goes in front of a picked number, and a mark like ) or ; goes after it. Anything else replaces it. */
+  typed(text: string): boolean {
+    const { state } = this.view, { from, to } = state.selection.main;
+    if (this.last !== from || from === to || !/^[-);,\s*/+}<>=&|]/.test(text) || /^-./.test(text)) return false;
+    const minus = text === '-', at = minus ? from : to, already = minus && state.sliceDoc(from, from + 1) === '-';
+    this.view.dispatch({ changes: already ? [] : { from: at, insert: text }, selection: minus ? { anchor: from + 1, head: to + (already ? 0 : 1) } : { anchor: to + text.length }, userEvent: 'input.type' });
+    return true;
+  }
+  private forget() { this.last = null; clearTimeout(this.later); }
+  press(e: PointerEvent) { this.down = { x: e.clientX, y: e.clientY, touch: e.pointerType !== 'mouse' }; clearTimeout(this.later); }
+  click(e: MouseEvent) {
+    const { view } = this, { state } = view;
+    // A drag is choosing its own stretch of code, and three clicks choose a line.
+    if (state.readOnly || e.detail > 2 || e.shiftKey || Math.hypot(e.clientX - this.down.x, e.clientY - this.down.y) > 6) return;
+    const at = view.posAtCoords({ x: e.clientX, y: e.clientY });
+    const line = at === null ? null : state.doc.lineAt(at), found = line && numberAt(line.text, at! - line.from);
+    if (!line || !found) { this.last = null; return; }
+    const anchor = line.from + found.from, head = line.from + found.to, start = view.coordsAtPos(anchor, 1), end = view.coordsAtPos(head, -1);
+    // The empty space after a line belongs to the end of the line, not to a number there.
+    const near = this.down.touch ? 14 : 5;
+    if (start && end && start.top === end.top && (e.clientX < start.left - near || e.clientX > end.right + near)) { this.last = null; return; }
+    // A phone can leave the number picked on the second tap, so the cursor is put down here.
+    if (this.last === anchor && e.detail < 2) { if (!state.selection.main.empty) view.dispatch({ selection: { anchor: at! }, userEvent: 'select.pointer' }); return; }
+    this.last = anchor;
+    const pick = () => view.dispatch({ selection: { anchor, head }, userEvent: 'select.pointer' });
+    pick();
+    // Some phones put their own cursor down a moment after the tap.
+    if (this.down.touch) this.later = window.setTimeout(() => { const { main } = view.state.selection; if (main.empty && main.head >= anchor && main.head <= head) pick(); }, 300);
+  }
+}, { eventHandlers: { pointerdown(e) { this.press(e); }, click(e) { this.click(e); } },
+  provide: (plugin) => EditorView.inputHandler.of((view, _from, _to, text) => view.plugin(plugin)?.typed(text) ?? false) });
 
 const colors = HighlightStyle.define([
   { tag: [t.keyword, t.modifier, t.annotation, t.meta], color: 'var(--code-word)' },
@@ -170,7 +215,7 @@ export function createCodeView(options: {
     parent: element,
     state: EditorState.create({
       extensions: [
-        lineNumbers(), history(), bracketMatching(), highlightActiveLine(), indentUnit.of('    '), java(), syntaxHighlighting(colors), look, marks, tagField, hang, ...(options.whole ? [] : [EditorView.lineWrapping]),
+        lineNumbers(), history(), bracketMatching(), highlightActiveLine(), indentUnit.of('    '), java(), syntaxHighlighting(colors), look, marks, tagField, hang, pickNumbers, ...(options.whole ? [] : [EditorView.lineWrapping]),
         codeFolding({ placeholderDOM: folded }),
         keymap.of([{ key: 'Mod-Enter', run: () => { options.onRun(); return true; } }, ...defaultKeymap, ...historyKeymap]),
         lock.of([]),
@@ -225,6 +270,13 @@ export function createCodeView(options: {
     error(line) {
       view.dispatch({ effects: mark.of({ kind: 'error', line }) });
       if (line && line <= view.state.doc.lines) show(line);
+    },
+    toWork() {
+      const range = setup(view.state), box = view.scrollDOM;
+      if (!range || box.scrollHeight <= box.clientHeight + 4) return;
+      const at = view.lineBlockAt(Math.min(view.state.doc.length, range.to + 1)).top;
+      // Somebody who has scrolled further down stays where they are.
+      if (box.scrollTop < at) box.scrollTop = at;
     },
     tags: (list) => view.dispatch({ effects: setTags.of(list) }),
     lineText: (n) => (n >= 1 && n <= view.state.doc.lines ? view.state.doc.line(n).text : ''),

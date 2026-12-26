@@ -1,5 +1,5 @@
 import type { ClubRun, LineNote, MotorView, Scene, Step } from '../../club/types';
-import { explainLine } from '../../club/lines';
+import { CANNOT_READ, explainIn, explainLine } from '../../club/lines';
 import { buildScene } from '../../club/run';
 import { el, mount } from '../dom';
 import { createCodeView, type CodeView, type LineTag } from './codeView';
@@ -73,23 +73,16 @@ export function createBench(options: {
   /* On a phone the code is behind the field, so slow motion repeats the lit line here. */
   const lit = el('div', { class: 'lit' });
   let told = 0;
-  /** The last thing that made sense about the told line, for while it is half-typed. */
-  let kept: { line: number; says: string } | null = null;
   const nothingYet = 'Tap any line of code to see what it does.';
   function tell(line: number): void {
     told = line;
     const text = code.lineText(line);
     where.textContent = `Line ${line}`;
     queueMicrotask(() => mount(lit, el('code', { text: `${line}  ${text.trim()}` }), el('p', { text: says.textContent ?? '' })));
-    const note = explainLine(text, ...options.books);
-    if (note) kept = { line, says: note };
-    says.textContent = note
-      ?? (!text.trim() ? 'A blank line. It only makes the code easier to read.'
-        : kept?.line === line ? `${kept.says} (That is what it said before this change.)`
-          : 'This line is not finished, or it is your own idea. Press Run to see what the robot does with it.');
+    const { says: note, readable } = explainIn(code.getCode(), line, ...options.books);
+    says.textContent = note ?? (!text.trim() ? 'A blank line. It only makes the code easier to read.' : readable ? 'This one is your own idea. Press Run to see what the robot does with it.' : CANNOT_READ);
   }
   function fresh(): void {
-    kept = null;
     told = 0;
     where.textContent = '';
     says.textContent = nothingYet;

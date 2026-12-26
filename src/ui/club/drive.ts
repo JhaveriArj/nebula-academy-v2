@@ -18,6 +18,8 @@ type Path = { x: number; y: number }[];
 /** After this long without reading the controls, the page says why nothing answers. */
 const DEAF_MS = 400;
 const LONGEST_COAST_MS = 4000;
+/** With hands on the controls, a program that waits longer than this looks broken. */
+const LONGEST_WAIT_MS = 10_000;
 
 export function drive(source: string, sim: Simulation, pad: Pad, on: {
   frame(f: SimFrame, path: Path): void;
@@ -33,7 +35,7 @@ export function drive(source: string, sim: Simulation, pad: Pad, on: {
   /** Every tick since the last picture. A sleep(1000) runs at once and is then shown over a second. */
   let ticks: SimFrame[] = [];
   const snap = (): SimFrame => ({ ...sim.frame(), pad: { ...sim.gamepad1 } });
-  const options = { sim, maxSimMs: Number.MAX_SAFE_INTEGER, maxSteps: 200_000, teleOpForMs: Number.MAX_SAFE_INTEGER, onStatement: (n: number) => { line = n; }, onTick: () => { ticks.push(snap()); } };
+  const options = { sim, maxSimMs: Number.MAX_SAFE_INTEGER, maxSteps: 200_000, maxWaitMs: LONGEST_WAIT_MS, teleOpForMs: Number.MAX_SAFE_INTEGER, onStatement: (n: number) => { line = n; }, onTick: () => { ticks.push(snap()); } };
   const session = startTeleOp(source, options) ?? startDriving(source, options);
   if (!('step' in session)) {
     const first = session.diagnostics.find((d) => d.severity === 'error');
@@ -74,7 +76,7 @@ export function drive(source: string, sim: Simulation, pad: Pad, on: {
     for (const s of sim.servos.values()) s.continuousPower = 0;
     now = Math.min(now, sim.timeMs);
     coastFrom = sim.timeMs;
-    on.end(!r ? null : r.thrown ? translateThrow(r.thrown, source) : !ending && (r.stopReason === 'steps' || r.stopReason === 'time') ? translateLimit(r.stopReason, sim.timeMs, r.stopLine) : null);
+    on.end(!r ? null : r.thrown ? translateThrow(r.thrown, source) : !ending && (r.stopReason === 'steps' || r.stopReason === 'time' || r.stopReason === 'wait') ? translateLimit(r.stopReason, r.waitMs ?? sim.timeMs, r.stopLine) : null);
   }
 
   const tick = (at: number) => {

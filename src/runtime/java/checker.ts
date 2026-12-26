@@ -482,7 +482,7 @@ class Checker {
       const ancestor = this.nativeAncestor(cls);
       if (ancestor) {
         const hits = nativeMethods(ancestor).filter((m) => m.name === e.name);
-        if (hits.length) { this.checkArgs(hits, e, given); return native(hits[0]!.returns); }
+        if (hits.length) { this.checkArgs(hits, e, given); return native(this.arity2(hits, e, ancestor.simple)); }
       }
       this.report('cant.resolve', 'cannot find symbol', e, {
         symbol: e.name,

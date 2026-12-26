@@ -6,7 +6,7 @@ import driver from '../../../content/arena/driver.java?raw';
 import turret from '../../../content/arena/driver-turret.java?raw';
 import shared from '../../../content/arena/shared-lines.json';
 import { check, TookTooLong } from '../../club/client';
-import { explainLine } from '../../club/lines';
+import { CANNOT_READ, canRead, explainIn, explainLine } from '../../club/lines';
 import type { Activity, LineNote, Scene, Verdict } from '../../club/types';
 import { arenaSaved, saveArena } from '../../progress/arenaStore';
 import type { FriendlyError } from '../../runtime/errorTranslator';
@@ -110,8 +110,8 @@ export function createCodePanel(on: {
   function explain(line: number): void {
     const text = (code?.lineText(line) ?? '').trim();
     if (/^\/\/|^$/.test(text)) { mount(told, el('p', { text: text ? text.replace(/^\/\/\s*/, '') : words.code.blank })); return; }
-    const says = which === 'lesson' ? explainLine(text, lesson!.lines, shared) : typeof which !== 'number' ? (which === 'auto' ? words.autoLines : which === 'turret' ? [...words.turretLines, ...words.lines] : words.lines).find((l) => text.includes(l.match))?.says ?? explainLine(text, shared) : explainLine(text, fixWords.lines, shared);
-    mount(told, el('p', { class: 'arena-line', text: `Line ${line}` }), el('p', { text: says ?? words.code.yours }));
+    const source = code!.getCode(), says = which === 'lesson' ? explainIn(source, line, lesson!.lines, shared).says : !canRead(source, line) ? null : typeof which !== 'number' ? (which === 'auto' ? words.autoLines : which === 'turret' ? [...words.turretLines, ...words.lines] : words.lines).find((l) => text.includes(l.match))?.says ?? explainLine(text, shared) : explainLine(text, fixWords.lines, shared);
+    mount(told, el('p', { class: 'arena-line', text: `Line ${line}` }), el('p', { text: says ?? (canRead(source, line) ? words.code.yours : CANNOT_READ) }));
   }
   function showError(e: FriendlyError): void {
     code?.error(e.line);

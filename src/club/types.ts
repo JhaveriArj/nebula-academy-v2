@@ -78,7 +78,7 @@ export interface Activity {
   done: string;
 }
 
-export interface LineNote { match: string; says: string }
+export interface LineNote { match: string; says: string; /** This is a line Java cannot read, and the note says what is wrong with it. */ broken?: boolean }
 
 /* ------------------------------------------------------------- a run */
 

@@ -195,11 +195,15 @@
   ],
   "steps": [
     "{drive} to drive into the green ring",
-    "Drive over the 3 yellow balls",
-    "{turn} to turn round",
-    "Drive to the green ring by the HIVE",
+    "{turn} until the robot faces the yellow balls",
+    "{drive} to drive over the 3 yellow balls",
+    "{drive} to drive into the green ring by the HIVE",
     "Hold {launch} until the HIVE tips"
   ],
+  "letGo": {
+    "keys": "Good. Now let go of the key.",
+    "sticks": "Good. Now let go."
+  },
   "holds": {
     "side": "This end is down. Drive round to the green ring.",
     "near": "Too close to go in. Back up to the green ring.",

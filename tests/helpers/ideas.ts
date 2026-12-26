@@ -6,7 +6,7 @@ export const JAVA_IDEAS: Record<string, RegExp> = {
   'set-power': /\.setPower\(/,
   sleep: /\bsleep\(/,
   'minus-power': /\.setPower\(\s*-/,
-  comment: /\/\/ (?!TODO)/,
+  comment: /\/\//,
   'int-variable': /\bint \w+\s*=/,
   'double-variable': /\bdouble \w+\s*=/,
   'boolean-variable': /\bboolean \w+\s*=/,

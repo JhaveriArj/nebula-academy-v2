@@ -738,6 +738,10 @@
    "says": "If not, asks: is the left bumper held?"
   },
   {
+   "match": "// TODO: *",
+   "says": "A job for you: $1."
+  },
+  {
    "match": "// *",
    "says": "A note that names this part: $1"
   }

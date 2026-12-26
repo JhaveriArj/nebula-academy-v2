@@ -101,6 +101,8 @@ export interface RunOptions {
   /** How long the match period lasts. After it opModeIsActive() is false and the run ends
       normally, the way the Driver Station's timer ends an autonomous. */
   periodMs?: number;
+  /** A single sleep longer than this is a slip of the keyboard. The robot goes for a moment, then the run stops. */
+  maxWaitMs?: number;
   /** Called as each statement is about to run. Used by slow motion; costs nothing when absent. */
   onStatement?: (line: number, vars: () => VarView[]) => void;
   /** The answer each time an if or a loop asks its question. */
@@ -114,7 +116,7 @@ export interface RunOptions {
 /** One variable as slow motion shows it. */
 export interface VarView { name: string; type: string; value: string }
 
-export type RunStopReason = 'finished' | 'time' | 'steps' | 'simTime' | 'stopped';
+export type RunStopReason = 'finished' | 'time' | 'steps' | 'simTime' | 'stopped' | 'wait';
 
 export interface RunResult {
   ok: boolean;
@@ -127,16 +129,21 @@ export interface RunResult {
   steps: number;
   /** The line the run stopped on, when it stopped early. */
   stopLine: number;
+  /** How long the sleep was that stopped it, for 'wait'. */
+  waitMs?: number;
 }
 
 /** What one hardware read costs, roughly one command to a REV hub. See NativeMethod.tick. */
 const HARDWARE_READ_MS = 3;
+/** How much of a far too long wait still runs, so it is plain to see that the robot did start. */
+const LONG_WAIT_SHOWN_MS = 2000;
 
 const DEFAULTS = {
   timeLimitMs: 10_000,
   maxSteps: 4_000_000,
   maxSimMs: 60_000,
   teleOpForMs: 4_000,
+  maxWaitMs: Infinity,
 };
 
 /* A TeleOp driven one loop() at a time.
@@ -288,6 +295,7 @@ class Interpreter implements MockContext {
   /** When a TeleOp is scheduled to end. Reaching it is a normal finish, not a runaway. */
   private teleOpDeadlineMs: number | null = null;
   private stopLine = 1;
+  private waitMs: number | undefined;
   /** Lines of the loops running right now, innermost last. A runaway is reported at the
       loop that was spinning, not at whatever line happened to run last. */
   private loopLines: number[] = [];
@@ -327,12 +335,14 @@ class Interpreter implements MockContext {
   /* ------------------------------------------------------------- MockContext */
 
   sleep(ms: number): void {
-    const ticks = Math.max(0, Math.round(ms / TICK_MS));
-    for (let i = 0; i < ticks; i++) {
-      this.tick();
-      if (this.simExhausted()) return;
-    }
-    if (ticks === 0) this.tick();
+    for (const _ of this.wait(ms)) if (this.simExhausted()) return;
+  }
+
+  private *wait(ms: number): Generator<void, void, void> {
+    const tooLong = ms > this.limits.maxWaitMs;
+    const ticks = Math.max(1, Math.round((tooLong ? LONG_WAIT_SHOWN_MS : ms) / TICK_MS));
+    for (let i = 0; i < ticks; i++) { this.tick(); yield; }
+    if (tooLong) throw new ExecutionLimit('wait', this.line, this.stackTrace(), ms);
   }
 
   opModeIsActive(): boolean {
@@ -539,6 +549,7 @@ class Interpreter implements MockContext {
       if (e instanceof ExecutionLimit) {
         stopReason = e.reason;
         this.stopLine = e.line;
+        this.waitMs = e.waitMs;
       } else if (e instanceof JavaRuntimeError) {
         thrown = e.thrown;
       } else if (e instanceof CompileFailure) {
@@ -572,6 +583,7 @@ class Interpreter implements MockContext {
       entry,
       steps: this.steps,
       stopLine: this.stopLine,
+      ...(this.waitMs === undefined ? {} : { waitMs: this.waitMs }),
     };
   }
 
@@ -593,6 +605,7 @@ class Interpreter implements MockContext {
       entry: `${cls.name}.loop`,
       steps: this.steps,
       stopLine: this.stopLine,
+      ...(this.waitMs === undefined ? {} : { waitMs: this.waitMs }),
     });
     const settle = (stopReason: RunStopReason, thrown: JavaThrow | null): RunResult => {
       finished = true;
@@ -669,7 +682,7 @@ class Interpreter implements MockContext {
   openDriving(parseDiagnostics: Diagnostic[]): DriveSession | RunResult {
     let result: RunResult | null = null;
     const settle = (stopReason: RunStopReason, thrown: JavaThrow | null): RunResult => (result = {
-      diagnostics: parseDiagnostics, sim: this.sim, entry: 'runOpMode', steps: this.steps, stopLine: this.stopLine,
+      diagnostics: parseDiagnostics, sim: this.sim, entry: 'runOpMode', steps: this.steps, stopLine: this.stopLine, ...(this.waitMs === undefined ? {} : { waitMs: this.waitMs }),
       ok: thrown === null && (stopReason === 'finished' || stopReason === 'stopped'), thrown, stopReason,
     });
     const target = this.findEntry();
@@ -758,8 +771,7 @@ class Interpreter implements MockContext {
       this.spend();
       frame.line = s.line;
       this.announce(s.line, frame, env);
-      const ticks = Math.round(num(this.eval(((s as A.ExprStmt).expr as A.CallExpr).args[0]!, frame, env)) / TICK_MS);
-      for (let i = 0; i < ticks; i++) { this.sleep(TICK_MS); yield; }
+      yield* this.wait(num(this.eval(((s as A.ExprStmt).expr as A.CallExpr).args[0]!, frame, env)));
     } else {
       const own = this.ownCall(s, frame);
       if (!own) { this.exec(s, frame, env); return; }
@@ -798,6 +810,7 @@ class Interpreter implements MockContext {
   ): RunResult {
     if (e instanceof ExecutionLimit) {
       this.stopLine = e.line;
+      this.waitMs = e.waitMs;
       return settle(e.reason, null);
     }
     if (e instanceof JavaRuntimeError) return settle('finished', e.thrown);
