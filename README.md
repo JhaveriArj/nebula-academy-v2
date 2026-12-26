@@ -1,8 +1,8 @@
 # Nebula Academy
 
 Learn FTC robot programming in Java. Real Java runs in the browser against a mocked FTC SDK and
-a 2D virtual robot, so a kid writes code, presses Run, and watches the robot drive. Six tiers,
-42 lessons, ages 9 to 18, in two modes: **Explorer** (9 to 12) and **Builder** (13 to 18).
+a virtual robot, so a beginner writes code, presses Run, and watches the robot drive. One course
+of 24 short lessons, mostly for ages 13 to 18, and a page where you drive the robot with your code.
 
 No accounts, no backend, no analytics. Progress lives in the browser's localStorage and can be
 saved to a file and loaded on another computer.
@@ -22,17 +22,16 @@ npm run dev        # open the URL it prints
 npm run check      # lint, design lint, contrast, all tests, build
 ```
 
-The tests run every lesson's `solution.java` against its own `tests.json`, so a lesson that does
-not work cannot be committed. `npm run verify:javac` also compiles every starter and solution
-with real `javac` (it needs a JDK, for example `brew install openjdk@17`); CI runs it too.
+The tests run every right and wrong answer of every lesson, so a lesson that does not work cannot
+be committed. `npm run verify:javac` also compiles every program with real `javac` (it needs a JDK, for example `brew install openjdk@17`); CI runs it too.
 
 ## Add a lesson
 
 ```sh
-npm run new-lesson <tier> <slug>     # e.g. npm run new-lesson 1 counting-down
+npm run new-lesson <part> <slug>     # e.g. npm run new-lesson 3 back-away
 ```
 
-Then follow [docs/ADDING_A_LESSON.md](docs/ADDING_A_LESSON.md). Lessons are Markdown, Java and
+Then follow [docs/ADDING_A_LESSON.md](docs/ADDING_A_LESSON.md). Lessons are Java and
 JSON in `content/` only; no TypeScript.
 
 ## Deploy
@@ -40,7 +39,7 @@ JSON in `content/` only; no TypeScript.
 The main site is on **Vercel** (`vercel.json`: build, security headers, caching). Deploy with
 `vercel --prod` from a linked checkout, or connect the GitHub repo in Vercel so `main` deploys
 itself. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in the Vercel project for class
-codes; leave Vercel Analytics off. See docs/SECURITY-HEADERS.md.
+codes, and turn on `classCodes` in `content/site.json` (it is off for launch). Leave Vercel Analytics off. See docs/SECURITY-HEADERS.md.
 
 Pushing to `main` also runs two GitHub Actions workflows:
 
@@ -56,11 +55,10 @@ with `NEBULA_BASE=/`.
 
 | Path | What |
 |---|---|
-| `content/` | Lessons, the pathway, the glossary and the mentor guides. Markdown, Java and JSON only. |
-| `src/runtime/` | The Java lexer, parser, checker and interpreter, the test runner and the kid-friendly error translator. |
+| `content/` | The course, the Drive page's programs, this season's game and the mentor sheets. Markdown, Java and JSON only. |
+| `src/runtime/` | The Java lexer, parser, checker and interpreter, and the plain-words error translator. |
 | `src/ftc-mock/` | The mocked FTC SDK, with real package names and signatures. |
 | `src/sim/` | The 2D field and robot simulation. |
 | `src/ui/` | The app. `theme.css` is the only file allowed to hold a color. |
-| `docs/` | [Design](docs/DESIGN.md), [architecture](docs/ARCHITECTURE.md), [pathway](docs/PATHWAY.md), [FTC mock coverage](docs/FTC_MOCK_COVERAGE.md), [adding a lesson](docs/ADDING_A_LESSON.md). |
+| `docs/` | [Design](docs/DESIGN.md), [architecture](docs/ARCHITECTURE.md), [FTC mock coverage](docs/FTC_MOCK_COVERAGE.md), [adding a lesson](docs/ADDING_A_LESSON.md). |
 | `CLAUDE.md` | The project's hard rules and the voice for lesson text. |
-| `HANDOFF.md` | Where the work stands and what is next. |

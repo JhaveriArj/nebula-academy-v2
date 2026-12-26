@@ -1,162 +1,116 @@
 # Adding a lesson
 
-Written for a mentor who knows Java and FTC but not TypeScript. You will only touch Markdown,
-Java and JSON in `content/`. Nothing in `src/` needs to change.
+Learn is one course: `content/learn/`. A lesson is a folder of Java programs and one `lesson.json`.
+You do not need to touch anything in `src/`.
 
-## 1. Make the files
+## Start
 
 ```sh
-npm run new-lesson <tier> <slug>
-# for example
-npm run new-lesson 1 counting-down
+npm run new-lesson <part> <slug>      # e.g. npm run new-lesson 3 back-away
 ```
 
-This creates `content/tiers/<tier>/<nn>-<slug>/` with six files and adds the lesson to the end of
-that tier in `content/pathway.json`. The lesson id is `t<tier>-<slug>`, for example
-`t1-counting-down`.
+This copies lesson 1 into a new folder at the end of that part, before its project, and moves the
+later lessons up by one. Then change the copy.
 
-**Move it above the checkpoint.** Every tier ends with its checkpoint lesson, and
-`npm run check` fails if anything comes after it. Open `content/pathway.json`, find the new entry
-at the end of the tier's `lessons` list, and move it up so the checkpoint is last again. (Its
-folder number does not have to change.)
+`content/learn/course.json` holds the order. For each lesson it says:
 
-## 2. Fill in the six files
+| Field | What it means |
+|---|---|
+| `id` | The lesson's address, `#/learn/<id>`. It has no number, so a lesson can move. Never change it once the site has it, because saved progress uses it |
+| `can` | "After this you can ..." |
+| `teaches` | The Java ideas and robot parts this lesson is the one to introduce |
+| `was` | Older lessons that count as this one. A new lesson has `[]` |
+| `sendAs` | The name a mentor's class knows it by, see docs/CLASSES.md. A new lesson has `null` |
+| `ready` | `false` keeps it out of the list while you work on it |
+
+If a new lesson teaches something that a later one uses, put it before that one. `npm run check`
+fails if a lesson uses a Java idea, a robot part or a word that no earlier lesson has taught. The
+list of ideas is in `tests/helpers/ideas.ts`.
+
+## The files
 
 | File | What goes in it |
 |---|---|
-| `lesson.md` | The words. Front matter at the top, then the sections below. |
-| `starter.java` | The code the kid starts with. It must compile as it is. Mark the work with `// TODO`. |
-| `solution.java` | The finished code. It must pass `tests.json`. |
-| `tests.json` | What counts as correct. |
-| `watch.json` | The short demo the Watch step plays. |
-| `hints.json` | Exactly three hints. After the third, the kid can see the solution. |
+| `lesson.json` | All the words, goals, hints and reasons |
+| `show.java`, `start.java`, `small.java`, `practice.java` ... | The programs `lesson.json` names |
+| `worked.java` | A finished program for a different job, shown after four misses |
+| `solution*.java` | Right answers. Every one must pass |
+| `wrong-*.java` | Mistakes people make. Every one must fail, and get the reason it should |
 
-### lesson.md
+An answer is checked against the task in its name: `solution-change.java` and `wrong-change-far.java`
+belong to Change, `-small` to the smaller step, `-practice-0` to the first extra practice, and
+anything else to Build. A `wrong-` file starts with a comment that names the reason it must get.
 
-```markdown
----
-id: t1-counting-down
-title: Counting down
-tier: 1
-minutes: 15
-concept: One sentence that says what this lesson teaches.
-robot: tank
-explorerLockedRanges: [[1, 19], [24, 30]]
----
+## The steps
 
-## Mission
-## Watch
-## Learn
-:::why
-The "Why this works" panel. Builder mode only.
-:::
-## Try
-## Check
-## Boost
-```
+Every lesson has the same five, so nobody has to learn how a lesson works twice.
 
-- `robot` is `tank` for Tiers 0 to 2 and `mecanum` for Tiers 3 to 5.
-- `explorerLockedRanges` are line ranges in `starter.java` that Explorer kids cannot edit. They
-  see the unlocked lines marked in yellow. Leave the `// TODO` lines unlocked.
-- The voice rules are in `CLAUDE.md`. In short: "you", present tense, one idea per lesson,
-  Explorer's Learn section under 150 words, every new term **bold** and in
-  `content/glossary.md`. Never "simply", "just", "easy" or "obviously". Hardware names are fixed:
-  `leftDrive`, `rightDrive`, `frontLeft`, `frontRight`, `backLeft`, `backRight`, `armMotor`,
-  `clawServo`, `distanceSensor`, `colorSensor`, `imu`.
+1. **Try it** (`tryIt`): a robot that does not do its job yet, and the code behind it. Then what
+   happened, why, and what is next.
+2. **Guess** (`guess`): each new line beside a sentence about it, then one question to answer before
+   the robot moves.
+3. **Change** (`change`): one small edit.
+4. **Build** (`build`): the learner writes the new part. `small` is the smaller step they get after two
+   misses, and `worked` is the similar example they get after four.
+5. **Done** (`end`): what they learned, what they will use it for next, and extra practice. A `list` is
+   for jobs away from the screen.
 
-### tests.json
+`end.arena` puts "Try it in the arena" under the end of the lesson. It runs the learner's own finished program at
+`#/drive/<id>`, on the arena's robot, geared down to lesson speed. `says` is the sentence beside the button, `next` is
+the hint by the robot, `start` is another place to begin if the lesson's own has no room, and `balls` puts balls on the
+floor. Leave it out when the arena would show nothing new. `tests/arena-lessons.test.ts` drives every one of them.
+
+Nebula's lines after a run are in `content/learn/nebula.json`. `src/ui/learn/nebula.ts` picks one from what the run did.
+
+`words` are the new words, marked `[[like this]]` in a sentence. A tap opens the meaning. They
+also make up the glossary.
+
+## Goals and reasons
+
+A goal is a check on what the robot did, not on what the code says. `when` names facts measured from
+the run, listed in `src/club/facts.ts`:
 
 ```json
-{
-  "robot": "tank",
-  "start": { "x": 182.88, "y": 30.48, "headingDeg": 0 },
-  "withElements": false,
-  "checks": [
-    { "type": "robotMovedAtLeastCm", "cm": 80, "label": "The robot drives at least 80 cm" },
-    { "type": "ranUnder", "ms": 10000, "label": "The whole run finishes in under 10 seconds" }
-  ]
-}
+{ "label": "It stops in the orange box", "when": { "inZone": true }, "missed": "It drove {forwardCm} cm." }
 ```
 
-Positions are in centimetres on a 12 ft (365.76 cm) field, with (0, 0) at the bottom left. The
-`label` is what the kid sees, so write it as something the robot does.
+`help` is a list read from top to bottom. The first entry whose `when` matches is shown, so put the most
+exact mistakes first. Each one has `say` (what happened), `why` and `attempt` (what to try). Never
+write only "try again".
 
-Lesson code shows what the kid should read with `telemetry.addData` / `telemetry.addLine` and
-`telemetry.update()`, never `System.out.println`: on a real Control Hub, System.out goes to the
-device log, not the Driver Station, and the file has to run the same on the team's robot. So
-check output with the `telemetry*` checks, not `outputContains` / `outputMatches`.
+`trials` run the same code again with a tired battery, another start or other hands on the sticks, so
+a lucky number does not pass. The first one plays on screen.
 
-| Check | Passes when |
-|---|---|
-| `outputContains` `{ text, times? }` | The console printed `text` (at least `times` times). |
-| `outputMatches` `{ pattern, flags? }` | The console output matches a regular expression. |
-| `robotMovedAtLeastCm` `{ cm }` | The robot travelled at least `cm` in total. |
-| `robotWithinCmOf` `{ x, y, tolerance }` | The robot ended within `tolerance` cm of (x, y). |
-| `robotHeadingWithin` `{ degrees, tolerance, relative? }` | The robot ended facing `degrees`, give or take `tolerance`. With `relative: true` it compares the total turn instead, with no wrap-around (standing still is 360 short of a full turn); a whole number of turns may go either way. |
-| `motorPowerEverExceeded` `{ motor, power }` | That motor was given more than `power` at some point. |
-| `servoReached` `{ servo, position, tolerance? }` | That servo reached `position`. |
-| `telemetryHasKey` `{ key }` | The code sent telemetry with that caption. |
-| `telemetryContains` `{ text }` | A line the Driver Station showed (as `key : value`, after `telemetry.update()`) contains `text`. |
-| `telemetryMatches` `{ pattern, flags? }` | A line the Driver Station showed matches a regular expression. |
-| `telemetryInOrder` `{ texts }` | Lines containing each of `texts` were shown in that order, each on a later line than the last, across every `telemetry.update()`. For a countdown or a run of states. |
-| `methodExists` `{ name, params?, className? }` | The code declares that method. |
-| `classExists` `{ name, extends? }` | The code declares that class. |
-| `ranUnder` `{ ms }` | The whole run finished in under `ms` of robot time. |
+For a driver program, set `scene.period` to `"driver"`. The page adds "Drive it", and `pad` in a trial
+says what the test driver's hands do.
 
-### watch.json
+## The rules for words
 
-```json
-{
-  "robot": "tank",
-  "start": { "x": 182.88, "y": 30.48, "headingDeg": 0 },
-  "withElements": false,
-  "durationMs": 3400,
-  "steps": [
-    { "atMs": 0, "motors": { "leftDrive": 0, "rightDrive": 0 }, "say": "Waiting for start" },
-    { "atMs": 400, "motors": { "leftDrive": 0.5, "rightDrive": 0.5 }, "say": "Half power, both wheels" },
-    { "atMs": 2400, "motors": { "leftDrive": 0, "rightDrive": 0 }, "say": "Stop" }
-  ]
-}
-```
+- About 60 words at most before the learner does something. The tests count.
+- Plain words, short sentences, no dashes between them. Never "simply", "just", "easy" or "obviously".
+- Every program is a robot doing something, and every program uses the club robot.
 
-Each step sets motor powers (and `servos`, if you need them) at a time. `say` is the caption under
-the field. A motor you leave out keeps its power; `"motors": {}` stops every motor.
-
-On the mecanum robot, add `"reverse": ["frontRight", "backRight"]` when the lesson's code
-reverses that side, and write the same powers the lesson's code passes to `setPower`. The
-readout then shows the positive powers and encoder counts the kid's own program will.
-
-### hints.json
-
-```json
-{ "hints": ["A nudge.", "A bigger nudge.", "Almost the answer."] }
-```
-
-## 3. Check it
+## Check it
 
 ```sh
-npm run check          # runs solution.java against tests.json, plus the voice and glossary rules
-npm run verify:javac   # compiles starter.java and solution.java with real javac (needs a JDK)
+npm run check           # every answer, every rule, and the build
+npm run verify:javac    # every program compiles with real Java
+npm run dev             # then do the lesson yourself, once with mistakes
 ```
 
-If `npm run check` fails, the failing test is named after the lesson folder, and its message
-says what is wrong. The common ones:
+A `broken-*.java` file is broken on purpose. It must fail on the line listed for it in
+`tests/broken-lines.json`.
 
-- **The solution fails a check.** Run the lesson in the browser (`npm run dev`), paste
-  `solution.java` into the editor, press Check, and read which check is red.
-- **"starter.java already passes every check, so there is nothing to learn".** The starter needs
-  to leave work for the kid.
-- **The starter does not run as it is.** A kid presses Run before editing, so `starter.java` must
-  compile and run.
-- **A glossary or voice failure**: a bolded term missing from `content/glossary.md`, a banned
-  word, or a Learn section over the Explorer word budget.
-- **A lesson after the checkpoint**: see step 1.
-- **A method the FTC mock does not know**: the mock only has real SDK methods. If you need one it
-  lacks, it has to be added in `src/ftc-mock/` and listed in `docs/FTC_MOCK_COVERAGE.md`. Ask
-  whoever maintains the code.
+`content/learn/jobs.json` lists the team jobs and the lessons that get you ready for each one.
 
-## 4. Look at it
+## Notes that explain a line
 
-`npm run dev`, open the URL it prints, and go through all six steps in both Explorer and Builder.
-Press Check with the starter code (it should fail kindly) and with the solution (it should
-pass).
+`lines` in lesson.json, and `content/learn/lines.json` for every lesson, explain one line of code each.
+In `match`, `*` is anything the learner typed and `#` is a number. `$1`, `$2` repeat them in `says`.
+A note is shown only while Java can read the line. A note about a mistake has `"broken": true`, and is
+shown only while Java cannot.
+
+## A wait that is too long
+
+A `sleep` longer than 10 seconds, or than the whole run if that is longer, is stopped after 2 seconds
+and the learner is told how long it was. Help that looks at `waitSeconds` replaces that message.

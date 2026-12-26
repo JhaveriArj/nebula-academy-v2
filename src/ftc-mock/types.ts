@@ -56,7 +56,7 @@ export interface NativeMethod {
       Set on the methods real FTC code polls in a loop condition — opModeIsActive(),
       isBusy(), a sensor read, ElapsedTime.seconds(). Tying the clock to these calls
       rather than to every loop iteration is what makes
-      `while (opModeIsActive()) { ... }` run at the right rate while a Tier 1
+      `while (opModeIsActive()) { ... }` run at the right rate while a
       counting loop costs no robot time at all. A loop that polls nothing cannot
       advance the clock, so it is caught by the step budget instead.
 

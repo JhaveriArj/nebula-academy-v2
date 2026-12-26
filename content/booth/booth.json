@@ -1,0 +1,56 @@
+{
+  "hook": {
+    "title": "Program a robot in 3 minutes",
+    "says": "Nobody is driving those robots. Code is. Change some yourself, with no typing.",
+    "go": "Start"
+  },
+  "change": {
+    "title": "Change one number",
+    "ask": "The robot has to stop in the orange box. It stops too early. How long should its wheels push?",
+    "number": "sleep",
+    "choices": [
+      {
+        "value": 1000,
+        "text": "1000",
+        "means": "1 second"
+      },
+      {
+        "value": 2000,
+        "text": "2000",
+        "means": "2 seconds"
+      },
+      {
+        "value": 4000,
+        "text": "4000",
+        "means": "4 seconds"
+      }
+    ],
+    "short": "It stopped too early. Pick a longer time.",
+    "far": "It went too far. Pick a shorter time.",
+    "rightTitle": "It stopped in the box!",
+    "right": "You changed the code, and the robot did something new.",
+    "next": "Next: fix a mistake"
+  },
+  "fix": {
+    "title": "Find the mistake",
+    "ask": "The robot should drive straight to the box. It spins instead, because one wheel goes backward. Tap the line with the mistake.",
+    "wrong": "That line is fine. Look for a minus sign. It makes a wheel go backward.",
+    "rightTitle": "You fixed it!",
+    "right": "Both wheels push forward now, so the robot drives straight.",
+    "next": "Next: drive it"
+  },
+  "drive": {
+    "title": "Now you drive",
+    "ask": "Get your robot to the green ring. Then hold the launch button until the big red seesaw tips. It is called the HIVE.",
+    "rightTitle": "You tipped the HIVE!",
+    "right": "That is worth 20 points in a real match.",
+    "back": "Put the robot back",
+    "next": "Finish"
+  },
+  "end": {
+    "title": "You just programmed a robot. Want to do it for real?",
+    "says": "Point a phone camera at the square to see how to join a team.",
+    "go": "Next person"
+  },
+  "over": "Start over"
+}

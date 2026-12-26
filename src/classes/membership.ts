@@ -1,4 +1,5 @@
 import { api, classesEnabled, ClassError } from './api';
+import { sentName } from '../learn/course';
 import { load } from '../progress/store';
 
 /* What this browser remembers about classes, kept apart from the progress file so a saved
@@ -78,10 +79,11 @@ export function syncPasses(): Promise<void> {
   syncing = (async () => {
     const m = membership();
     if (!m || !classesEnabled()) return;
-    const lessons = load().lessons;
-    const unsent = Object.entries(lessons)
-      .filter(([id, l]) => l.passed && !m.sent.includes(id))
-      .map(([id, l]) => ({ lesson_id: id, passed_at: l.passedAt ?? new Date().toISOString() }));
+    const { lessons, learn } = load();
+    const passed = new Map<string, string>();
+    for (const [id, at] of Object.entries(learn.passed)) { const name = sentName(id); if (name) passed.set(name, at); }
+    for (const [id, l] of Object.entries(lessons)) if (l.passed) passed.set(id, l.passedAt ?? new Date().toISOString());
+    const unsent = [...passed].filter(([id]) => !m.sent.includes(id)).map(([lesson_id, passed_at]) => ({ lesson_id, passed_at }));
     if (unsent.length === 0) return;
     try {
       await api.recordPasses(m.memberId, m.token, unsent);

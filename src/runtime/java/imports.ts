@@ -1,11 +1,8 @@
 import { ALL_NATIVE_CLASSES } from '../../ftc-mock/registry';
 
 /* Real javac needs an import for every FTC SDK type a file names; this interpreter resolves
-   them by simple name and does not. Builder mode (ages 13 to 18, about to move to Android
-   Studio) asks for the imports anyway, through this check, so the code a kid writes here
-   compiles there unchanged. Explorer stays lenient. See docs/ARCHITECTURE.md.
-
-   The same check guards every lesson file in tests/content.test.ts. */
+   them by simple name and does not. Every run asks for the imports anyway, through this check,
+   so the code written here compiles in Android Studio unchanged. See docs/ARCHITECTURE.md. */
 
 export interface MissingImport {
   /** The simple name used in the code, e.g. "DcMotor". */

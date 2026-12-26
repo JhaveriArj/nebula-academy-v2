@@ -33,16 +33,16 @@ CheerpJ.
 ### Why not, for this project
 
 **1. It cannot run our test suite, and the test suite is the quality gate.**
-CLAUDE.md requires that `npm run check` be green before every commit, and the brief requires
-`tests/solutions.test.ts` to run **every one of the 42 `solution.java` files against its own
-`tests.json` in the sim**. CheerpJ is browser-only. Putting it on the test path means booting
-headless Chrome, loading a WASM JVM, warming `javac`, and compiling and running 84 Java files
+CLAUDE.md requires that `npm run check` be green before every commit, and `tests/learn.test.ts`
+runs **every right and wrong answer of every lesson in the sim**. CheerpJ is browser-only. Putting
+it on the test path means booting headless Chrome, loading a WASM JVM, warming `javac`, and
+compiling and running hundreds of Java files
 through a bridged simulator on every commit — minutes per run, and flaky in CI. With an engine
 that runs in Node, that suite is seconds and deterministic. A gate that is slow and flaky is a
 gate that gets skipped, and then a broken lesson ships to a kid.
 
 **2. An infinite loop must not cost a kid their work.**
-Tier 1 teaches `while` to nine-year-olds, so runaway loops are not an edge case, they are
+Lesson 9 teaches `while` to beginners, so runaway loops are not an edge case, they are
 Tuesday. The precedent project lists exactly this: *"a running program can't be stopped, so an
 infinite loop means reloading the page."* A reload loses the kid's code. Running CheerpJ inside a
 Web Worker does let us `terminate()` it, but then the next Run pays full JVM boot and `javac`
@@ -65,8 +65,8 @@ interpreter call the sim synchronously, in-process, and determinism is free.
 
 ### What I am building instead
 
-**A Java interpreter in TypeScript** at `src/runtime/java/`, covering the language subset these
-42 lessons use, with the mocked FTC SDK implemented as native TypeScript classes registered under
+**A Java interpreter in TypeScript** at `src/runtime/java/`, covering the language subset the
+lessons use, with the mocked FTC SDK implemented as native TypeScript classes registered under
 their **real** fully-qualified names and real signatures.
 
 ```
@@ -80,7 +80,7 @@ kid's source ──▶ lexer ──▶ parser ──▶ resolver ──▶ tree-
                    │                                        │
               kid-friendly message              ───▶  src/sim/  (fixed timestep, 50 Hz)
               + line number + likely fix                      │
-                                                     robot state exposed to testRunner.ts
+                                                     recorded by src/club/run.ts
 ```
 
 The same engine runs in both places, which is the point:
@@ -89,11 +89,11 @@ The same engine runs in both places, which is the point:
   an infinite loop is caught in milliseconds, reported as "your loop never finishes — the robot
   is still waiting at line 12", and the editor contents are untouched. No download, no CDN, works
   offline after first visit.
-- **In Vitest:** in-process. All 42 solutions run against their `tests.json` in about a second,
+- **In Vitest:** in-process. Hundreds of lesson programs run in seconds,
   so the gate is real and nobody is tempted to skip it.
 
-Because tests and browser share one engine, "`solution.java` passes its own `tests.json`" means
-the same thing the kid will experience, which is not true of any split-runtime design.
+Because tests and browser share one engine, "`solution.java` passes" means
+the same thing the learner will experience, which is not true of any split-runtime design.
 
 ### How we keep the "real Java" guarantee honest
 
@@ -101,7 +101,7 @@ An interpreter for a subset could drift into accepting things that are not Java.
 stop that.
 
 **A real `javac` gate.** `.github/workflows/ci.yml` installs a JDK and compiles **every**
-`starter.java` and `solution.java` against real `.java` stub sources of the FTC mock
+lesson program that is not broken on purpose against real `.java` stub sources of the FTC mock
 (`ftc-stubs/`, generated from the same signature table the interpreter registers). If a lesson
 file is not genuinely valid Java that would compile in Android Studio, CI fails. This is the
 guarantee that kid code pastes into a real `FtcRobotController` project unchanged.
@@ -110,25 +110,17 @@ it on `PATH`, and skips itself with a notice when no JDK is installed at all —
 path never depends on one.
 
 Two things worth knowing about the gate. Java requires a public class to live in a file
-named after it, and lesson files are called `starter.java` and `solution.java`, so each is
+named after it, and lesson files are called `start.java`, `solution.java` and so on, so each is
 copied to `<ClassName>.java` before compiling. And the interpreter resolves SDK types by
-simple name, so it does **not** require imports: a lesson missing one runs perfectly here
-and fails in Android Studio. The gate caught exactly that on its first real run (a missing
-`import com.qualcomm.robotcore.util.ElapsedTime`), and `tests/content.test.ts` now checks
-imports directly so the same mistake is caught on a machine with no JDK.
-
-**Builder asks for imports; Explorer does not** (decided 2026-11-08). Rather than make the
-interpreter demand imports, `src/runtime/java/imports.ts` checks the source before Run and
-Check in Builder mode, the same check that guards every lesson file. A missing import stops
-the run with a kid-readable error naming the exact line to add, with javac's own "cannot find
-symbol" text behind "Show the real error". Builder kids (13 to 18) are about to use Android
-Studio, so their code should compile there unchanged; Explorer kids are not asked to manage
-imports. A test proves no lesson's starting code trips the check.
+simple name, so it does **not** require imports. `src/runtime/java/imports.ts` checks the source on its
+own, and `firstProblem` in `src/runtime/problem.ts` stops a run that is missing one, with the line
+to add and javac's own "cannot find symbol" behind "Show the real error". So code that runs here
+also compiles in Android Studio.
 
 **One signature table, three consumers.** `src/ftc-mock/signatures.ts` is the single source of
 truth. The interpreter registers from it, `ftc-stubs/` is generated from it, and
-`docs/FTC_MOCK_COVERAGE.md` is generated from it. A lesson may not call anything absent from it,
-and `tests/content.test.ts` enforces that. Inventing a method that the real SDK does not have
+`docs/FTC_MOCK_COVERAGE.md` is generated from it. A lesson may not call anything absent from it:
+the `javac` gate compiles against those stubs. Inventing a method that the real SDK does not have
 therefore takes three deliberate edits and still fails review.
 
 ### What this costs, stated plainly
@@ -148,10 +140,8 @@ never a silent wrong answer. Every one of those messages has a case in `errorTra
 **This is the single decision I most want reviewed.** It trades "literally the OpenJDK" for a
 quality gate that actually runs, a `while` loop that cannot eat a kid's work, and an instant first
 Run on a filtered school network. If the preference is the OpenJDK regardless, the swap point is
-narrow by design: `src/runtime/JavaRuntime.ts` is an interface with one implementation today
-(`InterpreterRuntime`), and a `CheerpJRuntime` can be added beside it — the sim, the test runner,
-the lessons and the editor are all written against the interface, not the engine. The honest cost
-of that swap is the test suite, which would then need a headless browser.
+narrow by design: `src/club/run.ts` is the one place lessons start a
+program. The honest cost of a swap is the test suite, which would then need a headless browser.
 
 ---
 
@@ -162,8 +152,8 @@ of that swap is the test suite, which would then need a headless browser.
 | Choice | Why |
 |---|---|
 | Vite + TypeScript, **no UI framework** | Plain DOM and small component functions. Nothing here needs a virtual DOM, and a Chromebook appreciates the absence. |
-| Hash router | GitHub Pages serves no rewrites, so `#/lesson/t1-05` is the only thing that reliably deep-links. |
-| CodeMirror 6, Java mode | Read-only ranges outside `// TODO` blocks in Explorer mode, large-font and high-contrast options. |
+| Hash router | GitHub Pages serves no rewrites, so `#/learn/make-it-move` is the only thing that reliably deep-links. |
+| CodeMirror 6, Java mode | A real editor with a Java grammar, marks for the running line, and folding for the set-up lines. |
 | Vitest | Runs the interpreter in-process; that is the whole reason the gate is fast. |
 | GitHub Actions | `ci.yml` (lint, test, build, javac gate, contrast check on PR) and `deploy.yml` (build and deploy to Pages on push to main). |
 
@@ -171,23 +161,25 @@ of that swap is the test suite, which would then need a headless browser.
 
 ```
 content/            Markdown + Java + JSON only. Never imports from src/.
-  tiers/<n>-<name>/<nn>-<slug>/   lesson.md starter.java solution.java
-                                  tests.json watch.json hints.json
-  glossary.md       every bolded term in every Learn section
-  mentor/           tier-0.md … tier-5.md
-  pathway.json      tier order, lesson order, unlocks
+  learn/            the course: order, old names, shared line notes, team jobs, one folder per lesson
+  arena/            the arena: its first program, rounds, words, and five programs to fix
+  home/ booth/      words for the home page and for booth mode
+  season/           this season's game facts and the scored practice run
+  pages/            About, join, mentor and workshop sheets
 src/
   runtime/java/     lexer, parser, resolver, interpreter, diagnostics
-  runtime/          JavaRuntime.ts (interface), testRunner.ts, errorTranslator.ts, worker.ts
+  runtime/          problem.ts (what went wrong), errorTranslator.ts
   ftc-mock/         signatures.ts (source of truth) + native class implementations
   sim/              field, physics at fixed 50 Hz, robot models (tank, mecanum), sensors
+  club/             runs a program, measures it, judges it, picks the reason that fits the mistake
+  learn/            the course's order, old names, and loading a lesson
   ui/               router, components, pages, theme
   progress/         localStorage + export/import
   classes/          optional mentor class codes over Supabase REST (docs/CLASSES.md)
 ftc-stubs/          generated real .java stubs, for the CI javac gate only
 public/art/         all SVG art + exported Blender renders + README
 art/                Blender scene scripts, .blend files, raw renders (docs/ART_PIPELINE.md)
-docs/               PATHWAY, DESIGN, ARCHITECTURE, FTC_MOCK_COVERAGE, ADDING_A_LESSON
+docs/               DESIGN, ARCHITECTURE, FTC_MOCK_COVERAGE, ADDING_A_LESSON
 scripts/            new-lesson, gen-stubs, gen-coverage, check-contrast
 ```
 
@@ -207,29 +199,25 @@ backRight.setDirection(DcMotor.Direction.REVERSE);
 
 The sim models this: `frontRight` and `backRight` carry a `mountInverted` flag, and
 without reversing them the robot spins exactly as it would on the field. That is what
-makes Tier 3 lesson 05 a real lesson rather than a description of something the simulator
-pretends not to need, and it keeps Tier 3+ code paste-compatible with Android Studio.
+makes lesson 14 honest, and it keeps four-motor code paste-compatible with Android Studio.
 
-The tank robot used by Tiers 0-2 is deliberately **not** mirrored. Its drivetrain setup is
-locked boilerplate in those tiers and is not the subject of any lesson there, so adding a
-reversal a nine-year-old is told to ignore would cost confusion and buy nothing. The
-inconsistency is a deliberate teaching simplification, confined to the training robot, and
-it ends the moment the lessons start talking about hardware.
+The two-motor robot in the first lessons is deliberately **not** mirrored. Its set-up lines are folded
+away there, and a reversal a beginner is told to ignore would cost confusion and buy nothing. That
+ends when the lessons reach four motors.
 
 ### Determinism
 
 The sim steps at a fixed **20 ms (50 Hz)** and never reads wall-clock time. `ElapsedTime` and
 `sleep()` are backed by the sim clock, not `Date.now()`. Gamepad input during tests comes from a
-scripted input track in `tests.json`. The same source therefore produces bit-identical robot
-state on a Chromebook and in CI, which is what lets `robotWithinCmOf` have a 2 cm tolerance
-instead of a 20 cm one.
+scripted list of moves (`pad` in a lesson's trial). The same source therefore produces bit-identical robot
+state on a Chromebook and in CI.
 
 ### Robot time and weight
 
 Code costs robot time only where a real robot spends it: each hardware read (encoder, `isBusy`,
 IMU, distance, colour) costs 3 ms, `opModeIsActive()` and friends 2 ms, a timer read 1 ms, and
 every 20 ms of that is one sim step. A loop that reads the IMU therefore runs about 160 times a
-second, close to a real Control Hub, and a Tier 1 counting loop that reads nothing costs nothing.
+second, close to a real Control Hub, and a loop that reads nothing costs nothing.
 
 The robot has weight: each wheel chases its commanded speed with a 60 ms time constant (120 ms
 when coasting on `FLOAT`), and below 0.06 power a drive motor stalls. Motors start on `FLOAT`,
@@ -238,7 +226,7 @@ calls `floatHardware()`), so a stop rolls on a few centimetres; on `BRAKE`, spee
 take the same time, so distances are exact once the robot has rolled to a stop. When an OpMode
 ends the sim cuts every motor, as the real robot does, and lets it come to rest. This is what
 makes a turn carry a few degrees past its target and a proportional turn without a minimum power
-stop short, so the Tier 4 and 5 lessons can show those effects instead of only describing them.
+stop short, so the sensor lessons can show those effects instead of only describing them.
 `RUN_TO_POSITION` eases off near its target like the hub's own controller.
 
 ### Dependency budget
@@ -247,15 +235,49 @@ CLAUDE.md requires a note here for anything over 100 KB. Current list:
 
 | Package | Size | Note |
 |---|---|---|
-| `codemirror` 6 + `@codemirror/lang-java` | ~380 KB min | Over budget, and justified: a real editor with read-only ranges, accessible keyboard handling and a Java grammar is the core of the product, and writing one is not a reasonable alternative. Loaded lazily — the Level Map and Home never pull it. |
-| `motion` (only `scroll` is imported) | 8.8 KB min, 3.9 KB gzip | Under budget. Supplies scroll progress for the home page's scrubbed scenes (`src/ui/homeMotion.ts`) and uses the browser's ScrollTimeline where it can. Its `animate()` is not imported (it would add about 25 KB gzip); one-shot animations use the Web Animations API instead. |
+| `codemirror` 6 + `@codemirror/lang-java` | ~380 KB min | Over budget, and justified: a real editor with accessible keyboard handling and a Java grammar is the core of the product, and writing one is not a reasonable alternative. Loaded lazily: Home and the lesson list never pull it. |
+| `three` 0.188 | ~650 KB min, 167 KB gzip | Over budget, and justified: the robot run on the home page and the angled field view are real 3D, and WebGL by hand is not a reasonable alternative. Always behind a dynamic `import()`: a page with no 3D never downloads it, and neither does a phone, a browser without WebGL, or anyone who picked pictures in Settings (`src/ui/three/capable.ts`). |
+| `@dimforge/rapier3d-compat` 0.21 | 4.3 MB min, 1.65 MB gzip | Far over budget, and justified: the arena (`#/drive`) needs balls that collide, roll and pile up, a HIVE that tips from their weight, and robots that slide along walls. It is the physics engine compiled to WebAssembly. It is behind a dynamic `import()` in `src/sim/arena/world.ts`, so only the arena downloads it, and it is left out of the offline copy. Lessons keep their own small, exact physics. The page's security policy allows `'wasm-unsafe-eval'` for it, which permits WebAssembly and still forbids `eval`. |
+| `meshoptimizer` decoder | ~30 KB | Unpacks the 3D models, which would be about three times the size without it. Runs from this site, with no other server involved. |
+| `qrcode-generator` 2 | ~20 KB | Makes the join code on the booth page, in the browser. Loaded only there. |
 
 Everything else (`vite`, `typescript`, `vitest`, `eslint`) is dev-only and ships nothing. The art
-pipeline adds no package: `scripts/export-art.mjs` calls `cwebp` (Homebrew `webp`, a native tool
-on the mentor's machine, never shipped), and Blender is only used to make the pictures. The
-runtime bundle is first-party apart from Motion's `scroll`: interpreter, sim and UI. No framework, no CheerpJ CDN, no polyfills.
+pipeline adds no package: Blender only makes the pictures and models. The
+runtime bundle is first-party apart from CodeMirror and Three.js: interpreter, sim and UI. No framework, no CheerpJ CDN, no polyfills.
+
+## Learn
+
+`content/learn/` holds the lessons and `src/club/` runs them. One run works like this:
+
+1. `client.ts` sends the code to a worker, which stops it if it never ends.
+2. `run.ts` compiles it with the Java interpreter and runs it against
+   the simulator, recording the field 25 times a second and every line that ran, with the motor
+   powers and named values at that moment. The same code always gives the same recording.
+3. `facts.ts` measures the run (how far, which way, where it ended, balls scored) and the code.
+   A lesson's goals are checks on those facts, so printing the right words passes nothing.
+4. If a goal is missed, the first entry in the lesson's `help` list whose `when` matches is shown.
+
+The page plays that recording back (`src/ui/club/playback.ts`), which is why slow motion can step
+backward: nothing is run again. `src/ui/club/stage.ts` shows a flat field at once and swaps in the
+3D one when it is ready. If frames stay slow, it swaps back.
+
+The BIOBUZZ field, its scoring and the launcher are in `src/sim/biobuzz.ts`. Sizes and points come from
+`content/season/biobuzz.json`. A HIVE tips by weight. Our weights are an estimate that
+matches the four test amounts in the Event Field Setup Guide, section 12.3 (`hiveTest` in that file).
+
+## Older lessons, addresses and saved work
+
+The site used to have 42 lessons in tiers, and then ten more beside them. The one course replaced both.
+
+- `content/learn/moved.json` sends each of the 52 old names to a lesson. `currentHash` in
+  `src/ui/router.ts` swaps an old address for the new one.
+- `was` in `course.json` lists what counts as each new lesson. `carry` in `src/progress/store.ts` fills
+  in those passes each time a save is read. The old records are kept as they were.
+- A class still gets old names (docs/CLASSES.md).
 
 ## Mentor class codes (optional backend)
+
+Off for launch: `classCodes` in `content/site.json` hides it everywhere.
 
 The one network feature. Classes, nicknames and passes live in a Supabase Postgres project
 (`supabase/migrations/0001_classes.sql`); the browser reaches it with plain `fetch` to the
@@ -264,3 +286,86 @@ tables are closed to the public key and every function checks a mentor key or a 
 Unset `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` and the feature does not render. Passes
 are queued locally and sent after a lesson passes, after a progress import, and once the
 browser is idle on start-up. Details, data list and setup: docs/CLASSES.md.
+
+## Drive
+
+`#/drive` (`src/ui/arena/`) is the arena: real physics (`src/sim/arena/`), drawn by `view.ts`, with the
+player's own Java driving the robot. The program runs on the page, not in a worker, so a key is on the
+field in the next frame or two. `openDriving` in the interpreter pauses after each trip round a loop, and
+a loop that never ends is stopped after a quarter of a second.
+
+The programs to fix are in `content/arena/fix/`. Each one is a lesson activity, so `src/club/run.ts` judges
+it on the flat field, the same way as a lesson, in a worker.
+
+A lesson with `end.arena` also opens there, at `#/drive/<lesson id>`, with the learner's own Build code
+(`src/sim/arena/lesson.ts`). Its Done step starts downloading the arena, unless the browser asks to save data.
+In the last 10 seconds of a match, `Round.parking` puts the green ring on the LOADING ZONE.
+`#/what-i-can-do` (`src/ui/learn/canDo.ts`) is the page to print: the `can` line of every passed lesson.
+
+What is where in the arena:
+
+- `src/sim/arena/world.ts` holds any number of robots. A robot is driven by Java through a `Plant` (`seat(n)`
+  for a second player) or by a `Mind`, a function that looks at the field and says what the wheels do.
+  A blue robot's program measures the field from the blue wall, so the same Java works on both sides.
+- `builds.ts` is the three robots, `rival.ts` the computer's drivers and the three levels, and `rounds.ts` every
+  mode and drill.
+- `src/ui/arena/game.ts` steps it all, runs the 30 second auto and the 8 second gap, and keeps the last
+  12 seconds: the picture, the sticks, each motor's power and the line that last set it. `look.ts` shows them
+  ("Why did it do that?") and plays them back. A saved video is made in the browser and sent nowhere.
+- Easy, medium and hard are numbers in `SKILLS`. After changing them, play at least 50 matches per level by script.
+
+Keys, programs, robot, level, ghosts, fixed programs and best scores are in `nebula.arena.v1` in this browser. They are not in the
+progress file.
+
+## Keeping 3D fast
+
+`src/ui/three/base.ts` times the graphics chip and the page's own frames. When a scene drops under 30
+frames a second it takes away one thing at a time: the glow, shadows, dots, then live 3D itself, which
+becomes pictures of the same models. A quality picked in Settings is kept.
+
+The home page also softens the background a little in its two close shots (`src/ui/three/soft-far.ts`).
+Nebula, the robot and everything near them stay sharp. On a slow computer this is among the first things to go.
+
+## Nebula on the home page
+
+The scroll says where the story is. The robot's place is worked out from that alone (`run/story.ts`), so the
+same scroll always gives the same robot. Nebula is different, and plays each beat in real time:
+
+- `run/nebula-acts.ts` decides what to do: type, react, hop, ride. A hop that has begun is always finished.
+- `run/typing.ts` types. One key press is one letter on the page.
+- `run/actor.ts` moves the bones. Feet and hands are fixed to what they touch in the same frame. Only the
+  head, antennas and small sways follow late, on springs with a fixed clock (`run/spring.ts`).
+- `run/riding.ts` holds what Nebula does in each place after the workshop. Each place has one moment of its own.
+- `run/face.ts` paints the face on the glass.
+
+There is one place where the robot waits for Nebula: it does not leave the lift until Nebula holds on.
+`tests/nebula.test.ts` checks this at slow, normal and fast scroll.
+
+The camera (`WIDE` in `run/journey.ts`) is a list of shots. It flows through them on one smooth path, and only
+rests at each shot in the workshop. After a fast scroll the robot follows at a speed a robot could have, in metres
+a second and in turning (`canGo`), so it never looks as if it races to catch up. The words wait for the robot, so
+they always belong to the picture.
+
+A very big window is drawn with at most 4.2 million dots. The shadows stay longer than the dots do, because people
+notice them more.
+
+## Booth mode and working offline
+
+`#/booth` (`src/ui/booth/`) is a three-minute visit for a passer-by. Its programs and words are in
+`content/booth/`. The first two steps use the lessons' runner and field. The waiting screen and the driving step are the
+arena (`src/ui/booth/arena.ts`), opened one time and kept, so nothing piles up over a day. It saves nothing, and goes back to
+the start after 45 seconds without a touch, a key or a gamepad press.
+
+Only the booth page turns on `public/sw.js`. That keeps a copy of the files listed in `offline.json`,
+which the build writes (`vite.config.ts`). With a connection, pages still come from the network, so
+nobody is stuck on an old version. With none, or after three seconds of waiting, the copy is used.
+The home page's 3D is left out of the copy; its pictures are in.
+
+The join code opens this site's own `#/join`. From `localhost` it uses the public address instead, as
+no phone can open a laptop's `localhost`.
+
+## Pages of words
+
+About, Privacy, the mentor sheets, the workshop kit and the page for other teams are Markdown in
+`content/pages/`, drawn by `docPage` in `src/ui/pages/doc.ts`. Each file prints as its own sheet. The
+site names no team or school. The contact on the Privacy page is `contactEmail` in `content/site.json`.

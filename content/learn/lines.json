@@ -1,0 +1,198 @@
+[
+  {
+    "match": "// TODO: *",
+    "says": "A job for you: $1."
+  },
+  {
+    "match": "// TODO #: *",
+    "says": "A job for you: $2."
+  },
+  {
+    "match": "//",
+    "says": "A note for people. The robot skips it."
+  },
+  {
+    "match": "package *;",
+    "says": "Says which folder this file belongs in. Every team program starts with this."
+  },
+  {
+    "match": "import *;",
+    "says": "Lets this program use a part of the FTC toolbox. You rarely need to touch these."
+  },
+  {
+    "match": "@Autonomous(*)",
+    "says": "Puts this program in the auto list on the driver's phone or tablet."
+  },
+  {
+    "match": "@TeleOp(*)",
+    "says": "Puts this program in the driver control list on the driver's phone or tablet."
+  },
+  {
+    "match": "public class * extends LinearOpMode{",
+    "says": "Gives the program its name. LinearOpMode means it runs from top to bottom."
+  },
+  {
+    "match": "@Override",
+    "says": "A note to Java that the next line fills in something every program must have."
+  },
+  {
+    "match": "public void runOpMode(){",
+    "says": "The robot's instructions start here."
+  },
+  {
+    "match": "* * = hardwareMap.get(*, \"*\");",
+    "says": "Finds the real part named \"$4\" on the robot, so the code can use it."
+  },
+  {
+    "match": "waitForStart();",
+    "says": "The program stops here until the match starts."
+  },
+  {
+    "match": "while(opModeIsActive()){",
+    "says": "Repeats everything inside its { } until time runs out."
+  },
+  {
+    "match": "while(*){",
+    "says": "Repeats the lines inside its { } for as long as this is true: $1."
+  },
+  {
+    "match": "if(*){",
+    "says": "Asks a question: $1. If the answer is yes, the lines inside its { } run."
+  },
+  {
+    "match": "}else{",
+    "says": "The lines below run when the answer was no."
+  },
+  {
+    "match": "else{",
+    "says": "The lines below run when the answer was no."
+  },
+  {
+    "match": "} else if (*) {",
+    "says": "If the answer was no, asks another question: $1. Yes runs the lines below."
+  },
+  {
+    "match": "sleep(*);",
+    "says": "The program waits here for $1 milliseconds. The motors keep doing what you last told them."
+  },
+  {
+    "match": "*.setPower(0);",
+    "says": "Turns $1 off."
+  },
+  {
+    "match": "*.setPower(-#);",
+    "says": "Runs $1 backward at power $2. It keeps going until another line changes it."
+  },
+  {
+    "match": "*.setZeroPowerBehavior(*);",
+    "says": "Makes $1 hold still when its power is 0, so the robot stops sooner."
+  },
+  {
+    "match": "*.setDirection(DcMotorSimple.Direction.REVERSE);",
+    "says": "This motor is mounted the other way around, so plus means forward for $1 too."
+  },
+  {
+    "match": "*.setDirection(DcMotorSimple.Direction.FORWARD);",
+    "says": "Says that plus means forward for $1."
+  },
+  {
+    "match": "IMU imu=*;",
+    "says": "Finds the sensor that knows which way the robot faces."
+  },
+  {
+    "match": "imu.initialize(*",
+    "says": "Tells that sensor how its box is mounted on the robot."
+  },
+  {
+    "match": "RevHubOrientationOnRobot.*",
+    "says": "Says which way the box faces."
+  },
+  {
+    "match": "* = hardwareMap.get(*, \"*\");",
+    "says": "Finds the real part named \"$3\" on the robot and keeps it as $1."
+  },
+  {
+    "match": "DcMotor *, *;",
+    "says": "Makes a place for each of these motors: $1, $2. The set-up below fills them."
+  },
+  {
+    "match": "DcMotor *;",
+    "says": "Makes a place for a motor called $1. The set-up below fills it."
+  },
+  {
+    "match": "DcMotorEx *, *;",
+    "says": "Makes a place for each of these motors: $1, $2. The set-up below fills them."
+  },
+  {
+    "match": "DcMotorEx *;",
+    "says": "Makes a place for a motor called $1. The set-up below fills it."
+  },
+  {
+    "match": "CRServo *;",
+    "says": "Makes a place for a part called $1. The set-up below fills it."
+  },
+  {
+    "match": "DistanceSensor *;",
+    "says": "Makes a place for a sensor called $1. The set-up below fills it."
+  },
+  {
+    "match": "IMU *;",
+    "says": "Makes a place for a sensor called $1. The set-up below fills it."
+  },
+  {
+    "match": "*.setPower(#);",
+    "says": "Tells $1 to run with power $2. It keeps going until another line changes it."
+  },
+  {
+    "match": "*.setPower(*);",
+    "says": "Gives $1 this power: $2. It keeps going until another line changes it."
+  },
+  {
+    "match": "*.setVelocity(*);",
+    "says": "Asks $1 to spin at a speed of $2."
+  },
+  {
+    "match": "*.getVelocity();",
+    "says": "Reads how fast a motor is spinning."
+  },
+  {
+    "match": "telemetry.addData(*);",
+    "says": "Gets a line ready to show on the driver's screen."
+  },
+  {
+    "match": "telemetry.update();",
+    "says": "Sends the lines to the driver's screen."
+  },
+  {
+    "match": "boolean *=*;",
+    "says": "Keeps a yes or no answer under the name $1."
+  },
+  {
+    "match": "double *=*;",
+    "says": "Keeps a number under the name $1."
+  },
+  {
+    "match": "int *=*;",
+    "says": "Keeps a whole number under the name $1."
+  },
+  {
+    "match": "{",
+    "says": "Opens a group of lines that belong together."
+  },
+  {
+    "match": "}",
+    "says": "Closes the group of lines that the matching { opened."
+  },
+  {
+    "match": "* = *;",
+    "says": "From here on, $1 is $2."
+  },
+  {
+    "match": "void *(*) {",
+    "says": "Here is what $1 does. The lines run when somebody calls it."
+  },
+  {
+    "match": "*(*);",
+    "says": "Runs the lines inside $1, and hands over $2."
+  }
+]

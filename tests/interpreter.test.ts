@@ -58,8 +58,8 @@ describe('Tier 0: the robot moves and prints', () => {
   it('prints with System.out.println', () => {
     const r = expectOk(run(tier0(`
         System.out.println("Nebula ready");
-        System.out.println("Arjun");`)));
-    expect(r.sim.outputText()).toBe('Nebula ready\nArjun\n');
+        System.out.println("Orbit");`)));
+    expect(r.sim.outputText()).toBe('Nebula ready\nOrbit\n');
   });
 
   it('drives a square and prints a name three times, the Tier 0 checkpoint', () => {
@@ -75,7 +75,7 @@ describe('Tier 0: the robot moves and prints', () => {
             rightDrive.setPower(0);
         }
         for (int i = 0; i < 3; i++) {
-            System.out.println("Arjun");
+            System.out.println("Orbit");
         }`)));
     expect(r.sim.outputText().trim().split('\n')).toHaveLength(3);
     expect(r.sim.distanceTravelledCm).toBeGreaterThan(200);

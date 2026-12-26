@@ -19,6 +19,8 @@ jobs:
       - run: npm run lint
       - run: npm run test
       - run: npm run build
+      # Opens every page in Chrome: no other company, no cookies, and Clear everything clears it all.
+      - run: npm run test:privacy
 
   javac:
     name: real javac gate

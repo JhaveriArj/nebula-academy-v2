@@ -1,0 +1,492 @@
+{
+ "id": "an-auto-with-no-guessing",
+ "minutes": 18,
+ "scene": {
+  "robot": "tank",
+  "look": "club",
+  "field": "biobuzz",
+  "preload": 0,
+  "start": {
+   "x": 80,
+   "y": 26.21,
+   "headingDeg": 0
+  },
+  "periodMs": 20000
+ },
+ "dial": 90,
+ "words": {
+  "checkpoint": "A place where the robot knows for sure where it is, because a sensor told it."
+ },
+ "tryIt": {
+  "title": "The old auto, with a tired battery",
+  "says": "This is your auto from lesson 4. It drives by the clock. Today the battery is tired. Press Run.",
+  "code": "timed.java",
+  "trial": {
+   "battery": 0.6
+  },
+  "what": "It missed the LOADING ZONE. It got {forwardCm} cm up the field and turned {turnedDeg} degrees.",
+  "why": "Every move was too short, and each small miss added to the next one.",
+  "next": "You know three ways to ask instead of guess. Put them together."
+ },
+ "guess": {
+  "title": "Three loops in a row",
+  "says": "Each loop ends at a [[checkpoint]]: a distance or an angle. Then the next loop starts.",
+  "rows": [
+   {
+    "code": "while (... getDistance(...) > 95)",
+    "says": "Drive up the field."
+   },
+   {
+    "code": "while (... yaw < 88)",
+    "says": "Turn left."
+   },
+   {
+    "code": "while (... getDistance(...) > 60)",
+    "says": "Drive toward the zone."
+   }
+  ],
+  "ask": "When does the turn start?",
+  "code": "show.java",
+  "trial": {
+   "battery": 0.6
+  },
+  "saw": "It turned after {forwardCm} cm, when the wall was 95 cm away.",
+  "options": [
+   {
+    "text": "When the first loop ends",
+    "correct": true,
+    "says": "The program reaches the second loop only after the first answer is no."
+   },
+   {
+    "text": "At the same time as the drive",
+    "says": "Lines run in order, so one loop has to end before the next begins."
+   },
+   {
+    "text": "After a set time",
+    "says": "Nothing here looks at the clock. The first loop ends when the wall is close."
+   }
+  ]
+ },
+ "change": {
+  "title": "Get into the zone",
+  "ask": "The last loop stops 60 cm from the side wall, outside the zone. Change that number so the robot ends inside it.",
+  "code": "show.java",
+  "trials": [
+   {
+    "name": "a full battery"
+   },
+   {
+    "name": "a tired battery",
+    "battery": 0.6
+   }
+  ],
+  "goals": [
+   {
+    "label": "It ends in the LOADING ZONE with a full battery",
+    "when": {
+     "parked": true
+    },
+    "missed": "It missed the zone.",
+    "trial": "a full battery"
+   },
+   {
+    "label": "It ends in the LOADING ZONE with a tired battery",
+    "when": {
+     "parked": true
+    },
+    "missed": "It missed the zone.",
+    "trial": "a tired battery"
+   }
+  ],
+  "help": [
+   {
+    "id": "error",
+    "when": {
+     "error": {
+      "has": "."
+     }
+    },
+    "say": "Java stopped at line {errorLine}, so the robot never started.",
+    "why": "Something besides the number changed.",
+    "attempt": "Press Start again, then change only the number."
+   },
+   {
+    "id": "same",
+    "when": {
+     "unchanged": true
+    },
+    "say": "It stopped outside the zone again.",
+    "why": "The code is the same as before.",
+    "attempt": "Change the 60 in the last loop."
+   },
+   {
+    "id": "early",
+    "when": {
+     "parked": false
+    },
+    "say": "It stopped {wallAheadCm} cm from the wall, outside the zone.",
+    "why": "The last loop ended too soon.",
+    "attempt": "The robot has to get closer. Try 15."
+   }
+  ],
+  "hints": [
+   "Leave the first two loops alone.",
+   "Try 15."
+  ],
+  "done": "It parked with both batteries. No line in this code looks at the clock."
+ },
+ "build": {
+  "title": "Write the last two loops",
+  "ask": "The first loop is done. Write the turn and the last drive, so the robot parks with any battery.",
+  "code": "start.java",
+  "trials": [
+   {
+    "name": "a full battery"
+   },
+   {
+    "name": "a tired battery",
+    "battery": 0.6
+   }
+  ],
+  "goals": [
+   {
+    "label": "It ends in the LOADING ZONE with a full battery",
+    "when": {
+     "parked": true
+    },
+    "missed": "It missed the zone.",
+    "trial": "a full battery"
+   },
+   {
+    "label": "It ends in the LOADING ZONE with a tired battery",
+    "when": {
+     "parked": true
+    },
+    "missed": "It missed the zone.",
+    "trial": "a tired battery"
+   },
+   {
+    "label": "The motors are off at the end",
+    "when": {
+     "motorsOff": true
+    },
+    "missed": "A motor was still on when the code ended."
+   }
+  ],
+  "help": [
+   {
+    "id": "semicolon",
+    "when": {
+     "code": {
+      "has": "while\\s*\\((?:[^()]|\\([^()]*\\))*\\)\\s*;"
+     }
+    },
+    "say": "It stopped doing anything until the time ran out.",
+    "why": "There is a ; right after while ( ). That makes a loop with nothing in it.",
+    "attempt": "Take out that ; and put a { there."
+   },
+   {
+    "id": "error",
+    "when": {
+     "error": {
+      "has": "."
+     }
+    },
+    "say": "Java stopped at line {errorLine}, so the robot never started.",
+    "why": "One of the new loops is missing a piece.",
+    "attempt": "Compare it with the first loop, bracket by bracket."
+   },
+   {
+    "id": "same",
+    "when": {
+     "unchanged": true
+    },
+    "say": "It drove up the field and stopped.",
+    "why": "The turn and the last drive have no code yet.",
+    "attempt": "Write the turning loop first, then run it."
+   },
+   {
+    "id": "never-reads",
+    "when": {
+     "code": {
+      "lacks": "yaw\\s*=\\s*imu"
+     }
+    },
+    "say": "It turned and turned until the time ran out.",
+    "why": "yaw never got a new number, so the loop never ended.",
+    "attempt": "Inside the turning loop, set yaw from the IMU."
+   },
+   {
+    "id": "right",
+    "when": {
+     "turnedLeft": false,
+     "turnedDeg": {
+      "gt": 30
+     }
+    },
+    "say": "It turned right, away from the zone.",
+    "why": "The side with the minus is the side it turns toward.",
+    "attempt": "Put the minus on the left wheels."
+   },
+   {
+    "id": "no-drive",
+    "when": {
+     "sidewaysCm": {
+      "gt": -25
+     },
+     "turnedDeg": {
+      "gt": 60
+     }
+    },
+    "say": "It turned and then stopped, outside the zone.",
+    "why": "Nothing drove it forward after the turn, or that drive ended too soon.",
+    "attempt": "Add a loop that drives until the wall is less than 15 cm away."
+   },
+   {
+    "id": "no-turn",
+    "when": {
+     "turnedDeg": {
+      "lt": 61
+     }
+    },
+    "say": "It never faced the zone.",
+    "why": "The turning loop is missing, or it ended too soon.",
+    "attempt": "Turn left while yaw is less than 88."
+   },
+   {
+    "id": "other",
+    "when": {
+     "parked": false
+    },
+    "say": "It missed the zone with {trialName}.",
+    "why": "One of the three loops ends in the wrong place.",
+    "attempt": "Step through it in slow motion to see which one."
+   }
+  ],
+  "hints": [
+   "Turn left while yaw is less than 88, and read yaw inside that loop.",
+   "The last loop looks like the first one. Only the number is different.",
+   "For the turn, start with: while (opModeIsActive() && yaw < 88) {"
+  ],
+  "done": "It parked with both batteries. Every move ends when a sensor says so.",
+  "small": {
+   "title": "A smaller step",
+   "ask": "All three loops are here, but the last one ends at once. Fix its number, so the robot drives until the wall is 15 cm away.",
+   "code": "small.java",
+   "done": "Three loops, three sensor readings. Now write the last two yourself.",
+   "help": [
+    {
+     "id": "error",
+     "when": {
+      "error": {
+       "has": "."
+      }
+     },
+     "say": "Java stopped at line {errorLine}, so the robot never started.",
+     "why": "One of the new loops is missing a piece.",
+     "attempt": "Compare it with the first loop, bracket by bracket."
+    },
+    {
+     "id": "same",
+     "when": {
+      "unchanged": true
+     },
+     "say": "The last loop ended before it began.",
+     "why": "The code is the same as before.",
+     "attempt": "Change the 200 in the last loop."
+    },
+    {
+     "id": "no-drive",
+     "when": {
+      "sidewaysCm": {
+       "gt": -25
+      },
+      "turnedDeg": {
+       "gt": 60
+      }
+     },
+     "say": "It turned and then stopped, outside the zone.",
+     "why": "Nothing drove it forward after the turn, or that drive ended too soon.",
+     "attempt": "Add a loop that drives until the wall is less than 15 cm away."
+    },
+    {
+     "id": "no-turn",
+     "when": {
+      "turnedDeg": {
+       "lt": 61
+      }
+     },
+     "say": "It never faced the zone.",
+     "why": "The turning loop is missing, or it ended too soon.",
+     "attempt": "Turn left while yaw is less than 88."
+    },
+    {
+     "id": "other",
+     "when": {
+      "parked": false
+     },
+     "say": "It missed the zone with {trialName}.",
+     "why": "One of the three loops ends in the wrong place.",
+     "attempt": "Step through it in slow motion to see which one."
+    }
+   ]
+  },
+  "worked": {
+   "code": "worked.java",
+   "says": "This robot drives until the wall is 120 cm away, then turns right. Turning right makes yaw go down, so it asks if yaw is more than -45."
+  }
+ },
+ "end": {
+  "learned": "You just learned to build an auto that asks at every step.",
+  "next": "Next you will use it to take the controls, with a loop that reads your hands.",
+  "arena": {
+   "says": "This is your whole auto on the arena floor. Watch it park."
+  },
+  "practice": [
+   {
+    "title": "Face up the field",
+    "ask": "Park, then turn back to the right until yaw is 0 again. The driver starts from there.",
+    "code": "practice.java",
+    "trials": [
+     {
+      "name": "a full battery"
+     },
+     {
+      "name": "a tired battery",
+      "battery": 0.6
+     }
+    ],
+    "goals": [
+     {
+      "label": "It ends in the LOADING ZONE",
+      "when": {
+       "parked": true
+      },
+      "missed": "It missed the zone."
+     },
+     {
+      "label": "It faces up the field",
+      "when": {
+       "turnedDeg": {
+        "lt": 12
+       }
+      },
+      "missed": "It faces {turnedDeg} degrees away from that."
+     },
+     {
+      "label": "The motors are off at the end",
+      "when": {
+       "motorsOff": true
+      },
+      "missed": "A motor was still on when the code ended."
+     }
+    ],
+    "help": [
+     {
+      "id": "semicolon",
+      "when": {
+       "code": {
+        "has": "while\\s*\\((?:[^()]|\\([^()]*\\))*\\)\\s*;"
+       }
+      },
+      "say": "It stopped doing anything until the time ran out.",
+      "why": "There is a ; right after while ( ). That makes a loop with nothing in it.",
+      "attempt": "Take out that ; and put a { there."
+     },
+     {
+      "id": "error",
+      "when": {
+       "error": {
+        "has": "."
+       }
+      },
+      "say": "Java stopped at line {errorLine}, so the robot never started.",
+      "why": "The new loop is missing a piece.",
+      "attempt": "Compare it with the turning loop above."
+     },
+     {
+      "id": "same",
+      "when": {
+       "unchanged": true
+      },
+      "say": "It parked, but it still faces the side wall.",
+      "why": "The code is the same as before.",
+      "attempt": "Add one more turning loop before the stop lines."
+     },
+     {
+      "id": "same-way",
+      "when": {
+       "turnedDeg": {
+        "gt": 70
+       }
+      },
+      "say": "It still faces the side wall.",
+      "why": "The question was already answered no, or it turned the wrong way.",
+      "attempt": "Turning right makes yaw go down. Keep going while yaw is more than 0."
+     },
+     {
+      "id": "part-way",
+      "when": {
+       "turnedDeg": {
+        "gt": 11
+       }
+      },
+      "say": "It faces {turnedDeg} degrees away from up the field.",
+      "why": "The loop ended in the wrong place.",
+      "attempt": "Keep turning while yaw is more than 0."
+     }
+    ],
+    "hints": [
+     "Turning right makes yaw go down.",
+     "Start with: while (opModeIsActive() && yaw > 0) {"
+    ],
+    "done": "It parked and faces up the field, {turnedDeg} degrees from where it started.",
+    "card": "Park, then turn until the robot faces up the field."
+   }
+  ]
+ },
+ "lines": [
+  {
+   "match": "double yaw = 0;",
+   "says": "Makes a place to keep how far the robot has turned."
+  },
+  {
+   "match": "imu.resetYaw();",
+   "says": "Calls the way the robot faces now zero."
+  },
+  {
+   "match": "yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);",
+   "says": "Asks the IMU how far the robot has turned, and keeps it in yaw."
+  },
+  {
+   "match": "while (opModeIsActive() && yaw < *) {",
+   "says": "Asks: is the match still on, and is yaw less than $1? Yes runs the lines below, then it asks again."
+  },
+  {
+   "match": "while (opModeIsActive() && yaw > *) {",
+   "says": "Asks: is the match still on, and is yaw more than $1? Yes runs the lines below, then it asks again."
+  },
+  {
+   "match": "while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > *) {",
+   "says": "Asks: is the match still on, and is the wall more than $1 cm away? Yes runs the lines below, then it asks again."
+  }
+ ],
+ "review": {
+  "ask": "Why does this auto still work with a tired battery?",
+  "options": [
+   {
+    "text": "Each move ends when a sensor says so",
+    "correct": true,
+    "says": "A slow robot takes longer, and still gets to the same place."
+   },
+   {
+    "text": "Its times were made a little longer",
+    "says": "There are no times in it. Each loop waits for a sensor."
+   },
+   {
+    "text": "It uses full power for every move",
+    "says": "It uses 0.5 or less. The loops wait for a sensor."
+   }
+  ]
+ }
+}

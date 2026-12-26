@@ -1,0 +1,563 @@
+{
+ "id": "slide-sideways",
+ "minutes": 14,
+ "scene": {
+  "robot": "club",
+  "field": "plain",
+  "period": "driver",
+  "start": {
+   "x": 183,
+   "y": 150,
+   "headingDeg": 0
+  },
+  "periodMs": 3000,
+  "pad": [
+   {
+    "from": 0.5,
+    "to": 1.5,
+    "hold": {
+     "left_stick_x": 1
+    }
+   }
+  ]
+ },
+ "words": {
+  "mecanum": "A wheel with small rollers around it, set at an angle. Four of them let a robot slide sideways."
+ },
+ "tryIt": {
+  "title": "The driver pushes right",
+  "says": "This robot has four [[mecanum]] wheels, each with its own motor. It can slide sideways, but not with this code. Press Run.",
+  "code": "same.java",
+  "what": "The driver pushed right, and the robot drove {forwardCm} cm forward.",
+  "why": "All four wheels got the same power. That always means forward.",
+  "next": "To slide, the wheels have to push against each other."
+ },
+ "guess": {
+  "title": "Two and two",
+  "says": "The rollers on each wheel sit at an angle. When the front and back wheels push opposite ways, the robot slides.",
+  "rows": [
+   {
+    "code": "frontLeft.setPower(sideways);",
+    "says": "Front left and back right go forward."
+   },
+   {
+    "code": "backLeft.setPower(-sideways);",
+    "says": "Back left and front right go backward."
+   }
+  ],
+  "ask": "The driver pushes the stick right. What does the robot do?",
+  "code": "show.java",
+  "saw": "It went {sidewaysCm} cm to the right and turned {turnedDeg} degrees.",
+  "options": [
+   {
+    "text": "Slide to the right",
+    "correct": true,
+    "says": "The forward and backward pushes cancel out, and the sideways parts add up."
+   },
+   {
+    "text": "Spin on the spot",
+    "says": "A spin needs both left wheels to agree. Here each side has one of each, so it slides."
+   },
+   {
+    "text": "Nothing at all",
+    "says": "The forward and backward pushes cancel, but the rollers still push it sideways."
+   }
+  ]
+ },
+ "change": {
+  "title": "It slides the wrong way",
+  "ask": "The driver pushes right and this robot slides left. Fix it by changing one character.",
+  "code": "flipped.java",
+  "goals": [
+   {
+    "label": "It slides right",
+    "when": {
+     "sidewaysCm": {
+      "gt": 40
+     },
+     "turnedDeg": {
+      "lt": 8
+     }
+    },
+    "missed": "It went {sidewaysCm} cm to the right."
+   }
+  ],
+  "help": [
+   {
+    "id": "error",
+    "when": {
+     "error": {
+      "has": "."
+     }
+    },
+    "say": "Java stopped at line {errorLine}, so the robot never started.",
+    "why": "A bracket or a name on that line is not right.",
+    "attempt": "Compare it with a line that works."
+   },
+   {
+    "id": "same",
+    "when": {
+     "unchanged": true
+    },
+    "say": "It slid left again.",
+    "why": "The code is the same as before.",
+    "attempt": "Look at the line that reads the stick. It has a minus it does not need."
+   },
+   {
+    "id": "mixed",
+    "when": {
+     "error": ""
+    },
+    "say": "It went {sidewaysCm} cm to the right and turned {turnedDeg} degrees.",
+    "why": "One wheel changed and the other three did not.",
+    "attempt": "Press Start again, then take the minus off the line that reads the stick."
+   }
+  ],
+  "hints": [
+   "Side to side on a stick is x, and right is already above zero.",
+   "Take out the minus after the = sign."
+  ],
+  "done": "Push right, slide right. Press Drive it to try it."
+ },
+ "build": {
+  "title": "Forward and sideways together",
+  "ask": "This robot drives forward and ignores the side to side part. Add sideways to each wheel, so one stick does both. The + and - signs are the same as in the last program.",
+  "code": "start.java",
+  "trials": [
+   {
+    "name": "the stick pushed forward",
+    "pad": [
+     {
+      "from": 0.5,
+      "to": 1.5,
+      "hold": {
+       "left_stick_y": -1
+      }
+     }
+    ]
+   },
+   {
+    "name": "the stick pushed right",
+    "pad": [
+     {
+      "from": 0.5,
+      "to": 1.5,
+      "hold": {
+       "left_stick_x": 1
+      }
+     }
+    ]
+   }
+  ],
+  "goals": [
+   {
+    "label": "It drives forward",
+    "when": {
+     "forwardCm": {
+      "gt": 40
+     },
+     "turnedDeg": {
+      "lt": 8
+     }
+    },
+    "missed": "It went {forwardCm} cm forward.",
+    "trial": "the stick pushed forward"
+   },
+   {
+    "label": "It slides right",
+    "when": {
+     "sidewaysCm": {
+      "gt": 40
+     },
+     "turnedDeg": {
+      "lt": 8
+     }
+    },
+    "missed": "It went {sidewaysCm} cm to the right and turned {turnedDeg} degrees.",
+    "trial": "the stick pushed right"
+   }
+  ],
+  "help": [
+   {
+    "id": "error",
+    "when": {
+     "error": {
+      "has": "."
+     }
+    },
+    "say": "Java stopped at line {errorLine}, so the robot never started.",
+    "why": "A bracket or a name on that line is not right.",
+    "attempt": "Compare it with a line that works."
+   },
+   {
+    "id": "same",
+    "when": {
+     "unchanged": true
+    },
+    "say": "With {trialName}, it did not move.",
+    "why": "sideways has a name, but no wheel uses it yet.",
+    "attempt": "Add + sideways or - sideways to each of the four lines.",
+    "trial": "the stick pushed right"
+   },
+   {
+    "id": "spins",
+    "when": {
+     "turnedDeg": {
+      "gt": 20
+     }
+    },
+    "say": "It turned {turnedDeg} degrees.",
+    "why": "Both wheels on one side got the same sign, and that makes a robot turn.",
+    "attempt": "On each side, one wheel gets + and the other gets -."
+   },
+   {
+    "id": "left",
+    "when": {
+     "sidewaysCm": {
+      "lt": -20
+     }
+    },
+    "say": "It slid left when the driver pushed right.",
+    "why": "Every sign is the wrong way around.",
+    "attempt": "frontLeft and backRight get +. The other two get -.",
+    "trial": "the stick pushed right"
+   },
+   {
+    "id": "forward",
+    "when": {
+     "forwardCm": {
+      "gt": 20
+     }
+    },
+    "say": "It drove forward when the driver pushed right.",
+    "why": "All four wheels got the same sign.",
+    "attempt": "frontLeft and backRight get +. The other two get -.",
+    "trial": "the stick pushed right"
+   },
+   {
+    "id": "lost-forward",
+    "when": {
+     "forwardCm": {
+      "lt": 41
+     }
+    },
+    "say": "With {trialName}, it went {forwardCm} cm.",
+    "why": "forward is not on all four wheels any more.",
+    "attempt": "Keep forward in every line, and add sideways after it.",
+    "trial": "the stick pushed forward"
+   },
+   {
+    "id": "other",
+    "when": {
+     "error": ""
+    },
+    "say": "With {trialName}, it went {sidewaysCm} cm to the right and turned {turnedDeg} degrees.",
+    "why": "One or two of the wheels have the wrong sign.",
+    "attempt": "frontLeft and backRight get +. The other two get -."
+   }
+  ],
+  "hints": [
+   "The front left line becomes: frontLeft.setPower(forward + sideways);",
+   "frontLeft and backRight get + sideways. backLeft and frontRight get - sideways."
+  ],
+  "done": "One stick drives it forward and slides it. Press Drive it and go around a corner without turning.",
+  "small": {
+   "title": "A smaller step",
+   "ask": "Three wheels are done. Add sideways to the last one, backRight.",
+   "code": "small.java",
+   "done": "Now the front left and back right agree. Do all four in your own code.",
+   "help": [
+    {
+     "id": "error",
+     "when": {
+      "error": {
+       "has": "."
+      }
+     },
+     "say": "Java stopped at line {errorLine}, so the robot never started.",
+     "why": "A bracket or a name on that line is not right.",
+     "attempt": "Compare it with a line that works."
+    },
+    {
+     "id": "same",
+     "when": {
+      "unchanged": true
+     },
+     "say": "With the stick pushed right, it turned and drifted.",
+     "why": "The code is the same as before.",
+     "attempt": "Change the last line to: backRight.setPower(forward + sideways);"
+    },
+    {
+     "id": "spins",
+     "when": {
+      "turnedDeg": {
+       "gt": 20
+      }
+     },
+     "say": "It turned {turnedDeg} degrees.",
+     "why": "Both wheels on one side got the same sign, and that makes a robot turn.",
+     "attempt": "On each side, one wheel gets + and the other gets -."
+    },
+    {
+     "id": "left",
+     "when": {
+      "sidewaysCm": {
+       "lt": -20
+      }
+     },
+     "say": "It slid left when the driver pushed right.",
+     "why": "Every sign is the wrong way around.",
+     "attempt": "frontLeft and backRight get +. The other two get -.",
+     "trial": "the stick pushed right"
+    },
+    {
+     "id": "forward",
+     "when": {
+      "forwardCm": {
+       "gt": 20
+      }
+     },
+     "say": "It drove forward when the driver pushed right.",
+     "why": "All four wheels got the same sign.",
+     "attempt": "frontLeft and backRight get +. The other two get -.",
+     "trial": "the stick pushed right"
+    },
+    {
+     "id": "lost-forward",
+     "when": {
+      "forwardCm": {
+       "lt": 41
+      }
+     },
+     "say": "With {trialName}, it went {forwardCm} cm.",
+     "why": "forward is not on all four wheels any more.",
+     "attempt": "Keep forward in every line, and add sideways after it.",
+     "trial": "the stick pushed forward"
+    },
+    {
+     "id": "other",
+     "when": {
+      "error": ""
+     },
+     "say": "With {trialName}, it went {sidewaysCm} cm to the right and turned {turnedDeg} degrees.",
+     "why": "One or two of the wheels have the wrong sign.",
+     "attempt": "frontLeft and backRight get +. The other two get -."
+    }
+   ]
+  },
+  "worked": {
+   "code": "worked.java",
+   "says": "This robot only turns. Both left wheels get one sign, and both right wheels get the other."
+  }
+ },
+ "end": {
+  "learned": "You just learned to slide a robot by mixing four motors.",
+  "next": "Next you will use it to drive while the robot tells you what it sees.",
+  "arena": {
+   "says": "Slide your robot round the arena. Your four lines do the mixing.",
+   "next": "Push the left stick sideways to slide",
+   "start": {
+    "x": 60,
+    "y": 60
+   }
+  },
+  "practice": [
+   {
+    "title": "Add the turn",
+    "ask": "Most teams turn with the right stick. Add turn to all four lines, so the robot can do all three.",
+    "code": "practice.java",
+    "trials": [
+     {
+      "name": "the stick pushed forward",
+      "pad": [
+       {
+        "from": 0.5,
+        "to": 1.5,
+        "hold": {
+         "left_stick_y": -1
+        }
+       }
+      ]
+     },
+     {
+      "name": "the stick pushed right",
+      "pad": [
+       {
+        "from": 0.5,
+        "to": 1.5,
+        "hold": {
+         "left_stick_x": 1
+        }
+       }
+      ]
+     },
+     {
+      "name": "the right stick pushed right",
+      "pad": [
+       {
+        "from": 0.5,
+        "to": 1.2,
+        "hold": {
+         "right_stick_x": 1
+        }
+       }
+      ]
+     }
+    ],
+    "goals": [
+     {
+      "label": "It drives forward",
+      "when": {
+       "forwardCm": {
+        "gt": 40
+       },
+       "turnedDeg": {
+        "lt": 8
+       }
+      },
+      "missed": "It went {forwardCm} cm forward.",
+      "trial": "the stick pushed forward"
+     },
+     {
+      "label": "It slides right",
+      "when": {
+       "sidewaysCm": {
+        "gt": 40
+       },
+       "turnedDeg": {
+        "lt": 8
+       }
+      },
+      "missed": "It went {sidewaysCm} cm to the right and turned {turnedDeg} degrees.",
+      "trial": "the stick pushed right"
+     },
+     {
+      "label": "It turns right",
+      "when": {
+       "turnedLeft": false,
+       "turnedDeg": {
+        "gt": 30
+       }
+      },
+      "missed": "It turned {turnedDeg} degrees.",
+      "trial": "the right stick pushed right"
+     }
+    ],
+    "help": [
+     {
+      "id": "error",
+      "when": {
+       "error": {
+        "has": "."
+       }
+      },
+      "say": "Java stopped at line {errorLine}, so the robot never started.",
+      "why": "A bracket or a name on that line is not right.",
+      "attempt": "Compare it with a line that works."
+     },
+     {
+      "id": "same",
+      "when": {
+       "unchanged": true
+      },
+      "say": "With the right stick pushed, it did not turn.",
+      "why": "The code is the same as before.",
+      "attempt": "Add turn to each line. The left wheels get + turn and the right wheels get - turn."
+     },
+     {
+      "id": "wrong-way",
+      "when": {
+       "turnedLeft": true,
+       "turnedDeg": {
+        "gt": 20
+       }
+      },
+      "say": "It turned left when the driver pushed right.",
+      "why": "The signs are the wrong way around.",
+      "attempt": "Left wheels get + turn. Right wheels get - turn.",
+      "trial": "the right stick pushed right"
+     },
+     {
+      "id": "lost",
+      "when": {
+       "error": ""
+      },
+      "say": "With {trialName}, it went {forwardCm} cm forward, {sidewaysCm} cm right, and turned {turnedDeg} degrees.",
+      "why": "One of the lines has a wrong sign or lost a number.",
+      "attempt": "Every line has forward, sideways and turn. Left wheels get + turn. Right wheels get - turn."
+     }
+    ],
+    "hints": [
+     "To turn right, the left wheels go forward and the right wheels go backward.",
+     "The front left line is: forward + sideways + turn"
+    ],
+    "done": "Forward, sideways and turn, all from two sticks. Many real robots drive with these four lines.",
+    "card": "Turn with the right stick too."
+   }
+  ]
+ },
+ "lines": [
+  {
+   "match": "double forward = -gamepad1.left_stick_y;",
+   "says": "Reads how far the left stick is pushed forward."
+  },
+  {
+   "match": "double sideways = gamepad1.left_stick_x;",
+   "says": "Reads how far the left stick is pushed to the side. Right is above zero."
+  },
+  {
+   "match": "double sideways = -gamepad1.left_stick_x;",
+   "says": "Reads how far the left stick is pushed to the side, and turns the sign around."
+  },
+  {
+   "match": "double turn = gamepad1.right_stick_x;",
+   "says": "Reads how far the right stick is pushed to the side."
+  },
+  {
+   "match": "*.setPower(-sideways);",
+   "says": "$1 goes backward when the driver pushes right."
+  },
+  {
+   "match": "*.setPower(sideways);",
+   "says": "$1 goes forward when the driver pushes right."
+  },
+  {
+   "match": "*.setPower(-turn);",
+   "says": "$1 goes backward when the driver turns right."
+  },
+  {
+   "match": "*.setPower(turn);",
+   "says": "$1 goes forward when the driver turns right."
+  },
+  {
+   "match": "*.setPower(forward);",
+   "says": "$1 follows the stick forward and back."
+  },
+  {
+   "match": "*.setPower(forward + sideways);",
+   "says": "$1 adds the two pushes together."
+  },
+  {
+   "match": "*.setPower(forward - sideways);",
+   "says": "$1 takes the sideways push away from the forward one."
+  }
+ ],
+ "review": {
+  "ask": "All four wheels get the same power. What does the robot do?",
+  "options": [
+   {
+    "text": "Drives straight",
+    "correct": true,
+    "says": "Nothing pushes it sideways or around, so it goes forward or back."
+   },
+   {
+    "text": "Slides sideways",
+    "says": "Sliding needs two wheels forward and two backward."
+   },
+   {
+    "text": "Turns on the spot",
+    "says": "Turning needs the left side and the right side to disagree."
+   }
+  ]
+ }
+}

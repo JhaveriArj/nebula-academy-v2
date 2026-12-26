@@ -1,0 +1,474 @@
+{
+ "id": "talk-to-the-driver",
+ "minutes": 12,
+ "scene": {
+  "robot": "tank",
+  "look": "club",
+  "field": "plain",
+  "period": "driver",
+  "start": {
+   "x": 183,
+   "y": 150,
+   "headingDeg": 0
+  },
+  "periodMs": 3000,
+  "pad": [
+   {
+    "from": 0.3,
+    "to": 1.7,
+    "hold": {
+     "left_stick_y": -1,
+     "right_stick_y": -1
+    }
+   }
+  ]
+ },
+ "words": {
+  "telemetry": "Messages the robot sends to the driver's screen while it runs.",
+  "label": "The name in front of a number on the screen, so the driver knows what it is."
+ },
+ "tryIt": {
+  "title": "Driving with no information",
+  "says": "The wall is far across the field, and the driver cannot tell how close the robot is. A message from the robot shows in the bottom corner of the field. Press Run and look for one.",
+  "code": "silent.java",
+  "what": "The robot drove, and no message came up.",
+  "why": "Nothing in the code sends a message.",
+  "next": "The robot can measure the distance. It can also say so."
+ },
+ "guess": {
+  "title": "A message in two steps",
+  "says": "[[Telemetry|telemetry]] is how a robot talks. Each line has a [[label]] and a value.",
+  "rows": [
+   {
+    "code": "telemetry.addData(\"Wall\", distance);",
+    "says": "Get a line ready: Wall, and the number."
+   },
+   {
+    "code": "telemetry.update();",
+    "says": "Send it to the screen."
+   }
+  ],
+  "ask": "Here those lines come before the loop. The robot drives closer. What does the screen show?",
+  "code": "once.java",
+  "saw": "The robot ended {wallAheadCm} cm from the wall, and the screen never changed.",
+  "options": [
+   {
+    "text": "One number, never changing",
+    "correct": true,
+    "says": "The lines ran one time, before the robot moved."
+   },
+   {
+    "text": "A number that goes down",
+    "says": "That needs the lines inside the loop. Here they ran one time only."
+   },
+   {
+    "text": "Nothing, it stays blank",
+    "says": "It was sent once, before the loop, so the first number stayed there."
+   }
+  ]
+ },
+ "change": {
+  "title": "Show the real number",
+  "ask": "This screen always says Wall: 0. Change what comes after the comma, so it shows the distance.",
+  "code": "show.java",
+  "goals": [
+   {
+    "label": "The screen shows the distance, and it keeps changing",
+    "when": {
+     "screen": "live",
+     "screenText": {
+      "has": "\"value\":\"[1-9]"
+     }
+    },
+    "missed": "The screen did not show a changing distance."
+   }
+  ],
+  "help": [
+   {
+    "id": "quotes",
+    "when": {
+     "error": "",
+     "screenText": {
+      "has": "\"value\":\"distance\""
+     }
+    },
+    "say": "The screen shows the word distance.",
+    "why": "Quotation marks show the letters exactly as you typed them.",
+    "attempt": "Take the quotation marks off distance, and leave them on \"Wall\"."
+   },
+   {
+    "id": "error",
+    "when": {
+     "error": {
+      "has": "."
+     }
+    },
+    "say": "Java stopped at line {errorLine}, so the robot never started.",
+    "why": "The name after the comma is not one the code knows.",
+    "attempt": "Write distance, with no quotation marks."
+   },
+   {
+    "id": "same",
+    "when": {
+     "unchanged": true
+    },
+    "say": "The screen said 0 the whole time.",
+    "why": "The code is the same as before.",
+    "attempt": "Change the 0 after the comma to distance."
+   },
+   {
+    "id": "other",
+    "when": {
+     "error": ""
+    },
+    "say": "The screen does not show the distance.",
+    "why": "It shows something else.",
+    "attempt": "The second thing in addData should be distance."
+   }
+  ],
+  "hints": [
+   "The distance already has a name, one line up.",
+   "A name goes in with no quotation marks."
+  ],
+  "done": "The driver sees the distance change while the robot moves."
+ },
+ "build": {
+  "title": "Tell the driver",
+  "ask": "This code measures the distance and keeps it to itself. Add two lines, so the driver sees it the whole time.",
+  "code": "start.java",
+  "goals": [
+   {
+    "label": "The screen shows the distance, and it keeps changing",
+    "when": {
+     "screen": "live",
+     "screenText": {
+      "has": "\"value\":\"[1-9]"
+     }
+    },
+    "missed": "The screen did not show a changing distance."
+   }
+  ],
+  "help": [
+   {
+    "id": "quotes",
+    "when": {
+     "error": "",
+     "screenText": {
+      "has": "\"value\":\"distance\""
+     }
+    },
+    "say": "The screen shows the word distance.",
+    "why": "Quotation marks show the letters exactly as you typed them.",
+    "attempt": "Take the quotation marks off distance, and leave them on \"Wall\"."
+   },
+   {
+    "id": "error",
+    "when": {
+     "error": {
+      "has": "."
+     }
+    },
+    "say": "Java stopped at line {errorLine}, so the robot never started.",
+    "why": "addData needs two things: a label in quotation marks, and a value.",
+    "attempt": "Write: telemetry.addData(\"Wall\", distance);"
+   },
+   {
+    "id": "same",
+    "when": {
+     "unchanged": true
+    },
+    "say": "The driver's screen stayed blank.",
+    "why": "The code measures the distance and tells nobody.",
+    "attempt": "Under the driving lines, write an addData line and an update line."
+   },
+   {
+    "id": "no-update",
+    "when": {
+     "code": {
+      "lacks": "telemetry\\.update"
+     }
+    },
+    "say": "The driver's screen stayed blank.",
+    "why": "addData gets a line ready. update sends it.",
+    "attempt": "Add telemetry.update(); under the addData line."
+   },
+   {
+    "id": "update-first",
+    "when": {
+     "screen": "nothing"
+    },
+    "say": "The driver's screen stayed blank.",
+    "why": "There was nothing ready when update ran.",
+    "attempt": "Put addData above update, both inside the loop."
+   },
+   {
+    "id": "once",
+    "when": {
+     "screen": "still"
+    },
+    "say": "The screen showed one number and never changed.",
+    "why": "It is written one time only.",
+    "attempt": "Put both lines inside the loop."
+   },
+   {
+    "id": "other",
+    "when": {
+     "error": ""
+    },
+    "say": "The screen does not show the distance.",
+    "why": "It shows something else.",
+    "attempt": "The second thing in addData should be distance."
+   }
+  ],
+  "hints": [
+   "First get the line ready, then send it.",
+   "Text goes in quotation marks. A name like distance does not.",
+   "The lines are: telemetry.addData(\"Wall\", distance); and telemetry.update();"
+  ],
+  "done": "The screen follows the robot. Press Drive it and watch the number as you go.",
+  "small": {
+   "title": "A smaller step",
+   "ask": "The line is ready, but nobody sends it. Add the line that does.",
+   "code": "small.java",
+   "done": "Get it ready, then send it. Write both lines in your own code.",
+   "help": [
+    {
+     "id": "error",
+     "when": {
+      "error": {
+       "has": "."
+      }
+     },
+     "say": "Java stopped at line {errorLine}, so the robot never started.",
+     "why": "addData needs two things: a label in quotation marks, and a value.",
+     "attempt": "Write: telemetry.addData(\"Wall\", distance);"
+    },
+    {
+     "id": "same",
+     "when": {
+      "unchanged": true
+     },
+     "say": "The driver's screen stayed blank.",
+     "why": "The code is the same as before.",
+     "attempt": "Under the addData line, write: telemetry.update();"
+    },
+    {
+     "id": "no-update",
+     "when": {
+      "code": {
+       "lacks": "telemetry\\.update"
+      }
+     },
+     "say": "The driver's screen stayed blank.",
+     "why": "addData gets a line ready. update sends it.",
+     "attempt": "Add telemetry.update(); under the addData line."
+    },
+    {
+     "id": "update-first",
+     "when": {
+      "screen": "nothing"
+     },
+     "say": "The driver's screen stayed blank.",
+     "why": "There was nothing ready when update ran.",
+     "attempt": "Put addData above update, both inside the loop."
+    },
+    {
+     "id": "once",
+     "when": {
+      "screen": "still"
+     },
+     "say": "The screen showed one number and never changed.",
+     "why": "It is written one time only.",
+     "attempt": "Put both lines inside the loop."
+    },
+    {
+     "id": "other",
+     "when": {
+      "error": ""
+     },
+     "say": "The screen does not show the distance.",
+     "why": "It shows something else.",
+     "attempt": "The second thing in addData should be distance."
+    }
+   ]
+  },
+  "worked": {
+   "code": "worked.java",
+   "says": "This robot shows two other things: how far the stick is pushed, and how many seconds have gone by. One update sends both."
+  }
+ },
+ "end": {
+  "learned": "You just learned to put live numbers on the driver's screen.",
+  "next": "Next you will use it to know when a launcher is ready.",
+  "arena": {
+   "says": "Drive around and watch the distance change on the driver's screen.",
+   "next": "Drive at a wall and watch the number",
+   "start": {
+    "x": 60,
+    "y": 60
+   }
+  },
+  "practice": [
+   {
+    "title": "Say it in words",
+    "ask": "A driver has no time to read numbers. Make the screen say TOO CLOSE when the wall is less than 60 cm away.",
+    "code": "practice.java",
+    "trials": [
+     {
+      "name": "close to the wall",
+      "pad": [
+       {
+        "from": 0.3,
+        "to": 1.6,
+        "hold": {
+         "left_stick_y": -1,
+         "right_stick_y": -1
+        }
+       }
+      ],
+      "start": {
+       "x": 183,
+       "y": 200,
+       "headingDeg": 0
+      }
+     },
+     {
+      "name": "far from the wall",
+      "pad": [
+       {
+        "from": 0.3,
+        "to": 0.6,
+        "hold": {
+         "left_stick_y": -1,
+         "right_stick_y": -1
+        }
+       }
+      ]
+     }
+    ],
+    "goals": [
+     {
+      "label": "It says TOO CLOSE near the wall",
+      "when": {
+       "screenText": {
+        "has": "CLOSE"
+       }
+      },
+      "missed": "It did not say so near the wall.",
+      "trial": "close to the wall"
+     },
+     {
+      "label": "It says something else far away",
+      "when": {
+       "screenText": {
+        "lacks": "CLOSE"
+       }
+      },
+      "missed": "It said TOO CLOSE with the wall far away.",
+      "trial": "far from the wall"
+     }
+    ],
+    "help": [
+     {
+      "id": "error",
+      "when": {
+       "error": {
+        "has": "."
+       }
+      },
+      "say": "Java stopped at line {errorLine}, so the robot never started.",
+      "why": "Words need quotation marks at both ends.",
+      "attempt": "Write \"TOO CLOSE\" after the comma."
+     },
+     {
+      "id": "same",
+      "when": {
+       "unchanged": true
+      },
+      "say": "It said clear near the wall.",
+      "why": "The code is the same as before.",
+      "attempt": "In the lines under if, change \"clear\" to \"TOO CLOSE\"."
+     },
+     {
+      "id": "always",
+      "when": {
+       "screenText": {
+        "has": "CLOSE"
+       }
+      },
+      "say": "It said TOO CLOSE with the wall far away.",
+      "why": "Both messages say the same thing.",
+      "attempt": "Keep \"clear\" in the lines under else.",
+      "trial": "far from the wall"
+     },
+     {
+      "id": "never",
+      "when": {
+       "screenText": {
+        "lacks": "CLOSE"
+       }
+      },
+      "say": "It did not say TOO CLOSE near the wall.",
+      "why": "The message under if is spelled another way.",
+      "attempt": "Write \"TOO CLOSE\" in capitals."
+     }
+    ],
+    "hints": [
+     "The lines under if run when the wall is close.",
+     "Text goes in quotation marks: \"TOO CLOSE\""
+    ],
+    "done": "It warns the driver near the wall and says clear when there is room.",
+    "card": "Show a warning in words."
+   }
+  ]
+ },
+ "lines": [
+  {
+   "match": "double distance = distanceSensor.getDistance(DistanceUnit.CM);",
+   "says": "Asks the sensor how far away the wall is."
+  },
+  {
+   "match": "leftDrive.setPower(-gamepad1.left_stick_y);",
+   "says": "The left wheels follow the left stick."
+  },
+  {
+   "match": "rightDrive.setPower(-gamepad1.right_stick_y);",
+   "says": "The right wheels follow the right stick."
+  },
+  {
+   "match": "telemetry.addData(\"Wall\", distance);",
+   "says": "Gets a line ready: the label Wall, and the distance."
+  },
+  {
+   "match": "telemetry.addData(\"Wall\", 0);",
+   "says": "Gets a line ready: the label Wall, and always 0."
+  },
+  {
+   "match": "telemetry.addData(\"Wall\", \"*\");",
+   "says": "Gets a line ready: the label Wall, and the word $1."
+  },
+  {
+   "match": "if (distance < *) {",
+   "says": "Asks: is the wall less than $1 cm away?"
+  }
+ ],
+ "review": {
+  "ask": "The screen stays blank. What is missing?",
+  "code": "while (opModeIsActive()) {\n    telemetry.addData(\"Power\", 0.5);\n}",
+  "options": [
+   {
+    "text": "telemetry.update();",
+    "correct": true,
+    "says": "addData gets a line ready, and update sends it."
+   },
+   {
+    "text": "Another addData line",
+    "says": "One line is enough. It is ready, and nobody sent it."
+   },
+   {
+    "text": "A sleep at the end",
+    "says": "Waiting does not send anything. update does."
+   }
+  ]
+ }
+}

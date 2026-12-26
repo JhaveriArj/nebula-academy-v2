@@ -1,13 +1,16 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { pathway } from '../src/content/loader';
+import { readFileSync } from 'node:fs';
+import course from '../content/learn/course.json';
+import site from '../content/site.json';
 
 /* Mentor class codes, against a stand-in for the Supabase REST endpoint. The SQL itself is in
    supabase/migrations/0001_classes.sql; these check the browser side: nothing is called when
    classes are not configured, errors become sentences, and only lesson ids and times leave
    the browser. */
 
-const lessonA = pathway.tiers[0]!.lessons[0]!.id;
-const lessonB = pathway.tiers[0]!.lessons[1]!.id;
+/** The lesson, and the older name the server knows it by. */
+const [a, b] = course.lessons as { id: string; sendAs: string }[];
+const [lessonA, lessonB] = [a!.sendAs, b!.sendAs];
 
 class MemoryStorage {
   private map = new Map<string, string>();
@@ -38,6 +41,7 @@ beforeEach(() => {
   vi.stubGlobal('localStorage', new MemoryStorage());
 });
 afterEach(() => {
+  vi.doUnmock('../content/site.json');
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
@@ -56,8 +60,39 @@ describe('classes switched off', () => {
   });
 });
 
+describe('class codes turned off for the whole site', () => {
+  it('calls nothing, even with a server set and a class joined earlier', async () => {
+    vi.doMock('../content/site.json', () => ({ default: { classCodes: false } }));
+    vi.stubEnv('VITE_SUPABASE_URL', 'https://example.supabase.co/');
+    vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'anon-key');
+    localStorage.setItem('nebula-class-v1', JSON.stringify({ code: 'ABC234', className: 'Tuesday', nickname: 'Ada', memberId: 'm1', token: 't1', sent: [] }));
+    const { fetchFn } = fakeServer({});
+    vi.stubGlobal('fetch', fetchFn);
+    const store = await import('../src/progress/store');
+    store.markLearnPassed(a!.id);
+    const { classesEnabled } = await import('../src/classes/api');
+    const { joinClass, refreshMembership, syncPasses } = await import('../src/classes/membership');
+    expect(classesEnabled()).toBe(false);
+    await syncPasses();
+    await refreshMembership();
+    await expect(joinClass('ABC234', 'Ada')).rejects.toThrow();
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it('is off for launch, and no page still offers a class', () => {
+    expect(site.classCodes).toBe(false);
+    for (const f of ['privacy.md', 'pages/about.md', 'pages/teams.md']) {
+      const text = readFileSync(new URL(`../content/${f}`, import.meta.url), 'utf8');
+      const off = text.replace(/<!-- if classes -->[\s\S]*?<!-- end -->/g, '');
+      expect(off, f).not.toMatch(/makes a class|you can join with a class code|Leave the class|If nobody uses a class code/);
+      expect(text.match(/<!-- if /g)?.length, f).toBe(text.match(/<!-- end -->/g)?.length);
+    }
+  });
+});
+
 describe('classes switched on', () => {
   beforeEach(() => {
+    vi.doMock('../content/site.json', () => ({ default: { classCodes: true } }));
     vi.stubEnv('VITE_SUPABASE_URL', 'https://example.supabase.co/');
     vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'anon-key');
   });
@@ -117,10 +152,10 @@ describe('classes switched on', () => {
     vi.stubGlobal('fetch', slow);
     const store = await import('../src/progress/store');
     const { joinClass, syncPasses } = await import('../src/classes/membership');
-    store.markPassed(lessonA);
+    store.markLearnPassed(a!.id);
     const joining = joinClass('ABC234', 'Ada'); // its own sync starts and waits on the server
     await new Promise((r) => setTimeout(r, 0));
-    store.markPassed(lessonB);
+    store.markLearnPassed(b!.id);
     void syncPasses(); // lands while the first send is running
     release();
     await joining;
@@ -137,8 +172,8 @@ describe('classes switched on', () => {
     });
     vi.stubGlobal('fetch', fetchFn);
     const store = await import('../src/progress/store');
-    store.markPassed(lessonA);
-    store.setDraft(lessonA, 'secret code the mentor never sees');
+    store.markLearnPassed(a!.id);
+    store.setLearnDraft(a!.id, 'build', 'secret code the mentor never sees');
     const { joinClass, syncPasses, membership } = await import('../src/classes/membership');
 
     const m = await joinClass(' abc234 ', ' Ada ');
@@ -159,10 +194,35 @@ describe('classes switched on', () => {
     const before = calls.length;
     await syncPasses();
     expect(calls.length).toBe(before);
-    store.markPassed(lessonB);
+    store.markLearnPassed(b!.id);
     await syncPasses();
     const last = calls[calls.length - 1]!;
     expect((last.body.p_passes as { lesson_id: string }[]).map((p) => p.lesson_id)).toEqual([lessonB]);
+  });
+
+  it('sends what somebody passed before the one course, and nothing the server would refuse', async () => {
+    const { calls, fetchFn } = fakeServer({
+      nebula_join_class: () => ({ json: { member_id: 'm1', token: 't1', code: 'ABC234', class_name: 'Tuesday', nickname: 'Ada' } }),
+      nebula_record_passes: () => ({ json: null }),
+    });
+    vi.stubGlobal('fetch', fetchFn);
+    const at = '2026-11-19T15:00:00.000Z';
+    const club = Object.fromEntries(course.lessons.flatMap((l) => l.was.flat()).filter((id) => id.startsWith('club-')).map((id) => [id, at]));
+    localStorage.setItem('nebula.progress.v2', JSON.stringify({ version: 2, club: { passed: club }, lessons: { 't1-loops': { passed: true, passedAt: at, mode: 'builder' } } }));
+    const { joinClass } = await import('../src/classes/membership');
+    await joinClass('ABC234', 'Ada');
+    const sent = (calls.find((c) => c.url.endsWith('nebula_record_passes'))!.body.p_passes as { lesson_id: string }[]).map((p) => p.lesson_id);
+    expect(sent).toContain('t1-loops');
+    expect(sent).toContain(lessonA);
+    for (const id of sent) expect(id).toMatch(/^t[0-5]-[a-z0-9-]{1,60}$/);
+    expect(new Set(sent).size).toBe(sent.length);
+  });
+
+  it('shows a mentor the lessons behind the names, from this site and the older one', async () => {
+    const { passedFromClass } = await import('../src/learn/course');
+    expect([...passedFromClass([lessonB])]).toContain(b!.id);
+    expect([...passedFromClass(['t0-run-and-break-it'])]).toEqual([]);
+    expect([...passedFromClass(['t0-run-and-break-it', 't0-reading-errors'])]).toEqual(['when-it-breaks']);
   });
 
   it('forgets the class here when the mentor has removed the kid', async () => {

@@ -1,0 +1,35 @@
+{
+  "title": "One robot, one auto, 28 points",
+  "ask": "Watch a simplified auto score on a BIOBUZZ field. The robot is running the code you see here.",
+  "scene": { "robot": "club", "field": "biobuzz", "start": { "x": 150.505, "y": 26.21, "headingDeg": 0 }, "periodMs": 30000 },
+  "parts": [
+    { "method": "leaveWall", "says": "Drive off the wall and start the flywheels spinning." },
+    { "method": "launchPollen", "says": "Feed a ball only when the flywheel is fast enough. Three balls tip the HIVE, and the fourth is a spare." },
+    { "method": "park", "says": "Slide left, then drive up to the LOADING ZONE." }
+  ],
+  "differs": [
+    "Our HIVE tips by weight. It matches the four test amounts in section 12.3 of the official Event Field Setup Guide, such as 3 NECTAR plus 3 POLLEN. The weights in between are our own estimate.",
+    "The launcher always throws at the same angle, and balls do not bump into each other.",
+    "This robot drives by time. A real robot slips, and a tired battery makes it slower, so teams measure distance instead.",
+    "There is one robot here. A real match has four."
+  ],
+  "lines": [
+    { "match": "leaveWall();", "says": "Runs the leaveWall lines below, then comes back here." },
+    { "match": "launchPollen();", "says": "Runs the launchPollen lines below, then comes back here." },
+    { "match": "park();", "says": "Runs the park lines below, then comes back here." },
+    { "match": "findParts();", "says": "Runs the findParts lines at the bottom, which look up every motor." },
+    { "match": "drive(*,*,*);", "says": "Drives with forward power $1 and sideways power $2 for $3 milliseconds. Minus sideways means left." },
+    { "match": "void drive(*){", "says": "One place that knows how to move all four wheels, so the rest of the code stays short." },
+    { "match": "void *(){", "says": "Gives the lines inside its { } the name $1, so other lines can use them." },
+    { "match": "double endTime=getRuntime()+*;", "says": "Works out the time $1 seconds from now, so launching cannot go on forever." },
+    { "match": "while(opModeIsActive()&&getRuntime()<endTime){", "says": "Repeats until that time comes, or the match period ends." },
+    { "match": "if(flywheelPollen.getVelocity()>*){", "says": "Asks: is the flywheel faster than $1 right now?" },
+    { "match": "*.setPower(forward*sideways);", "says": "Mixes forward and sideways into one power for $1." },
+    { "match": "sleep(milliseconds);", "says": "Waits while the robot drives." },
+    { "match": "*.setDirection(*);", "says": "Flips $1, because the right motors are mounted the other way round." },
+    { "match": "* = hardwareMap.get(*, \"*\");", "says": "Finds the real part named \"$3\" on the robot." },
+    { "match": "DcMotor *;", "says": "Makes names for the four drive motors." },
+    { "match": "DcMotorEx *;", "says": "Makes names for the two flywheel motors." },
+    { "match": "CRServo *;", "says": "Makes a name for the feeder." }
+  ]
+}

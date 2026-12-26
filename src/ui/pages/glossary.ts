@@ -1,23 +1,17 @@
+import { learnHref, loadLearnWords } from '../../learn/course';
 import { el, mount } from '../dom';
-import { loadContentFile } from '../../content/loader';
-import { renderMarkdown } from '../markdown';
 
-/* The glossary: every word a Learn section puts in bold. The words are content/glossary.md;
-   its opening note is for whoever edits the file, so the page starts at the first term. */
+/* Every word the lessons explain. They come from the lessons themselves, so they cannot drift. */
 
 export function glossaryPage(): HTMLElement {
-  const page = el('article', { class: 'prose-page glossary-page' },
-    el('p', { class: 'mentor-note', text: 'Loading the glossary.' }));
-  loadContentFile('glossary.md')
-    .then((markdown) => {
-      const terms = markdown.slice(Math.max(0, markdown.indexOf('\n## ')));
-      mount(page,
-        el('h1', { class: 'display', text: 'Glossary' }),
-        el('p', { text: 'Every new word from the lessons, in the order you meet them.' }),
-        renderMarkdown(terms));
-    })
-    .catch(() => mount(page,
-      el('h1', { class: 'display', text: 'Glossary' }),
-      el('p', { class: 'fail', text: 'The glossary could not be loaded. Reload to try again.' })));
-  return page;
+  const words = el('article', { class: 'doc' }, el('p', { class: 'quiet', role: 'status', text: 'Opening the glossary.' }));
+  loadLearnWords()
+    .then((lessons) => mount(words,
+      el('h1', { text: 'Glossary' }),
+      el('p', { text: 'Every new word from the lessons, in the order you meet them.' }),
+      ...lessons.filter((l) => Object.keys(l.words).length).map(({ stop, words: list }) => el('section', { class: 'gloss' },
+        el('h2', {}, el('a', { href: learnHref(stop.id), text: `${stop.n}. ${stop.title}` })),
+        el('dl', {}, ...Object.entries(list).map(([word, means]) => el('div', {}, el('dt', { text: word }), el('dd', { text: means }))))))))
+    .catch(() => mount(words, el('h1', { text: 'Glossary' }), el('p', { text: 'The glossary did not load. Reload to try again.' })));
+  return el('div', { class: 'doc-page' }, words);
 }

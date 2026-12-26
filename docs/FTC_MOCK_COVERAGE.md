@@ -17,15 +17,32 @@ the methods real FTC code polls in a loop condition, which is how
 
 ## Device names
 
-Fixed across every tier by CLAUDE.md. `hardwareMap.get` is case-sensitive, exactly as
+Fixed in every lesson by CLAUDE.md. `hardwareMap.get` is case-sensitive, exactly as
 on a real robot.
 
 | Robot | Names |
 |---|---|
-| tank (Tiers 0-2) | `leftDrive`, `rightDrive`, `armMotor`, `clawServo`, `distanceSensor`, `colorSensor`, `imu` |
-| mecanum (Tiers 3-5) | `frontLeft`, `frontRight`, `backLeft`, `backRight`, `armMotor`, `clawServo`, `distanceSensor`, `colorSensor`, `imu` |
+| two motors | `leftDrive`, `rightDrive`, `armMotor`, `clawServo`, `distanceSensor`, `colorSensor`, `imu` |
+| four motors (mecanum) | `frontLeft`, `frontRight`, `backLeft`, `backRight`, `armMotor`, `clawServo`, `distanceSensor`, `colorSensor`, `imu` |
+| arena (`#/drive`) | the club robot, `pinpoint` for its position, and `turretServo` on the robot with a turning launcher |
 
 All names: `leftDrive`, `rightDrive`, `frontLeft`, `frontRight`, `backLeft`, `backRight`, `armMotor`, `clawServo`, `distanceSensor`, `colorSensor`, `imu`.
+
+## `com.qualcomm.hardware.gobilda`
+
+### GoBildaPinpointDriver <sub>class</sub>
+
+Knows where the robot is on the field, from two small wheels that roll along the floor. Every getter answers with what update() last read.
+
+| Method | Returns | |
+|---|---|---|
+| `update()` | `void` | **clock** |
+| `getPosX(DistanceUnit)` | `double` |  |
+| `getPosY(DistanceUnit)` | `double` |  |
+| `getVelX(DistanceUnit)` | `double` |  |
+| `getVelY(DistanceUnit)` | `double` |  |
+| `getHeading(AngleUnit)` | `double` |  |
+| `getHeadingVelocity(UnnormalizedAngleUnit)` | `double` |  |
 
 ## `com.qualcomm.hardware.rev`
 
@@ -125,7 +142,7 @@ Extends `DcMotorSimple`.
 
 ### DcMotor <sub>interface</sub>
 
-A drive or mechanism motor. The core device of every lesson from Tier 0. `getDeviceName()` returns a description of the device type (`"Motor"`), as the real SDK does, not the configured name.
+A drive or mechanism motor. The core device of every lesson. `getDeviceName()` returns a description of the device type (`"Motor"`), as the real SDK does, not the configured name.
 
 Extends `DcMotorSimple`.
 
@@ -155,14 +172,14 @@ Constants: `UNKNOWN`, `BRAKE`, `FLOAT`
 
 ### DcMotorEx <sub>interface</sub>
 
-A motor with velocity control, used in the Tier 5 proportional-control lesson.
+A motor with speed control: setVelocity asks for ticks per second, getVelocity reads the real speed.
 
 Extends `DcMotor`.
 
 | Method | Returns | |
 |---|---|---|
 | `setVelocity(double)` | `void` |  |
-| `getVelocity()` | `double` |  |
+| `getVelocity()` | `double` | **clock** |
 
 ### DcMotorSimple <sub>interface</sub>
 
@@ -213,6 +230,19 @@ Driver Station controller state. left_stick_y is negative when pushed forward.
 | `dpad_right` | `boolean` |
 | `start` | `boolean` |
 | `back` | `boolean` |
+
+| Method | Returns | |
+|---|---|---|
+| `aWasPressed()` | `boolean` |  |
+| `bWasPressed()` | `boolean` |  |
+| `xWasPressed()` | `boolean` |  |
+| `yWasPressed()` | `boolean` |  |
+| `dpadUpWasPressed()` | `boolean` |  |
+| `dpadDownWasPressed()` | `boolean` |  |
+| `dpadLeftWasPressed()` | `boolean` |  |
+| `dpadRightWasPressed()` | `boolean` |  |
+| `leftBumperWasPressed()` | `boolean` |  |
+| `rightBumperWasPressed()` | `boolean` |  |
 
 ### HardwareMap <sub>class</sub>
 
@@ -468,6 +498,12 @@ Colour with each channel scaled to 0..1, from NormalizedColorSensor.
 | Method | Returns | |
 |---|---|---|
 | `toColor()` | `int` |  |
+
+### UnnormalizedAngleUnit <sub>enum</sub>
+
+Degrees or radians for an angle, or a turning speed, that may pass a full circle.
+
+Constants: `DEGREES`, `RADIANS`
 
 ### YawPitchRollAngles <sub>class</sub>
 

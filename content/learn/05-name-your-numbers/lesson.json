@@ -1,0 +1,459 @@
+{
+ "id": "name-your-numbers",
+ "minutes": 10,
+ "scene": {
+  "robot": "tank",
+  "look": "club",
+  "field": "biobuzz",
+  "preload": 0,
+  "start": {
+   "x": 26.21,
+   "y": 160,
+   "headingDeg": 0
+  },
+  "periodMs": 15000
+ },
+ "words": {
+  "variable": "A name for a number. The number can change, and the name stays the same.",
+  "int": "Makes a name for a whole number, like 1500.",
+  "double": "Makes a name for a number that can have a point in it, like 0.5."
+ },
+ "tryIt": {
+  "title": "Somebody changed one number",
+  "says": "This robot should end where it started. Yesterday it did. Then somebody made the drive longer. Press Run.",
+  "code": "typed.java",
+  "what": "It ended {forwardCm} cm ahead of its start.",
+  "why": "The time is typed in two places, and only one of them was changed.",
+  "next": "If the number had a name, there would be one place to change."
+ },
+ "guess": {
+  "title": "Give the number a name",
+  "says": "A name for a number is a [[variable]]. An [[int]] is a whole number. A [[double]] can have a point in it.",
+  "rows": [
+   {
+    "code": "int driveTime = 700;",
+    "says": "Make a name, and put 700 in it."
+   },
+   {
+    "code": "sleep(driveTime);",
+    "says": "Wait for as long as driveTime says."
+   }
+  ],
+  "ask": "The code uses driveTime to drive out and to come back. Where will the robot end?",
+  "code": "show.java",
+  "saw": "It ended {movedCm} cm from its start.",
+  "options": [
+   {
+    "text": "Where it started",
+    "correct": true,
+    "says": "Both waits read the same name, so they are always the same length."
+   },
+   {
+    "text": "Ahead of its start",
+    "says": "Both waits read driveTime, so it drove out and back for the same time."
+   },
+   {
+    "text": "Behind its start",
+    "says": "Both waits read driveTime, so neither drive is longer than the other."
+   }
+  ]
+ },
+ "change": {
+  "title": "One change, two drives",
+  "ask": "Make the robot drive out farther than 80 cm and still come home. Change only one number.",
+  "code": "show.java",
+  "goals": [
+   {
+    "label": "It drives out more than 80 cm",
+    "when": {
+     "farthestCm": {
+      "gt": 80
+     }
+    },
+    "missed": "It got {farthestCm} cm away."
+   },
+   {
+    "label": "It ends where it started",
+    "when": {
+     "movedCm": {
+      "lt": 10
+     }
+    },
+    "missed": "It ended {movedCm} cm from its start."
+   }
+  ],
+  "help": [
+   {
+    "id": "error",
+    "when": {
+     "error": {
+      "has": "."
+     }
+    },
+    "say": "Java stopped at line {errorLine}, so the robot never started.",
+    "why": "Something besides the number changed.",
+    "attempt": "Press Start again, then change only the number."
+   },
+   {
+    "id": "same",
+    "when": {
+     "unchanged": true
+    },
+    "say": "It got {farthestCm} cm away again.",
+    "why": "The code is the same as before.",
+    "attempt": "Change the 700 on the int line."
+   },
+   {
+    "id": "less",
+    "when": {
+     "farthestCm": {
+      "lt": 81
+     }
+    },
+    "say": "It got {farthestCm} cm away.",
+    "why": "That time is too short.",
+    "attempt": "Put a bigger number in driveTime."
+   },
+   {
+    "id": "apart",
+    "when": {
+     "movedCm": {
+      "gt": 9
+     }
+    },
+    "say": "It ended {movedCm} cm from its start.",
+    "why": "The two waits are not the same any more.",
+    "attempt": "Press Start again and change only the number after driveTime =."
+   }
+  ],
+  "hints": [
+   "The number to change is next to its name.",
+   "Try 1700."
+  ],
+  "done": "It got {farthestCm} cm away and came home. You changed one number, and both drives used it."
+ },
+ "build": {
+  "title": "Name the parking time",
+  "ask": "A tired battery makes a robot slower, so this one stops short of the zone. Make a name for the time and use it in sleep. Then pick a number that works with a full battery and a tired one.",
+  "code": "start.java",
+  "trials": [
+   {
+    "name": "a full battery"
+   },
+   {
+    "name": "a tired battery",
+    "battery": 0.7
+   }
+  ],
+  "goals": [
+   {
+    "label": "The time has a name",
+    "when": {
+     "code": {
+      "has": "sleep\\s*\\(\\s*[A-Za-z_]\\w*\\s*\\)"
+     }
+    },
+    "missed": "The time in sleep is still a bare number."
+   },
+   {
+    "label": "It parks with a full battery",
+    "when": {
+     "parked": true
+    },
+    "missed": "It missed the zone.",
+    "trial": "a full battery"
+   },
+   {
+    "label": "It parks with a tired battery",
+    "when": {
+     "parked": true
+    },
+    "missed": "It missed the zone.",
+    "trial": "a tired battery"
+   }
+  ],
+  "help": [
+   {
+    "id": "double",
+    "when": {
+     "error": {
+      "has": "."
+     },
+     "code": {
+      "has": "double\\s+\\w*[tT]ime"
+     }
+    },
+    "say": "Java stopped at line {errorLine}.",
+    "why": "sleep needs a whole number, and double makes a number that can have a point in it.",
+    "attempt": "Use int for the time."
+   },
+   {
+    "id": "spelling",
+    "when": {
+     "error": {
+      "has": "."
+     },
+     "code": {
+      "has": "int\\s+\\w+\\s*="
+     }
+    },
+    "say": "Java stopped at line {errorLine}.",
+    "why": "The name you made and the name you used do not match.",
+    "attempt": "Copy the name from the int line into sleep."
+   },
+   {
+    "id": "error",
+    "when": {
+     "error": {
+      "has": "."
+     }
+    },
+    "say": "Java stopped at line {errorLine}, so the robot never started.",
+    "why": "sleep uses a name that nobody has made yet.",
+    "attempt": "Above the first setPower line, write: int parkTime = 2000;"
+   },
+   {
+    "id": "same",
+    "when": {
+     "unchanged": true
+    },
+    "say": "It parked with a full battery, but stopped short with a tired one.",
+    "why": "The time is typed right into sleep, and it is a little too short.",
+    "attempt": "Make a name for the time, then give it a bigger number."
+   },
+   {
+    "id": "no-name",
+    "when": {
+     "code": {
+      "lacks": "sleep\\s*\\(\\s*[A-Za-z_]"
+     }
+    },
+    "say": "It drove {forwardCm} cm, but the time still has no name.",
+    "why": "A bare number in sleep does not say what it is for.",
+    "attempt": "Write int parkTime = 2000; and put parkTime inside sleep."
+   },
+   {
+    "id": "past",
+    "when": {
+     "forwardCm": {
+      "gt": 140
+     }
+    },
+    "say": "It drove {forwardCm} cm and went past the zone.",
+    "why": "The time is too long.",
+    "attempt": "Use a smaller number for parkTime."
+   },
+   {
+    "id": "tired",
+    "when": {
+     "parked": false
+    },
+    "say": "It drove {forwardCm} cm with {trialName} and stopped short.",
+    "why": "A tired battery covers less floor in the same time.",
+    "attempt": "Use a bigger number for parkTime."
+   }
+  ],
+  "hints": [
+   "A new name goes above the lines that use it.",
+   "Write: int parkTime = 2000;",
+   "Then change sleep(1200) to sleep(parkTime)."
+  ],
+  "done": "It parks with both batteries. The next person to tune it knows which number to change.",
+  "small": {
+   "title": "A smaller step",
+   "ask": "The name is made, but sleep does not use it yet. Put parkTime inside sleep, and make its number bigger.",
+   "code": "small.java",
+   "done": "That is what a name is for. Now make one in your own code.",
+   "help": [
+    {
+     "id": "spelling",
+     "when": {
+      "error": {
+       "has": "."
+      },
+      "code": {
+       "has": "int\\s+\\w+\\s*="
+      }
+     },
+     "say": "Java stopped at line {errorLine}.",
+     "why": "The name you made and the name you used do not match.",
+     "attempt": "Copy the name from the int line into sleep."
+    },
+    {
+     "id": "error",
+     "when": {
+      "error": {
+       "has": "."
+      }
+     },
+     "say": "Java stopped at line {errorLine}, so the robot never started.",
+     "why": "sleep and the name do not match.",
+     "attempt": "Write sleep(parkTime); and keep the capital T."
+    },
+    {
+     "id": "same",
+     "when": {
+      "unchanged": true
+     },
+     "say": "It parked with a full battery, but stopped short with a tired one.",
+     "why": "The code is the same as before.",
+     "attempt": "Write parkTime inside sleep, then try 2000 for its number."
+    },
+    {
+     "id": "no-name",
+     "when": {
+      "code": {
+       "lacks": "sleep\\s*\\(\\s*[A-Za-z_]"
+      }
+     },
+     "say": "It drove {forwardCm} cm, but the time still has no name.",
+     "why": "A bare number in sleep does not say what it is for.",
+     "attempt": "Write int parkTime = 2000; and put parkTime inside sleep."
+    },
+    {
+     "id": "past",
+     "when": {
+      "forwardCm": {
+       "gt": 140
+      }
+     },
+     "say": "It drove {forwardCm} cm and went past the zone.",
+     "why": "The time is too long.",
+     "attempt": "Use a smaller number for parkTime."
+    },
+    {
+     "id": "tired",
+     "when": {
+      "parked": false
+     },
+     "say": "It drove {forwardCm} cm with {trialName} and stopped short.",
+     "why": "A tired battery covers less floor in the same time.",
+     "attempt": "Use a bigger number for parkTime."
+    }
+   ]
+  },
+  "worked": {
+   "code": "worked.java",
+   "says": "This robot looks right, then back. Both turns use the same two names, so one change fixes both."
+  }
+ },
+ "end": {
+  "learned": "You just learned to give a number a name.",
+  "next": "Next you will use it to let the robot work out its own time.",
+  "arena": {
+   "says": "Watch it park. Then change one of your named numbers in there and run it again."
+  },
+  "practice": [
+   {
+    "title": "The wrong kind of number",
+    "ask": "This code will not start. Somebody used the wrong word when they named the power. Fix it.",
+    "code": "broken-int.java",
+    "goals": [
+     {
+      "label": "It parks in the zone",
+      "when": {
+       "parked": true
+      },
+      "missed": "It missed the zone."
+     }
+    ],
+    "help": [
+     {
+      "id": "whole",
+      "when": {
+       "error": {
+        "has": "."
+       }
+      },
+      "say": "Java stopped at line {errorLine}.",
+      "why": "int is only for whole numbers, and 0.5 has a point in it.",
+      "attempt": "Use the other word, the one for numbers with a point."
+     },
+     {
+      "id": "zero",
+      "when": {
+       "forwardCm": {
+        "lt": 3
+       }
+      },
+      "say": "It did not move.",
+      "why": "A whole number between 0 and 1 can only be 0, and that is off.",
+      "attempt": "Keep 0.5, and use double."
+     },
+     {
+      "id": "past",
+      "when": {
+       "forwardCm": {
+        "gt": 140
+       }
+      },
+      "say": "It drove {forwardCm} cm and went past the zone.",
+      "why": "The time is too long.",
+      "attempt": "Use a smaller number for parkTime."
+     },
+     {
+      "id": "tired",
+      "when": {
+       "parked": false
+      },
+      "say": "It drove {forwardCm} cm with {trialName} and stopped short.",
+      "why": "A tired battery covers less floor in the same time.",
+      "attempt": "Use a bigger number for parkTime."
+     }
+    ],
+    "hints": [
+     "Java names the line with the mistake.",
+     "A number with a point needs double."
+    ],
+    "done": "It parked. Whole numbers use int, and numbers with a point use double.",
+    "card": "A number that will not fit its name."
+   }
+  ]
+ },
+ "lines": [
+  {
+   "match": "int drivePower = 0.5;",
+   "says": "int is for whole numbers, and 0.5 is not one. Java stops here.",
+   "broken": true
+  },
+  {
+   "match": "double *Power = *;",
+   "says": "Makes a name, $1Power, and puts $2 in it."
+  },
+  {
+   "match": "int *Time = *;",
+   "says": "Makes a name, $1Time, and puts $2 in it."
+  },
+  {
+   "match": "*.setPower(-*Power);",
+   "says": "Runs $1 backward, at the power kept in $2Power."
+  },
+  {
+   "match": "*.setPower(*Power);",
+   "says": "Runs $1 at the power kept in $2Power."
+  },
+  {
+   "match": "sleep(*Time);",
+   "says": "Waits for as long as $1Time says."
+  }
+ ],
+ "review": {
+  "ask": "What does this robot wait for?",
+  "code": "int restTime = 500;\nsleep(restTime);",
+  "options": [
+   {
+    "text": "Half a second",
+    "correct": true,
+    "says": "restTime holds 500, and 1000 milliseconds is one second."
+   },
+   {
+    "text": "Five seconds",
+    "says": "500 milliseconds is half a second. 5000 would be five."
+   },
+   {
+    "text": "Until you press a key",
+    "says": "The name restTime holds a number, and sleep waits that long."
+   }
+  ]
+ }
+}

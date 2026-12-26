@@ -12,8 +12,7 @@ ART = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # .../art
 RENDERS = os.path.join(ART, "renders")
 BLEND = os.path.join(ART, "blend")
 
-# Copied from src/ui/theme.css (Blender cannot read it). tests/art.test.ts checks each value
-# is still in theme.css, so a palette change there is caught here.
+# The palette of the pictures inside the Go deeper lessons, made before the rebuild. New scenes use kit.py.
 PALETTE = {
     "space": "#0B0A3A",          # --space
     "space_raised": "#17145A",   # --space-raised
@@ -22,14 +21,14 @@ PALETTE = {
     "space_mute": "#B3ACD6",     # --space-mute
     "space_ink": "#ECE8FA",      # --space-ink
     "star": "#FEBC02",           # --star
-    "line": "#06063D",           # --mascot-line
-    "helmet": "#5351F9",         # --mascot-helmet
-    "visor": "#A08DC9",          # --mascot-visor
-    "rim": "#C3B9E3",            # --mascot-rim
-    "eye": "#8061C3",            # --mascot-eye
-    "suit": "#553B8C",           # --mascot-suit
-    "hand": "#DDA8DB",           # --mascot-hand
-    "badge": "#C66BC2",          # --mascot-badge
+    "line": "#060822",           # --mascot-line
+    "helmet": "#4352EE",         # --mascot-helmet
+    "visor": "#A587CF",          # --mascot-visor
+    "rim": "#A587CF",            # --mascot-rim
+    "eye": "#7E51C1",            # --mascot-eye
+    "suit": "#563183",           # --mascot-suit
+    "hand": "#EF82BF",           # --mascot-hand
+    "badge": "#C33270",          # --mascot-badge
     "go": "#5FD4BE",             # --space-go
 }
 

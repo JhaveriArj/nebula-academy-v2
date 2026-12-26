@@ -40,11 +40,12 @@ const fixedNames = [
 ];
 
 lines.push('## Device names', '');
-lines.push('Fixed across every tier by CLAUDE.md. `hardwareMap.get` is case-sensitive, exactly as');
+lines.push('Fixed in every lesson by CLAUDE.md. `hardwareMap.get` is case-sensitive, exactly as');
 lines.push('on a real robot.', '');
 lines.push('| Robot | Names |', '|---|---|');
-lines.push('| tank (Tiers 0-2) | `leftDrive`, `rightDrive`, `armMotor`, `clawServo`, `distanceSensor`, `colorSensor`, `imu` |');
-lines.push('| mecanum (Tiers 3-5) | `frontLeft`, `frontRight`, `backLeft`, `backRight`, `armMotor`, `clawServo`, `distanceSensor`, `colorSensor`, `imu` |');
+lines.push('| two motors | `leftDrive`, `rightDrive`, `armMotor`, `clawServo`, `distanceSensor`, `colorSensor`, `imu` |');
+lines.push('| four motors (mecanum) | `frontLeft`, `frontRight`, `backLeft`, `backRight`, `armMotor`, `clawServo`, `distanceSensor`, `colorSensor`, `imu` |');
+lines.push('| arena (`#/drive`) | the club robot, and `pinpoint` for its position |');
 lines.push('', `All names: ${fixedNames.map((n) => '`' + n + '`').join(', ')}.`, '');
 
 for (const [pkg, classes] of [...byPackage].sort()) {

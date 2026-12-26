@@ -2,7 +2,7 @@ import { parse } from './parser';
 import type * as A from './ast';
 import {
   JNULL, JVOID, binaryOp, coerce, defaultValue, jbool, jchar, jdouble, jfloat, jint, jlong,
-  jstring, num, truth, typeNameOf, unaryOp, valuesEqual, ArithmeticDivideByZero,
+  jstring, num, toJavaString, truth, typeNameOf, unaryOp, valuesEqual, ArithmeticDivideByZero,
   PRIMITIVE_TYPES, type JArray, type JObject, type JValue,
 } from './values';
 import {
@@ -60,6 +60,16 @@ class Env {
     }
     return undefined;
   }
+
+  /** Every variable in reach, nearest scope first. */
+  *entries(): Generator<[string, Slot]> {
+    // eslint-disable-next-line @typescript-eslint/no-this-alias -- walking the scope chain
+    let e: Env | null = this;
+    while (e) {
+      yield* e.vars.entries();
+      e = e.parent;
+    }
+  }
 }
 
 /* ------------------------------------------------------------ class table */
@@ -88,13 +98,25 @@ export interface RunOptions {
   teleOpForMs?: number;
   /** Called before every loop() iteration so the host can feed gamepad input. */
   onTick?: (sim: Simulation) => void;
+  /** How long the match period lasts. After it opModeIsActive() is false and the run ends
+      normally, the way the Driver Station's timer ends an autonomous. */
+  periodMs?: number;
+  /** A single sleep longer than this is a slip of the keyboard. The robot goes for a moment, then the run stops. */
+  maxWaitMs?: number;
+  /** Called as each statement is about to run. Used by slow motion; costs nothing when absent. */
+  onStatement?: (line: number, vars: () => VarView[]) => void;
+  /** The answer each time an if or a loop asks its question. */
+  onAnswer?: (line: number, yes: boolean) => void;
   /** Cooperative cancellation, e.g. the kid pressed Stop. */
   shouldStop?: () => boolean;
   /** Math.random() is seeded from this so a lesson can never be flaky. */
   seed?: number;
 }
 
-export type RunStopReason = 'finished' | 'time' | 'steps' | 'simTime' | 'stopped';
+/** One variable as slow motion shows it. */
+export interface VarView { name: string; type: string; value: string }
+
+export type RunStopReason = 'finished' | 'time' | 'steps' | 'simTime' | 'stopped' | 'wait';
 
 export interface RunResult {
   ok: boolean;
@@ -107,16 +129,21 @@ export interface RunResult {
   steps: number;
   /** The line the run stopped on, when it stopped early. */
   stopLine: number;
+  /** How long the sleep was that stopped it, for 'wait'. */
+  waitMs?: number;
 }
 
 /** What one hardware read costs, roughly one command to a REV hub. See NativeMethod.tick. */
 const HARDWARE_READ_MS = 3;
+/** How much of a far too long wait still runs, so it is plain to see that the robot did start. */
+const LONG_WAIT_SHOWN_MS = 2000;
 
 const DEFAULTS = {
   timeLimitMs: 10_000,
   maxSteps: 4_000_000,
   maxSimMs: 60_000,
   teleOpForMs: 4_000,
+  maxWaitMs: Infinity,
 };
 
 /* A TeleOp driven one loop() at a time.
@@ -183,6 +210,28 @@ function startTeleOpUnguarded(
   return interp.openTeleOp(diagnostics);
 }
 
+/** A driver program written as a LinearOpMode, run a little at a time so real hands can steer it. */
+export interface DriveSession {
+  readonly sim: Simulation;
+  /** Runs until the robot's clock has moved on. False once the program has ended or failed. */
+  step(): boolean;
+  finish(): RunResult;
+}
+
+export function startDriving(source: string, options: RunOptions = {}): DriveSession | RunResult {
+  try {
+    const sim = options.sim ?? new Simulation();
+    const { unit, diagnostics } = parse(source);
+    const problems = diagnostics.some((d) => d.severity === 'error') ? diagnostics : [...diagnostics, ...check(unit)];
+    if (problems.some((d) => d.severity === 'error')) {
+      return { ok: false, diagnostics: problems, thrown: null, stopReason: 'finished', sim, entry: null, steps: 0, stopLine: problems[0]!.line };
+    }
+    return new Interpreter(unit, sim, options).openDriving(diagnostics);
+  } catch (e) {
+    return tooDeep(e, options);
+  }
+}
+
 /** What kind of program this is, without running any of it. */
 export function entryKindOf(source: string): 'teleop' | 'linear' | 'main' | null {
   let parsed: ReturnType<typeof parse>;
@@ -216,7 +265,7 @@ function runJavaUnguarded(source: string, options: RunOptions): RunResult {
 
   if (diagnostics.some((d) => d.severity === 'error')) return bail(diagnostics);
 
-  // Resolve names and types before running anything, as javac does. Tier 0 lessons 02
+  // Resolve names and types before running anything, as javac does. The lessons
   // and 03 depend on a misspelling being reported instead of half-executed.
   const semantic = check(unit);
   if (semantic.length) return bail([...diagnostics, ...semantic]);
@@ -246,6 +295,7 @@ class Interpreter implements MockContext {
   /** When a TeleOp is scheduled to end. Reaching it is a normal finish, not a runaway. */
   private teleOpDeadlineMs: number | null = null;
   private stopLine = 1;
+  private waitMs: number | undefined;
   /** Lines of the loops running right now, innermost last. A runaway is reported at the
       loop that was spinning, not at whatever line happened to run last. */
   private loopLines: number[] = [];
@@ -265,6 +315,7 @@ class Interpreter implements MockContext {
     this.deadline = Date.now() + this.limits.timeLimitMs;
     this.rngState = (options.seed ?? 20260101) | 0;
     this.simCap = this.limits.maxSimMs;
+    if (options.periodMs !== undefined) this.teleOpDeadlineMs = options.periodMs;
     for (const t of unit.types) this.registerType(t);
   }
 
@@ -284,12 +335,14 @@ class Interpreter implements MockContext {
   /* ------------------------------------------------------------- MockContext */
 
   sleep(ms: number): void {
-    const ticks = Math.max(0, Math.round(ms / TICK_MS));
-    for (let i = 0; i < ticks; i++) {
-      this.tick();
-      if (this.simExhausted()) return;
-    }
-    if (ticks === 0) this.tick();
+    for (const _ of this.wait(ms)) if (this.simExhausted()) return;
+  }
+
+  private *wait(ms: number): Generator<void, void, void> {
+    const tooLong = ms > this.limits.maxWaitMs;
+    const ticks = Math.max(1, Math.round((tooLong ? LONG_WAIT_SHOWN_MS : ms) / TICK_MS));
+    for (let i = 0; i < ticks; i++) { this.tick(); yield; }
+    if (tooLong) throw new ExecutionLimit('wait', this.line, this.stackTrace(), ms);
   }
 
   opModeIsActive(): boolean {
@@ -412,8 +465,11 @@ class Interpreter implements MockContext {
   /** When an OpMode ends the real robot cuts every motor and the robot rolls to a stop.
       Without this a run that ends right after setPower(0) would freeze mid-brake. */
   private comeToRest(): void {
-    for (const m of this.sim.motors.values()) m.power = 0;
-    for (let i = 0; i < 40 && this.sim.isMoving(); i++) {
+    this.sim.markProgramEnd();
+    for (const m of this.sim.motors.values()) { m.power = 0; m.velocity = null; }
+    for (const s of this.sim.servos.values()) s.continuousPower = 0;
+    // Balls in the air and a HIVE on the move get to finish too.
+    for (let i = 0; i < 200 && ((i < 40 && this.sim.isMoving()) || this.sim.game?.isBusy()); i++) {
       this.options.onTick?.(this.sim);
       this.sim.step();
     }
@@ -493,6 +549,7 @@ class Interpreter implements MockContext {
       if (e instanceof ExecutionLimit) {
         stopReason = e.reason;
         this.stopLine = e.line;
+        this.waitMs = e.waitMs;
       } else if (e instanceof JavaRuntimeError) {
         thrown = e.thrown;
       } else if (e instanceof CompileFailure) {
@@ -526,6 +583,7 @@ class Interpreter implements MockContext {
       entry,
       steps: this.steps,
       stopLine: this.stopLine,
+      ...(this.waitMs === undefined ? {} : { waitMs: this.waitMs }),
     };
   }
 
@@ -547,6 +605,7 @@ class Interpreter implements MockContext {
       entry: `${cls.name}.loop`,
       steps: this.steps,
       stopLine: this.stopLine,
+      ...(this.waitMs === undefined ? {} : { waitMs: this.waitMs }),
     });
     const settle = (stopReason: RunStopReason, thrown: JavaThrow | null): RunResult => {
       finished = true;
@@ -618,12 +677,140 @@ class Interpreter implements MockContext {
     return session;
   }
 
+  /** Steps through runOpMode. Every loop gives one trip round per step, so whatever is steering can
+      change between trips. */
+  openDriving(parseDiagnostics: Diagnostic[]): DriveSession | RunResult {
+    let result: RunResult | null = null;
+    const settle = (stopReason: RunStopReason, thrown: JavaThrow | null): RunResult => (result = {
+      diagnostics: parseDiagnostics, sim: this.sim, entry: 'runOpMode', steps: this.steps, stopLine: this.stopLine, ...(this.waitMs === undefined ? {} : { waitMs: this.waitMs }),
+      ok: thrown === null && (stopReason === 'finished' || stopReason === 'stopped'), thrown, stopReason,
+    });
+    const target = this.findEntry();
+    const body = target?.kind === 'linear' ? target.cls.decl.methods.find((m) => m.name === 'runOpMode')?.body : null;
+    if (!target || !body) return settle('finished', null);
+
+    const env = new Env(null);
+    let frame: Frame;
+    try {
+      this.ensureStatics(target.cls);
+      const self = this.newUserObject(target.cls, []);
+      frame = { env, thisObj: self.k === 'obj' ? self.ref : null, cls: target.cls, method: 'runOpMode', line: body.line };
+      this.frames.push(frame);
+    } catch (e) { return this.settleFrom(e, settle); }
+
+    const lines = this.live(body, frame, env, true);
+    return {
+      sim: this.sim,
+      step: () => {
+        if (result) return false;
+        this.deadline = Date.now() + 250;
+        this.steps = 0;
+        const before = this.sim.timeMs;
+        try {
+          while (this.sim.timeMs === before) {
+            this.spend();
+            if (lines.next().done) { settle('finished', null); return false; }
+          }
+          return true;
+        } catch (e) { this.settleFrom(e, settle); return false; }
+      },
+      finish: () => result ?? settle('finished', null),
+    };
+  }
+
+  /** Runs a statement and pauses after each trip round a loop. It looks inside blocks, ifs and calls to
+      the program's own methods. Anything else runs in one go, as it does in exec. */
+  private *live(s: A.Stmt, frame: Frame, env: Env, sameScope = false): Generator<void, void, void> {
+    if (s.t === 'block') {
+      const inner = sameScope ? env : new Env(env);
+      for (const x of s.stmts) yield* this.live(x, frame, inner);
+    } else if (s.t === 'if') {
+      this.spend();
+      frame.line = s.line;
+      this.announce(s.line, frame, env);
+      if (this.ask(s.cond, s.line, frame, env)) yield* this.live(s.then, frame, new Env(env));
+      else if (s.otherwise) yield* this.live(s.otherwise, frame, new Env(env));
+    } else if (s.t === 'while' || s.t === 'doWhile') {
+      this.loopLines.push(s.line);
+      try {
+        for (let round = 0; ; round++) {
+          this.spend();
+          frame.line = s.line;
+          this.announce(s.line, frame, env);
+          if ((s.t === 'while' || round > 0) && !this.ask(s.cond, s.line, frame, env)) return;
+          try {
+            yield* this.live(s.body, frame, new Env(env));
+          } catch (e) {
+            if (e instanceof BreakSignal && e.label === null) return;
+            if (!(e instanceof ContinueSignal && e.label === null)) throw e;
+          }
+          yield;
+        }
+      } finally { this.loopLines.pop(); }
+    } else if (s.t === 'for') {
+      this.loopLines.push(s.line);
+      try {
+        const outer = new Env(env);
+        for (const init of s.init) this.exec(init, frame, outer);
+        for (;;) {
+          this.spend();
+          frame.line = s.line;
+          this.announce(s.line, frame, outer);
+          if (s.cond && !this.ask(s.cond, s.line, frame, outer)) return;
+          try {
+            yield* this.live(s.body, frame, new Env(outer));
+          } catch (e) {
+            if (e instanceof BreakSignal && e.label === null) return;
+            if (!(e instanceof ContinueSignal && e.label === null)) throw e;
+          }
+          for (const u of s.update) this.eval(u, frame, outer);
+          yield;
+        }
+      } finally { this.loopLines.pop(); }
+    } else if (this.isSleep(s, frame)) {
+      this.spend();
+      frame.line = s.line;
+      this.announce(s.line, frame, env);
+      yield* this.wait(num(this.eval(((s as A.ExprStmt).expr as A.CallExpr).args[0]!, frame, env)));
+    } else {
+      const own = this.ownCall(s, frame);
+      if (!own) { this.exec(s, frame, env); return; }
+      this.spend();
+      frame.line = s.line;
+      this.announce(s.line, frame, env);
+      if (this.frames.length > 400) { this.exec(s, frame, env); return; }
+      const args = ((s as A.ExprStmt).expr as A.CallExpr).args.map((x) => this.eval(x, frame, env));
+      const scope = new Env(null);
+      bindParams(own.decl, args, scope, (v, t) => this.coerceOrFail(v, t, own.decl));
+      const inside: Frame = { env: scope, thisObj: frame.thisObj, cls: own.cls, method: own.decl.name, line: own.decl.line };
+      this.frames.push(inside);
+      try {
+        yield* this.live(own.decl.body!, inside, scope);
+      } catch (e) {
+        if (!(e instanceof ReturnSignal)) throw e;
+      } finally { this.frames.pop(); }
+    }
+  }
+
+  /** `sleep(1000);` on a line of its own, unless the program wrote its own sleep. */
+  private isSleep(s: A.Stmt, frame: Frame): boolean {
+    return s.t === 'expr' && s.expr.t === 'call' && !s.expr.target && s.expr.name === 'sleep' && s.expr.args.length === 1 && !!frame.cls && !this.findUserMethod(frame.cls, 'sleep', 1);
+  }
+
+  /** The method behind a line such as `launch();`, when the program wrote it and only one method could be meant. */
+  private ownCall(s: A.Stmt, frame: Frame): { cls: ClassInfo; decl: A.MethodDecl } | null {
+    if (s.t !== 'expr' || s.expr.t !== 'call' || s.expr.target || !frame.cls) return null;
+    const { name, args } = s.expr, found = this.userMethodCandidates(frame.cls, name).filter((m) => m.decl.params.length === args.length && !hasVarargs(m.decl));
+    return found.length === 1 && found[0]!.decl.body ? found[0]! : null;
+  }
+
   private settleFrom(
     e: unknown,
     settle: (reason: RunStopReason, thrown: JavaThrow | null) => RunResult,
   ): RunResult {
     if (e instanceof ExecutionLimit) {
       this.stopLine = e.line;
+      this.waitMs = e.waitMs;
       return settle(e.reason, null);
     }
     if (e instanceof JavaRuntimeError) return settle('finished', e.thrown);
@@ -870,6 +1057,34 @@ class Interpreter implements MockContext {
 
   /* ------------------------------------------------------------- statements */
 
+  private announce(line: number, frame: Frame, env: Env): void {
+    this.options.onStatement?.(line, () => this.visibleVars(frame, env));
+  }
+
+  /** Numbers, text and true/false values the running line can see. Robot parts are left out:
+      slow motion shows those as motors, not as variables. */
+  private visibleVars(frame: Frame, env: Env): VarView[] {
+    const out: VarView[] = [];
+    const seen = new Set<string>();
+    const add = (name: string, type: string, v: JValue) => {
+      if (seen.has(name)) return;
+      seen.add(name);
+      if (v.k === 'obj' ? v.ref.enumName === undefined : v.k === 'array' || v.k === 'null' || v.k === 'void') return;
+      const text = toJavaString(v);
+      out.push({ name, type, value: v.k === 'string' ? `"${text}"` : text });
+    };
+    for (const [name, slot] of env.entries()) add(name, slot.type, slot.value);
+    for (const [name, value] of frame.thisObj?.fields ?? []) add(name, typeNameOf(value), value);
+    for (const [name, value] of frame.cls?.statics ?? []) add(name, typeNameOf(value), value);
+    return out;
+  }
+
+  private ask(cond: A.Expr, line: number, frame: Frame, env: Env): boolean {
+    const yes = truth(this.condition(cond, frame, env));
+    this.options.onAnswer?.(line, yes);
+    return yes;
+  }
+
   private execBlock(block: A.Block, frame: Frame, env: Env): void {
     for (const s of block.stmts) this.exec(s, frame, env);
   }
@@ -890,6 +1105,7 @@ class Interpreter implements MockContext {
   private execStmt(stmt: A.Stmt, frame: Frame, env: Env): void {
     this.spend();
     frame.line = stmt.line;
+    if (stmt.t !== 'block' && stmt.t !== 'empty') this.announce(stmt.line, frame, env);
 
     switch (stmt.t) {
       case 'block':
@@ -924,14 +1140,15 @@ class Interpreter implements MockContext {
         return;
 
       case 'if':
-        if (truth(this.condition(stmt.cond, frame, env))) this.exec(stmt.then, frame, new Env(env));
+        if (this.ask(stmt.cond, stmt.line, frame, env)) this.exec(stmt.then, frame, new Env(env));
         else if (stmt.otherwise) this.exec(stmt.otherwise, frame, new Env(env));
         return;
 
       case 'while':
-        for (;;) {
+        for (let again = false; ; again = true) {
           this.spend();
-          if (!truth(this.condition(stmt.cond, frame, env))) return;
+          if (again) this.announce(stmt.line, frame, env);
+          if (!this.ask(stmt.cond, stmt.line, frame, env)) return;
           try {
             this.exec(stmt.body, frame, new Env(env));
           } catch (e) {
@@ -956,9 +1173,10 @@ class Interpreter implements MockContext {
       case 'for': {
         const outer = new Env(env);
         for (const init of stmt.init) this.exec(init, frame, outer);
-        for (;;) {
+        for (let again = false; ; again = true) {
           this.spend();
-          if (stmt.cond && !truth(this.condition(stmt.cond, frame, outer))) return;
+          if (again) this.announce(stmt.line, frame, outer);
+          if (stmt.cond && !this.ask(stmt.cond, stmt.line, frame, outer)) return;
           try {
             this.exec(stmt.body, frame, new Env(outer));
           } catch (e) {

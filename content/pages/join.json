@@ -1,0 +1,15 @@
+{
+  "title": "Want to do it for real?",
+  "lede": "FIRST Tech Challenge is a robot competition for students aged 12 to 18. Each September there is a new game. Teams design, build and program a robot to play it, then take it to events near them.",
+  "choices": [
+    { "id": "join", "title": "Find a team near you", "for": "For students", "says": "You do not need to know anything about robots or code. Teams need people who build, program, draw, write, film and talk to others.", "link": { "text": "Search for a team, on the FIRST site", "href": "https://www.firstinspires.org/team-event-search" } },
+    { "id": "start", "title": "Start a team", "for": "For adults and schools", "says": "A team needs two adults to lead it, a kit of robot parts, and a place to meet. Many teams have 8 to 12 students. FIRST lists the steps and the costs.", "link": { "text": "See how to start, on the FIRST site", "href": "https://www.firstinspires.org/programs/ftc/get-started" } },
+    { "id": "help", "title": "Mentor or volunteer", "for": "For adults", "says": "You do not have to be an engineer. Mentors help one team through the year. Volunteers help at an event, some for only a few hours.", "link": { "text": "See the roles, on the FIRST site", "href": "https://www.firstinspires.org/community/volunteers" } }
+  ],
+  "questions": [
+    { "ask": "I am a student. What would I do?", "says": "Pick something and try it. You might bolt on a wheel, write the lines that make a robot launch a ball, or tell a judge why the robot looks the way it does. Everybody starts as a beginner." },
+    { "ask": "I am a parent. What should I know?", "says": "Teams meet through the school year, and most of the work happens with adult mentors there. Cost and time are different for every team, so ask the one you are looking at. FIRST has a Youth Protection Program, and a screening process for volunteers." },
+    { "ask": "I could coach or mentor. What do I need?", "says": "Time, patience, and a willingness to say \"I don't know, let's find out\". The students do the building and the coding. FIRST has free training, and new coaches can ask the program partner in their area for help." }
+  ],
+  "try": "Not sure yet? Do lesson 1 first. It takes about 10 minutes, and there is no sign-up."
+}

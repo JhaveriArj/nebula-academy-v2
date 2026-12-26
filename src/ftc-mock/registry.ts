@@ -107,14 +107,3 @@ export function nativeExtends(name: string, ancestor: string): boolean {
   return false;
 }
 
-/** Every method a lesson is allowed to call, as "Class.method" strings.
-    tests/content.test.ts checks lesson sources against this set. */
-export function coverageKeys(): string[] {
-  const keys: string[] = [];
-  for (const c of ALL_NATIVE_CLASSES) {
-    for (const m of c.methods ?? []) keys.push(`${c.simple}.${m.name}`);
-    for (const f of c.fields ?? []) keys.push(`${c.simple}.${f.name}`);
-    for (const e of c.enumConstants ?? []) keys.push(`${c.simple}.${e}`);
-  }
-  return [...new Set(keys)].sort();
-}

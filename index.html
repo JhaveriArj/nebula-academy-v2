@@ -3,24 +3,23 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Nebula Academy: program a competition robot in real Java</title>
-    <meta name="description" content="Write real Java. A virtual robot drives. Then put your code on your team's bot. Six tiers, 42 lessons, ages 9 to 18." />
+    <title>Nebula Academy: learn the code that runs a real robot</title>
+    <meta name="description" content="Free lessons for robotics club beginners. Write real Java, watch a robot run it, and get ready to help with BIOBUZZ." />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#F5F3FC" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#100E3E" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#F3F5F7" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0B0E13" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="./art/icons/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="./art/icons/favicon-32.png" type="image/png" sizes="32x32" />
     <link rel="apple-touch-icon" href="./art/icons/apple-touch-icon.png" />
-    <!-- The home page's mascot is drawn by the app's script, so the browser cannot see it until
-         that has run. Preloading lets it download alongside the script, but only when the page
-         opens on the home route; anywhere else it would be fetched and never used. -->
+    <!-- The home picture is placed by the app's script, so the browser cannot see it until that has
+         run. This starts it early, only when the page opens on home. -->
     <script>
       if (location.hash === '' || location.hash === '#/' || location.hash === '#') {
-        var l = document.createElement('link');
-        l.rel = 'preload'; l.as = 'image'; l.type = 'image/webp'; l.fetchPriority = 'high';
-        l.href = './art/mascot-hero-560.webp';
-        l.imageSrcset = './art/mascot-hero-560.webp 560w, ./art/mascot-hero-1108.webp 1108w';
-        l.imageSizes = '(min-width: 2000px) 440px, 260px';
+        var l = document.createElement('link'), r = innerWidth / innerHeight;
+        var cut = r <= 0.85 ? ['tall', [800, 1400], '100vw'] : r <= 1.5 ? ['mid', [1200, 2000], '100vw'] : ['wide', [1900, 2800, 4200], 'max(100vw, 260vh)'];
+        l.rel = 'preload'; l.as = 'image'; l.type = 'image/avif'; l.fetchPriority = 'high';
+        l.imageSrcset = cut[1].map(function (w) { return './art/run-0-' + cut[0] + '-' + w + '.avif ' + w + 'w'; }).join(', ');
+        l.imageSizes = cut[2];
         document.head.appendChild(l);
       }
     </script>

@@ -1,0 +1,473 @@
+{
+ "id": "tell-it-how-much",
+ "minutes": 14,
+ "scene": {
+  "robot": "tank",
+  "look": "club",
+  "field": "plain",
+  "start": {
+   "x": 240,
+   "y": 60,
+   "headingDeg": 0
+  },
+  "periodMs": 15000,
+  "zone": {
+   "x0": 97,
+   "y0": 72,
+   "x1": 178,
+   "y1": 152,
+   "label": "Stop here"
+  }
+ },
+ "words": {
+  "parameter": "A name for the number you hand to a method. It goes inside the ( ).",
+  "return": "Ends the method and gives an answer back to the line that called it."
+ },
+ "tryIt": {
+  "title": "One size does not fit",
+  "says": "The first drive is short and the second should be twice as long. This program has one method for both. Press Run.",
+  "code": "fixed.java",
+  "what": "The second drive was as short as the first, and it stopped before the box.",
+  "why": "driveForward always sleeps for 1000. There is no way to ask it for more.",
+  "next": "A method can take a number, so each call can ask for something different."
+ },
+ "guess": {
+  "title": "Hand it a number",
+  "says": "The name inside the ( ) is a [[parameter]]. It holds whatever number the call hands over.",
+  "rows": [
+   {
+    "code": "void driveFor(int time) {",
+    "says": "To drive, tell me a time."
+   },
+   {
+    "code": "sleep(time);",
+    "says": "Use that number here."
+   },
+   {
+    "code": "driveFor(500);",
+    "says": "Do it, and time is 500."
+   }
+  ],
+  "ask": "The program calls driveFor(500), turns, then calls driveFor(1000). Which drive is longer?",
+  "code": "show.java",
+  "saw": "It went {forwardCm} cm up, then {sidewaysCm} cm across. Below zero means to the left.",
+  "options": [
+   {
+    "text": "The second one",
+    "correct": true,
+    "says": "time was 500 in the first call and 1000 in the second."
+   },
+   {
+    "text": "The first one",
+    "says": "The first call handed over 500, and the second handed over 1000."
+   },
+   {
+    "text": "Both are the same",
+    "says": "The lines are the same, but time is a different number in each call."
+   }
+  ]
+ },
+ "change": {
+  "title": "Ask for more",
+  "ask": "The first drive is right. Change one number in a call, so the second drive reaches the box.",
+  "code": "change.java",
+  "goals": [
+   {
+    "label": "It stops in the orange box",
+    "when": {
+     "inZone": true
+    },
+    "missed": "It ended outside the box."
+   }
+  ],
+  "help": [
+   {
+    "id": "error",
+    "when": {
+     "error": {
+      "has": "."
+     }
+    },
+    "say": "Java stopped at line {errorLine}, so the robot never started.",
+    "why": "A name or a bracket on that line is not right.",
+    "attempt": "Compare it with a line that works."
+   },
+   {
+    "id": "same",
+    "when": {
+     "unchanged": true
+    },
+    "say": "It stopped before the box again.",
+    "why": "The code is the same as before.",
+    "attempt": "Change the number in the second driveFor."
+   },
+   {
+    "id": "first",
+    "when": {
+     "forwardCm": {
+      "gt": 75
+     }
+    },
+    "say": "It went {forwardCm} cm up and missed the box.",
+    "why": "That is the first drive, and it was right.",
+    "attempt": "Put the first one back to 1000, and change the second."
+   },
+   {
+    "id": "short",
+    "when": {
+     "sidewaysCm": {
+      "gt": -80
+     }
+    },
+    "say": "The second drive was still too short.",
+    "why": "It needs about twice the time of the first.",
+    "attempt": "Try 2000."
+   },
+   {
+    "id": "long",
+    "when": {
+     "error": ""
+    },
+    "say": "The second drive went past the box.",
+    "why": "That time is too long.",
+    "attempt": "Try 2000."
+   }
+  ],
+  "hints": [
+   "Leave the method alone. Change the call.",
+   "The second drive should be twice as long as the first."
+  ],
+  "done": "Two calls, two distances, one method."
+ },
+ "build": {
+  "title": "Get an answer back",
+  "ask": "Write a method called timeFor. Hand it a distance, and it gives back the time with [[return]]. It starts with int, because its answer is a whole number. Then drive 50 cm, turn, and drive 100 cm with it.",
+  "code": "start.java",
+  "goals": [
+   {
+    "label": "It stops in the orange box",
+    "when": {
+     "inZone": true
+    },
+    "missed": "It ended outside the box."
+   },
+   {
+    "label": "The time comes from timeFor",
+    "when": {
+     "code": {
+      "has": "driveFor\\s*\\(\\s*timeFor"
+     }
+    },
+    "missed": "The time is still a number you typed."
+   }
+  ],
+  "help": [
+   {
+    "id": "no-return",
+    "when": {
+     "error": {
+      "has": "."
+     },
+     "code": {
+      "has": "int\\s+timeFor\\s*\\([^)]*\\)\\s*\\{[^}]*\\}",
+      "lacks": "return"
+     }
+    },
+    "say": "Java stopped at line {errorLine}.",
+    "why": "The method says it will give back a number, and it never does.",
+    "attempt": "Inside it, write: return distance * 1000 / 50;"
+   },
+   {
+    "id": "no-method",
+    "when": {
+     "error": {
+      "has": "cant\\.resolve"
+     },
+     "code": {
+      "lacks": "int\\s+timeFor"
+     }
+    },
+    "say": "Java stopped at line {errorLine}. It does not know {errorName}.",
+    "why": "That line calls a method nobody has written, or the two names do not match.",
+    "attempt": "Below the other methods, write: int timeFor(int distance) { }"
+   },
+   {
+    "id": "error",
+    "when": {
+     "error": {
+      "has": "."
+     }
+    },
+    "say": "Java stopped at line {errorLine}, so the robot never started.",
+    "why": "The method has this shape: int timeFor(int distance) { return ...; }.",
+    "attempt": "Compare the brackets with the ones in driveFor."
+   },
+   {
+    "id": "same",
+    "when": {
+     "unchanged": true
+    },
+    "say": "It ended {sidewaysCm} cm to the side and missed the box. Below zero means left.",
+    "why": "Both drives are still a number of milliseconds.",
+    "attempt": "Write timeFor first. Then use it: driveFor(timeFor(100));"
+   },
+   {
+    "id": "typed",
+    "when": {
+     "inZone": true
+    },
+    "say": "It reached the box, but nobody asked timeFor for the time.",
+    "why": "The numbers are still typed by hand.",
+    "attempt": "Use driveFor(timeFor(100)); for the second drive."
+   },
+   {
+    "id": "blink",
+    "when": {
+     "movedCm": {
+      "lt": 12
+     }
+    },
+    "say": "It hardly moved.",
+    "why": "The answer from timeFor is much too small. sleep counts in milliseconds.",
+    "attempt": "The sum is distance * 1000 / 50."
+   },
+   {
+    "id": "off",
+    "when": {
+     "error": ""
+    },
+    "say": "It ended {sidewaysCm} cm to the side and missed the box. Below zero means left.",
+    "why": "A distance is wrong, or the sum is.",
+    "attempt": "Ask for 50 cm, then 100 cm. The sum is distance * 1000 / 50."
+   }
+  ],
+  "hints": [
+   "int in front of the name means it gives back a whole number.",
+   "At half power the robot covers 50 cm each second: return distance * 1000 / 50;",
+   "Use the answer in the call: driveFor(timeFor(100));"
+  ],
+  "done": "You ask for centimeters now, and the methods work out the rest.",
+  "small": {
+   "title": "A smaller step",
+   "ask": "timeFor is here, but it always gives back 1000. Change that line, so the answer comes from distance.",
+   "code": "small.java",
+   "done": "Hand it a distance, get back a time. Now write the whole method yourself.",
+   "help": [
+    {
+     "id": "error",
+     "when": {
+      "error": {
+       "has": "."
+      }
+     },
+     "say": "Java stopped at line {errorLine}, so the robot never started.",
+     "why": "The method has this shape: int timeFor(int distance) { return ...; }.",
+     "attempt": "Compare the brackets with the ones in driveFor."
+    },
+    {
+     "id": "same",
+     "when": {
+      "unchanged": true
+     },
+     "say": "Both drives were the same length.",
+     "why": "The code is the same as before.",
+     "attempt": "Change 1000 to: distance * 1000 / 50"
+    },
+    {
+     "id": "blink",
+     "when": {
+      "movedCm": {
+       "lt": 12
+      }
+     },
+     "say": "It hardly moved.",
+     "why": "The answer from timeFor is much too small. sleep counts in milliseconds.",
+     "attempt": "The sum is distance * 1000 / 50."
+    },
+    {
+     "id": "off",
+     "when": {
+      "error": ""
+     },
+     "say": "It ended {sidewaysCm} cm to the side and missed the box. Below zero means left.",
+     "why": "A distance is wrong, or the sum is.",
+     "attempt": "Ask for 50 cm, then 100 cm. The sum is distance * 1000 / 50."
+    }
+   ]
+  },
+  "worked": {
+   "code": "worked.java",
+   "says": "This program turns by degrees. One method works out the time and returns it, and the other uses it."
+  }
+ },
+ "end": {
+  "learned": "You just learned to hand a method a number and get an answer back.",
+  "next": "Next you will use it to build a robot part that looks after itself.",
+  "arena": {
+   "says": "Change a distance in there, press Run, and watch the drive get longer."
+  },
+  "practice": [
+   {
+    "title": "Two numbers",
+    "ask": "The box is full of glass this time. Give driveFor a second parameter for power, and drive the last part at 0.3 or less.",
+    "code": "practice.java",
+    "goals": [
+     {
+      "label": "It stops in the orange box",
+      "when": {
+       "inZone": true
+      },
+      "missed": "It ended outside the box."
+     },
+     {
+      "label": "driveFor takes a time and a power",
+      "when": {
+       "code": {
+        "has": "driveFor\\s*\\(\\s*int\\s+\\w+\\s*,\\s*double\\s+\\w+\\s*\\)"
+       }
+      },
+      "missed": "driveFor still takes one number."
+     },
+     {
+      "label": "The last drive is gentle",
+      "when": {
+       "seconds": {
+        "gt": 5.4
+       }
+      },
+      "missed": "The last drive was too fast."
+     }
+    ],
+    "help": [
+     {
+      "id": "error",
+      "when": {
+       "error": {
+        "has": "."
+       }
+      },
+      "say": "Java stopped at line {errorLine}, so the robot never started.",
+      "why": "The call and the method do not match, or a comma is missing.",
+      "attempt": "The method is void driveFor(int time, double power) and a call is driveFor(1000, 0.5);"
+     },
+     {
+      "id": "same",
+      "when": {
+       "unchanged": true
+      },
+      "say": "It drove at full speed.",
+      "why": "The code is the same as before.",
+      "attempt": "Add , double power inside the ( ) of driveFor, and use power in the two setPower lines."
+     },
+     {
+      "id": "fast",
+      "when": {
+       "seconds": {
+        "lt": 5.5
+       }
+      },
+      "say": "The last drive was too fast.",
+      "why": "It had more than 0.3 power.",
+      "attempt": "Use a power of 0.25 and twice the time."
+     },
+     {
+      "id": "missed",
+      "when": {
+       "error": ""
+      },
+      "say": "It missed the box.",
+      "why": "Half the power needs twice the time.",
+      "attempt": "Try driveFor(4000, 0.25);"
+     }
+    ],
+    "hints": [
+     "Two parameters have a comma between them.",
+     "A call then needs two numbers: driveFor(1000, 0.5);"
+    ],
+    "done": "Each call can choose its time and its power.",
+    "card": "Give a method two numbers."
+   }
+  ]
+ },
+ "lines": [
+  {
+   "match": "waitForStart();",
+   "says": "The program stops here until the match starts."
+  },
+  {
+   "match": "void driveFor(int time) {",
+   "says": "Here is how to drive for a while. The call hands over a number, and it is called time in here."
+  },
+  {
+   "match": "void turnFor(int time) {",
+   "says": "Here is how to turn for a while. The call hands over the time."
+  },
+  {
+   "match": "int timeFor(int distance) {",
+   "says": "Here is how to work out a time from a distance. The int in front means it gives back a whole number."
+  },
+  {
+   "match": "int turnTimeFor(int degrees) {",
+   "says": "Here is how to work out a turning time from an angle."
+  },
+  {
+   "match": "return *;",
+   "says": "Gives back the answer: $1."
+  },
+  {
+   "match": "driveFor(*(*));",
+   "says": "Works out $1($2) first, then hands the answer to driveFor."
+  },
+  {
+   "match": "turnFor(*(*));",
+   "says": "Works out $1($2) first, then hands the answer to turnFor."
+  },
+  {
+   "match": "driveFor(#, #);",
+   "says": "Runs the lines inside driveFor, with $1 as the time and $2 as the power."
+  },
+  {
+   "match": "driveFor(*);",
+   "says": "Runs the lines inside driveFor, with $1 as the time."
+  },
+  {
+   "match": "sleep(time);",
+   "says": "Waits for as long as the call asked."
+  },
+  {
+   "match": "void *() {",
+   "says": "Here is what $1 does. The lines run when somebody calls it."
+  },
+  {
+   "match": "*();",
+   "says": "Runs the lines inside $1, then comes back here."
+  },
+  {
+   "match": "// TODO: *",
+   "says": "A job for you: $1."
+  },
+  {
+   "match": "// *",
+   "says": "A note for you: $1"
+  }
+ ],
+ "review": {
+  "ask": "What does this call give back?",
+  "code": "int half(int number) {\n    return number / 2;\n}\n\nhalf(60);",
+  "options": [
+   {
+    "text": "30",
+    "correct": true,
+    "says": "number is 60 in this call, and half of that comes back."
+   },
+   {
+    "text": "60",
+    "says": "60 goes in. The method returns 60 / 2."
+   },
+   {
+    "text": "2",
+    "says": "The 2 is part of the sum. The answer is 60 / 2."
+   }
+  ]
+ }
+}

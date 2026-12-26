@@ -39,15 +39,6 @@ export function renderMarkdown(markdown: string, options: { headingOffset?: numb
       continue;
     }
 
-    // An interactive figure from src/figures/: an empty slot the lesson page fills.
-    const figure = /^:::figure\s+([a-z0-9-]+)\s*$/.exec(line);
-    if (figure) {
-      flush();
-      fragment.appendChild(el('div', { class: 'figure-slot', 'data-figure': figure[1]! }));
-      i++;
-      continue;
-    }
-
     // Heading.
     const heading = /^(#{1,6})\s+(.*)$/.exec(line);
     if (heading) {
@@ -104,7 +95,7 @@ export function renderMarkdown(markdown: string, options: { headingOffset?: numb
       }
       fragment.appendChild(
         el(ordered ? 'ol' : 'ul', { class: 'md-list' },
-          ...items.map((item) => el('li', { html: inline(item) })),
+          ...items.map((item) => (item.startsWith('[ ] ') ? el('li', { class: 'is-box', html: inline(item.slice(4)) }) : el('li', { html: inline(item) }))),
         ),
       );
       continue;
@@ -156,7 +147,7 @@ export function inline(text: string): string {
   });
 
   out = out.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_m, label: string, href: string) => {
-    const safe = /^(https?:|#|\.?\/)/.test(href) ? href : '#';
+    const safe = /^(https?:|mailto:|#|\.?\/)/.test(href) ? href : '#';
     const external = /^https?:/.test(safe);
     return `<a href="${safe}"${external ? ' target="_blank" rel="noopener noreferrer"' : ''}>${label}</a>`;
   });

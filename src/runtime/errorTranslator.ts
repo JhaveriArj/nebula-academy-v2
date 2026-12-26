@@ -12,7 +12,7 @@ import type { RunStopReason } from './java/interpreter';
 
 export interface FriendlyError {
   kind: 'compile' | 'runtime' | 'limit';
-  /** One sentence, Explorer-readable. */
+  /** One sentence, readable by a beginner. */
   headline: string;
   /** The likely fix, or null when we genuinely cannot guess. */
   fix: string | null;
@@ -144,14 +144,14 @@ export function translateDiagnostic(d: Diagnostic, source: string): FriendlyErro
       const suggestion = suggest(symbol, source);
       const isMethod = /method/.test(what);
       const isClass = /class/.test(what);
-      const noun = isMethod ? 'anything it can do called' : isClass ? 'a kind of thing called' : 'anything called';
+      const noun = isMethod ? 'a command called' : isClass ? 'a kind of thing called' : 'anything called';
       return {
         ...base,
         headline: `The robot does not know ${noun} ${symbol} on line ${at}.`,
         fix: suggestion
           ? `Did you mean ${suggestion}? Java notices capital letters, so setPower and setpower are different names.`
           : isMethod
-            ? 'Check the spelling, and check that this is something that kind of part can actually do. docs/FTC_MOCK_COVERAGE.md lists everything each part knows.'
+            ? 'Check the spelling. Then compare the line with one that works, because each robot part only knows certain commands.'
             : `Make sure ${symbol} is created above this line, and that it is spelled the same in both places.`,
       };
     }
@@ -320,7 +320,7 @@ export function translateThrow(t: JavaThrow, source: string): FriendlyError {
   }
 }
 
-/** Builder mode asks for SDK imports, as Android Studio will. The raw text is what javac
+/** A run asks for SDK imports, as Android Studio will. The raw text is what javac
  *  prints for the same mistake. */
 export function translateMissingImport(missing: MissingImport, source: string): FriendlyError {
   const className = javaFileName(source).replace(/\.java$/, '');
@@ -334,7 +334,8 @@ export function translateMissingImport(missing: MissingImport, source: string): 
   };
 }
 
-export function translateLimit(reason: RunStopReason, simMs: number, line: number): FriendlyError {
+/** Why a run was stopped early. For 'wait', `ms` is how long the program asked to wait. */
+export function translateLimit(reason: RunStopReason, ms: number, line: number): FriendlyError {
   const base = { kind: 'limit' as const, line, column: null, raw: `execution stopped: ${reason}` };
   switch (reason) {
     case 'steps':
@@ -342,14 +343,16 @@ export function translateLimit(reason: RunStopReason, simMs: number, line: numbe
       return {
         ...base,
         headline: `The loop around line ${line} never finishes, so the robot is still waiting.`,
-        fix: 'Check that something inside the loop changes the value the loop is testing. A loop counting down needs its counter to get smaller every time.',
+        fix: 'Something inside the loop has to change the answer to its question, or it repeats forever. If you did not mean to repeat anything, take the loop out.',
       };
     case 'simTime':
       return {
         ...base,
-        headline: `The robot ran for ${Math.round(simMs / 1000)} seconds and the loop around line ${line} is still going.`,
+        headline: `The robot ran for ${Math.round(ms / 1000)} seconds and the loop around line ${line} is still going.`,
         fix: 'Give the loop a condition that becomes false: a timer, an encoder target, or a sensor reading. Your code is safe and nothing was lost.',
       };
+    case 'wait':
+      return { ...base, headline: `You told it to wait for ${Math.round(ms / 1000).toLocaleString('en-US')} seconds.`, fix: 'Try a smaller number.' };
     case 'stopped':
       return { ...base, headline: 'You stopped the robot.', fix: null };
     default:

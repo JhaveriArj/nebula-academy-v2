@@ -1,0 +1,33 @@
+package org.firstinspires.ftc.teamcode;
+
+import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
+import com.qualcomm.robotcore.hardware.DcMotor;
+
+@Autonomous(name = "Give it a name")
+public class GiveItAName extends LinearOpMode {
+    DcMotor leftDrive;
+    DcMotor rightDrive;
+
+    @Override
+    public void runOpMode() {
+        leftDrive = hardwareMap.get(DcMotor.class, "leftDrive");
+        rightDrive = hardwareMap.get(DcMotor.class, "rightDrive");
+
+        waitForStart();
+
+        backUp();
+        stopDriving();
+    }
+
+    void backUp() {
+        leftDrive.setPower(-0.5);
+        rightDrive.setPower(-0.5);
+        sleep(800);
+    }
+
+    void stopDriving() {
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}

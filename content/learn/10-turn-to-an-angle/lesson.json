@@ -1,0 +1,457 @@
+{
+ "id": "turn-to-an-angle",
+ "minutes": 15,
+ "scene": {
+  "robot": "tank",
+  "look": "club",
+  "field": "plain",
+  "start": {
+   "x": 183,
+   "y": 150,
+   "headingDeg": 0
+  },
+  "periodMs": 10000
+ },
+ "dial": 90,
+ "words": {
+  "IMU": "A small sensor inside the robot's control box. It knows how far the robot has turned.",
+  "yaw": "How far the robot has turned, in degrees. Turning left makes it go up.",
+  "degrees": "How turns are measured. A quarter turn is 90. A full turn is 360."
+ },
+ "tryIt": {
+  "title": "This robot should turn to face left",
+  "says": "Its code turns for a set time, then stops. The battery is a bit tired today. Press Run and watch the dial.",
+  "code": "timed.java",
+  "what": "It turned {turnedDeg} degrees. It needed 90.",
+  "why": "A tired battery turns the wheels more slowly. The code only watched the clock, so it stopped too soon.",
+  "next": "You can fix that by asking the robot which way it is facing.",
+  "trial": {
+   "battery": 0.6
+  }
+ },
+ "guess": {
+  "title": "Ask the robot which way it faces",
+  "says": "The [[IMU]] is another sensor. It gives your code a number called [[yaw]].",
+  "rows": [
+   {
+    "code": "imu.resetYaw();",
+    "says": "Call the way I face now zero."
+   },
+   {
+    "code": "yaw = imu.getRobot...getYaw(...);",
+    "says": "Ask how far I have turned."
+   },
+   {
+    "code": "while (... && yaw < 45)",
+    "says": "Keep turning while that is less than 45."
+   }
+  ],
+  "ask": "Where will this robot stop?",
+  "code": "show.java",
+  "options": [
+   {
+    "text": "Halfway to facing left",
+    "correct": true,
+    "says": "Yes. Facing left is 90 degrees, so 45 is halfway. The tired battery did not matter this time."
+   },
+   {
+    "text": "Facing left, at 90 degrees",
+    "says": "Not this time. Facing left is 90 degrees. The loop ended when yaw reached 45, so it stopped halfway."
+   },
+   {
+    "text": "It keeps on spinning",
+    "says": "It does stop. Each time around, the loop asks if yaw is less than 45. At 45 the answer is no, so the lines below turn the motors off."
+   }
+  ],
+  "trial": {
+   "battery": 0.6
+  },
+  "saw": "It turned {turnedDeg} degrees and stopped."
+ },
+ "change": {
+  "title": "Make it face left",
+  "ask": "Change one number so the robot stops at about 90 [[degrees]].",
+  "code": "show.java",
+  "trials": [
+   {
+    "name": "a full battery"
+   },
+   {
+    "name": "a tired battery",
+    "battery": 0.6
+   }
+  ],
+  "goals": [
+   {
+    "label": "It ends facing left",
+    "when": {
+     "turnedDeg": {
+      "gt": 79,
+      "lt": 101
+     },
+     "turnedLeft": true
+    },
+    "missed": "It turned {turnedDeg} degrees."
+   }
+  ],
+  "help": [
+   {
+    "id": "error",
+    "when": {
+     "error": {
+      "has": "."
+     }
+    },
+    "say": "Java stopped at line {errorLine}, so the robot never started.",
+    "why": "Something besides the number changed.",
+    "attempt": "Press Start again, then change only the 45."
+   },
+   {
+    "id": "same",
+    "when": {
+     "unchanged": true
+    },
+    "say": "It stopped at {turnedDeg} degrees again.",
+    "why": "The code is the same as before.",
+    "attempt": "Find the while line and change the 45."
+   },
+   {
+    "id": "less",
+    "when": {
+     "turnedDeg": {
+      "lt": 80
+     }
+    },
+    "say": "It turned {turnedDeg} degrees and stopped short of facing left.",
+    "why": "Your number is where the loop ends, and it is less than 90.",
+    "attempt": "Use a bigger number."
+   },
+   {
+    "id": "far",
+    "when": {
+     "turnedDeg": {
+      "gt": 100
+     }
+    },
+    "say": "It turned {turnedDeg} degrees and went past facing left.",
+    "why": "Your number is where the loop ends, and it is more than 90.",
+    "attempt": "Use a smaller number."
+   }
+  ],
+  "hints": [
+   "The number to change is at the end of the while line.",
+   "A quarter turn is 90 degrees."
+  ],
+  "done": "It stopped at {turnedDeg}. It rolls on a little after the motors turn off, so it ends a little past your number."
+ },
+ "build": {
+  "title": "Write the loop yourself",
+  "ask": "Here is the code that only watches the clock. Take out sleep and use a while loop, so the robot faces left with any battery. The name yaw is already made, at the top.",
+  "code": "start.java",
+  "trials": [
+   {
+    "name": "a full battery"
+   },
+   {
+    "name": "a tired battery",
+    "battery": 0.6
+   }
+  ],
+  "goals": [
+   {
+    "label": "It faces left with a full battery",
+    "trial": "a full battery",
+    "when": {
+     "turnedDeg": {
+      "gt": 79,
+      "lt": 101
+     },
+     "turnedLeft": true
+    },
+    "missed": "It turned {turnedDeg} degrees."
+   },
+   {
+    "label": "It faces left with a tired battery",
+    "trial": "a tired battery",
+    "when": {
+     "turnedDeg": {
+      "gt": 79,
+      "lt": 101
+     },
+     "turnedLeft": true
+    },
+    "missed": "It turned {turnedDeg} degrees."
+   }
+  ],
+  "help": [
+   {
+    "id": "semicolon",
+    "when": {
+     "code": {
+      "has": "while\\s*\\([^;{]*\\)\\s*;"
+     }
+    },
+    "say": "The robot sat still until the time ran out.",
+    "why": "There is a ; right after your while ( ). That makes a loop with nothing inside it.",
+    "attempt": "Take out that ; and put a { there instead."
+   },
+   {
+    "id": "error",
+    "when": {
+     "error": {
+      "has": "."
+     }
+    },
+    "say": "Java stopped at line {errorLine}, so the robot never started.",
+    "why": "A loop needs a { to open it and a } to close it.",
+    "attempt": "Check that every ( and { has a partner."
+   },
+   {
+    "id": "clock",
+    "when": {
+     "code": {
+      "lacks": "while|if"
+     }
+    },
+    "say": "It turned {turnedDeg} degrees with {trialName}.",
+    "why": "Your code still watches the clock. No single time fits both batteries.",
+    "attempt": "Take out the sleep line and ask about yaw in a while loop."
+   },
+   {
+    "id": "if",
+    "when": {
+     "code": {
+      "has": "if\\s*\\(",
+      "lacks": "while"
+     }
+    },
+    "say": "The motors came on and went straight off.",
+    "why": "An if asks one time. The next lines turned the motors off right away.",
+    "attempt": "Write while where you wrote if."
+   },
+   {
+    "id": "never-reads",
+    "when": {
+     "code": {
+      "lacks": "yaw\\s*=\\s*imu"
+     }
+    },
+    "say": "The robot turned and turned until the time ran out.",
+    "why": "yaw stayed at 0, because nothing inside the loop asked the IMU for a new number.",
+    "attempt": "Inside the { }, set yaw to imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES)."
+   },
+   {
+    "id": "sign",
+    "when": {
+     "turnedDeg": {
+      "lt": 3
+     }
+    },
+    "say": "The robot did not turn.",
+    "why": "yaw starts at 0. The first answer was no, so the loop never ran.",
+    "attempt": "Keep turning while yaw is less than 90. That is the < sign."
+   },
+   {
+    "id": "right",
+    "when": {
+     "code": {
+      "has": "leftDrive\\.setPower\\(0?\\.\\d"
+     }
+    },
+    "say": "It turned right, all the way around.",
+    "why": "Turning right makes yaw go down, so it never climbed to 90.",
+    "attempt": "Give the left motor the minus."
+   },
+   {
+    "id": "far",
+    "when": {
+     "turnedDeg": {
+      "gt": 100
+     }
+    },
+    "say": "It turned {turnedDeg} degrees and went past facing left.",
+    "why": "The loop let it turn too far before it ended.",
+    "attempt": "Ask if yaw is less than 90, and keep the power low."
+   },
+   {
+    "id": "short",
+    "when": {
+     "turnedDeg": {
+      "lt": 80
+     }
+    },
+    "say": "It turned {turnedDeg} degrees and stopped short.",
+    "why": "The loop ended before the robot faced left.",
+    "attempt": "Ask if yaw is less than 90."
+   }
+  ],
+  "hints": [
+   "The loop asks one question: is yaw still less than 90?",
+   "The two motor lines go inside the { }. So does a line that asks the IMU for a new yaw.",
+   "Start with: while (opModeIsActive() && yaw < 90) {"
+  ],
+  "done": "It faced left with both batteries, because your code asks the robot instead of guessing a time.",
+  "small": {
+   "title": "A smaller step",
+   "ask": "The loop is written for you, but its question is wrong. Change the 0 so the robot turns until it faces left.",
+   "code": "small.java",
+   "done": "That is the whole loop. Read it once more, then write it in your own code."
+  },
+  "worked": {
+   "code": "worked.java",
+   "says": "This loop does a different job: it drives until a wall is close. The shape is the one you need. Ask a question, do something, then measure again."
+  }
+ },
+ "end": {
+  "learned": "You just learned to turn until a sensor says stop.",
+  "next": "Next you will use it to drive an exact distance, by asking the wheels instead of the clock.",
+  "arena": {
+   "says": "The arena's robot is heavier, but your loop still asks the sensor. Watch it turn.",
+   "start": {
+    "x": 60,
+    "y": 100
+   }
+  },
+  "practice": [
+   {
+    "title": "Too fast to stop",
+    "card": "This robot turns so fast that it rolls past 90. Can you get it within 5 degrees?",
+    "ask": "This robot turns so fast that it rolls past 90. Slow both motors down so it ends within 5 degrees, with either battery.",
+    "code": "practice.java",
+    "trials": [
+     {
+      "name": "a full battery"
+     },
+     {
+      "name": "a tired battery",
+      "battery": 0.6
+     }
+    ],
+    "goals": [
+     {
+      "label": "It ends between 85 and 95 degrees",
+      "when": {
+       "turnedDeg": {
+        "gt": 84,
+        "lt": 96
+       },
+       "turnedLeft": true
+      },
+      "missed": "It turned {turnedDeg} degrees."
+     }
+    ],
+    "help": [
+     {
+      "id": "error",
+      "when": {
+       "error": {
+        "has": "."
+       }
+      },
+      "say": "Java stopped at line {errorLine}, so the robot never started.",
+      "why": "Something besides the two numbers changed.",
+      "attempt": "Press Start again, then change only the two powers."
+     },
+     {
+      "id": "stall",
+      "when": {
+       "turnedDeg": {
+        "lt": 10
+       }
+      },
+      "say": "The robot did not turn.",
+      "why": "That little power cannot get the wheels moving.",
+      "attempt": "Try 0.2."
+     },
+     {
+      "id": "fast",
+      "when": {
+       "turnedDeg": {
+        "gt": 95
+       }
+      },
+      "say": "It turned {turnedDeg} degrees with {trialName}.",
+      "why": "A fast robot rolls further after the motors turn off.",
+      "attempt": "Bring both 0.8 numbers down."
+     },
+     {
+      "id": "short",
+      "when": {
+       "turnedDeg": {
+        "lt": 85
+       }
+      },
+      "say": "It turned {turnedDeg} degrees.",
+      "why": "The loop ended too soon.",
+      "attempt": "Leave the 90 as it was, and change the two powers."
+     }
+    ],
+    "hints": [
+     "Both motors need the same size of number. Keep the minus on the left one.",
+     "Try -0.2 on the left and 0.2 on the right."
+    ],
+    "done": "It stopped at {turnedDeg}. A slow turn stops sooner, and teams give up a little time for that."
+   }
+  ]
+ },
+ "lines": [
+  {
+   "match": "gap = distanceSensor.getDistance(DistanceUnit.CM);",
+   "says": "Measures how far away the wall is and saves it in gap."
+  },
+  {
+   "match": "imu.resetYaw();",
+   "says": "Calls the way the robot faces now zero, so yaw starts from here."
+  },
+  {
+   "match": "yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);",
+   "says": "Asks the IMU how far the robot has turned, in degrees, and saves it in yaw."
+  },
+  {
+   "match": "while (opModeIsActive() && yaw < *) {",
+   "says": "Asks: is the match still on, and has the robot turned less than $1 degrees? Yes: run the lines below, then ask again. No: skip past the }."
+  },
+  {
+   "match": "while (opModeIsActive() && yaw > *) {",
+   "says": "Asks: is the match still on, and has the robot turned more than $1 degrees? It starts at 0, so watch what the first answer is."
+  },
+  {
+   "match": "leftDrive.setPower(-*);",
+   "says": "Runs the left wheels backward at power $1. With the right wheels going forward, the robot turns left."
+  },
+  {
+   "match": "leftDrive.setPower(0);",
+   "says": "Turns the left motor off."
+  },
+  {
+   "match": "rightDrive.setPower(0);",
+   "says": "Turns the right motor off."
+  },
+  {
+   "match": "rightDrive.setPower(*);",
+   "says": "Runs the right wheels at power $1."
+  },
+  {
+   "match": "sleep(*);",
+   "says": "Waits $1 milliseconds while the motors keep going. It does not look at the robot at all."
+  }
+ ],
+ "review": {
+  "ask": "The code says: while (yaw < 45). The robot has turned 50 degrees. What does the loop do?",
+  "options": [
+   {
+    "text": "It ends, and the lines below it run",
+    "correct": true,
+    "says": "50 is not less than 45, so the answer is no and the loop is over."
+   },
+   {
+    "text": "It keeps turning until it reaches 90",
+    "says": "The loop only knows the number in its question, and that is 45."
+   },
+   {
+    "text": "It turns back until yaw is 45 again",
+    "says": "The loop never turns back. When the answer is no, the program moves on."
+   }
+  ]
+ }
+}

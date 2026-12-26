@@ -1,5 +1,5 @@
 /* Java's value model, kept honest because lessons depend on the details.
-   Tier 1 lesson 05 exists to teach that `50 / 3` is 16, so int arithmetic has to
+   A lesson teaches that `50 / 3` is 16, so int arithmetic has to
    truncate and wrap exactly the way the JVM does, not the way JavaScript does. */
 
 export interface JObject {
@@ -188,7 +188,7 @@ export function binaryOp(op: string, a: JValue, b: JValue): JValue | null {
     case '/':
       if (intLike) {
         if (y === 0) throw new ArithmeticDivideByZero();
-        // This truncation toward zero is the whole point of Tier 1 lesson 05.
+        // This truncation toward zero is what real Java does.
         return make(kind, Math.trunc(x / y));
       }
       return make(kind, x / y);

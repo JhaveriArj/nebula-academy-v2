@@ -37,7 +37,7 @@ of that out. Open issues about hooks (#1311, #1400) apply only to the plugin.
 - **What:** builds detailed, interactive isometric SVG figures of a real-looking machine whose
   working is the concept, with a live readout and eased motion.
 - **Why:** one figure per tier for the hardest ideas (motor and setPower, mecanum strafing, the
-  OpMode lifecycle), embedded from `src/figures/`.
+  OpMode lifecycle), embedded from `src/figures/`. The figures went with the older lessons; git has them.
 - **Command:** `DISABLE_TELEMETRY=1 DO_NOT_TRACK=1 npx -y skills@1.8.1 add wheresryan22/anatomy --skill anatomy --agent claude-code -y`
 
 Vetting: MIT, commit 1482e84 (2026-10-18), 16 open issues. Needs Node 20.10+ (we have 26) and

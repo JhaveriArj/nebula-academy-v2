@@ -1,0 +1,5 @@
+{
+  "start": { "x": 91.44, "y": 48, "headingDeg": 0 },
+  "zone": { "x0": 54, "y0": 112, "x1": 129, "y1": 192, "label": "Stop here" },
+  "arena": { "x": -1.15, "z": 1.32, "heading": 0 }
+}

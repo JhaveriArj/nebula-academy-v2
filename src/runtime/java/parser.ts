@@ -997,7 +997,7 @@ class Parser {
         this.next();
         if (this.isKeyword('class')) {
           // `DcMotor.class` — the only generic token the subset needs, used by
-          // hardwareMap.get(DcMotor.class, "name") in every Tier 3+ lesson.
+          // hardwareMap.get(DcMotor.class, "name") in every lesson.
           const kw = this.next();
           const name = exprToTypeName(expr);
           if (name === null) {

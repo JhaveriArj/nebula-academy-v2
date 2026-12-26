@@ -34,51 +34,27 @@ const ratio = (a, b) => {
 
 /* [foreground, background, minimum, what it is used for]. Checked in both modes. */
 const PAGE = [
-  ['ink', 'bg', 4.5, 'body text on the page'],
-  ['ink', 'surface', 4.5, 'body text on a panel'],
-  ['ink', 'surface-soft', 4.5, 'body text on an inset field'],
-  ['ink-mid', 'bg', 4.5, 'secondary text on the page'],
-  ['ink-mid', 'surface', 4.5, 'secondary text on a panel'],
-  ['primary', 'surface-soft', 4.5, 'current step, tier number'],
-  ['on-primary', 'primary', 4.5, 'text on a main button'],
-  ['link', 'bg', 4.5, 'a link on the page'],
-  ['link', 'surface', 4.5, 'a link on a panel'],
-  ['electric', 'bg', 4.5, 'secondary accent text on the page'],
-  ['electric', 'surface', 4.5, 'secondary accent text on a card'],
-  ['nb-text', 'nb-page', 4.5, 'home: text on the navy cover'],
-  ['nb-text-2', 'nb-page', 4.5, 'home: body text on the cover'],
-  ['nb-text-3', 'nb-page', 4.5, 'home: labels on the cover'],
-  ['nb-text-3', 'nb-raised', 4.5, 'home: labels on a raised surface'],
-  ['nb-text-3', 'nb-deep', 4.5, 'home: labels in the editor and fields'],
-  ['paper-ink', 'paper', 4.5, 'home: ink on paper'],
-  ['paper-ink-2', 'paper', 4.5, 'home: secondary ink on paper'],
-  ['go', 'surface', 4.5, 'a test passed'],
-  ['alert', 'surface', 4.5, 'the robot got confused'],
-  ['badge', 'surface', 4.5, 'the one-second celebration'],
-  ['line-strong', 'surface', 3.0, 'a control border'],
+  ...['page', 'panel', 'inset'].flatMap((ground) => [
+    ['ink', ground, 4.5, `text on ${ground}`],
+    ['ink-2', ground, 4.5, `secondary text on ${ground}`],
+    ['flare-ink', ground, 4.5, `a link on ${ground}`],
+    ['pass', ground, 4.5, `it worked, on ${ground}`],
+    ['confused', ground, 4.5, `the robot got confused, on ${ground}`],
+    ['focus', ground, 3.0, `the focus ring on ${ground}`],
+  ]),
+  ['on-flare', 'flare', 4.5, 'text on the main button, code on the running line'],
+  ['on-flare', 'flare-press', 4.5, 'text on the main button, under the pointer'],
+  ['line-strong', 'panel', 3.0, "a control's edge"],
+  ['line-strong', 'page', 3.0, "a control's edge"],
+  ['panel', 'ink', 4.5, 'a chosen setting'],
+  ['panel', 'confused', 4.5, 'the line number in an error'],
+  ...['code-text', 'code-word', 'code-number', 'code-string', 'code-type', 'code-note', 'code-gutter'].map((c) => [c, 'code', 4.5, 'code']),
 ];
 
-/* Space is the same in both modes except its ground. */
+/* Always dark, in both modes. */
 const SPACE = [
-  ['space-ink', 'space', 4.5, 'text on a dark screen'],
-  ['space-mute', 'space', 4.5, 'secondary text on a dark screen'],
-  ['space-mute', 'space-raised', 4.5, 'labels on a raised dark control'],
-  ['space-dim', 'space', 4.5, 'chart notes, code gutter'],
-  ['star', 'space', 4.5, 'the yellow light on a dark screen'],
-  ['on-star', 'star', 4.5, 'text on the yellow start button'],
-  ['space-go', 'space', 4.5, 'pass, on a dark screen'],
-  ['space-alert', 'space', 4.5, 'confused, on a dark screen'],
-  ['syn-comment', 'space', 4.5, 'code comments'],
-  ['syn-number', 'space', 4.5, 'code numbers'],
-  ['syn-string', 'space', 4.5, 'code strings'],
-  ['syn-type', 'space', 4.5, 'code types'],
-  ['space-route', 'space', 2.0, 'chart route line work'],
+  ...['sky-ink', 'sky-ink-2', 'dark-pass', 'dark-confused', 'dark-flare', 'dark-word', 'dark-number', 'dark-string', 'dark-type', 'dark-note', 'flare'].flatMap((c) => [[c, 'sky', 4.5, 'on space'], [c, 'sky-2', 4.5, 'on raised space']]),
 ];
-
-/* The yellow rule from DESIGN.md: --star must FAIL as text on the light page, and the
-   design depends on that failure. If someone "fixes" it to pass, the rule has quietly
-   been deleted and the stylesheet needs re-reading. */
-const MUST_FAIL = [['star', 'bg', 3.0, 'yellow is a light; it may not carry text on the light page']];
 
 let bad = 0;
 let count = 0;
@@ -98,14 +74,6 @@ const check = (mode, t, fg, bg, min, why) => {
 for (const [mode, t] of [['light', light], ['dark', dark]]) {
   for (const pair of [...PAGE, ...SPACE]) check(mode, t, ...pair);
 }
-for (const [fg, bg, under, why] of MUST_FAIL) {
-  count++;
-  const r = ratio(light[fg], light[bg]);
-  const ok = r < under;
-  console.log(`${ok ? 'ok  ' : 'FAIL'}  [light] ${fg} on ${bg}  ${r.toFixed(2)}:1  (must be <${under})  ${why}`);
-  if (!ok) bad++;
-}
-
 if (bad) {
   console.error(`\ncontrast: ${bad} pair(s) wrong. See docs/DESIGN.md.`);
   process.exit(1);

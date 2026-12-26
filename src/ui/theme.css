@@ -1,421 +1,187 @@
-/* Nebula Academy theme. The single source of truth for color, type and shape;
-   docs/DESIGN.md explains every token, scripts/check-contrast.mjs measures them, and
-   scripts/lint-design.mjs keeps hex values out of every other stylesheet.
+/* Nebula Academy theme: the one place a color, size or curve is written. docs/DESIGN.md says
+   what each is for, and scripts/check-contrast.mjs measures the pairs. */
 
-   Every color comes from the mascot in public/art/logo.png: the deep navy of its outline,
-   the violet suit, the indigo helmet, the lavender visor, the yellow antennae and the
-   magenta chest badge. Two kinds of surface:
-     - the page (bg, surface, ink...) follows the device's light or dark setting;
-     - "space" (the star chart, the code editor, the field, the console) is always a dark
-       screen, in both modes. Only there does --star glow as a light. */
-
-/* The three faces, served from this site (public/fonts, OFL licences beside them), never
-   from a font CDN: a page kids use makes no request to anyone else. Latin and Latin Extended
-   only. Fredoka and Lexend swap in (their fallbacks below are metric-matched); Atkinson, the
-   reading face, is "optional" because long prose rewraps when a font swaps in. */
 @font-face {
-  font-family: 'Fredoka';
-  font-style: normal;
-  font-weight: 400 700;
+  font-family: 'Archivo';
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
   font-display: swap;
-  src: url(/fonts/fredoka-latin-ext.woff2) format('woff2');
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  src: url(/fonts/archivo-latin.woff2) format('woff2');
 }
 @font-face {
-  font-family: 'Fredoka';
-  font-style: normal;
-  font-weight: 400 700;
+  font-family: 'JetBrains Mono';
+  font-weight: 100 800;
   font-display: swap;
-  src: url(/fonts/fredoka-latin.woff2) format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  src: url(/fonts/jetbrains-mono-latin.woff2) format('woff2');
 }
+/* Arial, sized to match, so nothing moves when Archivo arrives. */
 @font-face {
-  font-family: 'Lexend';
-  font-style: normal;
-  font-weight: 400 600;
-  font-display: swap;
-  src: url(/fonts/lexend-latin-ext.woff2) format('woff2');
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: 'Lexend';
-  font-style: normal;
-  font-weight: 400 600;
-  font-display: swap;
-  src: url(/fonts/lexend-latin.woff2) format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: 'Atkinson Hyperlegible Next';
-  font-style: normal;
-  font-weight: 400 700;
-  font-display: optional;
-  src: url(/fonts/atkinson-next-latin-ext.woff2) format('woff2');
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: 'Atkinson Hyperlegible Next';
-  font-style: normal;
-  font-weight: 400 700;
-  font-display: optional;
-  src: url(/fonts/atkinson-next-latin.woff2) format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-
-/* Metric-matched fallbacks for the two web fonts. Arial scaled and with its ascent and
-   descent set to Fredoka's and Lexend's (measured in the browser), so text takes the same
-   space before and after the web font arrives and nothing on the page moves when it swaps.
-   (Atkinson's does the same for every lesson and mentor guide.) Without these, the hero's headline wrapped to three lines on Arial and moved the whole
-   stage down 63px when Fredoka loaded. */
-@font-face {
-  font-family: 'Fredoka Fallback';
+  font-family: 'Archivo Fallback';
   src: local('Arial'), local('Helvetica');
-  size-adjust: 100.73%;
-  ascent-override: 96.3%;
-  descent-override: 23.8%;
-  line-gap-override: 0%;
-}
-@font-face {
-  font-family: 'Atkinson Fallback';
-  src: local('Arial'), local('Helvetica');
-  size-adjust: 98.5%;
-  ascent-override: 99.5%;
-  descent-override: 32.5%;
-  line-gap-override: 0%;
-}
-@font-face {
-  font-family: 'Lexend Fallback';
-  src: local('Arial'), local('Helvetica');
-  size-adjust: 108.65%;
-  ascent-override: 92%;
-  descent-override: 23%;
+  size-adjust: 99.5%;
+  ascent-override: 88%;
+  descent-override: 21%;
   line-gap-override: 0%;
 }
 
 :root {
-  /* --- The page, light. --------------------------------------------------- */
-  --bg:           #F5F3FC;  /* lavender-white, tinted toward the suit */
-  --surface:      #FFFFFF;  /* panels that sit on the page */
-  --surface-soft: #EAE5F8;  /* inset fields, the visor tint */
-  --line:         #D3CAEE;  /* hairlines between things */
-  --line-strong:  #7A6DB3;  /* borders a control needs to be seen by (3:1) */
-  --ink:          #15123F;  /* all body text */
-  --ink-mid:      #4A4472;  /* secondary text */
+  --page: #F3F5F7;
+  --panel: #FFFFFF;
+  --inset: #E7EBEF;
+  --line: #CDD4DC;
+  --line-strong: #76818E;
+  --ink: #12161C;
+  --ink-2: #4A5563;
+  --flare: #FF6B2C;
+  --flare-press: #FF8248;
+  --on-flare: #1B0A02;
+  --flare-ink: #A83A05;
+  --flare-tint: #FFE9DF;
+  --pass: #0B6E45;
+  --confused: #A8154B;
+  --focus: #12161C;
+  --focus-gap: #FFFFFF;
+  --alliance-red: #C8202F;
+  --alliance-blue: #1C5FD0;
 
-  /* --- Brand roles. ----------------------------------------------------- */
-  --primary:      #4B3590;  /* suit violet: main buttons, current state */
-  --primary-press:#3A2775;
-  --on-primary:   #FFFFFF;
-  --link:         #3F3DD6;  /* helmet indigo, darkened to pass AA on --bg */
-  --star:         #FEBC02;  /* antenna yellow: a light. On space, or behind --ink. */
-  --on-star:      #15123F;
-  --badge:        #A62961;  /* chest badge magenta: celebration, "you are here" */
-  --go:           #0F6B5C;  /* a test passed */
-  --electric:     #3F3DD6;  /* secondary accent: the helmet's electric indigo, text-safe */
-  --electric-glow:#5452F8;  /* the helmet itself, for light and glow only */
-  --shine:        #FFFFFF;  /* the travelling highlight on the start button */
+  /* Code. */
+  --code: #FFFFFF;
+  --code-gutter: #5D6875;
+  --code-text: #12161C;
+  --code-word: #7A2E9E;
+  --code-number: #A83A05;
+  --code-string: #0B6E45;
+  --code-type: #1450B4;
+  --code-note: #5D6875;
 
-  /* The home page is an engineering notebook read at night, the same in light and dark:
-     a navy ink ramp for the cover, and paper as the one warm material. */
-  --nb-page:     #0E0D2C;
-  --nb-raised:   #17163C;
-  --nb-raised-2: #201F4A;
-  --nb-deep:     #090820;
-  --nb-text:     #EEEDF7;
-  --nb-text-2:   #B7B4D4;
-  --nb-text-3:   #938FBC;
-  --nb-line:     color-mix(in srgb, var(--nb-text) 9%, transparent);
-  --nb-shadow:   #03021A;
-  --paper:       #F2EADA;
-  --paper-line:  #E1D5BE;
-  --paper-ink:   #201C3D;
-  --paper-ink-2: #5B5470;
-  --face-ui: 'Lexend', 'Lexend Fallback', system-ui, -apple-system, sans-serif;
+  /* Space: home, path and mission intros. The same in light and dark. */
+  --sky: #05070B;
+  --sky-2: #11161E;
+  --sky-line: #3A4553;
+  --sky-ink: #F5F7FA;
+  --sky-ink-2: #C0C9D4;
 
-  /* The mascot's own colours, sampled from art-source/mascot-4x.png. They are the character,
-     so they do not change between light and dark. The antenna yellow is --star itself. */
-  /* Print: black on white, whatever the screen theme. */
-  --print-paper:    #FFFFFF;
-  --print-ink:      #000000;
-  --print-rule:     #555555;
+  /* Text and code colors that always sit on a dark screen. */
+  --dark-pass: #5CD9A2;
+  --dark-confused: #FF92B4;
+  --dark-flare: #FF9A6B;
+  --dark-word: #D9A8F5;
+  --dark-number: #FFB08A;
+  --dark-string: #7FE0B5;
+  --dark-type: #9CC2FF;
+  --dark-note: #97A2B0;
 
-  --mascot-line:    #06063D;
-  --mascot-helmet:  #5351F9;
-  --mascot-visor:   #A08DC9;
-  --mascot-rim:     #C3B9E3;
-  --mascot-eye:     #8061C3;
-  --mascot-suit:    #553B8C;
-  --mascot-hand:    #DDA8DB;
-  --mascot-badge:   #C66BC2;
-  --alert:        #B3261E;  /* the robot got confused */
+  /* What the flat field draws with. */
+  --piece-pollen: #F4C51F;
+  --piece-red: #D8303E;
+  --piece-blue: #2F74E8;
+  --field-mark: #FF6B2C;
+  --field-trail: #F5F7FA;
 
-  /* --- Space: the dark working screens. Same in both modes. -------------- */
-  --space:        #0B0A3A;
-  --space-raised: #17145A;
-  --space-line:   #2E2A78;
-  --space-ink:    #ECE8FA;
-  --space-mute:   #B3ACD6;
-  --space-dim:    #8F88C8;
-  --space-go:     #5FD4BE;
-  --space-alert:  #FF8A80;
-  --space-route:  #5A54A8;  /* chart routes and ticks: line work, not text */
-  --space-wall:   #4C468F;
+  --face: 'Archivo', 'Archivo Fallback', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
 
-  /* --- Figures (src/figures/): the anatomy kit's tones, on space. ----------
-     Solids are paper-filled and shaded by facing: shade-0 darkest, top lightest. One part is
-     lit (--star, the one glow on space); hi/mid/lo/faint are the line tones. */
-  --anatomy-page:  var(--space);
-  --anatomy-card:  var(--space);
-  --anatomy-paper: var(--space);
-  --anatomy-text:  var(--space-mute);
-  --anatomy-strong: var(--space-ink);
-  --anatomy-muted: var(--space-mute);
-  --anatomy-face:  color-mix(in srgb, var(--space) 72%, var(--space-raised));
-  --anatomy-top:   color-mix(in srgb, var(--space) 55%, var(--space-raised));
-  --anatomy-shade-0: color-mix(in srgb, var(--space) 78%, #000);
-  --anatomy-shade-1: color-mix(in srgb, var(--space) 90%, #000);
-  --anatomy-shade-2: color-mix(in srgb, var(--space) 88%, var(--space-raised));
-  --anatomy-shade-3: color-mix(in srgb, var(--space) 76%, var(--space-raised));
-  --anatomy-lit-top:   color-mix(in srgb, var(--star) 34%, var(--space));
-  --anatomy-lit-shade: color-mix(in srgb, var(--star) 20%, var(--space));
-  --anatomy-hi:    var(--space-ink);
-  --anatomy-mid:   var(--space-dim);
-  --anatomy-lo:    var(--space-route);
-  --anatomy-faint: var(--space-line);
-  --anatomy-lit:   var(--star);
-  --anatomy-halo:  #000;
-  --anatomy-halo-opacity: 0.85;
-  --anatomy-dot:   var(--space-ink);
-  --anatomy-red:   var(--space-alert);
-  --anatomy-green: var(--space-go);
-  --anatomy-blue:  var(--syn-keyword);
-  --anatomy-weight: 0.6px;
-  --anatomy-ease:  cubic-bezier(0.32, 0.72, 0, 1);
-  --anatomy-mono:  var(--face-code);
-  --anatomy-lift:  var(--shadow);
+  --paper-white: #ffffff;
+  --paper-black: #000000;
+  --t-1: 0.875rem;
+  --t-2: 1rem;
+  --t-3: 1.0625rem;
+  --t-4: 1.25rem;
+  --t-5: 1.625rem;
+  --t-6: 2.25rem;
+  --t-7: 3.25rem;
+  --t-8: 4.75rem;
+  --t-code: 0.9375rem;
 
-  /* --- Code colors, on space. ------------------------------------------- */
-  --syn-keyword:    #C5BAE8;  /* lavender, as on the home page: yellow is kept for Run and the route */
-  --syn-string:     #7FE0C4;
-  --syn-number:     #A9BEFF;
-  --syn-comment:    #9A93CF;
-  --syn-type:       #F2C6E6;
-  --syn-function:   #ECE8FA;
-  --syn-annotation: #C5BAE8;
-  --syn-operator:   #B3ACD6;
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --s-8: 72px;
+  --s-9: 112px;
 
-  /* --- Type. Fredoka is round like the helmet; Atkinson Hyperlegible Next is
-         drawn for low vision and carries every word a kid has to read. ------ */
-  --face-display: 'Fredoka', 'Fredoka Fallback', 'Nunito', 'Trebuchet MS', sans-serif;
-  --face-text: 'Atkinson Hyperlegible Next', 'Atkinson Fallback', 'Atkinson Hyperlegible', Verdana, sans-serif;
-  --face-code: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
-
-  /* Builder sizes, in rem so a kid's browser font-size setting still applies (18px = 1.125rem
-     at the default 16px). Explorer overrides below. */
-  --size-prose: 1.125rem;
-  --size-code: 0.9375rem;
-  --size-label: 0.9375rem;
-  --size-h1: 1.875rem;
-  --size-h2: 1.4375rem;
-  --size-h3: 1.1875rem;
-  --lh-prose: 1.6;
-
-  /* --- Shape. Round, like the mascot. ----------------------------------- */
-  --radius-xs: 5px;
-  --radius-sm: 8px;
-  --radius: 12px;
-  --radius-lg: 20px;
-  --radius-pill: 999px;
-  --shadow-sm: 0 1px 2px rgb(21 18 63 / 0.08);
-  --shadow: 0 1px 2px rgb(21 18 63 / 0.06), 0 8px 24px -10px rgb(75 53 144 / 0.28);
-  --shadow-lift: 0 2px 4px rgb(21 18 63 / 0.08), 0 14px 32px -12px rgb(75 53 144 / 0.38);
-  --paper-shadow: 0 24px 48px -24px var(--nb-shadow);
-  --screen-glow: drop-shadow(0 0 6px color-mix(in srgb, var(--star) 70%, transparent));
-
-  --seam-w: 1px;
+  --radius: 6px;
   --tap: 44px;
-  --rail: 168px;
-  --rail-narrow: 76px;
-  --console-side: 400px;
-  --reading-max: 62ch;
-
-  /* Spacing, 4px base. */
-  --s1: 4px;  --s2: 8px;  --s3: 12px; --s4: 16px;
-  --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px;
-
-  /* Layers. */
-  --z-sticky: 10;
-  --z-skip: 100;
-
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --lift: 0 1px 2px rgb(10 16 24 / 0.08), 0 12px 32px -12px rgb(10 16 24 / 0.28);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-move: cubic-bezier(0.77, 0, 0.175, 1);
 
   color-scheme: light;
 }
 
-/* --- The page, dark. Follows the device unless something sets data-theme. --- */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --bg:           #100E3E;
-    --surface:      #1A1752;
-    --surface-soft: #221F60;
-    --line:         #35317F;
-    --line-strong:  #8F88C8;
-    --ink:          #ECE8FA;
-    --ink-mid:      #BDB6E0;
-    --primary:      #B9A6F5;
-    --primary-press:#CDBFFA;
-    --on-primary:   #15123F;
-    --link:         #A8A6FF;
-    --badge:        #EE8DB8;
-    --go:           #5FD4BE;
-    --alert:        #FF8A80;
-    --electric:     #A8A6FF;
-    --electric-glow:#7472FF;
-    --space:        #07062A;
-    --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3);
-    --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 28px -12px rgb(0 0 0 / 0.6);
-    --shadow-lift: 0 2px 4px rgb(0 0 0 / 0.35), 0 16px 36px -12px rgb(0 0 0 / 0.7);
+    --page: #0B0E13;
+    --panel: #141920;
+    --inset: #1E252E;
+    --line: #303945;
+    --ink: #F2F4F7;
+    --ink-2: #B1BAC6;
+    --flare-ink: #FF9A6B;
+    --flare-tint: #3A2015;
+    --pass: #5CD9A2;
+    --confused: #FF92B4;
+    --focus: #F2F4F7;
+    --focus-gap: #0B0E13;
+    --code: #0F131A;
+    --code-gutter: #8A95A3;
+    --code-text: #F2F4F7;
+    --code-word: #D9A8F5;
+    --code-number: #FFB08A;
+    --code-string: #7FE0B5;
+    --code-type: #9CC2FF;
+    --code-note: #97A2B0;
+    --lift: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 40px -12px rgb(0 0 0 / 0.8);
     color-scheme: dark;
   }
 }
 
 :root[data-theme='dark'] {
-  --bg:           #100E3E;
-  --surface:      #1A1752;
-  --surface-soft: #221F60;
-  --line:         #35317F;
-  --line-strong:  #8F88C8;
-  --ink:          #ECE8FA;
-  --ink-mid:      #BDB6E0;
-  --primary:      #B9A6F5;
-  --primary-press:#CDBFFA;
-  --on-primary:   #15123F;
-  --link:         #A8A6FF;
-  --badge:        #EE8DB8;
-  --go:           #5FD4BE;
-  --alert:        #FF8A80;
-  --electric:   #A8A6FF;
-  --electric-glow:#7472FF;
-  --space:        #07062A;
-  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3);
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 28px -12px rgb(0 0 0 / 0.6);
-  --shadow-lift: 0 2px 4px rgb(0 0 0 / 0.35), 0 16px 36px -12px rgb(0 0 0 / 0.7);
+  --page: #0B0E13;
+  --panel: #141920;
+  --inset: #1E252E;
+  --line: #303945;
+  --ink: #F2F4F7;
+  --ink-2: #B1BAC6;
+  --flare-ink: #FF9A6B;
+  --flare-tint: #3A2015;
+  --pass: #5CD9A2;
+  --confused: #FF92B4;
+  --focus: #F2F4F7;
+  --focus-gap: #0B0E13;
+  --code: #0F131A;
+  --code-gutter: #8A95A3;
+  --code-text: #F2F4F7;
+  --code-word: #D9A8F5;
+  --code-number: #FFB08A;
+  --code-string: #7FE0B5;
+  --code-type: #9CC2FF;
+  --code-note: #97A2B0;
+  --lift: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 40px -12px rgb(0 0 0 / 0.8);
   color-scheme: dark;
 }
 
-:root[data-mode='explorer'] {
-  --size-prose: 1.3125rem;
-  --size-code: 1.0625rem;
-  --size-label: 1rem;
-  --size-h1: 2.125rem;
-  --size-h2: 1.625rem;
-  --size-h3: 1.3125rem;
-  --lh-prose: 1.65;
-}
-
-/* Independent of mode: a low-vision scale-up. */
-:root[data-bigtype='on'] {
-  --size-prose: 1.5rem;
-  --size-code: 1.1875rem;
-  --size-label: 1.0625rem;
-}
+/* Larger text scales everything set in rem, code included. */
+:root[data-bigtype='on'] { font-size: 118.75%; }
 
 *, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-block-start: 80px; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 400 var(--t-3)/1.55 var(--face); }
 
-/* Anchors and focused elements land below the sticky header, not under it (WCAG 2.4.11). */
-html { -webkit-text-size-adjust: 100%; scroll-padding-block-start: 88px; }
+h1, h2, h3, h4 { margin: 0; line-height: 1.12; font-weight: 750; font-stretch: 112%; letter-spacing: -0.015em; text-wrap: balance; }
+p { margin: 0; max-width: 65ch; text-wrap: pretty; }
+ul, ol { margin: 0; padding: 0; list-style: none; }
+img { max-width: 100%; height: auto; }
+code, pre { font-family: var(--mono); font-size: 0.94em; font-variant-ligatures: none; }
+a { color: var(--flare-ink); text-underline-offset: 3px; }
+button, input, select { font: inherit; color: inherit; }
 
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--ink);
-  font-family: var(--face-text);
-  font-size: var(--size-prose);
-  line-height: var(--lh-prose);
-}
+/* Two rings, one light and one dark, so focus shows on any background. */
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; box-shadow: 0 0 0 2px var(--focus-gap); }
 
-h1, h2, h3, h4, button, th,
-.display { font-family: var(--face-display); font-weight: 600; }
-
-h1 { font-size: var(--size-h1); line-height: 1.15; margin: 0 0 var(--s4); text-wrap: balance; }
-h2 { font-size: var(--size-h2); line-height: 1.2; margin: var(--s6) 0 var(--s3); text-wrap: balance; }
-h3 { font-size: var(--size-h3); line-height: 1.3; margin: var(--s5) 0 var(--s2); text-wrap: balance; }
-
-p, li { max-width: var(--reading-max); text-wrap: pretty; }
-
-code, pre, .code { font-family: var(--face-code); font-size: var(--size-code); }
-
-:where(a) { color: var(--link); text-decoration-thickness: 2px; text-underline-offset: 3px; }
-
-/* Focus is never removed and never only a color change. */
-:focus-visible {
-  outline: 3px solid var(--link);
-  outline-offset: 2px;
-}
-.on-dark :focus-visible, .on-dark:focus-visible {
-  outline-color: var(--star);
-}
-
-/* The dark working screens: the star chart, the console, telemetry, the gamepad. */
-.on-dark {
-  background: var(--space);
-  color: var(--space-ink);
-}
-
-/* Every touchable thing clears 44x44. */
-button, .btn, [role='button'], input, select, summary {
-  min-height: var(--tap);
-  font-family: var(--face-display);
-  font-size: var(--size-label);
-}
-
-button, .btn {
-  min-width: var(--tap);
-  padding: var(--s2) var(--s5);
-  border: var(--seam-w) solid var(--line-strong);
-  border-radius: var(--radius-pill);
-  background: var(--surface);
-  color: var(--ink);
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out),
-    transform 120ms var(--ease-out), box-shadow 160ms var(--ease-out);
-}
-
-button:active:not(:disabled), .btn:active { transform: translateY(1px); }
-
-button[aria-pressed='true'] { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
-/* Disabled is quieter than every enabled button: no fill, no shadow, a faint edge. */
-button:disabled { color: var(--ink-mid); border-color: var(--line); background: transparent; box-shadow: none; cursor: not-allowed; }
-
-.panel { background: var(--surface); border: var(--seam-w) solid var(--line); border-radius: var(--radius); }
-.seam-t { border-top: var(--seam-w) solid var(--line); }
-.seam-r { border-right: var(--seam-w) solid var(--line); }
-
-.muted { color: var(--ink-mid); }
-.pass  { color: var(--go); }
-.fail  { color: var(--alert); }
-.on-dark .pass { color: var(--space-go); }
-.on-dark .fail { color: var(--space-alert); }
-
-.visually-hidden {
-  position: absolute; width: 1px; height: 1px; overflow: hidden;
-  clip-path: inset(50%); white-space: nowrap;
-}
-
-/* Parked above the page, not far to the left, so it never widens the page on a phone. */
-.skip-link { position: absolute; left: var(--s4); top: var(--s4); translate: 0 -200%; }
-.skip-link:focus {
-  translate: none; z-index: var(--z-skip);
-  min-height: var(--tap); display: inline-flex; align-items: center;
-  background: var(--surface); color: var(--ink); padding: var(--s3) var(--s4);
-  border-radius: var(--radius-sm); box-shadow: var(--shadow);
-}
-
-/* Reduced motion is handled rule by rule, next to each animation, rather than with a global
-   0.001ms override: modern-web-guidance's motion guide warns the global trick can make some
-   animations more jarring. Every animation in app.css is opted in under
-   (prefers-reduced-motion: no-preference); only short color and press transitions remain. */
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-}
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip-link { position: absolute; left: var(--s-4); top: var(--s-2); translate: 0 -200%; }
+.skip-link:focus { translate: none; z-index: 100; display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 var(--s-4); background: var(--panel); color: var(--ink); border-radius: var(--radius); }

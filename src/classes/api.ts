@@ -5,8 +5,10 @@
    dependency). The tables themselves are closed to that key; every function checks a secret
    first. See docs/CLASSES.md for what is stored and why.
 
-   With VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY unset (the default, and every local
-   checkout), classesEnabled() is false and nothing here is ever called. */
+   With `classCodes` off in content/site.json, or with VITE_SUPABASE_URL and
+   VITE_SUPABASE_ANON_KEY unset, classesEnabled() is false and nothing here is ever called. */
+
+import site from '../../content/site.json';
 
 const URL_ = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.replace(/\/+$/, '') ?? '';
 const KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) ?? '';
@@ -15,7 +17,8 @@ const KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) ?? ''
     another kid with a look-alike letter or an invisible one. */
 export const NICKNAME = /^[A-Za-z0-9][A-Za-z0-9 ._'-]{0,23}$/;
 
-export const classesEnabled = (): boolean => URL_ !== '' && KEY !== '';
+/** The one switch is `classCodes` in content/site.json. Everything about classes asks this. */
+export const classesEnabled = (): boolean => site.classCodes && URL_ !== '' && KEY !== '';
 
 export interface ClassReport {
   code: string;

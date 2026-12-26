@@ -1,5 +1,10 @@
 # Mentor class codes
 
+**Turned off for launch.** The one switch is `classCodes` in `content/site.json`. While it is `false`,
+nothing about classes shows on any page, the site never calls the class server, and the built files do
+not hold its address. The Privacy page changes its words by itself. To bring classes back, set it to
+`true` and build again. The database is not touched either way.
+
 A mentor makes a class (with the mentor password) and hands out a six-character code. Kids join from their Progress page
 with the code and a nickname. The mentor then sees, per nickname, which lessons have passed
 and when. There are no accounts, no emails and no passwords.
@@ -19,7 +24,7 @@ On the server (a Supabase Postgres database, `supabase/migrations/0001_classes.s
 | `nebula_settings` | one row: a bcrypt hash of the mentor password |
 
 Never stored: emails, real names (the join form asks for a first name or a made-up name),
-lesson code, drafts, mode, IP addresses, analytics. Leaving a class deletes the kid's nickname
+lesson code, drafts, IP addresses, analytics. Leaving a class deletes the kid's nickname
 and passes; deleting a class deletes everything in it.
 
 In the browser (localStorage, never in the exported progress file):
@@ -40,7 +45,7 @@ run as the owner and check a secret first:
 - `nebula_create_class` needs the mentor password, checked against its bcrypt hash;
 - `nebula_join_class` needs the class code.
 
-The mentor password stops anyone who opens the Mentor page from making classes. It is never in
+The mentor password stops anyone who opens the mentor page from making classes. It is never in
 this repo or the built site, and the browser does not keep it after a class is made. Until it
 is set, nobody can make a class.
 
@@ -86,3 +91,20 @@ Never put the service role key anywhere in this repo.
 Storing even a nickname and lesson list for a child in a US class can bring COPPA into play, and
 schools often have their own rules. The design keeps the data as small as it can be, but check
 with your team's lead mentor or school about consent before running a class for younger kids.
+
+## Which lesson names are sent
+
+The live table only takes the names of an older set of lessons (`^t[0-5]-…`). The database has not
+been changed. So each lesson in `content/learn/course.json` borrows one of those names, in
+`sendAs`, and `syncPasses` in `src/classes/membership.ts` sends that. `passedFromClass` in
+`src/learn/course.ts` turns the names back into lessons for the mentor's page.
+
+What follows from that:
+
+- Passes a class already holds still count. An old lesson counts toward the new ones listed in `was`.
+- A student who passed only the old lesson behind a `sendAs` name shows as having done the new one.
+- Lesson 4 has no old lesson to borrow from, so a class cannot count it. The class page says so.
+
+To send the new names instead, the database would have to accept them. That change is written down in
+`supabase/migrations/0003_course_lessons.sql` and has **not been run**. After running it, `sendAs`
+could go, and `passedFromClass` would have to read both kinds of name.

@@ -1,0 +1,66 @@
+{
+  "name": "BIOBUZZ",
+  "season": "2026-2027",
+  "source": "https://ftc-resources.firstinspires.org/ftc/game/manual",
+  "manualVersion": "TU14",
+  "checkedOn": "2026-12-22",
+  "note": "Names and numbers come from sections 8 to 10 of the official manual. Everything under 'simplified' is our own choice for the practice simulator, not a rule of the game.",
+  "match": { "autoSeconds": 30, "gapSeconds": 8, "driverSeconds": 120, "flowerOpensAtSecondsLeft": 60, "robotsPerAlliance": 2 },
+  "pieces": {
+    "pollen": { "count": 40, "diameterCm": 7.1, "perRobotAtStart": 4 },
+    "nectar": { "countPerAlliance": 8, "diameterCm": 9.1, "startInCell": 3, "startInAllianceArea": 5 },
+    "maxHeldByRobot": 4
+  },
+  "points": {
+    "auto": { "leave": 3, "park": 5, "hiveTip": 20 },
+    "driver": { "park": 5, "hiveTip": 20, "leftInRaisedCell": 2, "lowestNectarInFlower": 5, "pieceInOwnedFlower": 2, "pieceInGarden": 1 }
+  },
+  "aprilTags": { "redFar": [30, 31, 32, 33], "redAudience": [34, 35, 36, 37], "blueAudience": [38, 39, 40, 41], "blueFar": [42, 43, 44, 45] },
+  "field": {
+    "sizeCm": 365.76,
+    "insideCm": { "lo": 3.35, "hi": 362.41 },
+    "measured": "Positions and sizes were measured on 2026-12-22 from the official field CAD, https://ftc-resources.firstinspires.org/ftc/field/field-cad-step. sizeCm is the outside of the walls; robots drive between the two insideCm lines.",
+    "tiles": 6,
+    "axes": "Centimetres. (0, 0) is the corner nearest the audience on the red side. x runs from red to blue, y runs away from the audience.",
+    "loadingZones": {
+      "red": { "x0": 3.35, "y0": 243.6, "x1": 32.75, "y1": 301.25 },
+      "blue": { "x0": 333.0, "y0": 64.5, "x1": 362.41, "y1": 122.15 }
+    },
+    "gardens": {
+      "red": { "x0": 4.9, "y0": 4.8, "x1": 62.5, "y1": 10.0 },
+      "blue": { "x0": 303.3, "y0": 355.8, "x1": 360.9, "y1": 361.0 }
+    },
+    "flowers": [
+      { "id": "redSide", "x": 10.08, "y": 123.48 },
+      { "id": "audience", "x": 242.28, "y": 10.08 },
+      { "id": "blueSide", "x": 355.68, "y": 242.28 },
+      { "id": "far", "x": 123.48, "y": 355.68 }
+    ],
+    "flower": { "topHeightCm": 54.6, "topOpeningCm": 10.15, "retrievalHeightCm": 9.0, "radiusCm": 6.1 },
+    "hive": {
+      "centreX": 182.88, "centreY": 182.88,
+      "frameWidthCm": 125.65, "frameDepthCm": 98.95,
+      "pivotHeightCm": 111.65, "betweenHivesCm": 64.75,
+      "tiltDeg": 30, "lengthCm": 109.0,
+      "cell": { "widthCm": 50.8, "heightCm": 35.6, "depthCm": 30.58 },
+      "openingBottomCm": 135.9, "openingTopCm": 166.6,
+      "raisedAtStart": { "red": "audience", "blue": "far" }
+    }
+  },
+  "hiveTest": {
+    "source": "https://ftc-resources.firstinspires.org/ftc/archive/2027/field/eventfieldguide",
+    "document": "Event Field Setup Guide",
+    "section": "12.3",
+    "checkedOn": "2026-12-23",
+    "rows": [
+      { "nectar": 3, "pollen": 3, "tips": true },
+      { "nectar": 3, "pollen": 2, "tips": false },
+      { "nectar": 0, "pollen": 8, "tips": true },
+      { "nectar": 0, "pollen": 7, "tips": false }
+    ]
+  },
+  "simplified": {
+    "tipWeight": { "pollen": 1, "nectar": 1.8, "tipsAt": 8 },
+    "why": "A HIVE tips by weight. Section 12.3 of the official Event Field Setup Guide gives four test amounts, listed under hiveTest. The three weights here are our own estimate, picked to match all four. The official guide does not give weights."
+  }
+}

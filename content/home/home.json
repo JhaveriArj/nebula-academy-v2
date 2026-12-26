@@ -1,0 +1,97 @@
+{
+  "title": "Learn the code that runs a real robot",
+  "sub": "Free, and made for beginners. This is Nebula. You two write real Java, one line at a time.",
+  "start": "Start lesson 1",
+  "startShort": "Start",
+  "resume": "Carry on",
+  "hint": "Or scroll, and drive.",
+  "parts": [
+    "Make it move",
+    "Make it reliable",
+    "Make it decide",
+    "Make it drive",
+    "Make it tidy",
+    "Make it real"
+  ],
+  "stops": [
+    {
+      "place": "Workshop",
+      "title": "One line turns a wheel",
+      "says": "Nebula types a line and the right wheels turn. One more line, and the left wheels join in.",
+      "lines": [
+        { "code": "rightDrive.setPower(0.5);", "on": [0.4, 1.02] },
+        { "code": "leftDrive.setPower(0.5);", "on": [0.59, 1.02] }
+      ],
+      "picture": "run-1"
+    },
+    {
+      "place": "Launch bay",
+      "title": "One step, then the next",
+      "says": "The robot does your lines from top to bottom. The same lines in the same order give the same drive, every time.",
+      "lines": [
+        { "code": "leftDrive.setPower(0.5);", "on": [1.17, 1.21] },
+        { "code": "rightDrive.setPower(0.5);", "on": [1.185, 1.225] },
+        { "code": "sleep(1500);", "on": [1.21, 1.58] },
+        { "code": "leftDrive.setPower(-0.5);", "on": [1.585, 1.63] },
+        { "code": "sleep(400);", "on": [1.615, 1.72] },
+        { "code": "leftDrive.setPower(0);", "on": [1.72, 1.83] },
+        { "code": "rightDrive.setPower(0);", "on": [1.735, 1.83] }
+      ],
+      "picture": "run-2"
+    },
+    {
+      "place": "Crater edge",
+      "title": "Look, then decide",
+      "says": "A sensor measures the ground ahead. When the ground drops away, your code stops the robot.",
+      "lines": [
+        { "code": "while (ground < 50) {", "on": [2.03, 2.52] },
+        { "code": "  leftDrive.setPower(0.3);", "on": [2.03, 2.52] },
+        { "code": "  rightDrive.setPower(0.3);", "on": [2.03, 2.52] },
+        { "code": "  ground = distanceSensor.getDistance(DistanceUnit.CM);", "on": [2.03, 2.52] },
+        { "code": "}", "on": [9, 9] },
+        { "code": "leftDrive.setPower(0);", "on": [2.52, 2.7] },
+        { "code": "rightDrive.setPower(0);", "on": [2.52, 2.7] }
+      ],
+      "picture": "run-3"
+    },
+    {
+      "place": "Asteroid yard",
+      "title": "Now you hold the sticks",
+      "says": "Your code reads the stick many times a second. Push it sideways and the robot slides between the rocks.",
+      "lines": [
+        { "code": "double forward = -gamepad1.left_stick_y;", "on": [3.12, 3.76] },
+        { "code": "double sideways = gamepad1.left_stick_x;", "on": [3.34, 3.85] },
+        { "code": "frontLeft.setPower(forward + sideways);", "on": [3.12, 3.85] },
+        { "code": "frontRight.setPower(forward - sideways);", "on": [3.12, 3.85] }
+      ],
+      "picture": "run-4"
+    },
+    {
+      "place": "Control room",
+      "title": "Give each job a name",
+      "says": "Loose lines are hard to read. Sort them into named groups, and three short lines run every machine.",
+      "lines": [
+        { "code": "driveForward();", "on": [4.62, 4.95] },
+        { "code": "pickUp();", "on": [4.64, 4.95] },
+        { "code": "launch();", "on": [4.66, 4.95] }
+      ],
+      "picture": "run-5"
+    },
+    {
+      "place": "Arena",
+      "title": "Press a button. Launch.",
+      "says": "Fill the raised side of the HIVE and it tips. That scores points in this season's game.",
+      "lines": [
+        { "code": "if (gamepad1.a) {", "on": [5.22, 5.48] },
+        { "code": "  launch();", "on": [5.22, 5.48] },
+        { "code": "}", "on": [9, 9] }
+      ],
+      "picture": "run-6"
+    }
+  ],
+  "end": {
+    "title": "Your turn",
+    "says": "Write the first line in lesson 1, or drive the robot in this arena right now.",
+    "drive": "Drive now"
+  }
+}
