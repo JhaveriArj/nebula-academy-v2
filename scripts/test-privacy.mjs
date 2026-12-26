@@ -24,6 +24,8 @@ async function serve() {
   delete headers['Strict-Transport-Security']; // For https only.
   server = createServer((req, res) => {
     const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    // Vercel does this too (cleanUrls in vercel.json), and it matters to the booth's offline copy.
+    if (path.endsWith('/index.html')) { res.writeHead(308, { ...headers, Location: path.slice(0, -10) }); res.end(); return; }
     const file = join('dist', normalize(path.startsWith(base) ? path.slice(base.length) || 'index.html' : '-'));
     if (!file.startsWith('dist') || !existsSync(file) || !extname(file)) { res.writeHead(404, headers); res.end(); return; }
     res.writeHead(200, { ...headers, 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream' });
