@@ -2,7 +2,6 @@ import words from '../../../content/arena/arena.json';
 import { BATTLE, type Battle, type Fighter, type Power } from '../../sim/arena/battle';
 import type { Alliance } from '../../sim/biobuzz';
 import { el } from '../dom';
-import type { Counts } from './menu';
 
 /* The words of Battle: its rules, what happens as it plays, and the results. */
 
@@ -16,31 +15,6 @@ export const isFun = (): HTMLElement => el('p', { class: 'arena-fun', text: say.
 export function battleIntro(picks: HTMLElement): HTMLElement {
   return el('div', {}, isFun(), el('ul', { class: 'battle-rules' }, ...say.rules.map((t) => el('li', { text: numbers(t) }))), picks,
     el('h3', { text: 'Power-ups, and how to beat them' }), el('dl', { class: 'battle-powers' }, ...say.powers.map((p) => el('div', {}, el('dt', { 'data-power': p.id, text: p.name }), el('dd', {}, `${p.does} `, el('span', { text: p.counter }))))));
-}
-
-/** A number that has a name in a program, as `double turnSpeed = 0.55;`. */
-export const numberIn = (source: string, name: string): number | null => { const m = new RegExp(`\\bdouble\\s+${name}\\s*=\\s*(\\d*\\.?\\d+)\\s*;`).exec(source); return m ? Number(m[1]) : null; };
-
-/** One number in the player's own Java that is worth changing, from what it is now. */
-export function battleTip(c: Counts, me: Fighter, source: string, won = true, before = ''): string | null {
-  const n = (k: keyof Counts['misses']) => c.misses[k] ?? 0, missed = Object.values(c.misses).reduce((a, b) => a + (b ?? 0), 0);
-  /** Only when the program has that number, and the next one along still makes sense. */
-  const change = (text: string, name: string, by: number, more = {}): string | null => {
-    const now = numberIn(source, name), next = now === null ? 0 : Math.round((now + by) * 100) / 100;
-    return now === null || next < 0.2 || next > (name === 'extraThrow' ? 1.4 : 1) ? null : numbers(text, { now, try: next, ...more });
-  };
-  const far = n('fast'), short = n('slow') + n('close'), side = n('left') + n('right') + n('side'), { tips } = say;
-  const all = [
-    missed >= 3 && far > short && far >= side && change(tips.fast, 'extraThrow', -0.03),
-    missed >= 3 && short > far && short >= side && change(tips.slow, 'extraThrow', 0.03),
-    missed >= 3 && side > 0 && change(tips.turn, 'turnSpeed', -0.1),
-    me.stunned > 0 && change(tips.stunned, 'slowSpeed', 0.15, { n: me.stunned === 1 ? '1 time' : `${me.stunned} times` }),
-    (c.launched < 14 || !won) && change(tips.few, 'turnSpeed', 0.1, { n: c.launched }),
-    change(won ? tips.good : tips.other, 'driveSpeed', -0.1), change(won ? tips.good : tips.other, 'driveSpeed', 0.1),
-    change(tips.slower, 'slowSpeed', -0.1),
-  ].filter((t): t is string => !!t);
-  // Never the same one two rounds in a row, when there is another.
-  return all.find((t) => t !== before) ?? all[0] ?? null;
 }
 
 export function battleTable(b: Battle): HTMLElement {

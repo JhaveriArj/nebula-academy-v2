@@ -64,7 +64,7 @@ const FIGHT: Record<Level, { every: number; far: number }> = { easy: { every: 16
 export function makeRival(skill: Skill, seed = 11, role: Partner | 'battle' | 'guard' = 'own'): (a: Arena, me: Robot) => Ask {
   const chance = chancer(1 + (seed * 7919) % 2147483646);
   let job: Job = 'shoot', target: Ball | null = null, since = 0, wait = -1, aimOff = 0, speedOff = 1;
-  let stuck = 0, backOff = 0, veer = 1, /** Which way a tank robot was driving, and the way back out. */ push0 = 1, out1 = -1, stuckAt: Spot | null = null, ease = { f: 0, r: 0, t: 0 }, launches = 0, spin = 1900, spunAt: Spot | null = null, flee = 0, opened = 0;
+  let stuck = 0, backOff = 0, veer = 1, /** Which way a tank robot was driving, and the way back out. */ push0 = 1, out1 = -1, stuckAt: Spot | null = null, ease = { f: 0, r: 0, t: 0 }, launches = 0, spin = 1900, spunAt: Spot | null = null, flee = 0, opened = 0, refill = false, /** Where it last got anywhere, and for how long it has not. */ held0: Spot = { x: 9, z: 9 }, heldS = 0;
   let from: Phase = 'driver';
   /** Balls it could not get, and FLOWERS it gave up on, and when to try them again. */
   const left = new Map<Ball | number, number>();
@@ -164,12 +164,14 @@ export function makeRival(skill: Skill, seed = 11, role: Partner | 'battle' | 'g
       const n = mine.flower;
       if (n === null) { goal = me; opened = 0; } else {
         ({ goal, face, slow } = upTo(me, n));
-        arm = gap(me, FLOWERS[n]!) < 1.1 || opened > 0 ? 1 : 0;
+        // The claw takes a ball only on the way up, so after one is placed the arm goes down for the next.
+        if (me.arm < 0.02) refill = false; else if (!me.claw && !opened && me.arm > 0.28) refill = true;
+        arm = (gap(me, FLOWERS[n]!) < 1.1 && !refill) || opened > 0 ? 1 : 0;
         // Wait for the arm a step away, then roll up to the FLOWER and let go.
         if (me.arm < 0.98 && !opened) goal = atFlower(me, n, 0.12);
         const at = a.clawAt(me), f = FLOWERS[n]!;
         if (opened > 0) { opened += dt; open = true; if (opened > 0.7) { opened = 0; mine.flower = null; since = 0; arm = 0; } }
-        else if (me.arm > 0.98 && gap(at, f) < 0.016 + skill.shake * 0.05 && Math.hypot(me.vx, me.vz) < 0.05) { open = true; opened = dt; }
+        else if (me.claw && me.arm > 0.98 && gap(at, f) < 0.016 + skill.shake * 0.05 && Math.hypot(me.vx, me.vz) < 0.05) { open = true; opened = dt; }
         else if (since > 9) { left.set(n, a.timeS + 10); mine.flower = null; since = 0; }
       }
     } else if (job === 'park') {
@@ -199,6 +201,9 @@ export function makeRival(skill: Skill, seed = 11, role: Partner | 'battle' | 'g
     // Pinning somebody is a foul. Back right away until the count is over.
     const pin = ref.pinLeft(me.n), held = ref.pinned(me.n) === null ? null : a.robots[ref.pinned(me.n)!]!;
     if (pin !== null && pin < 2.7 && held) flee = 3.2;
+    // The count is over, so there is nobody left to back away from.
+    if (!held) flee = 0;
+    if ((job === 'guard' || job === 'collect') && goal !== me && inFrame(goal)) goal = beside(goal);
     const via = around(me, goal, phase === 'auto' ? out : 0);
     let dx = via.x - me.x, dz = via.z - me.z;
     const far = Math.hypot(dx, dz) || 1, last = via === goal;
@@ -217,6 +222,9 @@ export function makeRival(skill: Skill, seed = 11, role: Partner | 'battle' | 'g
     if (flee > 0 && held) { flee -= dt; [dx, dz] = clearWay(me, held, others); pace = gap(held, me) < 1.25 ? Math.max(0.7, skill.drive) : 0; }
     // Something is in the way. Back off a little and come at it from the side.
     stuck = pace > 0.1 && Math.hypot(me.vx, me.vz) < 0.05 && (far > 0.12 || flee > 0) ? stuck + dt : 0;
+    // Somebody stands in the lane. Waiting does not help, so back out and try another way.
+    if (job !== 'shoot' || goal === me || far < 0.2 || gap(held0, me) > 0.2) { held0 = { x: me.x, z: me.z }; heldS = 0; } else heldS += dt;
+    if (heldS > 3.5 + skill.think * 2) { heldS = 0; stuck = 9; }
     if (stuck > (job === 'rob' || job === 'plant' ? 1.6 : 0.7)) { stuck = 0; backOff = 0.6; veer = -veer; out1 = stuckAt && gap(stuckAt, me) < 0.05 ? -out1 : push0 < 0 ? 1 : -1; stuckAt = { x: me.x, z: me.z }; if (target) left.set(target, a.timeS + 15); if (mine.flower !== null && !opened) left.set(mine.flower, a.timeS + 6); target = null; mine.stand = null; if (!opened) mine.flower = null; }
     if (backOff > 0) { backOff -= dt; [dx, dz] = [-dx + veer * dz, -dz - veer * dx]; pace = Math.max(0.35, skill.drive * 0.7); }
     if (flee <= 0 && (goal === me || (last && far < near && (job === 'shoot' || job === 'park' || job === 'guard')))) pace = 0;
@@ -275,11 +283,15 @@ function clearWay(me: Robot, from: Spot, others: readonly Robot[]): [x: number, 
 
 const underFrame = (x: number, z: number) => Math.abs(x) < HIVE.foot.x + 0.12 && Math.abs(z) < HIVE.foot.halfZ + 0.05;
 
+/** The frame, grown by half a robot turned a little. */
+const FRAME = { x: HIVE.foot.x + 0.28, z: HIVE.foot.halfZ + 0.28 };
+const inFrame = (p: Spot) => Math.abs(p.x) < FRAME.x && Math.abs(p.z) < FRAME.z;
+/** The nearest place beside the frame where a robot fits. */
+const beside = (p: Spot): Spot => (FRAME.x - Math.abs(p.x) < FRAME.z - Math.abs(p.z) ? { x: (Math.sign(p.x) || 1) * (FRAME.x + 0.01), z: p.z } : { x: p.x, z: (Math.sign(p.z) || 1) * (FRAME.z + 0.01) });
+
 /** A straight line to the goal, or the corner of the frame to go round first. `only` keeps it on one side of the field. */
 function around(me: Robot, goal: Spot, only: number): Spot {
-  // The frame, grown by half a robot turned a little.
-  const block = { x: HIVE.foot.x + 0.28, z: HIVE.foot.halfZ + 0.28 };
-  const crosses = (x0: number, z0: number, x1: number, z1: number): boolean => {
+  const crosses = (x0: number, z0: number, x1: number, z1: number, block: Spot = FRAME): boolean => {
     for (let i = 1; i <= 24; i++) {
       const k = i / 24;
       if (Math.abs(x0 + (x1 - x0) * k) < block.x && Math.abs(z0 + (z1 - z0) * k) < block.z) return true;
@@ -288,6 +300,8 @@ function around(me: Robot, goal: Spot, only: number): Spot {
   };
   // Pushed in between the feet of the HIVE: the two ends are open, so go out by the nearer one.
   if (Math.abs(me.x) < HIVE.foot.x && Math.abs(me.z) < HIVE.foot.halfZ) return { x: 0, z: (Math.sign(me.z) || 1) * CORNER.z };
+  // Beside the feet, with the frame between it and the goal: straight out, then round.
+  if (inFrame(me) && !inFrame(goal) && crosses(me.x, me.z, goal.x, goal.z, { x: HIVE.foot.x + 0.1, z: HIVE.foot.halfZ + 0.1 })) return Math.abs(me.x) < HIVE.foot.x ? { x: me.x, z: Math.sign(me.z) * CORNER.z } : { x: Math.sign(me.x) * CORNER.x, z: me.z };
   if (!crosses(me.x, me.z, goal.x, goal.z)) return goal;
   let best = goal, least = Infinity;
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {

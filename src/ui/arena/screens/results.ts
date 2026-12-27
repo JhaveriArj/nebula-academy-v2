@@ -34,7 +34,7 @@ export function matchResults(c: Ctx, on: { plan: Plan; back: () => void; again?:
   const rows = lines.map((l) => el('tr', {}, el('th', { scope: 'row', text: l.name }), cell('red'), cell('blue')));
   const total = el('tr', { class: 'is-total' }, el('th', { scope: 'row', text: 'Total' }), cell('red'), cell('blue')), points = el('tr', { class: 'is-rank' }, el('th', { scope: 'row', text: 'Ranking points' }), cell('red'), cell('blue'));
   const head = el('h1', { text: 'Match over' }), after = el('div', { class: 'after', hidden: true });
-  const table = el('table', { class: 'scores' }, el('thead', {}, el('tr', {}, el('th'), el('th', { scope: 'col', class: 'is-red', text: 'Red' }), el('th', { scope: 'col', class: 'is-blue', text: 'Blue' }))), el('tbody', {}, ...rows, total, points));
+  const table = el('table', { class: 'scores' }, el('thead', {}, el('tr', {}, el('th'), el('th', { scope: 'col', class: 'is-red', text: 'Red' }), el('th', { scope: 'col', class: 'is-blue', text: 'Blue' }))), el('tbody', {}, ...rows, total, alone ? null : points));
   const skip = button('Show it all', () => finish());
   const sheet = c.sheet('results', 'Match results', head, table, el('div', { class: 'row' }, skip), after);
   let shown = 0, timer = 0, sum = { red: 0, blue: 0 };

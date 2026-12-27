@@ -3,7 +3,6 @@ import words from '../content/arena/arena.json';
 import { BATTLE, FIGHTERS, PADS, POWERS, type Power } from '../src/sim/arena/battle';
 import { type Make } from '../src/sim/arena/builds';
 import type { R } from '../src/sim/arena/hive';
-import { battleTip } from '../src/ui/arena/battleCard';
 import { makeRival, SKILLS } from '../src/sim/arena/rival';
 import { Round, setupFor } from '../src/sim/arena/rounds';
 import { Arena, loadPhysics, type Setup } from '../src/sim/arena/world';
@@ -86,27 +85,6 @@ describe('Battle: points', () => {
     expect(a.battle!.red.points).toBe(BATTLE.ball * BATTLE.megaTimes);
   });
   it('says it is not the FTC game', () => { expect(words.battle.fun).toBe('Arcade is for fun. These are not FTC rules.'); expect(words.modes.find((m) => m.id === 'battle')!.says).toContain(words.battle.fun); });
-});
-
-describe('Battle: the tip after a round', () => {
-  const me = { stunned: 0 } as Parameters<typeof battleTip>[1], java = 'double driveSpeed = 1.0;\n double turnSpeed = 0.55;\n double slowSpeed = 0.35;\n double extraThrow = 1.07;';
-  const tip = (misses: object, launched = 20, more = {}, source = java) => battleTip({ launched, misses } as Parameters<typeof battleTip>[0], { ...me, ...more }, source);
-  it('starts from the number that is in the player’s program now', () => {
-    expect(tip({ fast: 4 })).toContain('extraThrow is 1.07. Try 1.04');
-    expect(tip({ slow: 4 }, 20, {}, java.replace('1.07', '1.01'))).toContain('extraThrow is 1.01. Try 1.04');
-    expect(tip({ left: 4 })).toContain('turnSpeed is 0.55. Try 0.45');
-    expect(tip({}, 20, { stunned: 2 })).toContain('stunned 2 times');
-    expect(tip({}, 20, { stunned: 2 })).toContain('slowSpeed is 0.35. Try 0.5');
-    expect(tip({}, 5)).toContain('turnSpeed is 0.55. Try 0.65');
-    expect(tip({})).toContain('driveSpeed is 1. Try 0.9');
-  });
-  it('does not say the same thing twice in a row, or that you drove well when you lost', () => {
-    const say = (won: boolean, before = '') => battleTip({ launched: 20, misses: {} } as Parameters<typeof battleTip>[0], me, java, won, before)!;
-    expect(say(false)).not.toContain('driving well');
-    expect(say(false, say(false))).not.toBe(say(false));
-    expect(say(true, say(true))).not.toBe(say(true));
-  });
-  it('says nothing about a number that is not there', () => { expect(tip({ fast: 4 }, 20, {}, 'double power = 0.5;')).toBeNull(); });
 });
 
 /* 300 computer battles are run by hand before a change to TUNE. BATTLES=300 npx vitest run tests/battle.test.ts */

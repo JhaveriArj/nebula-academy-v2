@@ -911,16 +911,6 @@
       "launch": "Each ball is {ball} points, and a TIP is {tip} more.",
       "tipping": "Use this time to get more balls.",
       "double": "Double points now. Launch everything you have."
-    },
-    "tips": {
-      "fast": "Your misses went too far. Your extraThrow is {now}. Try {try}.",
-      "slow": "Your misses fell short. Your extraThrow is {now}. Try {try}.",
-      "turn": "Your misses went to the side. Your turnSpeed is {now}. Try {try}, and aiming gets easier.",
-      "stunned": "You got stunned {n}. Your slowSpeed is {now}. Try {try}, so you can get away while you aim.",
-      "few": "You launched {n} balls. Your turnSpeed is {now}. Try {try} to get to the next ball sooner.",
-      "good": "You are driving well. Your driveSpeed is {now}. Try {try} and see if you score more.",
-      "other": "Your driveSpeed is {now}. Try {try} and see if you pick up more balls.",
-      "slower": "Your slowSpeed is {now}. Try {try}. Then hold the slow button to stop on a ball."
     }
   },
   "styles": [

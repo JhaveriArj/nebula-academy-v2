@@ -75,7 +75,7 @@ describe('whole matches', () => {
     const s = setupFor('full', { make: MAKES[Math.floor(seed / 3) % 3]!, make2: 'quick', level, seed, partner: (['own', 'collect', 'flowers'] as const)[(seed >> 1) % 3]! });
     const a = new Arena(R, { ...s, seed, people: [...s.people ?? [], makePerson('red', skill, seed + 5000)] }), round = new Round('full');
     a.me.mind = makeRival(skill, seed * 10 + 9);
-    const stuck = a.robots.map(() => 0);
+    const stuck = a.robots.map(() => 0), rest = a.robots.map((r) => ({ x: r.x, z: r.z, s: 0 }));
     let settle = 0;
     for (let i = 0; i < 9000; i++) {
       a.tick(still, { intake: 0, feeder: 0, flywheel: 0 });
@@ -84,6 +84,10 @@ describe('whole matches', () => {
         stuck[n] = r.trying && Math.hypot(r.vx, r.vz) < 0.03 && Math.abs(r.turning) < 0.1 ? stuck[n]! + 0.02 : 0;
         if (stuck[n]! > 5) { wrong.push(`match ${seed}: robot ${n} stuck at ${r.x.toFixed(2)}, ${r.z.toFixed(2)}`); stuck[n] = -999; }
         if (!(Math.abs(r.x) < INNER && Math.abs(r.z) < INNER)) { wrong.push(`match ${seed}: robot ${n} out of the field`); r.x = 0; }
+        // A robot with balls to launch does not stand in one place, unless somebody holds it there.
+        const was = rest[n]!;
+        if (round.phase !== 'driver' || a.has(r) < 3 || Math.hypot(r.x - was.x, r.z - was.z) > 0.12) rest[n] = { x: r.x, z: r.z, s: 0 };
+        else if ((was.s += 0.02) > 25) { wrong.push(`match ${seed}: robot ${n} idle with ${a.has(r)} balls at ${r.x.toFixed(2)}, ${r.z.toFixed(2)}`); was.s = -999; }
         if (a.has(r) > 4) wrong.push(`match ${seed}: robot ${n} has ${a.has(r)} balls`);
       });
       if (!round.over) continue;

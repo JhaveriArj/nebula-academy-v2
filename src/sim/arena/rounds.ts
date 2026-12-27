@@ -179,9 +179,9 @@ function official(picks: Picks, spec: Spec, spec2: Spec): Everything {
   const free = PLACES.filter((p) => p !== place), beside: Place = place === 'near' ? 'corner' : place === 'corner' ? 'near' : free[0]!;
   const roles = style === 'offense' ? ['own', 'own'] as const : style === 'defense' ? ['guard', 'own'] as const : (['own', seed % 2 ? 'guard' : 'own'] as const);
   const mind = (l: Level, n: number, role: Partner | 'guard') => makeRival(SKILLS[l], seed * 10 + n, role);
-  // Your partner is steady at every level, so a harder level is harder.
+  // Your partner is as good as Medium, or as Hard on the two harder levels.
   const others: Entry[] = [];
-  if (size === 2) others.push(two === 'with' ? enter(spec2, side, beside) : crew ? enter(crew[0].spec, side, beside, mind(crew[0].level, 7, crew[0].role)) : enter(pick(2), side, beside, mind(level === 'expert' ? 'hard' : 'medium', 7, partner)));
+  if (size === 2) others.push(two === 'with' ? enter(spec2, side, beside) : crew ? enter(crew[0].spec, side, beside, mind(crew[0].level, 7, crew[0].role)) : enter(pick(2), side, beside, mind(level === 'hard' || level === 'expert' ? 'hard' : 'medium', 7, partner)));
   if (size >= 1) others.push(two === 'against' ? enter(spec2, them, 'corner') : crew ? enter(crew[1].spec, them, 'corner', mind(crew[1].level, 1, crew[1].role)) : enter(pick(0), them, 'corner', mind(level, 1, roles[0])));
   if (size === 2) others.push(crew ? enter(crew[2].spec, them, 'near', mind(crew[2].level, 2, crew[2].role)) : enter(pick(1), them, 'near', mind(level, 2, roles[1])));
   // The second player is always robot 1, so their program has the same seat in every match.

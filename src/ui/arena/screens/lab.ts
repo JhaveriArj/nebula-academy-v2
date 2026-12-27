@@ -176,15 +176,22 @@ export function createLab(c: Ctx): Lab {
   function saveMine(): void {
     const text = program(), kind = kindOf(text), wrong = c.stage.game[kind === 'auto' ? 'setAuto' : 'run'](text), old = arenaSaved().mine;
     if (wrong) { showError(wrong); return; }
-    const now = old.find((m) => `mine:${m.id}` === which), name = el('input', { type: 'text', maxlength: '24', value: now?.name ?? '', placeholder: kind === 'auto' ? 'My auto' : 'My driving' }) as HTMLInputElement;
-    c.ask('Save as my preset', el('label', { class: 'pick-list' }, el('span', { text: 'Name' }), name), { text: 'Save', main: true, go() {
-      const title = name.value.trim() || name.placeholder, same = old.find((m) => m.name === title && m.kind === kind), id = same?.id ?? `m${Date.now().toString(36)}`;
-      if (!same && old.length >= MOST_MINE) { say(`You have ${MOST_MINE} presets, which is as many as fit. Delete one to make room.`); return; }
-      saveArena({ mine: [...old.filter((m) => m.id !== id), { id, name: title, kind, code: text }] });
+    const now = old.find((m) => `mine:${m.id}` === which && m.kind === kind);
+    const put = (id: string, name: string) => {
+      saveArena({ mine: [...old.filter((m) => m.id !== id), { id, name, kind, code: text }] });
       loose.delete(which); which = `mine:${id}`; paint();
-      say(`Saved. Pick ${title} on the Play page, under ${kind === 'auto' ? 'First 30 seconds' : 'Driving'}.`);
-    } }, { text: 'Cancel' });
-    name.focus();
+      say(`Saved. Pick ${name} on the Play page, under ${kind === 'auto' ? 'First 30 seconds' : 'Driving'}.`);
+    };
+    // The site has no boxes to type in, so a preset gets a plain name and the next free number.
+    const fresh = () => {
+      if (old.length >= MOST_MINE) { say(`You have ${MOST_MINE} presets, which is as many as fit. Delete one to make room.`); return; }
+      const plain = kind === 'auto' ? 'My auto' : 'My driving';
+      let name = plain;
+      for (let n = 2; old.some((m) => m.name === name); n++) name = `${plain} ${n}`;
+      put(`m${Date.now().toString(36)}`, name);
+    };
+    if (now) c.ask('Save as my preset', `This program is ${now.name}.`, { text: `Replace ${now.name}`, main: true, go: () => put(now.id, now.name) }, { text: 'Save as a new one', go: fresh });
+    else fresh();
   }
   function putBack(): void {
     const old = program(), first = which.startsWith('mine:') ? saved() : fresh();
