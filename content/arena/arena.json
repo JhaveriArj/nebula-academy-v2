@@ -1,39 +1,29 @@
 {
   "modes": [
     {
-      "id": "first",
-      "front": true,
-      "name": "First drive",
-      "says": "One minute. Learn to drive, pick up and launch by doing it."
-    },
-    {
-      "id": "match",
-      "front": true,
-      "name": "Quick match",
-      "says": "Two minutes, one against one. Only TIPS, balls left in the HIVE and parking count."
+      "id": "full",
+      "name": "Match",
+      "says": "A whole match with FLOWERS, NECTAR, GARDENS, fouls and ranking points."
     },
     {
       "id": "battle",
-      "front": true,
-      "name": "Battle",
-      "says": "Two robots, 90 seconds, best of three. Launch, ram and grab power-ups. Battle is for fun. These are not FTC rules.",
-      "next": ""
+      "name": "Arcade",
+      "says": "Two robots, 90 seconds, best of three. Launch, ram and grab power-ups. Battle is for fun. These are not FTC rules."
     },
     {
-      "id": "full",
-      "name": "Official match",
-      "says": "Two against two, with everything: FLOWERS, NECTAR, GARDENS, fouls and ranking points.",
-      "front": true
+      "id": "battle2",
+      "name": "Arcade for two",
+      "says": "The same game, against a friend on this computer."
     },
     {
       "id": "free",
       "name": "Free drive",
-      "says": "No clock. Drive, launch and try things."
+      "says": "No clock. FLOWERS are open and you can send in NECTAR, so you can try everything."
     },
     {
-      "id": "cup",
-      "name": "The Cup",
-      "says": "Win three matches in a row. The computer drives better each time."
+      "id": "first",
+      "name": "Learn to drive",
+      "says": "About one minute. Learn to drive, pick up and launch by doing it."
     },
     {
       "id": "rush",
@@ -43,24 +33,8 @@
     },
     {
       "id": "auto",
-      "name": "Auto only",
-      "says": "Your Java drives for 30 seconds, alone on the field. Change the code and beat your score."
-    },
-    {
-      "id": "versus",
-      "name": "Two players: red or blue",
-      "says": "Two people, one computer. You drive red. Your friend drives blue."
-    },
-    {
-      "id": "battle2",
-      "name": "Battle for two",
-      "says": "The same Battle, against a friend on this computer. Share the keyboard, use two controllers, or one of each.",
-      "next": ""
-    },
-    {
-      "id": "together",
-      "name": "Two players: same side",
-      "says": "Two people, one computer. Both of you drive red. The computer has two blue robots."
+      "name": "Auto path",
+      "says": "Your auto drives for 30 seconds, alone on the field. Pick another one or change its Java, and beat your score."
     }
   ],
   "drills": [
@@ -77,20 +51,21 @@
     },
     {
       "id": "gates",
-      "name": "Gates",
-      "says": "Go through 6 gates in order.",
-      "next": "Drive through the orange gate",
+      "name": "Driving accuracy",
+      "says": "Drive through 6 pairs of cones in order. Touching a cone adds 1 second.",
+      "next": "Drive between the orange cones",
       "medals": {
         "gold": 7.5,
         "silver": 12,
         "bronze": 28
-      }
+      },
+      "main": true
     },
     {
       "id": "slide",
       "name": "Slide",
-      "says": "Go through 5 gates sideways. Keep the front of the robot facing the HIVE.",
-      "next": "Slide through the orange gate. Do not turn.",
+      "says": "Go through 5 pairs of cones sideways. Keep the front of the robot facing the HIVE.",
+      "next": "Slide between the orange cones. Do not turn.",
       "medals": {
         "gold": 4,
         "silver": 7,
@@ -100,8 +75,8 @@
     {
       "id": "rings",
       "name": "Stop on the spot",
-      "says": "Stop inside 4 green rings. Slow down before you get there.",
-      "next": "Stop inside the green ring",
+      "says": "Stop on 4 tape squares. Slow down before you get there.",
+      "next": "Stop on the tape square",
       "medals": {
         "gold": 9,
         "silver": 14,
@@ -111,8 +86,8 @@
     {
       "id": "lights",
       "name": "Turn and face it",
-      "says": "Turn to face 5 orange posts. You do not need to drive.",
-      "next": "Turn until you face the orange post",
+      "says": "Turn to face a tall cone, 5 times. You do not need to drive.",
+      "next": "Turn until you face the tall cone",
       "medals": {
         "gold": 6,
         "silver": 10,
@@ -122,8 +97,8 @@
     {
       "id": "tip",
       "name": "Quick TIP",
-      "says": "You have 3 balls. Back up to the ring and tip the HIVE.",
-      "next": "",
+      "says": "You have 3 balls. Back up a little and tip the HIVE.",
+      "next": "Back up a little, then hold {launch}",
       "medals": {
         "gold": 4,
         "silver": 7,
@@ -134,7 +109,7 @@
       "id": "shots",
       "name": "3 in a row",
       "says": "You start on the wrong side. Drive round, then launch 3 in a row without a miss.",
-      "next": "",
+      "next": "Drive to the raised side. Then hold {launch}",
       "medals": {
         "gold": 6,
         "silver": 11,
@@ -145,7 +120,7 @@
       "id": "flower",
       "name": "Take from a FLOWER",
       "says": "A FLOWER is a green tube of balls at the wall. Push your pick-up against one and take 4.",
-      "next": "Push your front against the FLOWER with the orange post",
+      "next": "Push your front against the FLOWER with the tall cone",
       "medals": {
         "gold": 4,
         "silver": 8,
@@ -187,42 +162,124 @@
     },
     {
       "id": "moving",
-      "name": "On the move",
+      "name": "Shooting on the move",
       "says": "Launch 2 balls in while the robot is sliding. Go slowly, or they miss.",
       "next": "Hold {slow}, slide sideways, and hold {launch}",
       "medals": {
         "gold": 4,
         "silver": 10,
         "bronze": 30
-      }
+      },
+      "main": true
     },
     {
       "id": "twice",
       "name": "TIP it twice",
       "says": "The second TIP needs about 8 balls, on the other side. That is two trips.",
-      "next": "",
+      "next": "Tip the HIVE, get 4 more balls, and tip it again",
       "medals": {
         "gold": 35,
         "silver": 55,
         "bronze": 110
       }
+    },
+    {
+      "id": "cycle",
+      "main": true,
+      "name": "Cycle time",
+      "says": "Pick up 4 balls and launch them all. Do 3 trips as fast as you can.",
+      "next": "Pick up 4 balls, then launch them all",
+      "medals": {
+        "gold": 45,
+        "silver": 65,
+        "bronze": 120
+      }
+    },
+    {
+      "id": "spots",
+      "main": true,
+      "name": "Shooting from spots",
+      "says": "Score from 3 tape squares, one after the other. Each is farther along the field.",
+      "next": "Stop on the tape square, then hold {launch}",
+      "medals": {
+        "gold": 14,
+        "silver": 22,
+        "bronze": 50
+      }
+    },
+    {
+      "id": "defense",
+      "main": true,
+      "name": "Against defense",
+      "says": "Score 6 balls while a blue robot gets in your way.",
+      "next": "Get past the blue robot and score",
+      "medals": {
+        "gold": 30,
+        "silver": 45,
+        "bronze": 90
+      }
+    },
+    {
+      "id": "endgame",
+      "main": true,
+      "name": "FLOWER endgame",
+      "says": "The last 60 seconds of a match. FLOWERS are open and all your NECTAR is unlocked. Score as many points as you can.",
+      "next": "Take NECTAR to a FLOWER. Launch when you can.",
+      "medals": {
+        "gold": 60,
+        "silver": 40,
+        "bronze": 20
+      }
     }
   ],
   "robots": [
     {
-      "id": "quick",
-      "name": "Comet",
-      "says": "Quick and light. It zips about, but heavy robots push it around."
+      "id": "starter",
+      "name": "Sprout",
+      "role": "Starter bot",
+      "says": "A plain robot like many teams build first. It does everything, and nothing fast."
     },
     {
-      "id": "steady",
-      "name": "Anvil",
-      "says": "Strong and steady. It is slower, it feeds balls faster, and it is hard to push."
+      "id": "quick",
+      "name": "Comet",
+      "role": "Fast collector",
+      "says": "Light, with a wide pick-up. It zips about, but heavy robots push it around."
     },
     {
       "id": "turret",
       "name": "Orbit",
+      "role": "Turret",
       "says": "Its launcher turns by itself, so you can launch while facing any way."
+    },
+    {
+      "id": "dual",
+      "name": "Gemini",
+      "role": "Dual launcher",
+      "says": "Launches two balls at once, side by side. It aims a little less well."
+    },
+    {
+      "id": "flower",
+      "name": "Trellis",
+      "role": "FLOWER specialist",
+      "says": "A fast lift for putting NECTAR in FLOWERS. Its launcher is a simple one."
+    },
+    {
+      "id": "steady",
+      "name": "Anvil",
+      "role": "Defender",
+      "says": "The heaviest one. It is slower and very hard to push."
+    },
+    {
+      "id": "tank",
+      "name": "Badger",
+      "role": "Tank drive",
+      "says": "Six grippy wheels. It cannot slide sideways, and it wins pushing contests."
+    },
+    {
+      "id": "round",
+      "name": "Atlas",
+      "role": "All-rounder",
+      "says": "Good at every job, with a steady launcher and a fast lift."
     }
   ],
   "levels": [
@@ -237,46 +294,38 @@
     {
       "id": "hard",
       "name": "Hard"
+    },
+    {
+      "id": "expert",
+      "name": "Expert"
     }
   ],
   "steps": [
-    "{drive} to drive into the green ring",
+    "{drive} to drive onto the tape square",
     "{turn} until the robot faces the yellow balls",
     "{drive} to drive over the 3 yellow balls",
-    "{drive} to drive into the green ring by the HIVE",
+    "{drive} to drive onto the tape square by the HIVE",
     "Hold {launch} until the HIVE tips"
   ],
   "letGo": {
     "keys": "Good. Now let go of the key.",
     "sticks": "Good. Now let go."
   },
-  "holds": {
-    "side": "This end is down. Drive round to the green ring.",
-    "near": "Too close to go in. Back up to the green ring.",
-    "turn": "{turn} to turn. The launcher cannot reach behind the robot.",
-    "tipping": "Wait a moment. The HIVE is still tipping.",
-    "launch": "This throw would miss. Drive into the green ring."
-  },
   "first": {
     "title": "You can drive",
     "says": "You drove, picked up 3 balls and tipped the HIVE. A TIP is 20 points."
   },
-  "cup": [
-    "Match 1 of 3",
-    "Match 2 of 3",
-    "The final"
-  ],
   "coach": {
     "slow": {
-      "says": "Most misses fell short. Wait for the ring to turn green, then launch.",
+      "says": "Most misses fell short. Wait for the aiming line, then launch.",
       "drill": "shots"
     },
     "fast": {
-      "says": "Most misses went over. Launch from the green ring.",
+      "says": "Most misses went over. Launch from the raised side.",
       "drill": "shots"
     },
     "close": {
-      "says": "Most misses were too close. Back up to the green ring first.",
+      "says": "Most misses were too close. Back up to the raised side first.",
       "drill": "tip"
     },
     "left": {
@@ -292,7 +341,7 @@
       "drill": "shots"
     },
     "out": {
-      "says": "Most misses bounced out. Launch from a little closer to the green ring.",
+      "says": "Most misses bounced out. Launch from a little closer to the raised side.",
       "drill": "shots"
     },
     "none": {
@@ -324,13 +373,13 @@
   },
   "next": {
     "collect": "Drive over the yellow balls",
-    "side": "Drive round to the green ring",
-    "near": "Back up to the green ring",
+    "side": "Drive round to the raised side",
+    "near": "Back up to the raised side",
     "turn": "{turn} to turn. The launcher cannot reach behind the robot.",
     "launch": "Hold {launch} to launch",
     "tipping": "The HIVE is tipping",
-    "gates": "Drive through the orange gate",
-    "park": "Park for 5 points. Drive to the green ring",
+    "gates": "Drive between the orange cones",
+    "park": "Park for 5 points. Drive to the raised side",
     "parked": "Parked. Stay here",
     "nectar": "Pick up the red NECTAR",
     "toFlower": "Take the NECTAR to a FLOWER",
@@ -528,60 +577,222 @@
     }
   ],
   "autoLines": [
-    {"match": "double fast", "says": "The most power the robot drives with. 1.0 is everything. Faster saves time and is harder to stop."},
-    {"match": "double turnPower", "says": "The most power it turns with. Too much and it swings past the angle."},
-    {"match": "double extraThrow", "says": "Air slows a ball down, so the robot throws a little harder than the sum says. 1.07 is 7 percent more."},
-    {"match": "goToLaunch();", "says": "Runs the goToLaunch method below. The robot leaves the wall and stops where it can launch."},
-    {"match": "launch(-1);", "says": "Runs the launch method. -1 means the raised end of the HIVE is the one near you."},
-    {"match": "park();", "says": "Runs the park method. Touching the LOADING ZONE at the end of Auto is worth points."},
-    {"match": "void goToLaunch", "says": "Everything between these curly brackets is the way to the launching place."},
-    {"match": "if (up() > -0.6)", "says": "Only true when the robot began at the far end. Then it comes round the outside first."},
-    {"match": "if (left() > 0.6)", "says": "Asks which side of the field the robot is on, and picks the nearer place to launch from."},
-    {"match": "void park", "says": "The way to the LOADING ZONE. It goes round the outside, so it does not touch the HIVE."},
-    {"match": "driveTo(0.9, 1.4)", "says": "Drives to the LOADING ZONE. The first number is how far up the field and the second is how far left."},
-    {"match": "void sideFlower", "says": "The way to the FLOWER beside your wall, to collect the POLLEN at the bottom of it."},
-    {"match": "void farFlower", "says": "The way to the FLOWER at the far wall."},
-    {"match": "intake.setPower(1)", "says": "Starts the pick-up roller, so balls it touches go in."},
-    {"match": "double up()", "says": "A short name for the place up the field, so the lines above are easier to read."},
-    {"match": "double left()", "says": "A short name for the place across the field."},
-    {"match": "getPosX", "says": "Asks the position sensor how far up the field the robot is. 0 is the middle."},
-    {"match": "getPosY", "says": "Asks the position sensor how far left of the middle the robot is."},
-    {"match": "void driveTo", "says": "Turns to a place on the field, then drives there. x is up the field and y is to the left."},
-    {"match": "Math.atan2(y - left(), x - up())", "says": "Works out which way the place is, from how far up and how far left it is."},
-    {"match": "Math.hypot(x - up(), y - left())", "says": "Works out how far away the place is."},
-    {"match": "double last", "says": "Remembers the shortest distance so far, so the robot can tell when it has gone past."},
-    {"match": "while (opModeIsActive() && far > 0.03", "says": "Keeps going until the place is 3 centimetres away, or the robot has gone past it."},
-    {"match": "double power = Math.min(fast", "says": "Slows down as the place gets near, so the robot stops on it."},
-    {"match": "double bend", "says": "Steers. If the robot points a little off, one side goes faster until it points right."},
-    {"match": "wheels(power - bend, power + bend)", "says": "Drives forward, with one side a little faster when it has to steer."},
-    {"match": "void turnTo", "says": "Turns on the spot until the robot faces an angle. Left is plus and right is minus."},
-    {"match": "double miss = shortest", "says": "How far off the angle is now, in degrees."},
-    {"match": "double power = Math.min(turnPower", "says": "Turns slower as the angle gets near, so it does not swing past."},
-    {"match": "wheels(-power, power)", "says": "Left side back, right side forward. The robot turns left."},
-    {"match": "wheels(power, -power)", "says": "Left side forward, right side back. The robot turns right."},
-    {"match": "double shortest", "says": "Turning 350 degrees left and 10 degrees right end in the same place. This picks the short way."},
-    {"match": "void push", "says": "Pushes gently at a FLOWER and rocks, so stuck balls come loose, then backs away."},
-    {"match": "(int i = 0; i < 2; i++)", "says": "Does the lines inside two times."},
-    {"match": "wheels(0.45, 0.05)", "says": "The left side goes faster, so the front rocks to the right."},
-    {"match": "wheels(0.05, 0.45)", "says": "The right side goes faster, so the front rocks to the left."},
-    {"match": "wheels(-0.4, -0.4)", "says": "Both sides back. The robot moves away."},
-    {"match": "double spinUp", "says": "Works out how fast to spin for this distance, and starts the launcher wheels."},
-    {"match": "void launch", "says": "Faces the HIVE, waits for the launcher wheels, and sends every ball."},
-    {"match": "flywheelPollen.getVelocity() < speed", "says": "Waits here until the launcher wheels are fast enough."},
-    {"match": "sleep(1700)", "says": "Waits 1.7 seconds. That is long enough for four balls to go."},
-    {"match": "pollenServo.setPower(1)", "says": "Pushes balls into the launcher."},
-    {"match": "pollenServo.setPower(0)", "says": "Stops pushing balls."},
-    {"match": "flywheelPollen.setVelocity", "says": "Sets how fast the first launcher wheel spins."},
-    {"match": "flywheelPollen2.setVelocity", "says": "The second launcher wheel spins the other way, so both push the ball out."},
-    {"match": "double throwSpeed", "says": "Works out how fast a ball must leave to land this far away."},
-    {"match": "void steady", "says": "Makes a wheel hold the speed you ask for, and stop when you ask for 0."},
-    {"match": "void wheels", "says": "Sets the power of both wheels on each side."},
-    {"match": "wheels(0, 0)", "says": "Both sides stop."},
-    {"match": "setPower(left)", "says": "Puts the left number on this wheel."},
-    {"match": "setPower(right)", "says": "Puts the right number on this wheel."},
-    {"match": "pinpoint.update()", "says": "Asks the position sensor where the robot is now."},
-    {"match": "waitForStart()", "says": "The robot waits here until the match starts."},
-    {"match": "REVERSE", "says": "The right side is mounted the other way round, so it has to spin backward to go forward."}
+    {
+      "match": "double fast",
+      "says": "The most power the robot drives with. 1.0 is everything. Faster saves time and is harder to stop."
+    },
+    {
+      "match": "double turnPower",
+      "says": "The most power it turns with. Too much and it swings past the angle."
+    },
+    {
+      "match": "double extraThrow",
+      "says": "Air slows a ball down, so the robot throws a little harder than the sum says. 1.07 is 7 percent more."
+    },
+    {
+      "match": "goToLaunch();",
+      "says": "Runs the goToLaunch method below. The robot leaves the wall and stops where it can launch."
+    },
+    {
+      "match": "launch(-1);",
+      "says": "Runs the launch method. -1 means the raised end of the HIVE is the one near you."
+    },
+    {
+      "match": "park();",
+      "says": "Runs the park method. Touching the LOADING ZONE at the end of Auto is worth points."
+    },
+    {
+      "match": "void goToLaunch",
+      "says": "Everything between these curly brackets is the way to the launching place."
+    },
+    {
+      "match": "if (up() > -0.6)",
+      "says": "Only true when the robot began at the far end. Then it comes round the outside first."
+    },
+    {
+      "match": "if (left() > 0.6)",
+      "says": "Asks which side of the field the robot is on, and picks the nearer place to launch from."
+    },
+    {
+      "match": "void park",
+      "says": "The way to the LOADING ZONE. It goes round the outside, so it does not touch the HIVE."
+    },
+    {
+      "match": "driveTo(0.9, 1.4)",
+      "says": "Drives to the LOADING ZONE. The first number is how far up the field and the second is how far left."
+    },
+    {
+      "match": "void sideFlower",
+      "says": "The way to the FLOWER beside your wall, to collect the POLLEN at the bottom of it."
+    },
+    {
+      "match": "void farFlower",
+      "says": "The way to the FLOWER at the far wall."
+    },
+    {
+      "match": "intake.setPower(1)",
+      "says": "Starts the pick-up roller, so balls it touches go in."
+    },
+    {
+      "match": "double up()",
+      "says": "A short name for the place up the field, so the lines above are easier to read."
+    },
+    {
+      "match": "double left()",
+      "says": "A short name for the place across the field."
+    },
+    {
+      "match": "getPosX",
+      "says": "Asks the position sensor how far up the field the robot is. 0 is the middle."
+    },
+    {
+      "match": "getPosY",
+      "says": "Asks the position sensor how far left of the middle the robot is."
+    },
+    {
+      "match": "void driveTo",
+      "says": "Turns to a place on the field, then drives there. x is up the field and y is to the left."
+    },
+    {
+      "match": "Math.atan2(y - left(), x - up())",
+      "says": "Works out which way the place is, from how far up and how far left it is."
+    },
+    {
+      "match": "Math.hypot(x - up(), y - left())",
+      "says": "Works out how far away the place is."
+    },
+    {
+      "match": "double last",
+      "says": "Remembers the shortest distance so far, so the robot can tell when it has gone past."
+    },
+    {
+      "match": "while (opModeIsActive() && far > 0.03",
+      "says": "Keeps going until the place is 3 centimetres away, or the robot has gone past it."
+    },
+    {
+      "match": "double power = Math.min(fast",
+      "says": "Slows down as the place gets near, so the robot stops on it."
+    },
+    {
+      "match": "double bend",
+      "says": "Steers. If the robot points a little off, one side goes faster until it points right."
+    },
+    {
+      "match": "wheels(power - bend, power + bend)",
+      "says": "Drives forward, with one side a little faster when it has to steer."
+    },
+    {
+      "match": "void turnTo",
+      "says": "Turns on the spot until the robot faces an angle. Left is plus and right is minus."
+    },
+    {
+      "match": "double miss = shortest",
+      "says": "How far off the angle is now, in degrees."
+    },
+    {
+      "match": "double power = Math.min(turnPower",
+      "says": "Turns slower as the angle gets near, so it does not swing past."
+    },
+    {
+      "match": "wheels(-power, power)",
+      "says": "Left side back, right side forward. The robot turns left."
+    },
+    {
+      "match": "wheels(power, -power)",
+      "says": "Left side forward, right side back. The robot turns right."
+    },
+    {
+      "match": "double shortest",
+      "says": "Turning 350 degrees left and 10 degrees right end in the same place. This picks the short way."
+    },
+    {
+      "match": "void push",
+      "says": "Pushes gently at a FLOWER and rocks, so stuck balls come loose, then backs away."
+    },
+    {
+      "match": "(int i = 0; i < 2; i++)",
+      "says": "Does the lines inside two times."
+    },
+    {
+      "match": "wheels(0.45, 0.05)",
+      "says": "The left side goes faster, so the front rocks to the right."
+    },
+    {
+      "match": "wheels(0.05, 0.45)",
+      "says": "The right side goes faster, so the front rocks to the left."
+    },
+    {
+      "match": "wheels(-0.4, -0.4)",
+      "says": "Both sides back. The robot moves away."
+    },
+    {
+      "match": "double spinUp",
+      "says": "Works out how fast to spin for this distance, and starts the launcher wheels."
+    },
+    {
+      "match": "void launch",
+      "says": "Faces the HIVE, waits for the launcher wheels, and sends every ball."
+    },
+    {
+      "match": "flywheelPollen.getVelocity() < speed",
+      "says": "Waits here until the launcher wheels are fast enough."
+    },
+    {
+      "match": "sleep(1700)",
+      "says": "Waits 1.7 seconds. That is long enough for four balls to go."
+    },
+    {
+      "match": "pollenServo.setPower(1)",
+      "says": "Pushes balls into the launcher."
+    },
+    {
+      "match": "pollenServo.setPower(0)",
+      "says": "Stops pushing balls."
+    },
+    {
+      "match": "flywheelPollen.setVelocity",
+      "says": "Sets how fast the first launcher wheel spins."
+    },
+    {
+      "match": "flywheelPollen2.setVelocity",
+      "says": "The second launcher wheel spins the other way, so both push the ball out."
+    },
+    {
+      "match": "double throwSpeed",
+      "says": "Works out how fast a ball must leave to land this far away."
+    },
+    {
+      "match": "void steady",
+      "says": "Makes a wheel hold the speed you ask for, and stop when you ask for 0."
+    },
+    {
+      "match": "void wheels",
+      "says": "Sets the power of both wheels on each side."
+    },
+    {
+      "match": "wheels(0, 0)",
+      "says": "Both sides stop."
+    },
+    {
+      "match": "setPower(left)",
+      "says": "Puts the left number on this wheel."
+    },
+    {
+      "match": "setPower(right)",
+      "says": "Puts the right number on this wheel."
+    },
+    {
+      "match": "pinpoint.update()",
+      "says": "Asks the position sensor where the robot is now."
+    },
+    {
+      "match": "waitForStart()",
+      "says": "The robot waits here until the match starts."
+    },
+    {
+      "match": "REVERSE",
+      "says": "The right side is mounted the other way round, so it has to spin backward to go forward."
+    }
   ],
   "partners": [
     {
@@ -600,22 +811,6 @@
       "says": "Your partner works the FLOWERS and brings NECTAR to them at the end."
     }
   ],
-  "why": {
-    "collect": "More balls make the HIVE tip. A TIP is 20 points.",
-    "side": "Balls only go in the end that is up.",
-    "near": "A throw needs room to come down into the HIVE.",
-    "turn": "The launcher has to face the HIVE.",
-    "launch": "Enough weight tips the HIVE for 20 points.",
-    "tipping": "Use this time to look for more balls.",
-    "nectar": "FLOWERS are open for NECTAR. Highest NECTAR owns the FLOWER.",
-    "toFlower": "You get 2 points for every ball in a FLOWER you own.",
-    "lift": "The top of a FLOWER is higher than your robot.",
-    "forward": "Guides on the front line you up.",
-    "drop": "The lowest NECTAR in a FLOWER earns 5 more.",
-    "send": "It is unlocked, and FLOWERS are open.",
-    "park": "Every robot parked at the end is 5 points.",
-    "parked": "You keep these points if you stay."
-  },
   "official": {
     "open": "FLOWERS are open for NECTAR.",
     "unlocked": "{n} of {of} unlocked",
@@ -725,5 +920,51 @@
       "other": "Your driveSpeed is {now}. Try {try} and see if you pick up more balls.",
       "slower": "Your slowSpeed is {now}. Try {try}. Then hold the slow button to stop on a ball."
     }
-  }
+  },
+  "styles": [
+    {
+      "id": "mixed",
+      "name": "Mixed"
+    },
+    {
+      "id": "offense",
+      "name": "Scoring"
+    },
+    {
+      "id": "defense",
+      "name": "Defense"
+    }
+  ],
+  "places": [
+    {
+      "id": "near",
+      "name": "Beside your HIVE"
+    },
+    {
+      "id": "corner",
+      "name": "Near corner"
+    },
+    {
+      "id": "side",
+      "name": "Your driver wall"
+    },
+    {
+      "id": "far",
+      "name": "Far corner"
+    }
+  ],
+  "advice": {
+    "stand": "You stood still for {n} seconds. Look for the next ball while you launch.",
+    "stuck": "You pushed against something for {n} seconds. Go round it.",
+    "miss": "{n} of {of} shots missed. Stop and line up before you launch.",
+    "aim": "Lining up took {n} seconds in all. Start turning before you stop.",
+    "half": "You launched with a half-empty robot. Fill all 4 places each trip.",
+    "slow": "Each trip took {n} seconds. Take a shorter way back to the balls.",
+    "flowers": "You got no points from FLOWERS. They open in the last minute.",
+    "fouls": "You gave away fouls. Back off robots and HIVES sooner.",
+    "park": "You did not park. That is {n} points for each robot.",
+    "tips": "A good match. More trips means more TIPS.",
+    "none": "No balls left your robot. Fill it, then launch."
+  },
+  "independent": "An independent project. It is not made, checked or approved by FIRST, and it is not an official simulator."
 }

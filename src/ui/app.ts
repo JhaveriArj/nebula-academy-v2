@@ -35,6 +35,9 @@ export function startApp(root: HTMLElement): void {
   let onList = false;
 
   function render(route: Route): void {
+    // The arena moves between its own sections without loading its 3D again.
+    const open = outlet.firstElementChild;
+    if (route.name === 'drive' && lastRoute === 'drive' && open?.classList.contains('arena') && !open.dispatchEvent(new CustomEvent('nebula:route', { cancelable: true, detail: route.param }))) return;
     renderTicket++;
     // On the very first page, focus stays at the top of the document, so the first Tab reaches
     // the skip link and the header. Later routes move focus to the new page (WCAG 2.4.3).

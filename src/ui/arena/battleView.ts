@@ -9,7 +9,7 @@ export const POWER_COLOR: Record<Power, number> = { speed: 0xffd24a, shield: 0x6
 
 export interface BattleLook {
   /** Draws this moment. `at` is where each robot is now. */
-  show(b: Shown, at: readonly { x: number; z: number; heading: number }[], bodies: readonly { sprung: THREE.Object3D }[], time: number, calm: boolean): void;
+  show(b: Shown, at: readonly { x: number; z: number; heading: number }[], bodies: readonly { root: THREE.Object3D }[], time: number, calm: boolean): void;
 }
 
 function shape(p: Power): THREE.Group {
@@ -52,19 +52,19 @@ export function createBattleLook(world: THREE.Object3D, tag: (text: string) => T
   });
   /** Where each part of a robot belongs, kept while it is apart. */
   const homes = new WeakMap<THREE.Object3D, { part: THREE.Object3D; at: THREE.Vector3; way: THREE.Vector3 }[]>();
-  function apart(sprung: THREE.Object3D, k: number): void {
-    let list = homes.get(sprung);
+  function apart(root: THREE.Object3D, k: number): void {
+    let list = homes.get(root);
     if (!list) {
       if (k <= 0) return;
       // Go down until there is a level with enough parts to come apart.
-      let from: THREE.Object3D = sprung;
+      let from: THREE.Object3D = root;
       while (from.children.length === 1) from = from.children[0]!;
       const box = new THREE.Box3(), mid = new THREE.Vector3();
-      list = from.children.filter((c) => c.visible && c.type !== 'Sprite').slice(0, 40).map((part, i) => { box.setFromObject(part).getCenter(mid); const way = sprung.worldToLocal(mid.clone()).normalize(); way.y = Math.abs(way.y) + 0.35 + (i % 3) * 0.15; return { part, at: part.position.clone(), way: way.normalize() }; });
-      homes.set(sprung, list);
+      list = from.children.filter((c) => c.visible && c.renderOrder !== 1 && c.type !== 'Sprite').slice(0, 40).map((part, i) => { box.setFromObject(part).getCenter(mid); const way = root.worldToLocal(mid.clone()).normalize(); way.y = Math.abs(way.y) + 0.35 + (i % 3) * 0.15; return { part, at: part.position.clone(), way: way.normalize() }; });
+      homes.set(root, list);
     }
     for (const { part, at, way } of list) part.position.copy(at).addScaledVector(way, k * 0.13);
-    if (k <= 0) homes.delete(sprung);
+    if (k <= 0) homes.delete(root);
   }
   return {
     show(b, at, bodies, time, calm) {
@@ -73,7 +73,7 @@ export function createBattleLook(world: THREE.Object3D, tag: (text: string) => T
       bodies.forEach((body, i) => {
         const left = f ? b.robots[i]?.stun ?? 0 : 0, since = 2 - left;
         // Out in a tenth of a second, a slow float, then back with a snap.
-        apart(body.sprung, left <= 0 ? 0 : since < 0.1 ? since / 0.1 : left < 0.16 ? left / 0.16 : 1);
+        apart(body.root, left <= 0 ? 0 : since < 0.1 ? since / 0.1 : left < 0.16 ? left / 0.16 : 1);
       });
       if (!f) return;
       for (const [p, { whole, spin }] of shapes) {

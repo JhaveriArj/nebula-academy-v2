@@ -36,6 +36,9 @@ Named parts are separate objects whose origin is their pivot. Everything else is
 |---|---|
 | `robot-tank.glb` | `wheel_fl` `wheel_fr` `wheel_bl` `wheel_br` (spin on X), `arm` (X), `claw_l` `claw_r` (Z) |
 | `robot-club.glb` | the same wheels, `intake` (X), `flywheel_1` `flywheel_2` (X), `feeder` (X), `flap` (X), `arm`, `claw_l`, `claw_r` |
+| `robot-arena.glb` | a kit: `core`, `body_<robot>`, `frame_` and `roll_<width>`, `tower_` and `fly_<launcher>`, `feeder`, `ring`, `head`, `mast`, `stage`, `carriage`, `claw`, `mec_*` and `grip_*` wheels. `src/ui/arena/bots.ts` puts one robot together. Materials that end in `-paint`, `-trim` or `-sign` are grey and coloured there |
+| `gym.webp`, `gym.hdr` | none. One picture taken all the way round from the middle of the field, put on simple walls by `src/ui/arena/hall.ts`, and a small one that lights the scene |
+| `crew.glb` | none. People who stand near the field |
 | `field-plain.glb` | none |
 | `field-biobuzz.glb` | `hive_red` `hive_blue` (tilt on X about the pivot; modelled level, code sets plus or minus 30 degrees) |
 | `mascot.glb` | armature only. Every pose is made in code, in `src/ui/three/run/` (`actor.ts` moves the bones, `nebula-acts.ts` decides what to do) |

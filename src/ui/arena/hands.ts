@@ -1,4 +1,4 @@
-import type { Control, PadButton } from '../../progress/arenaStore';
+import { arenaSaved, type Control, type PadButton } from '../../progress/arenaStore';
 import { emptyGamepad, type GamepadState } from '../../sim/simulation';
 import { el } from '../dom';
 import { gentle, readPad, type PadKind } from './pads';
@@ -19,6 +19,8 @@ export interface Hands {
   kind(): HandKind;
   /** What Launch and Slow press, and which other buttons this program needs. */
   jobs(j: Jobs): void;
+  /** What the running program does with each control. */
+  readonly now: Jobs;
   /** This round has FLOWERS to reach, so touch gets the arm's buttons. */
   arm(on: boolean): void;
   /** Call after somebody changes a key. */
@@ -136,7 +138,7 @@ export function createHands(options: {
       let s = emptyGamepad();
       const g = real();
       if (g) {
-        const p = readPad(g);
+        const p = readPad(g, arenaSaved().pad, arenaSaved().feel);
         if (p.used) kind = p.kind;
         if (p.menu && !was.menu) menu();
         if (p.view && !was.view) camera();
@@ -170,6 +172,7 @@ export function createHands(options: {
     },
     busy: () => Object.values(state).some((v) => (typeof v === 'number' ? Math.abs(v) > 0.1 : v)),
     kind: () => kind,
+    get now() { return jobs; },
     jobs(j) { jobs = j; paintHolds(); },
     arm(on) { arm = on; paintHolds(); },
     keysChanged,

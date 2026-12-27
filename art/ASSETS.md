@@ -20,6 +20,9 @@ measurements only. None of it is here, and the numbers are in `content/season/bi
 | File | Source | License |
 |---|---|---|
 | `public/3d/robot-hero.*`, `robot-club.*` | `forge.py`, `robot_club.py`. An original design, not a copy of the team's robot | Same as the repo |
+| `public/3d/robot-arena.*` | `forge.py`, `robot_club.py`, `robot_arena.py`. Eight original designs from one kit of parts | Same as the repo |
+| `public/3d/gym.webp`, `gym-small.webp`, `gym.hdr` | `gym.py`, `people.py`. A made-up school gym. Every person and banner in it is invented | Same as the repo |
+| `public/3d/crew.glb` | `crew.py`, `people.py`. Invented people beside the field | Same as the repo |
 | `public/3d/robot-tank.*` | `forge.py`, `robot_tank.py` | Same as the repo |
 | `public/3d/field-*`, `floor-*`, `balls.*` | `field_detail.py`, from published sizes | Same as the repo |
 | `public/3d/ground`, `cloth`, `worn` | `world_textures.py` | Same as the repo |

@@ -62,6 +62,10 @@ export interface Game {
   lesson(opts: (NonNullable<SimOptions['lesson']> & { count: boolean }) | null): void;
   /** Starts this Java on the robot, where it stands. A program that cannot start leaves the old one running. */
   run(source: string): FriendlyError | null;
+  /** Ends the player's program. The robot rolls to a stop. */
+  stop(): void;
+  /** The line of the program that is running now, or 0. */
+  readonly line: number;
   /** The program for the first 30 seconds of a full match. */
   setAuto(source: string): FriendlyError | null;
   /** The second player's robot runs this. */
@@ -91,6 +95,8 @@ export function createGame(R: Rapier, on: {
   phase(p: Phase): void;
   over(): void;
   broke(e: FriendlyError | null): void;
+  /** After every fiftieth of a second, for things that only watch. */
+  tick?(): void;
 }): Game {
   let arena = new Arena(R, setupFor('free', { make: 'quick', make2: 'quick', level: 'easy' })), round = new Round('free');
   const plant = (n: number) => (n === 0 ? arena : arena.seat(n));
@@ -128,6 +134,7 @@ export function createGame(R: Rapier, on: {
     round.after(arena, TICK_MS / 1000, touched);
     if (isMatch(round.id)) story.watch(arena);
     if (round.over && !was) settle = 0;
+    on.tick?.();
   }
   /** Opens a program on a robot. Only the first robot's clock moves the world, so only it is noticed. */
   function open(seat: Seat, text: string, periodMs?: number): FriendlyError | null {
@@ -163,7 +170,7 @@ export function createGame(R: Rapier, on: {
   function changed(to: Phase): void {
     phase = to;
     if (to === 'gap') { arena.halted = true; close(one); if (two) close(two); }
-    if (to === 'driver') { arena.halted = false; open(one, driver); if (two) open(two, second || driver); setCareful(); }
+    if (to === 'driver') { arena.halted = false; if (!arena.me.mind) open(one, driver); if (two) open(two, second || driver); setCareful(); }
     on.phase(to);
   }
   function setCareful(): void { arena.me.careful = help && phase === 'driver'; arena.me.slide = slideHelp; if (two) { arena.robots[two.n]!.careful = help; arena.robots[two.n]!.slide = slideHelp; } }
@@ -184,7 +191,8 @@ export function createGame(R: Rapier, on: {
     now = 0; settle = -1; done = false; touched = false;
     ready = isMatch(id) || lesson?.count ? READY_S : 0;
     const text = phase === 'auto' ? auto : driver;
-    if (text) open(one, text);
+    // A robot the computer drives needs no program.
+    if (text && !arena.me.mind) open(one, text);
     if (two) open(two, phase === 'auto' ? auto2 || auto : second || driver);
     setCareful();
   }
@@ -249,6 +257,8 @@ export function createGame(R: Rapier, on: {
       setCareful();
       return wrong;
     },
+    stop() { close(one); },
+    get line() { return one.session ? running : 0; },
     setAuto(text) {
       const wrong = check(text);
       if (!wrong) auto = text;

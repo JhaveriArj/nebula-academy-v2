@@ -164,6 +164,8 @@ export interface Setup {
   who?: Alliance;
   /** The player's first balls lie on the floor against the robot instead of inside it. G304 G allows both. */
   floor?: boolean;
+  /** The computer drives the first robot too, for a match nobody is playing. */
+  mind?: Mind;
   /** Everybody else on the field. */
   others?: readonly Entry[];
   /** Leaves the balls that belong to a match off the field. */
@@ -207,7 +209,7 @@ export class Physics {
     for (let i = 0; i < 5; i++) this.chance();
     this.buildField();
     this.hives = { red: new Hive(rapier, world, 'red', season.field.hive.raisedAtStart.red as 'audience'), blue: new Hive(rapier, world, 'blue', season.field.hive.raisedAtStart.blue as 'far') };
-    this.addRobot({ who: setup.who ?? 'red', ...(setup.spec ? { spec: setup.spec } : {}), ...(setup.make ? { make: setup.make } : {}), ...(setup.floor ? { floor: true } : {}), start: setup.start ?? { x: -0.75, z: 1.35, heading: 0 }, preload: setup.preload ?? MAX_HELD });
+    this.addRobot({ who: setup.who ?? 'red', ...(setup.spec ? { spec: setup.spec } : {}), ...(setup.make ? { make: setup.make } : {}), ...(setup.floor ? { floor: true } : {}), start: setup.start ?? { x: -0.75, z: 1.35, heading: 0 }, preload: setup.preload ?? MAX_HELD, ...(setup.mind ? { mind: setup.mind } : {}) });
     for (const o of setup.others ?? []) this.addRobot(o);
 
     if (!setup.noFlowers) FLOWERS.forEach((f) => { for (let i = 0; i < 4; i++) this.addBall('pollen', { x: f.x, y: POLLEN_R + 0.001 + i * (POLLEN_R * 2 + 0.0005), z: f.z }); });

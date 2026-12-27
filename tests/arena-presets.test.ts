@@ -39,7 +39,8 @@ describe('driving presets', () => {
     for (const id of ['standard', 'beginner'] as const) expect(Math.abs(drive(id, 'quick', 0, { right_trigger: 1 }, 1.5).turned), id).toBeGreaterThan(0.4);
     expect(Math.abs(drive('pro', 'quick', 0, { right_trigger: 1 }, 1.5).turned)).toBeLessThan(0.05);
   });
-  it('Field-centric goes away from you whichever way the robot faces', () => {
-    for (const make of MAKES) for (const heading of [0, -Math.PI / 2]) expect(drive('field', make, heading, { left_stick_y: -1 }, 0.8).up, `${make} ${heading}`).toBeGreaterThan(STOCK[make].drive === 'tank' && heading ? -0.2 : 0.4);
+  // This used to expect "up the field", which is only away from you in the chase picture. Drivers stand at the side.
+  it('Field-centric goes away from the driver whichever way the robot faces', () => {
+    for (const make of MAKES) for (const heading of [0, -Math.PI / 2]) expect(drive('field', make, heading, { left_stick_y: -1 }, 0.8).side, `${make} ${heading}`).toBeGreaterThan(STOCK[make].drive === 'tank' && !heading ? -0.2 : 0.4);
   });
 });

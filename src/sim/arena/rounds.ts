@@ -10,13 +10,15 @@ import { BATTLE } from './battle';
 
 /* What there is to do in the arena. Each round sets out the field and says when it is over. */
 
-export const DRILLS = ['pickup', 'gates', 'slide', 'rings', 'lights', 'tip', 'shots', 'flower', 'plant', 'send', 'pin', 'moving', 'twice'] as const;
+export const DRILLS = ['pickup', 'gates', 'slide', 'rings', 'lights', 'tip', 'shots', 'flower', 'plant', 'send', 'pin', 'moving', 'twice', 'cycle', 'spots', 'defense', 'endgame'] as const;
 export type DrillId = (typeof DRILLS)[number];
-export type RoundId = 'free' | 'first' | 'match' | 'full' | 'cup' | 'rush' | 'auto' | 'versus' | 'together' | 'battle' | 'battle2' | DrillId;
-export const ROUND_IDS: readonly string[] = ['free', 'first', 'match', 'full', 'cup', 'rush', 'auto', 'versus', 'together', 'battle', 'battle2', ...DRILLS];
+export type RoundId = 'free' | 'first' | 'show' | 'match' | 'full' | 'cup' | 'rush' | 'auto' | 'versus' | 'together' | 'battle' | 'battle2' | DrillId;
+export const ROUND_IDS: readonly string[] = ['free', 'first', 'show', 'match', 'full', 'cup', 'rush', 'auto', 'versus', 'together', 'battle', 'battle2', ...DRILLS];
 export const isRound = (id: unknown): id is RoundId => typeof id === 'string' && ROUND_IDS.includes(id);
 export const isDrill = (id: RoundId): id is DrillId => (DRILLS as readonly string[]).includes(id);
-export const isMatch = (id: RoundId): boolean => ['match', 'full', 'cup', 'auto', 'versus', 'together', 'battle', 'battle2'].includes(id);
+export const isMatch = (id: RoundId): boolean => ['match', 'full', 'show', 'cup', 'auto', 'versus', 'together', 'battle', 'battle2'].includes(id);
+/** Drills that last a set time and count points, so more is better. The others are races. */
+export const isTimed = (id: RoundId): boolean => id === 'endgame';
 /** Our own game, not the FTC one. */
 export const isBattle = (id: RoundId): boolean => id === 'battle' || id === 'battle2';
 export const hasTwo = (id: RoundId): boolean => id === 'versus' || id === 'together' || id === 'battle2';
@@ -43,12 +45,18 @@ const GATES: Partial<Record<RoundId, readonly Gate[]>> = {
   slide: [{ x: -0.7, z: 1.2, turn: SIDE }, { x: 0, z: 1.2, turn: SIDE }, { x: 0.7, z: 1.2, turn: SIDE }, { x: 0.35, z: 1.2, turn: SIDE }, { x: -0.35, z: 1.2, turn: SIDE }],
 };
 const GATE_HALF = 0.42;
+/** Seconds added for knocking a cone. */
+export const CONE_S = 1;
+const CONE_AT = 0.46, CONE_R = 0.05;
+/** How long the endgame drill lasts: the part of a match when FLOWERS are open. */
+const ENDGAME_S = 60;
 /** How near the middle of a ring counts as in it. */
 const STOP_R = 0.2;
 /** Places to stop on, and places to turn to. */
 const STOPS: Partial<Record<RoundId, readonly Spot[]>> = {
   rings: [{ x: -1.15, z: 0.1 }, { x: -1.0, z: -1.2 }, { x: 0.6, z: -1.2 }, { x: 1.15, z: 0.4 }],
   first: [{ x: -1.25, z: 0.95 }],
+  spots: [{ x: -0.95, z: 1.2 }, { x: -0.3, z: 1.35 }, { x: 0.45, z: 1.3 }],
 };
 /** The first drive: three balls in a line from the ring to where you launch, and how gently it drives. */
 const LINE: readonly (readonly [number, number])[] = [[-0.77, 1.185], [-0.65, 1.22], [-0.53, 1.255]];
@@ -65,7 +73,7 @@ function shy(a: Arena, me: Robot): Ask {
 }
 
 const SETUPS: Record<RoundId, Setup> = {
-  free: { loose: LOOSE, preload: 4, start: { x: -0.75, z: 1.35, heading: 0 } },
+  free: { loose: LOOSE, stock: true, preload: 4, start: { x: -0.75, z: 1.35, heading: 0 } },
   first: { bare: true, preload: 0, loose: LINE, start: { x: -1.25, z: 1.5, heading: 0 } },
   pickup: { bare: true, preload: 0, loose: [[-0.95, 0.55], [-1.15, -0.55], [-0.35, -1.25], [0.75, -1.15], [1.2, 0.2], [0.55, 1.2]], start: { x: -0.95, z: 1.4, heading: 0 } },
   gates: { bare: true, preload: 0, start: { x: -1.1, z: 1.45, heading: 0 } },
@@ -79,6 +87,11 @@ const SETUPS: Record<RoundId, Setup> = {
   send: { bare: true, preload: 4, stock: true, start: { x: -0.95, z: 1.1, heading: 0 } },
   pin: { bare: true, preload: 0, start: { x: -0.95, z: 0.6, heading: Math.PI }, others: [{ who: 'blue', make: 'quick', start: { x: -0.95, z: INNER - 0.24, heading: 0 }, preload: 0, mind: shy }] },
   moving: { bare: true, preload: 4, loose: [[-1.0, 0.7], [-0.7, 1.55], [0.4, 1.5], [0.9, 1.2], [1.0, 0.7], [0, 0.95]], start: { x: -1.3, z: 1.25, heading: 0 } },
+  cycle: { loose: [...LOOSE, [-0.85, 1.05], [0.95, 1.4], [-1.4, 0.7], [1.45, 0.4], [0.05, -1.4]], preload: 0, start: { x: -0.95, z: 1.4, heading: 0 } },
+  spots: { bare: true, preload: 4, loose: [[-1.25, 0.6], [-0.7, 1.6], [0.1, 1.6], [0.9, 1.5]], start: { x: -1.45, z: 1.4, heading: 0 } },
+  defense: { loose: LOOSE, preload: 4, start: { x: -1.3, z: 0.6, heading: 0 } },
+  endgame: { loose: LOOSE, stock: true, preload: 4, start: { x: -0.95, z: 1.4, heading: 0 } },
+  show: {},
   twice: { loose: [...LOOSE, [-0.85, 1.05], [0.95, 1.4], [-1.4, 0.7], [1.45, 0.4], [0.05, -1.4]], preload: 4, start: { x: -0.95, z: 1.4, heading: 0 } },
   rush: { loose: [...LOOSE, [-0.85, 1.05], [0.95, 1.4], [-1.4, 0.7], [1.45, 0.4], [0.05, -1.4]], preload: 4, start: { x: -0.95, z: 1.4, heading: 0 } },
   auto: { loose: LOOSE }, cup: { loose: LOOSE }, match: { loose: LOOSE }, full: { stock: true }, versus: { loose: LOOSE }, together: { loose: LOOSE },
@@ -135,11 +148,14 @@ export function readPicks(raw: unknown): Picks | null {
   return out;
 }
 /** What counts in each round. */
-const rulesFor = (id: RoundId): RuleSet => (id === 'full' || id === 'plant' || id === 'send' || id === 'pin' ? 'official' : isMatch(id) && id !== 'auto' && !isBattle(id) ? 'quick' : 'open');
+const rulesFor = (id: RoundId): RuleSet => (id === 'full' || id === 'show' || id === 'free' || id === 'endgame' || id === 'defense' || id === 'plant' || id === 'send' || id === 'pin' ? 'official' : isMatch(id) && id !== 'auto' && !isBattle(id) ? 'quick' : 'open');
 type Everything = Setup & { rules: RuleSet; soft?: boolean; noFouls?: boolean; battle?: boolean; people?: ReturnType<typeof makePerson>[] };
 export function setupFor(id: RoundId, picks: Picks): Everything {
   const { make, make2, level, seed = 1 } = picks, rules = rulesFor(id), spec = picks.spec ?? STOCK[make], spec2 = picks.spec2 ?? STOCK[make2];
   if (id === 'full') return official(picks, spec, spec2);
+  if (id === 'show') return { ...official({ ...picks, size: 2 }, spec, spec2), mind: makeRival(SKILLS[level], seed * 10 + 9) };
+  // Somebody gets in your way, by the rules.
+  if (id === 'defense') return { ...SETUPS.defense, spec, rules, others: [{ who: 'blue', spec: STOCK.steady, start: { x: 0.95, z: 1.2, heading: Math.PI / 2 }, mind: makeRival(SKILLS[level], seed * 10 + 3, 'guard') }] };
   if (!isMatch(id)) return { ...SETUPS[id], spec, rules, ...(picks.noFouls ? { noFouls: true } : {}) };
   // In a match everybody begins against their own wall, so driving off it earns LEAVE.
   const at = (s: Spec, who: Alliance, x: number) => { const w = INNER - buildOf(s).half - 0.003; return who === 'red' ? { x, z: w, heading: 0 } : { x, z: -w, heading: Math.PI }; };
@@ -195,10 +211,16 @@ export class Round {
 
   constructor(readonly id: RoundId) {}
 
-  private get part(): ReturnType<typeof matchClock> { return isBattle(this.id) ? { phase: 'driver', left: Math.max(0, BATTLE.lengthS - this.clock) } : matchClock(this.clock, this.id === 'auto' ? 'auto' : this.id === 'full' ? 'both' : 'driver'); }
+  private get part(): ReturnType<typeof matchClock> { return isBattle(this.id) ? { phase: 'driver', left: Math.max(0, BATTLE.lengthS - this.clock) } : matchClock(this.clock, this.id === 'auto' ? 'auto' : this.id === 'full' || this.id === 'show' ? 'both' : 'driver'); }
   get phase(): Phase { return this.part.phase; }
   /** Seconds left on the clock in this part of a match. */
-  get left(): number { return this.id === 'rush' ? Math.max(0, RUSH_S + rushBonus(this.passed) - this.clock) : this.part.left; }
+  get left(): number { return this.id === 'rush' ? Math.max(0, RUSH_S + rushBonus(this.passed) - this.clock) : this.id === 'endgame' ? Math.max(0, ENDGAME_S - this.clock) : this.part.left; }
+  /** Cones knocked in the gates drill. */
+  cones = 0;
+  private touching = false;
+  /** Trips in the cycle drill: when each one ended. */
+  readonly trips: number[] = [];
+  private loaded = false;
 
   /** The last seconds of a match, when the thing to do is park. */
   get parking(): boolean { return isMatch(this.id) && !isBattle(this.id) && this.phase === 'driver' && this.left <= PARK_S && !this.over; }
@@ -216,7 +238,9 @@ export class Round {
   /** Call after every tick. `touched` is true once the player has done something. */
   after(a: Arena, dt: number, touched: boolean): void {
     const { id } = this, me = a.me;
-    if (this.over || id === 'free') return;
+    if (this.over) return;
+    // Free drive has no clock. FLOWERS are open and every NECTAR may be sent in, so everything can be tried.
+    if (id === 'free') { a.referee.watch('driver', ENDGAME_S, dt); return; }
     this.running ||= touched || isMatch(id);
     if (!this.running) return;
     this.clock += dt;
@@ -230,7 +254,16 @@ export class Round {
     const stay = (yes: boolean, s: number): boolean => { this.held = yes ? this.held + dt : 0; if (this.held < s) return false; this.held = 0; return true; };
     const on = (s: Spot, r: number) => Math.hypot(s.x - me.x, s.z - me.z) < r;
     const slow = Math.hypot(me.vx, me.vz) < 0.12;
-    if (id === 'plant' || id === 'send' || id === 'pin') a.referee.watch('driver', id === 'plant' ? 60 : 100, dt);
+    if (id === 'plant' || id === 'send' || id === 'pin' || id === 'defense') a.referee.watch('driver', id === 'plant' ? 60 : 100, dt);
+    if (id === 'endgame') { a.referee.watch('driver', this.left, dt); if (this.left <= 0) this.over = true; return; }
+    if (id === 'defense') for (const e of mine) if (e.kind === 'in') this.passed++;
+    if (id === 'cycle') {
+      // A trip is a full robot, then an empty one.
+      if (me.held.length >= 4) this.loaded = true;
+      if (this.loaded && !me.held.length) { this.loaded = false; this.passed++; this.trips.push(this.clock); }
+    }
+    if (id === 'spots' && mine.some((e) => e.kind === 'launch') && on(STOPS.spots![this.passed]!, STOP_R + 0.06)) this.from = this.passed;
+    if (id === 'spots' && this.from === this.passed && mine.some((e) => e.kind === 'in')) { this.passed++; this.from = -1; }
     const entering = a.balls.findIndex((b) => b.entering === me.who);
     if (entering >= 0) this.sentIn = entering;
     if (id === 'plant') this.passed = FLOWERS.filter((_, i) => flowerPoints(a, i).owner === me.who).length;
@@ -260,7 +293,18 @@ export class Round {
     if (this.passed >= this.of) this.over = true;
   }
 
-  private through(me: { x: number; z: number; heading: number }, gates: readonly Gate[]): void {
+  /** The spot the ball in the air was launched from. */
+  private from = -1;
+
+  private through(me: Robot, gates: readonly Gate[]): void {
+    if (this.id === 'gates') {
+      const knocked = gates.some((g) => [-1, 1].some((s) => {
+        const dx = g.x + s * CONE_AT * Math.cos(g.turn) - me.x, dz = g.z - s * CONE_AT * Math.sin(g.turn) - me.z, [fx, fz] = ahead(me.heading), reach = me.build.half + CONE_R;
+        return Math.abs(dx * fx + dz * fz) < reach && Math.abs(-dx * fz + dz * fx) < reach;
+      }));
+      if (knocked && !this.touching) { this.cones++; this.clock += CONE_S; }
+      this.touching = knocked;
+    }
     const now = { x: me.x, z: me.z }, g = gates[this.passed]!, [fx, fz] = ahead(g.turn);
     if (this.was) {
       const side = (p: Spot) => (p.x - g.x) * fx + (p.z - g.z) * fz;
@@ -271,7 +315,7 @@ export class Round {
     this.was = now;
   }
 
-  get of(): number { return { free: 0, battle: 0, battle2: 0, match: 0, full: 0, cup: 0, rush: 0, auto: 0, versus: 0, together: 0, first: 5, pickup: 4, gates: 6, slide: 5, rings: 4, lights: 5, tip: 1, shots: 3, flower: 4, plant: 2, send: 3, pin: 2, moving: 2, twice: 2 }[this.id]; }
+  get of(): number { return { free: 0, battle: 0, battle2: 0, match: 0, full: 0, cup: 0, rush: 0, auto: 0, versus: 0, together: 0, first: 5, pickup: 4, gates: 6, slide: 5, rings: 4, lights: 5, tip: 1, shots: 3, flower: 4, plant: 2, send: 3, pin: 2, moving: 2, twice: 2, show: 0, cycle: 3, spots: 3, defense: 6, endgame: 0 }[this.id]; }
   progress(): Progress { return { done: Math.min(this.passed, this.of), of: this.of, over: this.over }; }
 
   /** What to draw on the floor for this round. */

@@ -428,10 +428,14 @@ LOOK = {
     'wire_black':('#0E0F11', 0.0, 0.48, 0.0, 'none', 0.0, 0.12),
     'wire_blue': ('#1F4C9C', 0.0, 0.46, 0.0, 'none', 0.0, 0.12),
     'wire_white':('#C9CCCE', 0.0, 0.50, 0.0, 'none', 0.0, 0.15),
+    # Mid grey: the website multiplies these by the colour somebody picked, and worn edges come out lighter.
+    'paint':     ('#9A9A9A', 0.55, 0.36, 0.6, 'plastic', 0.70, 0.26),
+    'trim':      ('#9A9A9A', 0.0, 0.44, 0.0, 'plastic', 0.45, 0.30),
+    'sign':      ('#9A9A9A', 0.0, 0.40, 0.3, 'plastic', 0.25, 0.15),
     'strap':     ('#23262A', 0.0, 0.90, 0.0, 'rubber', 0.0, 0.40),
 }
 GLASS = {'clear': ('#E9F2F7', 0.16), 'smoke': ('#56616C', 0.40), 'edge': ('#CFE6F2', 0.75), 'lens': ('#0A0F18', 1.0)}
-GLOW = {'led_warm': ('#FFB27A', 7.0), 'led_green': ('#49F08B', 5.0), 'led_blue': ('#5AB4FF', 5.0), 'led_flare': ('#FF7A3C', 7.0)}
+GLOW = {'led_team': ('#FFFFFF', 5.0), 'led_warm': ('#FFB27A', 7.0), 'led_green': ('#49F08B', 5.0), 'led_blue': ('#5AB4FF', 5.0), 'led_flare': ('#FF7A3C', 7.0)}
 
 
 def node(nt, kind, inputs=(), **props):

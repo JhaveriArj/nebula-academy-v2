@@ -12,6 +12,7 @@ ftc-stubs/out/
 .claude/worktrees/
 # Raw Blender renders: rebuilt by rendering art/blend/*.blend; public/art holds the exported WebP
 art/renders/*.png
+art/renders/*.exr
 art/scenes/__pycache__/
 .vercel
 .env*

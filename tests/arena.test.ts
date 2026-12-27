@@ -8,7 +8,7 @@ import { startDriving, type DriveSession } from '../src/runtime/java/interpreter
 import { HIVE } from '../src/sim/arena/hive';
 import type { R } from '../src/sim/arena/hive';
 import { MAKES } from '../src/sim/arena/builds';
-import { CUP, DRILLS, isDrill, Round, RUSH_S, rushBonus, setupFor, type RoundId } from '../src/sim/arena/rounds';
+import { CUP, DRILLS, isDrill, isTimed, Round, RUSH_S, rushBonus, setupFor, type RoundId } from '../src/sim/arena/rounds';
 import { makeRival, SKILLS } from '../src/sim/arena/rival';
 import { Arena, INNER, loadPhysics, NECTAR_R, type Setup } from '../src/sim/arena/world';
 import { emptyGamepad, Simulation, type GamepadState } from '../src/sim/simulation';
@@ -191,7 +191,8 @@ describe('rounds', () => {
   it('every round in the menu can be set out, and every drill has three times that get longer', () => {
     for (const id of [...words.modes, ...words.drills].map((r) => r.id as RoundId)) { const a = new Arena(R, setupFor(id, picks)); new Round(id).marks(a); a.free(); }
     expect(words.drills.map((d) => d.id)).toEqual([...DRILLS]);
-    for (const { medals: m } of words.drills) expect(m.gold < m.silver && m.silver < m.bronze).toBe(true);
+    // The FLOWER endgame lasts a set time and counts points, so there a bigger number is the better one.
+    for (const { id, medals: m } of words.drills) expect(isTimed(id as RoundId) ? m.gold > m.silver && m.silver > m.bronze : m.gold < m.silver && m.silver < m.bronze, id).toBe(true);
   });
   it('a full match is 30 seconds, then 8, then 2 minutes', () => {
     const a = new Arena(R, setupFor('full', picks)), r = new Round('full'), seen: string[] = [];
@@ -222,9 +223,9 @@ describe('rounds', () => {
     expect(r.over).toBe(true);
     a.free();
   });
-  it('the Cup has a name for each match and gets harder', () => {
+  it('the Cup gets harder', () => {
+    // The Cup left the menu when events came in. Old saved matches still play, so its levels stay.
     expect(CUP).toEqual(['easy', 'medium', 'hard']);
-    expect(words.cup).toHaveLength(CUP.length);
   });
   it('the coach has a line and a real drill for every kind of miss', () => {
     for (const why of [...Object.keys(words.misses), 'none', 'good']) expect(isDrill((words.coach as Record<string, { drill: RoundId }>)[why]!.drill), why).toBe(true);

@@ -9,6 +9,9 @@ export interface Route {
   param: string | null;
 }
 
+/** The arena's own sections. Any other word after #/drive/ is a lesson. */
+const ARENA_PLACES = ['play', 'practice', 'garage', 'lab'];
+
 export function parseHash(hash: string): Route {
   const path = hash.replace(/^#\/?/, '').replace(/\/+$/, '');
   if (!path) return { name: 'home', param: null };
@@ -22,7 +25,7 @@ export function parseHash(hash: string): Route {
       return { name: 'learn', param: null };
     case 'play':
     case 'drive':
-      return tail === undefined ? { name: 'drive', param: null } : tail === 'scored-run' ? { name: 'match', param: null } : lessonFor(tail) ? { name: 'drive', param: tail } : { name: 'notfound', param: null };
+      return tail === undefined ? { name: 'drive', param: null } : tail === 'scored-run' ? { name: 'match', param: null } : ARENA_PLACES.includes(tail) || lessonFor(tail) ? { name: 'drive', param: tail } : { name: 'notfound', param: null };
     case 'run':
       return { name: 'home', param: null };
     case 'match':

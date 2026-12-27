@@ -88,13 +88,14 @@ public class NebulaDrive extends LinearOpMode {
                 intakeOn = !intakeOn;
             }
 
-            // Field drive: up is always away from you.
+            // Field drive: up is always away from you. You stand at the side of
+            // the field, so a robot that faces away from you is at -90 degrees.
             double heading = pinpoint.getHeading(AngleUnit.RADIANS);
             if (fieldDrive) {
                 double away = forward;
                 double over = slide;
-                double cos = Math.cos(heading);
-                double sin = Math.sin(heading);
+                double cos = Math.cos(heading + Math.PI / 2);
+                double sin = Math.sin(heading + Math.PI / 2);
                 forward = away * cos - over * sin;
                 slide = away * sin + over * cos;
             }

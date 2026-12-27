@@ -19,6 +19,15 @@ loader.setMeshoptDecoder({ supported: true, ready: Promise.resolve(), decodeGltf
 export const model = (name: string): Promise<GLTF> => loader.loadAsync(`${import.meta.env.BASE_URL}3d/${name}.glb`);
 
 /** `smooth`: smooth edges on the screen itself, which a scene drawn with bloom does for itself. */
+/* The curve of a video camera: bright things roll off softly, as with AgX, with the contrast and colour put back
+   that a camera's own picture has. */
+THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', `vec3 CustomToneMapping( vec3 color ) {
+  vec3 c = pow(AgXToneMapping(color), vec3(1.0 / 2.2));
+  c = mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, 1.28);
+  c = clamp((c - 0.46) * 1.2 + 0.47, 0.0, 1.0);
+  return pow(c, vec3(2.2));
+}`);
+
 export function makeRenderer(host: HTMLElement, smooth = true): THREE.WebGLRenderer {
   const renderer = new THREE.WebGLRenderer({ antialias: smooth, powerPreference: 'high-performance' });
   // The same colour curve the Blender pictures use, so stills and live scenes match.
@@ -158,6 +167,11 @@ export interface Painter {
   soften(amount: number, focus: number): void;
 }
 
+/** One camera's part of the picture: from `x` to `x + w` of its width. */
+export interface Look { camera: THREE.Camera; x: number; w: number; before(): void }
+export interface PainterOptions { strength?: number; radius?: number; above?: number; lines?: number; dots?: number; light?: boolean; most?: number; shadowsLast?: boolean; depth?: boolean;
+  /** Which cameras to draw, side by side. */ looks?: () => readonly Look[] }
+
 /**
  * Draws a scene, and looks after its quality. High adds a gentle bloom on lights and smoother edges;
  * medium draws straight to the screen. It times how long drawing takes, from handing a frame to the
@@ -167,7 +181,7 @@ export interface Painter {
  * a few less dots, then pictures. A place with a lot to see keeps its shadows longest (`shadowsLast`), and a lesson its sharpness. The dots never go so low that the picture blurs. A quality the
  * person picked in Settings is kept.
  */
-export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, onGiveUp: () => void, { strength = 0.06, radius = 0.2, above = 1.6, lines = BLOOM_LINES, dots = MOST_DOTS, light = false, most = SMOOTH_MS, shadowsLast = false, depth = false } = {}): Painter {
+export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, onGiveUp: () => void, { strength = 0.06, radius = 0.2, above = 1.6, lines = BLOOM_LINES, dots = MOST_DOTS, light = false, most = SMOOTH_MS, shadowsLast = false, depth = false, looks }: PainterOptions = {}): Painter {
   const gl = renderer.getContext() as WebGL2RenderingContext;
   const chosen = posing() || getDetail() !== 'auto';
   let size = { w: 1, h: 1 };
@@ -204,7 +218,22 @@ export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
     composer?.setPixelRatio(ratio);
     composer?.setSize(size.w, size.h);
   }
-  const paint = () => { if (composer) composer.render(); else renderer.render(scene, camera); };
+  const paint = () => {
+    const each = looks?.();
+    if (!each || each.length < 2) { each?.[0]?.before(); if (composer) composer.render(); else renderer.render(scene, camera); return; }
+    // Two people share the screen. Each half is drawn straight onto it, without the glow.
+    renderer.setScissorTest(true);
+    each.forEach((l, i) => {
+      l.before();
+      renderer.setViewport(l.x * size.w, 0, l.w * size.w, size.h); renderer.setScissor(l.x * size.w, 0, l.w * size.w, size.h);
+      // The shadows are the same from both places.
+      const again = renderer.shadowMap.autoUpdate;
+      if (i > 0) renderer.shadowMap.autoUpdate = false;
+      renderer.render(scene, l.camera);
+      renderer.shadowMap.autoUpdate = again;
+    });
+    renderer.setScissorTest(false); renderer.setViewport(0, 0, size.w, size.h); renderer.setScissor(0, 0, size.w, size.h);
+  };
 
   let waiting = false;
   let skip = 3; // The first frames also compile and upload, which happens once.
@@ -393,4 +422,18 @@ export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
       }
     },
   };
+}
+
+let dot: THREE.Texture | null = null;
+export function softDot(): THREE.Texture {
+  if (dot) return dot;
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d')!;
+  const wash = g.createRadialGradient(64, 64, 18, 64, 64, 64);
+  wash.addColorStop(0, 'rgb(255 255 255 / 0.9)');
+  wash.addColorStop(1, 'rgb(255 255 255 / 0)');
+  g.fillStyle = wash;
+  g.fillRect(0, 0, 128, 128);
+  return (dot = new THREE.CanvasTexture(c));
 }
