@@ -11,47 +11,51 @@ believable robots, contact shadows, wear. No neon, no space sky, no glow around 
 Marks: `[ ]` not done, `[~]` partly, `[x]` done and seen working.
 
 ### Four sections on one start screen
-- [ ] PLAY, the biggest button. PRACTICE, GARAGE, CODE LAB
-- [ ] Battle becomes Arcade, a small extra inside PLAY
-- [ ] First playable within 3 clicks
+- [x] PLAY, the biggest button. PRACTICE, GARAGE, CODE LAB
+- [x] Battle becomes Arcade, a small extra inside PLAY
+- [x] First playable within 3 clicks
 
 ### No code editing in Play, Practice or Arcade
-- [ ] No editor, Code button or Tab shortcut there
-- [ ] Auto presets: Safe leave and park, One tip, Two tips, Collect first, No auto, each with its path on a small map
-- [ ] Driving presets: Beginner, Standard, Pro, Field-centric
-- [ ] Every preset is real Java in our interpreter, does what its name says, and is locked once a match starts
-- [ ] Code Lab page: editor, live robot, Run, Stop, Reset, telemetry, plain errors, slow motion, step
-- [ ] "Save as my preset": selectable in Play, never editable there. Lessons link to Code Lab
+- [x] No editor, Code button or Tab shortcut there
+- [x] Auto presets: Safe leave and park, One tip, Two tips, Collect first, No auto, each with its path on a small map
+- [x] Driving presets: Beginner, Standard, Pro, Field-centric
+- [x] Every preset is real Java in our interpreter, does what its name says, and is locked once a match starts
+- [x] Code Lab page: editor, live robot, Run, Stop, Reset, telemetry, plain errors, slow motion, step
+- [x] "Save as my preset": selectable in Play, never editable there. Lessons link to Code Lab
 
 ### The match
-- [ ] Every rule, size, count and time checked against the manual and Team Updates. List what is not confirmed
-- [ ] 2 v 2 by default, also 1 v 1 and solo
-- [ ] Choose alliance, start position and preload; countdown; 30 s AUTO; 8 s change-over; 2:00 TELEOP; last 60 s alert; balls settle; scores line by line; ranking points
-- [ ] A person sends in NECTAR by the real rules
-- [ ] Automatic referee, shows who, rule and points. Can be off in Practice
-- [ ] HIVES tip with real weight; balls pile, roll and get pushed; momentum, wheel slip, battery sag; balls seen going through the robot
-- [ ] Cameras: driver station at eye level (default), chase, robot, top-down, audience, free. Own robot always easy to see
-- [ ] Original sound: motors, intake, flywheel, balls, HIVE tip, crowd, match cues
-- [ ] Clean display. The aiming line shows only when a shot is possible
+- [~] Every rule, size, count and time checked against the manual and Team Updates. List what is not confirmed
+  - Two things are not confirmed: ranking point numbers for the Championship and for Premier events.
+- [x] 2 v 2 by default, also 1 v 1 and solo
+- [x] Choose alliance, start position and preload; countdown; 30 s AUTO; 8 s change-over; 2:00 TELEOP; last 60 s alert; balls settle; scores line by line; ranking points
+- [x] A person sends in NECTAR by the real rules
+- [x] Automatic referee, shows who, rule and points. Can be off in Practice
+- [x] HIVES tip with real weight; balls pile, roll and get pushed; momentum, wheel slip, battery sag; balls seen going through the robot
+- [x] Cameras: driver station at eye level (default), chase, robot, top-down, audience, free. Own robot always easy to see
+- [~] Original sound: motors, intake, flywheel, balls, HIVE tip, crowd, match cues
+  - Made in the browser and running without errors. No person has listened to it and judged it yet.
+- [x] Clean display. The aiming line shows only when a shot is possible
 
 ### Robots and Garage
-- [ ] 8 robots: starter, fast collector, turret, dual launcher, FLOWER specialist, defender, tank drive, all-rounder
-- [ ] Change drivetrain, gearing, weight, intake width, launcher, turret, colors, and see the effect on speed, pushing and accuracy
-- [ ] Save several builds in the browser
+- [x] 8 robots: starter, fast collector, turret, dual launcher, FLOWER specialist, defender, tank drive, all-rounder
+- [x] Change drivetrain, gearing, weight, intake width, launcher, turret, colors, and see the effect on speed, pushing and accuracy
+- [x] Save several builds in the browser
 
 ### AI robots
-- [ ] Easy, Medium, Hard, Expert; offense, defense or mixed
-- [ ] Collect, queue, avoid traffic, defend legally, FLOWERS at the end, park. No hidden speed, no perfect aim
-- [ ] A beginner wins about half of Easy matches. Expert is hard for a good driver
+- [x] Easy, Medium, Hard, Expert; offense, defense or mixed
+- [x] Collect, queue, avoid traffic, defend legally, FLOWERS at the end, park. No hidden speed, no perfect aim
+- [~] A beginner wins about half of Easy matches. Expert is hard for a good driver
+  - A pretend slow beginner wins 16 of 40 on Easy, with 2 ties. A pretend good driver wins about 58% on Hard and 40% on Expert. No real beginner has tried it.
 
 ### Reasons to come back
-- [ ] Event: qualification, rankings, alliance selection, playoffs, invented teams
-- [ ] Drills: cycle time, shooting on the move, shooting from spots, FLOWER endgame, against defense, auto path, driving accuracy
-- [ ] After a match: cycle times, shots, heat map, time wasted, one thing to practice
-- [ ] Replay with any camera, speed control, save a match as a file
-- [ ] Record an auto by driving, then see it as Java in Code Lab
-- [ ] Bests, ghosts, one daily challenge, in the browser only
-- [ ] Split screen with a camera each; any controller; remappable buttons; adjustable sticks; touch controls
+- [x] Event: qualification, rankings, alliance selection, playoffs, invented teams
+- [x] Drills: cycle time, shooting on the move, shooting from spots, FLOWER endgame, against defense, auto path, driving accuracy
+- [x] After a match: cycle times, shots, heat map, time wasted, one thing to practice
+- [x] Replay with any camera, speed control, save a match as a file
+- [x] Record an auto by driving, then see it as Java in Code Lab
+- [x] Bests, ghosts, one daily challenge, in the browser only
+- [~] Split screen with a camera each; any controller; remappable buttons; adjustable sticks; touch controls
+  - All seen working, but controllers were tested with a pretend one, not a real one.
 
 ### Rules for the work
 - No accounts, server, tracking, chat, school or team details. No FIRST or sponsor logos. Say it is an independent project
@@ -61,10 +65,10 @@ Marks: `[ ]` not done, `[~]` partly, `[x]` done and seen working.
 - No half-built buttons, no "coming soon"
 
 ### Finish line
-- [ ] All tests pass. 500 simulated matches: nothing lost, stuck or mis-scored, red and blue even
-- [ ] Played: 5 full matches, every drill, robot and preset, one event, Arcade, split screen, Code Lab
-- [ ] Compared with official field pictures, biggest differences fixed
-- [ ] Private preview link, a 60-second match video, a short report
+- [x] All tests pass. 500 simulated matches: nothing lost, stuck or mis-scored, red and blue even
+- [x] Played: 5 full matches, every drill, robot and preset, one event, Arcade, split screen, Code Lab
+- [x] Compared with official field pictures, biggest differences fixed
+- [x] Private preview link, a 60-second match video, a short report
 
 ## Decisions and progress
 
@@ -90,3 +94,18 @@ Marks: `[ ]` not done, `[~]` partly, `[x]` done and seen working.
 ### Done
 - Engine: 8 robots, tank drive, playing on blue, 2 v 2, 1 v 1 and alone, four levels, defenders, floor preload, saved matches with all of it.
 - Presets: all 5 autos do what they say on all 8 robots from all 4 start places on both sides (160 pairs run). Driving presets have tests for what each one promises.
+- 500 matches between computer robots (seeds 5000 to 5124 on each level): 0 lost balls, 0 stuck robots, 0 wrong scores. Red won 247, blue 246, 7 ties. The average difference was 0.8 points.
+- Played with real key presses in Chrome: more than 15 whole matches, every drill, all 8 robots, all 5 auto presets, all 4 driving presets, 2 v 2, 1 v 1 and solo, a whole event with playoffs, Arcade to the end, split screen, Code Lab, replay, a saved match opened again (same score, 152 to 98), ghosts and changed keys.
+- Looked at on a laptop size, a tablet and a phone, held both ways.
+
+### Bugs found by playing
+- A robot that had backed away from a pin could never turn again in that match.
+- A robot with a second NECTAR kept opening an empty claw at the FLOWER. The arm has to go down to take the next ball.
+- Two paths round the HIVE went back and forth without end.
+- The privacy test found two boxes to type in, for naming builds and presets. The rule is that the site has none, so both get a name by themselves.
+
+### Still weak
+- The people look a little smooth up close. They are our own models, because we do not use other people's.
+- Nothing is measured on a real robot or a real field yet. `docs/PHYSICS_NUMBERS.md` marks every number as sourced or a guess.
+- Speed was measured on one Mac (about 60 pictures a second). No school Chromebook has run it.
+
