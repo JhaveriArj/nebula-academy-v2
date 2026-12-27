@@ -245,7 +245,7 @@ export async function arenaPage(from: string | null = null): Promise<HTMLElement
   function openBattle(): void {
     menuOpen = true; restart = true;
     const { battle } = words, go = (id: RoundId) => { bout = { red: 0, blue: 0, n: 1 }; begin(id); };
-    const says = el('p', { class: 'arena-robot-says' }), saySo = () => { says.textContent = battle.robots[arenaSaved().make as Make]; };
+    const says = el('p', { class: 'arena-robot-says' }), saySo = () => { says.textContent = (battle.robots as Partial<Record<Make, string>>)[arenaSaved().make as Make] ?? ''; };
     saySo();
     const calmWords = () => `Shaking and flashing: ${arenaSaved().calm ? 'less' : 'full'}`;
     const picks = el('div', { class: 'arena-picks' }, pick<Make>('Your robot', words.robots, () => arenaSaved().make, (make) => { saveArena({ make }); saySo(); }), says,

@@ -1,0 +1,11 @@
+{
+  "note": "The hall round the field, in metres. art/scenes/gym.py builds it and src/ui/arena/hall.ts draws it, both from these numbers. x runs red to blue, y runs away from the audience, and 0 is the middle of the field.",
+  "floor": -0.016, "halfWidth": 14.5, "near": -11.4, "far": 10.6, "roof": 8.6, "eye": 1.7, "white": 4, "lamp": 62,
+  "lampsX": [-10.5, -3.5, 3.5, 10.5], "lampsY": [-7.2, -2.4, 2.4, 7.2],
+  "stands": [
+    { "front": -5.4, "rows": 9, "deep": 0.62, "rise": 0.27, "x0": -11.5, "x1": 11.5, "aisles": [-4.4, 1.6, 6.9], "full": 0.95 },
+    { "front": 7.0, "rows": 5, "deep": 0.62, "rise": 0.27, "x0": -9.5, "x1": 9.5, "aisles": [-5.2, 0.4, 7.4], "full": 0.82 }
+  ],
+  "table": { "y": 4.9 },
+  "screen": { "x": 0, "z": 4.35, "wide": 3.9, "high": 2.2 }
+}

@@ -1,4 +1,4 @@
-/* Four mecanum wheels with real weight, for free driving. Lessons do not use this: they need the
+/* Four mecanum or tank wheels with real weight, for free driving. Lessons do not use this: they need the
    round numbers in simulation.ts, and the same answer every time.
 
    Where the numbers come from:
@@ -12,7 +12,7 @@
 
 const G = 9.81;
 const STALL_A = 9.2;
-export interface DriveSpec { freeRpm: number; stallNm: number; wheelR: number; massKg: number }
+export interface DriveSpec { freeRpm: number; stallNm: number; wheelR: number; massKg: number; /** Rubber wheels that do not slide sideways. */ tank?: boolean }
 const PRACTICE: DriveSpec = { freeRpm: 312, stallNm: 24.3 * 0.0980665, wheelR: 0.048, massKg: 12 }; // The weight is a guess.
 /* The quicker robot in the arena. Same motor family, 13.7:1: 435 rpm and 18.7 kg.cm.
    https://www.gobilda.com/5203-series-yellow-jacket-planetary-gear-motor-13-7-1-ratio-24mm-length-8mm-rex-shaft-435-rpm-3-3-5v-encoder/
@@ -27,6 +27,8 @@ export const FREE_RIM = freeRim(PRACTICE);
 export const spinInertia = (massKg: number): number => (massKg * 2 * 0.4572 ** 2) / 12;
 const REACH = 0.34; // guess: half the wheelbase plus half the track, m
 const GRIP = 0.8; // guess: rubber rollers on foam
+const TANK_GRIP = 0.95; // guess: a rubber tread on foam tiles
+const TANK_HALF_TRACK = 0.19, TANK_HALF_BASE = 0.12; // guess: half the space between its wheels, across and along, m
 const RIM_MASS = 0.35; // guess: how hard one wheel, gearbox and motor are to spin up, kg at the rim
 const RUB_NM = 0.1; // guess: gearbox drag at each wheel
 const ROLL_DRAG = 0.03; // guess: part of the weight
@@ -88,6 +90,7 @@ export class Drivetrain {
   bumped(forward: number, right: number): void { this.v.forward = forward; this.v.right = right; }
 
   private sub(wheels: readonly WheelAsk[], dt: number): void {
+    if (this.spec.tank) { this.subTank(wheels, dt); return; }
     const { v } = this;
     const { massKg: MASS, stallNm, wheelR } = this.spec;
     const rest = FULL_V - (1 - this.charge) * 3;
@@ -121,6 +124,36 @@ export class Drivetrain {
     v.right += ((slide - drag) / MASS) * dt;
     v.turn += ((twist - drag * SIDE_DRAG_BACK) / spinInertia(MASS)) * dt;
 
+    if (wheels.every((w) => w.power === 0) && Math.hypot(v.forward, v.right) < 0.004 && Math.abs(v.turn) < 0.01) {
+      v.forward = v.right = v.turn = 0;
+      this.rims.fill(0);
+      this.slip.fill(0);
+    }
+  }
+
+  /** Four rubber wheels in two rows. They hold on sideways as well, so it has to scrub to turn. A wheel has one
+      amount of grip, shared between pushing and holding. */
+  private subTank(wheels: readonly WheelAsk[], dt: number): void {
+    const { v } = this, { massKg: MASS, stallNm, wheelR } = this.spec, rest = FULL_V - (1 - this.charge) * 3;
+    let draw = 0, push = 0, slide = 0, twist = 0;
+    for (let i = 0; i < 4; i++) {
+      const { power, coast, steady } = wheels[i]!, rim = this.rims[i]!, speed = rim / this.top;
+      const p = steady && power !== 0 ? clamp(power + 2 * (power - speed), -1, 1) : power;
+      const effort = p === 0 && coast ? 0 : (p * this.volts) / 12 - speed;
+      draw += Math.max(0, effort * p) * STALL_A;
+      const along = i < 2 ? TANK_HALF_BASE : -TANK_HALF_BASE;
+      const slip = rim - (v.forward + TURN[i]! * TANK_HALF_TRACK * v.turn), aside = v.right - along * v.turn, all = Math.hypot(slip, aside);
+      const hold = (TANK_GRIP * MASS * G * this.share[i]! / 4) * Math.tanh(all / SLIP_SOFT) / (all || 1), grip = hold * slip, side = -hold * aside;
+      this.slip[i] = slip;
+      push += grip; slide += side;
+      twist += TURN[i]! * TANK_HALF_TRACK * grip - along * side;
+      this.rims[i] = rim + ((effort * stallNm - RUB_NM * Math.tanh(rim / 0.02)) / wheelR - grip) * (dt / RIM_MASS);
+    }
+    this.amps = draw;
+    this.volts += (rest - draw * BATTERY_OHM - this.volts) * 0.2;
+    v.forward += ((push - ROLL_DRAG * MASS * G * Math.tanh(v.forward / 0.02)) / MASS) * dt;
+    v.right += (slide / MASS) * dt;
+    v.turn += (twist / spinInertia(MASS)) * dt;
     if (wheels.every((w) => w.power === 0) && Math.hypot(v.forward, v.right) < 0.004 && Math.abs(v.turn) < 0.01) {
       v.forward = v.right = v.turn = 0;
       this.rims.fill(0);

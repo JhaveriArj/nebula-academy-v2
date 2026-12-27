@@ -20,6 +20,9 @@ public class TurretDrive extends LinearOpMode {
     double slowSpeed = 0.35;
     double extraThrow = 1.07;
     int armUp = 1200;
+    boolean aimHelp = true;
+    boolean fieldDrive = false;
+    boolean canSlide = true;
 
     DcMotor frontLeft;
     DcMotor frontRight;
@@ -60,8 +63,6 @@ public class TurretDrive extends LinearOpMode {
 
         waitForStart();
 
-        boolean fieldDrive = false;
-        boolean aimHelp = true;
         boolean intakeOn = true;
 
         while (opModeIsActive()) {
@@ -99,7 +100,15 @@ public class TurretDrive extends LinearOpMode {
                 slide = away * sin + over * cos;
             }
 
-            // Where the open end of the red HIVE is, seen from the robot.
+            // Tank wheels cannot slide. In field drive they turn to where you point.
+            if (!canSlide) {
+                if (fieldDrive) {
+                    turn = turn + slide * 0.7;
+                }
+                slide = 0;
+            }
+
+            // Where the open end of your HIVE is, seen from the robot.
             double x = pinpoint.getPosX(DistanceUnit.METER);
             double y = pinpoint.getPosY(DistanceUnit.METER);
             double hiveX = 0.44;

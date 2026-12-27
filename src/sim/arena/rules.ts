@@ -48,7 +48,7 @@ export class Referee {
   private readonly extra = new Map<number, number>();
   private readonly once = new Set<string>();
 
-  constructor(private readonly a: Physics, readonly rules: RuleSet, /** Fouls are called, but give no points. */ readonly soft = false) {}
+  constructor(private readonly a: Physics, readonly rules: RuleSet, /** Fouls are called, but give no points. */ readonly soft = false, /** The referee is having a rest. */ private readonly off = false) {}
 
   get flowersOpen(): boolean { return flowersOpenAt(this.phase, this.left); }
 
@@ -76,7 +76,7 @@ export class Referee {
     return 'sent';
   }
 
-  private call(rule: RuleId, level: Level, who: Alliance, by: number): void { this.calls.push({ t: this.a.timeS, rule, level, who, by }); }
+  private call(rule: RuleId, level: Level, who: Alliance, by: number): void { if (!this.off) this.calls.push({ t: this.a.timeS, rule, level, who, by }); }
   /** A warning the first time, and a yellow card after that. */
   private warn(rule: RuleId, r: Robot): void { this.call(rule, this.calls.some((c) => c.rule === rule && c.by === r.n) ? 'card' : 'warning', r.who, r.n); }
 

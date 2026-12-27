@@ -2,7 +2,7 @@ import type RAPIER from '@dimforge/rapier3d-compat';
 import season from '../../../content/season/biobuzz.json';
 import type { Alliance, PieceKind } from '../biobuzz';
 import { Drivetrain, spinInertia, type WheelAsk } from '../drivetrain';
-import { BUILDS, TURRET, turretAngle, type Build, type Make } from './builds';
+import { buildOf, STOCK, TURRET, turretAngle, type Build, type Make, type Spec } from './builds';
 import type { BattleEvent, Power } from './battle';
 import { GROUP, groups, HIVE, Hive, type R, type V3 } from './hive';
 import type { Arena } from './world';
@@ -34,12 +34,12 @@ export const WALL_TOP = 0.3228;
 const ROBOT = { low: 0.02, top: 0.314, round: 0.02, /** How far its weight presses the wheels into the floor. */ sag: 0.006, damping: 0.55 };
 const MAX_HELD = season.pieces.maxHeldByRobot;
 /** Where a ball leaves the robot, and how: metres up and ahead of its middle, degrees above flat. A shot is never
-    quite the same twice: its speed, and its direction in radians, are off by up to this much. */
-export const LAUNCHER = { up: 0.36, ahead: 0.06, angleDeg: 70, metresPerTick: 0.0027, nectar: 0.96, loss: { pollen: 0.06, nectar: 0.1 }, spinMs: 260, spread: { speed: 0.012, turn: 0.014 }, backspin: 0.35 } as const;
+    quite the same twice. How far off it can be is in builds.ts. `apart` is half the space between two barrels. */
+export const LAUNCHER = { up: 0.36, ahead: 0.06, angleDeg: 70, metresPerTick: 0.0027, nectar: 0.96, loss: { pollen: 0.06, nectar: 0.1 }, spinMs: 260, backspin: 0.35, apart: 0.05 } as const;
 /** The pick-up: an open mouth across the front with a roller over it. The roller drags a ball it touches inward. */
 const MOUTH = { deep: 0.1, tall: 0.165, /** The roller only holds a ball whose middle is lower than this. */ grip: 0.12, roller: 0.04, pullS: 1.5, grab: 0.05, everyS: 0.12, rideS: 0.4, jamS: 0.55, jamChance: 0.1 };
 /** The arm that lifts a ball over a FLOWER. Up and out it is still inside the size limit in R105. */
-export const ARM = { down: 0.3, up: 0.645, out: 0.062, upS: 1.1 } as const;
+export const ARM = { down: 0.3, up: 0.645, out: 0.062 } as const;
 /** Lost speed, m/s, that can shake a ball out of a robot. */
 const KNOCK = 1.5;
 
@@ -96,7 +96,7 @@ export interface Ask { wheels: WheelAsk[]; intake: number; feeder?: number;
 export type Mind = (a: Arena, me: Robot) => Ask;
 
 export interface Robot {
-  who: Alliance; n: number; make: Make; build: Build; body: RAPIER.RigidBody; drive: Drivetrain;
+  who: Alliance; n: number; spec: Spec; make: Make; build: Build; body: RAPIER.RigidBody; drive: Drivetrain;
   /** A computer drives it. */
   mind: Mind | null;
   /** Which way the launcher points, turned left from straight ahead. */
@@ -152,13 +152,18 @@ export interface Shown {
   battle?: { waiting: { power: Power; x: number; z: number } | null; worn: { power: Power | null; safe: boolean }[]; now: BattleEvent[] };
 }
 
-export interface Entry { who: Alliance; make?: Make; start: { x: number; z: number; heading: number }; preload?: number; mind?: Mind }
+export interface Entry { who: Alliance; make?: Make; /** Its parts, when they are not the ones that make comes with. */ spec?: Spec; start: { x: number; z: number; heading: number }; preload?: number; floor?: boolean; mind?: Mind }
 export interface Setup {
   /** Balls in the red robot at the start. */
   preload?: number;
   loose?: readonly (readonly [x: number, z: number])[];
   start?: { x: number; z: number; heading: number };
   make?: Make;
+  spec?: Spec;
+  /** The player's side. */
+  who?: Alliance;
+  /** The player's first balls lie on the floor against the robot instead of inside it. G304 G allows both. */
+  floor?: boolean;
   /** Everybody else on the field. */
   others?: readonly Entry[];
   /** Leaves the balls that belong to a match off the field. */
@@ -202,7 +207,7 @@ export class Physics {
     for (let i = 0; i < 5; i++) this.chance();
     this.buildField();
     this.hives = { red: new Hive(rapier, world, 'red', season.field.hive.raisedAtStart.red as 'audience'), blue: new Hive(rapier, world, 'blue', season.field.hive.raisedAtStart.blue as 'far') };
-    this.addRobot({ who: 'red', ...(setup.make ? { make: setup.make } : {}), start: setup.start ?? { x: -0.75, z: 1.35, heading: 0 }, preload: setup.preload ?? MAX_HELD });
+    this.addRobot({ who: setup.who ?? 'red', ...(setup.spec ? { spec: setup.spec } : {}), ...(setup.make ? { make: setup.make } : {}), ...(setup.floor ? { floor: true } : {}), start: setup.start ?? { x: -0.75, z: 1.35, heading: 0 }, preload: setup.preload ?? MAX_HELD });
     for (const o of setup.others ?? []) this.addRobot(o);
 
     if (!setup.noFlowers) FLOWERS.forEach((f) => { for (let i = 0; i < 4; i++) this.addBall('pollen', { x: f.x, y: POLLEN_R + 0.001 + i * (POLLEN_R * 2 + 0.0005), z: f.z }); });
@@ -282,8 +287,8 @@ export class Physics {
     put(R.ColliderDesc.cuboid(along ? deep : wide, 0.22, along ? wide : deep), f.x, 0.32, f.z, 0.3, GROUP.robot);
   }
 
-  private addRobot({ who, make = 'quick', start: at, preload = MAX_HELD, mind }: Entry): void {
-    const build = BUILDS[make];
+  private addRobot({ who, make: like = 'quick', spec = STOCK[like], start: at, preload = MAX_HELD, floor = false, mind }: Entry): void {
+    const build = buildOf(spec), { make } = spec;
     const { rapier: R, world } = this;
     const m = build.drive.massKg, spin = spinInertia(m), { low, top, round } = ROBOT, up = build.weightUp;
     const body = world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(at.x, up, at.z).setRotation({ x: 0, y: Math.sin(at.heading / 2), z: 0, w: Math.cos(at.heading / 2) })
@@ -301,11 +306,12 @@ export class Physics {
     for (const s of [-1, 1]) part(R.ColliderDesc.cuboid(cheek, (tall - low) / 2, deep / 2), s * (half - cheek), (tall + low) / 2, -half + deep / 2, GROUP.ball);
     const shutter = part(R.ColliderDesc.cuboid(pickHalf, (tall - low) / 2, 0.01), 0, (tall + low) / 2, -half + 0.012, GROUP.ball);
     const robot: Robot = {
-      who, n: this.robots.length, make, build, mind: mind ?? null, turret: 0, careful: false, holding: false, filling: preload === 0, launches: 0, scored: 0,
+      who, n: this.robots.length, spec, make, build, mind: mind ?? null, turret: 0, careful: false, holding: false, filling: preload === 0 || floor, launches: 0, scored: 0,
       atWall: Math.max(Math.abs(at.x), Math.abs(at.z)) + build.half > INNER - 0.06, body, drive: new Drivetrain(1, build.drive),
       x: at.x, z: at.z, heading: at.heading, vx: 0, vz: 0, turning: 0, held: [], wheelTurns: [0, 0, 0, 0], wait: 0, feed: 0, flywheel: 0, intake: 0, hitWall: false, press: { x: 0, z: 0, left: 0 },
       q: body.rotation(), y: up, upright: 1, fellS: 0, jam: 0, arm: 0, claw: null, shutter, trying: false, slide: true, perk: { drive: 1, feed: 1, pull: 1, throw: 1, stun: 0, shield: false } };
     this.robots.push(robot);
+    if (floor) { const [fx, fz] = ahead(at.heading); for (let i = 0; i < preload; i++) { const out = build.half + POLLEN_R + 0.001, side = (i - (preload - 1) / 2) * (POLLEN_R * 2 + 0.002); this.addBall('pollen', { x: at.x + fx * out - fz * side, y: POLLEN_R, z: at.z + fz * out + fx * side }).by = robot.n; } return; }
     for (let i = 0; i < preload; i++) { const b = this.addBall('pollen', { x: at.x, y: 0.2, z: at.z }, 'held'); b.ride = 1; b.by = robot.n; robot.held.push(b); }
   }
 
@@ -352,7 +358,12 @@ export class Physics {
       if (r.feed < 1 || r.held[0]!.ride < 1 || r.upright < 0.7) return;
       if (r.careful && !this.aim(r).goes) { r.holding = true; return; }
       r.feed = 0;
-      this.launch(r);
+      // Two barrels need two balls that have come all the way through.
+      const both = r.build.barrels === 2 && (r.held[1]?.ride ?? 0) >= 1;
+      const { flywheel } = r;
+      this.launch(r, both ? -LAUNCHER.apart : 0);
+      // Each barrel has wheels of its own, so the second ball gets a full throw too.
+      if (both) { r.flywheel = flywheel; this.launch(r, LAUNCHER.apart); }
     } else r.feed = Math.min(r.feed, 0.6);
   }
 
@@ -376,7 +387,7 @@ export class Physics {
     const from = { ...v };
     if (r.perk.stun > 0) wheels = STILL;
     else if (r.perk.drive !== 1) wheels = wheels.map((w) => ({ ...w, power: w.power * r.perk.drive }));
-    r.drive.step(r.slide && r.press.left > 0 ? alongWall(wheels, r.press, fx, fz) : wheels, STEP_S);
+    r.drive.step(r.slide && r.press.left > 0 && !r.build.drive.tank ? alongWall(wheels, r.press, fx, fz) : wheels, STEP_S);
     // The wheels push at the floor, below the robot's weight, so it leans back when it speeds up.
     const df = (v.forward - from.forward) * m, dr = (v.right - from.right) * m, at = r.body.translation();
     r.body.applyImpulseAtPoint({ x: df * fx - dr * fz, y: 0, z: df * fz + dr * fx }, { x: at.x, y: Math.max(0, at.y - r.build.weightUp), z: at.z }, true);
@@ -465,6 +476,19 @@ export class Physics {
     }
     for (const who of ['red', 'blue'] as const) if (this.hives[who].after()) this.events.push({ kind: 'tip', at: this.hives[who].middle(), who });
     for (const b of this.balls) if (b.at === 'free') this.follow(b);
+    this.loosen();
+  }
+
+  /** POLLEN is narrower than every hole in a FLOWER, so it always drops. The physics sometimes wedges one with nothing
+      under it, and a real one rattles loose, so this turns it a little. */
+  private loosen(): void {
+    for (const b of this.balls) {
+      if (b.flower < 0 || b.at !== 'free' || b.kind !== 'pollen' || b.p.y < b.radius * 1.4 || Math.abs(b.v.y) > 0.02) continue;
+      if (this.balls.some((o) => o !== b && o.flower === b.flower && o.at === 'free' && o.p.y < b.p.y - 0.02 && o.p.y > b.p.y - b.radius - o.radius - 0.004)) continue;
+      const way = b.p.x * 90 + b.p.z * 50 + this.timeS * 7;
+      b.body.setAngvel({ x: Math.cos(way) * 9, y: 0, z: Math.sin(way) * 9 }, true);
+      b.awake = true;
+    }
   }
 
   /** Air slows a fast ball, more the faster it goes, and a spinning ball bends. */
@@ -618,7 +642,7 @@ export class Physics {
   /** The arm takes the next ball as it goes up, your own NECTAR before POLLEN, and drops it when the claw opens. */
   private lift(r: Robot, to: number, open: boolean, dt: number): void {
     const was = r.arm, stopped = r.perk.stun > 0 || r.upright < 0.7;
-    if (!stopped) r.arm += Math.max(-dt / ARM.upS, Math.min(dt / ARM.upS, Math.max(0, Math.min(1, to)) - r.arm));
+    if (!stopped) r.arm += Math.max(-dt / r.build.armS, Math.min(dt / r.build.armS, Math.max(0, Math.min(1, to)) - r.arm));
     if (r.arm > 0.02 && r.arm > was && !r.claw && !open && r.arm < 0.3) {
       const mine = nectarOf(r.who), b = r.held.find((h) => h.kind === mine && h.ride >= 1) ?? r.held.find((h) => h.ride >= 1);
       if (b) { r.claw = b; r.held = r.held.filter((h) => h !== b); }
@@ -676,12 +700,14 @@ export class Physics {
   /** How fast the launcher throws this kind of ball now, m/s. */
   private throwOf(r: Robot, kind: PieceKind): number { return Math.max(0.5, r.flywheel * LAUNCHER.metresPerTick * r.perk.throw * (kind === 'pollen' ? 1 : LAUNCHER.nectar)); }
 
-  private launch(r: Robot): void {
-    const b = r.held.shift()!, { spread } = LAUNCHER, off = () => this.chance() + this.chance() - 1;
+  /** `aside` is how far right of the middle the barrel is, metres. */
+  private launch(r: Robot, aside = 0): void {
+    const b = r.held.shift()!, { spread } = r.build, off = () => this.chance() + this.chance() - 1;
     r.launches++;
     const speed = this.throwOf(r, b.kind) * (1 + off() * spread.speed), a = off() * spread.turn;
     const { p, v: straight } = this.muzzle(r, speed), hive = this.hives[r.who], to = hive.middle();
     const v = { x: straight.x * Math.cos(a) + straight.z * Math.sin(a), y: straight.y, z: straight.z * Math.cos(a) - straight.x * Math.sin(a) };
+    if (aside) { const [fx, fz] = ahead(r.heading); p.x -= fz * aside; p.z += fx * aside; }
     this.release(b, p, v);
     b.body.setAngvel(this.backspin(r, speed, b.radius), true);
     this.flywheel.loss = b.kind === 'pollen' ? LAUNCHER.loss.pollen : LAUNCHER.loss.nectar;
@@ -714,7 +740,7 @@ export class Physics {
     }
     // A throw a little faster goes a little farther, by about twice as much. One a little to the side misses by its share of the way.
     const far = Math.hypot(p.x - start.x, p.z - start.z);
-    return { points, goes, wide: far * Math.max(2 * LAUNCHER.spread.speed, LAUNCHER.spread.turn) };
+    return { points, goes, wide: far * Math.max(2 * r.build.spread.speed, r.build.spread.turn) };
   }
 
   inCell(who: Alliance): number { return this.balls.filter((b) => b.at === 'free' && this.hives[who].holds(b.p, 0)).length; }

@@ -231,6 +231,10 @@ describe('parser: always terminates', () => {
     }
   });
 
+  it('reads a comparison in brackets as a comparison, and not as a type that went wrong', () => {
+    expect(parse('class A { void f() { double far = 1; double last = 2; while (far > 0 && (far < last + 0.02 || far > 0.3)) { far = 0; } } }').diagnostics).toEqual([]);
+  });
+
   it('survives deterministic token soup', () => {
     const pieces = ['class', '{', '}', '(', ')', ';', 'int', 'x', '=', '5', '.', ',', 'if', 'for', '"s"', '>', '<', 'class', '@'];
     let seed = 12345;

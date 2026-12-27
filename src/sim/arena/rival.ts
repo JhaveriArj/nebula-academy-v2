@@ -3,6 +3,7 @@ import type { WheelAsk } from '../drivetrain';
 import { HIVE } from './hive';
 import type { Partner } from './rounds';
 import { ahead, FLOWERS, INNER, nectarOf, PARKING, wrap, type Ask, type Ball, type Robot } from './physics';
+import { TURRET } from './builds';
 import type { Phase } from './rules';
 import { flowerPoints, inFlower } from './score';
 import type { Arena } from './world';
@@ -11,7 +12,10 @@ import type { Arena } from './world';
    physics, and only know what a driver could see. Skill changes how fast they drive, how long they think and how
    well they aim. Nothing else. They keep out of each other's way, and out of yours, and they know the rules. */
 
-export type Level = 'easy' | 'medium' | 'hard';
+export type Level = 'easy' | 'medium' | 'hard' | 'expert';
+export const LEVELS: readonly Level[] = ['easy', 'medium', 'hard', 'expert'];
+/** What the other side does: score, get in your way, or one of each. */
+export type Style = 'offense' | 'defense' | 'mixed';
 export interface Skill {
   /** Part of full stick. */
   drive: number;
@@ -25,11 +29,14 @@ export interface Skill {
   late: number;
   /** Seconds before the end that it goes to park. */
   park: number;
+  /** How late it brakes: more is later. */
+  brisk: number;
 }
 export const SKILLS: Record<Level, Skill> = {
-  easy: { drive: 0.4, think: 1.8, shake: 0.2, load: 3, late: 4.5, park: 9 },
-  medium: { drive: 0.6, think: 1, shake: 0.12, load: 3, late: 5.5, park: 10 },
-  hard: { drive: 0.95, think: 0.12, shake: 0.03, load: 4, late: 0.3, park: 7 },
+  easy: { drive: 0.4, think: 1.8, shake: 0.2, load: 3, late: 4.5, park: 9, brisk: 0.9 },
+  medium: { drive: 0.6, think: 1, shake: 0.12, load: 3, late: 2.5, park: 10, brisk: 0.9 },
+  hard: { drive: 0.95, think: 0.12, shake: 0.03, load: 4, late: 0.3, park: 7, brisk: 1.1 },
+  expert: { drive: 1, think: 0.04, shake: 0.012, load: 4, late: 0.05, park: 5.5, brisk: 1.6 },
 };
 
 type Spot = { x: number; z: number };
@@ -50,11 +57,11 @@ export function atFlower(r: { build: { half: number } }, n: number, off = 0): Sp
 }
 const lowest = (a: Arena, n: number) => a.balls.find((b) => b.at === 'free' && b.flower === n && b.p.y < 0.1);
 
-type Job = 'collect' | 'shoot' | 'rob' | 'plant' | 'park' | 'bring' | 'power' | 'ram';
+type Job = 'guard' | 'collect' | 'shoot' | 'rob' | 'plant' | 'park' | 'bring' | 'power' | 'ram';
 /** In Battle: how often it thinks of ramming, seconds, and how far it goes for a power-up, metres. */
-const FIGHT: Record<Level, { every: number; far: number }> = { easy: { every: 16, far: 1.2 }, medium: { every: 10, far: 2 }, hard: { every: 7, far: 3 } };
+const FIGHT: Record<Level, { every: number; far: number }> = { easy: { every: 16, far: 1.2 }, medium: { every: 10, far: 2 }, hard: { every: 7, far: 3 }, expert: { every: 5, far: 3 } };
 
-export function makeRival(skill: Skill, seed = 11, role: Partner | 'battle' = 'own'): (a: Arena, me: Robot) => Ask {
+export function makeRival(skill: Skill, seed = 11, role: Partner | 'battle' | 'guard' = 'own'): (a: Arena, me: Robot) => Ask {
   const chance = chancer(1 + (seed * 7919) % 2147483646);
   let job: Job = 'shoot', target: Ball | null = null, since = 0, wait = -1, aimOff = 0, speedOff = 1;
   let stuck = 0, backOff = 0, veer = 1, ease = { f: 0, r: 0, t: 0 }, launches = 0, spin = 1900, spunAt: Spot | null = null, flee = 0, opened = 0;
@@ -90,7 +97,12 @@ export function makeRival(skill: Skill, seed = 11, role: Partner | 'battle' = 'o
     const spot = { x: out * 0.32, z: hive.way * 1.32 }, brings = role === 'collect' && phase !== 'auto' && others.some((o) => o.who === me.who && a.has(o) < 3) && a.balls.filter((b) => b.at === 'free' && b.p.y < 0.12 && b.kind !== theirs && gap(b.p, spot) < 0.75).length < 2;
     const parkAt = phase === 'auto' ? 6.5 - skill.drive * 2 : skill.park;
     if (job === 'park' && phase === 'driver' && ref.left > skill.park + 1) to('collect');
+    // One that defends scores in AUTO, gets in the way after it, and goes for a FLOWER and home at the end.
+    const guards = role === 'guard' && phase === 'driver' && ref.left > 38;
+    if (guards && job !== 'guard' && holds < 4 && flee <= 0 && since > (job === 'shoot' ? 6 : 0)) to('guard');
+    if (job === 'guard' && !guards) to(holds ? 'shoot' : 'collect');
     if (ref.left < parkAt && ref.rules !== 'open') to('park');
+    else if (job === 'guard') { /* It stays with it. */ }
     else if (job === 'shoot' && holds === 0) { to(role === 'flowers' && toRob() !== undefined ? 'rob' : 'collect'); wait = Math.max(wait, skill.think); }
     else if (job === 'collect' || job === 'rob') {
       if (late && planter && nectar > 0 && toPlant() !== undefined) to('plant');
@@ -108,7 +120,7 @@ export function makeRival(skill: Skill, seed = 11, role: Partner | 'battle' = 'o
       if (job === 'ram' && (since > 2.2 || enemy.perk.shield || enemy.perk.stun > 0 || (since > 0.4 && gap(enemy, me) < me.build.half + enemy.build.half + 0.02))) { ramAt = a.timeS + fight.every * (0.6 + chance() * 0.8); to(holds ? 'shoot' : 'collect'); }
     }
 
-    let goal: Spot = me, face: number | null = null, feeder = 0, intake = 1, arm = 0, open = false, near = 0.05, slow = 1;
+    let goal: Spot = me, face: number | null = null, feeder = 0, intake = 1, arm = 0, open = false, near = 0.05, slow = 1, barrel = 0;
     if (job === 'collect') {
       if (!target || target.at !== 'free' || target.flower >= 0 || target.p.y > 0.2 || since > 4.5) {
         if (target && since > 4.5) left.set(target, a.timeS + 15);
@@ -125,6 +137,19 @@ export function makeRival(skill: Skill, seed = 11, role: Partner | 'battle' = 'o
       mine.ball = target;
       goal = target ? { x: target.p.x, z: target.p.z } : { x: out * 1.2, z: hive.way * 1.3 };
       face = target ? facing(me, goal) : null;
+    }
+    if (job === 'guard') {
+      // Whoever has the most balls is on the way to launch. Stand on that way, and move with them.
+      const mark = others.filter((o) => o.who !== me.who).sort((p, q) => a.has(q) - a.has(p) || gap(p, me) - gap(q, me))[0];
+      if (mark) {
+        const h = a.hives[mark.who], stand = { x: HIVE.pivotX[mark.who], z: h.way * 1.32 }, far = gap(mark, stand) || 1, lead = Math.min(0.62, far * 0.7);
+        goal = { x: mark.x + mark.vx * 0.3 + ((stand.x - mark.x) / far) * lead, z: mark.z + mark.vz * 0.3 + ((stand.z - mark.z) / far) * lead };
+        const reach = INNER - me.build.half - 0.03;
+        goal = { x: Math.max(-reach, Math.min(reach, goal.x)), z: Math.max(-reach, Math.min(reach, goal.z)) };
+        face = facing(me, mark); intake = 0; near = 0.08;
+        // A robot that is putting NECTAR in a FLOWER is left alone.
+        if (mark.arm > 0.3) goal = me;
+      } else to('collect');
     }
     if (job === 'power' && game?.waiting) goal = { x: game.waiting.x, z: game.waiting.z };
     if (job === 'ram' && enemy) { goal = { x: enemy.x + enemy.vx * 0.25, z: enemy.z + enemy.vz * 0.25 }; near = 0; }
@@ -165,7 +190,9 @@ export function makeRival(skill: Skill, seed = 11, role: Partner | 'battle' = 'o
       if (there) near = 0.16;
       if (there && (!spunAt || gap(spunAt, me) > 0.03)) { spunAt = { x: me.x, z: me.z }; spin = spinFor(a, me) * speedOff; }
       if (me.launches > launches) { launches = me.launches; shaky(); spunAt = null; wait = 0.1 + skill.think * (0.5 + chance()); }
-      if (there && !hive.moving && wait === 0 && Math.abs(wrap(face - me.heading)) < 0.05 && Math.hypot(me.vx, me.vz) < 0.12 && Math.abs(me.flywheel - spin) < 70) feeder = 1;
+      // One with a turret lets that do the turning.
+      if (me.build.turret && Math.abs(wrap(face - me.heading)) < TURRET.rangeRad / 2 - 0.15) { barrel = wrap(face - me.heading); face = null; }
+      if (there && !hive.moving && wait === 0 && Math.abs(wrap(facing(me, middle) + aimOff - me.heading - me.turret)) < 0.05 && Math.hypot(me.vx, me.vz) < 0.12 && Math.abs(me.flywheel - spin) < 70) feeder = 1;
     }
 
     /* ---- how to get there */
@@ -175,15 +202,15 @@ export function makeRival(skill: Skill, seed = 11, role: Partner | 'battle' = 'o
     const via = around(me, goal, phase === 'auto' ? out : 0);
     let dx = via.x - me.x, dz = via.z - me.z;
     const far = Math.hypot(dx, dz) || 1, last = via === goal;
-    let pace = job === 'ram' ? Math.min(1, skill.drive + 0.35) : Math.min(skill.drive, last && job !== 'power' ? 0.12 + far * (job === 'collect' ? 1.3 : 0.9) : 1) * slow;
+    let pace = job === 'ram' ? Math.min(1, skill.drive + 0.35) : Math.min(skill.drive, last && job !== 'power' ? 0.12 + far * (job === 'collect' ? 1.44 : 1) * skill.brisk : 1) * slow;
     dx /= far; dz /= far;
     // Another robot ahead: go round it, always by the same side, and let the player go first.
-    for (const o of job === 'ram' ? [] : others) {
+    for (const o of job === 'ram' ? [] : job === 'guard' ? others.filter((o) => o.who === me.who) : others) {
       const ox = o.x - me.x, oz = o.z - me.z, space = Math.hypot(ox, oz) || 1, inWay = (ox * dx + oz * dz) / space;
       if (space > 0.95 || space > far + 0.35 || inWay < 0.35) continue;
       const push = ((0.95 - space) / 0.4) * inWay;
       dx += (oz / space) * push * 1.3 - (ox / space) * push * 0.5; dz += (-ox / space) * push * 1.3 - (oz / space) * push * 0.5;
-      if (space < 0.7) pace = Math.min(pace, o.n === 0 ? 0.22 : 0.35);
+      if (space < 0.7) pace = Math.min(pace, o.mind === null && o.who === me.who ? 0.22 : 0.35);
     }
     // Ramming a FLOWER is against the rules, so slow down near one.
     for (const f of FLOWERS) { const d = gap(f, me); if (d < 0.75 && ((f.x - me.x) * dx + (f.z - me.z) * dz) / d > 0.6) pace = Math.min(pace, 0.45); }
@@ -192,7 +219,7 @@ export function makeRival(skill: Skill, seed = 11, role: Partner | 'battle' = 'o
     stuck = pace > 0.1 && Math.hypot(me.vx, me.vz) < 0.05 && (far > 0.12 || flee > 0) ? stuck + dt : 0;
     if (stuck > (job === 'rob' || job === 'plant' ? 1.6 : 0.7)) { stuck = 0; backOff = 0.6; veer = -veer; if (target) left.set(target, a.timeS + 15); if (mine.flower !== null && !opened) left.set(mine.flower, a.timeS + 6); target = null; mine.stand = null; if (!opened) mine.flower = null; }
     if (backOff > 0) { backOff -= dt; [dx, dz] = [-dx + veer * dz, -dz - veer * dx]; pace = Math.max(0.35, skill.drive * 0.7); }
-    if (goal === me || (last && far < near && (job === 'shoot' || job === 'park'))) pace = 0;
+    if (goal === me || (last && far < near && (job === 'shoot' || job === 'park' || job === 'guard'))) pace = 0;
     // Before it starts, and while it thinks about a new trip, it stands still.
     const idle = (wait > 0 && (job === 'collect' || (job === 'shoot' && me.launches === 0 && phase !== 'auto' && a.timeS < skill.late))) && flee <= 0;
     if (idle) pace = 0;
@@ -202,19 +229,29 @@ export function makeRival(skill: Skill, seed = 11, role: Partner | 'battle' = 'o
     if (job === 'collect' && last && Math.abs(off) > 0.5 && far < 0.5) pace = 0;
     const [fx, fz] = ahead(me.heading), k = pace / (Math.hypot(dx, dz) || 1);
     const push = { f: (dx * fx + dz * fz) * k, r: (-dx * fz + dz * fx) * k, t: Math.max(-0.55, Math.min(0.55, off * 1.1)) };
+    if (me.build.drive.tank) Object.assign(push, tankPush(me, Math.atan2(-dx, -dz), pace, face !== null && last && far < 0.5 ? face : null, off, far, near));
     // Hands do not jump from one push to the next.
     ease = { f: ease.f + (push.f - ease.f) * 0.22, r: ease.r + (push.r - ease.r) * 0.22, t: ease.t + (push.t - ease.t) * 0.5 };
     const { f, r, t } = ease;
     const wheels: WheelAsk[] = [f + r - t, f - r + t, f - r - t, f + r + t].map((power) => ({ power: Math.max(-1, Math.min(1, Math.abs(power) < 0.012 ? 0 : power)), coast: false, steady: true }));
-    return { wheels, intake, feeder, spin: job === 'shoot' ? spin : 900, arm, open, turret: 0.5 };
+    return { wheels, intake, feeder, spin: job === 'shoot' ? spin : 900, arm, open, turret: 0.5 + barrel / TURRET.rangeRad };
   };
+}
+
+/** A tank robot cannot slide. It turns to where it is going and drives there, or backs up when that is behind it. */
+function tankPush(me: Robot, way: number, pace: number, face: number | null, off: number, far: number, near: number): { f: number; r: number; t: number } {
+  const turn = (e: number) => (Math.abs(e) < 0.03 ? 0 : Math.max(-0.7, Math.min(0.7, e * 1.5 + Math.sign(e) * 0.12)));
+  if (pace === 0 || (face !== null && far < near)) return { f: 0, r: 0, t: turn(off) };
+  let e = wrap(way - me.heading), sign = 1;
+  if (Math.abs(e) > Math.PI / 2 && ((face !== null && Math.abs(wrap(face - me.heading)) < 1) || far < 0.35)) { e = wrap(e + Math.PI); sign = -1; }
+  return { f: sign * pace * Math.max(0, Math.cos(e) - 0.35) / 0.65, r: 0, t: turn(e) };
 }
 
 /** Line up a step away from a FLOWER, then go straight in, gently. */
 function upTo(me: Robot, n: number): { goal: Spot; face: number; slow: number } {
   const spot = atFlower(me, n), step = atFlower(me, n, 0.25), f = FLOWERS[n]!, side = Math.abs(f.x) > Math.abs(f.z);
   const off = Math.abs(side ? me.z - f.z : me.x - f.x), turned = Math.abs(wrap(spot.heading - me.heading)), close = gap(me, spot) < 0.4;
-  if (close && off < 0.05 && turned < 0.12) { const d = atFlower(me, n, -0.02); return { goal: { x: d.x, z: d.z }, face: spot.heading, slow: 1 }; }
+  if (close && off < (me.build.drive.tank ? 0.075 : 0.05) && turned < 0.12) { const d = atFlower(me, n, -0.02); return { goal: { x: d.x, z: d.z }, face: spot.heading, slow: 1 }; }
   return { goal: step, face: spot.heading, slow: 1 };
 }
 

@@ -24,8 +24,10 @@ export const BATTLE = {
   reach: 0.12,
 } as const;
 
-/** Each robot is good at something. Changed until none of them won much more than half: see tests/battle.test.ts. */
-export const TUNE: Record<Make, { /** How strong its wheels are, times. */ drive: number; /** How fast it feeds the launcher, times. */ feed: number; /** Kilograms, for hits. */ weight: number }> = {
+/** The robots that may play it. */
+export const FIGHTERS = ['quick', 'steady', 'turret'] as const satisfies readonly Make[];
+/** Each is good at something. Changed until none of them won much more than half: see tests/battle.test.ts. */
+export const TUNE: Record<(typeof FIGHTERS)[number], { /** How strong its wheels are, times. */ drive: number; /** How fast it feeds the launcher, times. */ feed: number; /** Kilograms, for hits. */ weight: number }> = {
   quick: { drive: 0.915, feed: 0.78, weight: 10 },
   steady: { drive: 1.13, feed: 1, weight: 18 },
   turret: { drive: 1.07, feed: 0.8, weight: 15 },
@@ -90,8 +92,8 @@ export class Battle {
       f.safeS = Math.max(0, f.safeS - dt);
       if (f.power && f.power !== 'mega') { f.powerS -= dt; if (f.powerS <= 0) f.power = null; }
       r.perk.shield = f.power === 'shield' || f.safeS > 0;
-      r.perk.drive = TUNE[r.make].drive * (f.power === 'speed' ? 1.4 : 1);
-      r.perk.feed = TUNE[r.make].feed;
+      r.perk.drive = TUNE[r.make as keyof typeof TUNE].drive * (f.power === 'speed' ? 1.4 : 1);
+      r.perk.feed = TUNE[r.make as keyof typeof TUNE].feed;
       r.perk.pull = f.power === 'magnet' ? 1.8 : 1;
       if (f.power === 'magnet' && r.perk.stun <= 0 && a.has(r) < 4) this.pull(r, dt);
       const past = this.before[r.n]!;
@@ -108,7 +110,7 @@ export class Battle {
     if (mine + theirs < 0.35) return;
     this.lastHit = a.timeS;
     // The one that came in faster is the one that hits. A heavy robot hits harder, and is hit less hard.
-    const [by, hit] = mine >= theirs ? [r, o] : [o, r], heavy = TUNE[by.make].weight / (TUNE[by.make].weight + TUNE[hit.make].weight);
+    const [by, hit] = mine >= theirs ? [r, o] : [o, r], kg = (x: Robot) => TUNE[x.make as keyof typeof TUNE].weight, heavy = kg(by) / (kg(by) + kg(hit));
     const f = this.of(hit), force = (mine + theirs) * (0.5 + heavy) * (f.power === 'speed' ? 1.25 : 1), at = { x: (r.x + o.x) / 2, z: (r.z + o.z) / 2 };
     if (force < BATTLE.hard) return;
     if (hit.perk.shield) { this.say({ kind: 'blocked', at, who: hit.who, force }); return; }

@@ -528,134 +528,60 @@
     }
   ],
   "autoLines": [
-    {
-      "match": "double launchPlace",
-      "says": "Where the robot stops to launch, in metres. 0 is the middle of the field and -1.79 is your wall. Try -1.0."
-    },
-    {
-      "match": "double turnAngle",
-      "says": "How far the robot turns to face the HIVE. Minus means right."
-    },
-    {
-      "match": "double launchSpeed",
-      "says": "How fast the launcher wheels spin. Too fast and the ball flies over. Try 1800."
-    },
-    {
-      "match": "spinUp();",
-      "says": "Runs the spinUp method below, so the launcher wheels are fast before you need them."
-    },
-    {
-      "match": "driveUntil(launchPlace)",
-      "says": "Runs the driveUntil method below. The robot drives until it gets to launchPlace."
-    },
-    {
-      "match": "turnTo(turnAngle)",
-      "says": "Runs the turnTo method below, so the robot faces the HIVE."
-    },
-    {
-      "match": "launch();",
-      "says": "Runs the launch method below."
-    },
-    {
-      "match": "turnTo(0)",
-      "says": "Turns back to face up the field, ready for the driver."
-    },
-    {
-      "match": "void driveUntil",
-      "says": "A method with a name you choose. It drives forward until the robot gets to a place."
-    },
-    {
-      "match": "void turnTo",
-      "says": "A method that turns the robot on the spot to an angle."
-    },
-    {
-      "match": "void spinUp",
-      "says": "A method that starts the launcher wheels."
-    },
-    {
-      "match": "void launch",
-      "says": "A method that pushes the balls into the launcher."
-    },
-    {
-      "match": "void wheels",
-      "says": "A method that sets all four wheels, so the lines above can be shorter."
-    },
-    {
-      "match": "getPosX",
-      "says": "Keeps going while the robot has not got to the place yet."
-    },
-    {
-      "match": "Math.abs(miss) > 3",
-      "says": "Keeps turning until the robot is within 3 degrees."
-    },
-    {
-      "match": "getHeading",
-      "says": "Works out how many degrees are left to turn."
-    },
-    {
-      "match": "pinpoint.update()",
-      "says": "Asks the position sensor where the robot is now."
-    },
-    {
-      "match": "wheels(0.35, 0.35)",
-      "says": "All four wheels forward, at about a third of full power."
-    },
-    {
-      "match": "wheels(-0.2, 0.2)",
-      "says": "Left wheels back and right wheels forward, so the robot turns left."
-    },
-    {
-      "match": "wheels(0.2, -0.2)",
-      "says": "Left wheels forward and right wheels back, so the robot turns right."
-    },
-    {
-      "match": "wheels(0, 0)",
-      "says": "Stops the wheels."
-    },
-    {
-      "match": "if (miss > 0)",
-      "says": "A plus number means the angle is on the left."
-    },
-    {
-      "match": "sleep(300)",
-      "says": "Waits a third of a second, so the robot is still before it launches."
-    },
-    {
-      "match": "sleep(2000)",
-      "says": "Waits 2 seconds while the balls go up."
-    },
-    {
-      "match": "flywheelPollen.setVelocity",
-      "says": "Spins the first launcher wheel at launchSpeed."
-    },
-    {
-      "match": "flywheelPollen2.setVelocity",
-      "says": "Spins the second wheel the other way, so the two throw the ball together."
-    },
-    {
-      "match": "pollenServo.setPower(1)",
-      "says": "Pushes balls into the launcher wheels."
-    },
-    {
-      "match": "pollenServo.setPower(0)",
-      "says": "Holds the balls back."
-    },
-    {
-      "match": "setPower(left)",
-      "says": "Sets a wheel on the left side."
-    },
-    {
-      "match": "setPower(right)",
-      "says": "Sets a wheel on the right side."
-    },
-    {
-      "match": "waitForStart()",
-      "says": "Waits here until the match starts."
-    },
-    {
-      "match": "REVERSE",
-      "says": "The motors on the right are mounted the other way round, so this makes forward mean forward."
-    }
+    {"match": "double fast", "says": "The most power the robot drives with. 1.0 is everything. Faster saves time and is harder to stop."},
+    {"match": "double turnPower", "says": "The most power it turns with. Too much and it swings past the angle."},
+    {"match": "double extraThrow", "says": "Air slows a ball down, so the robot throws a little harder than the sum says. 1.07 is 7 percent more."},
+    {"match": "goToLaunch();", "says": "Runs the goToLaunch method below. The robot leaves the wall and stops where it can launch."},
+    {"match": "launch(-1);", "says": "Runs the launch method. -1 means the raised end of the HIVE is the one near you."},
+    {"match": "park();", "says": "Runs the park method. Touching the LOADING ZONE at the end of Auto is worth points."},
+    {"match": "void goToLaunch", "says": "Everything between these curly brackets is the way to the launching place."},
+    {"match": "if (up() > -0.6)", "says": "Only true when the robot began at the far end. Then it comes round the outside first."},
+    {"match": "if (left() > 0.6)", "says": "Asks which side of the field the robot is on, and picks the nearer place to launch from."},
+    {"match": "void park", "says": "The way to the LOADING ZONE. It goes round the outside, so it does not touch the HIVE."},
+    {"match": "driveTo(0.9, 1.4)", "says": "Drives to the LOADING ZONE. The first number is how far up the field and the second is how far left."},
+    {"match": "void sideFlower", "says": "The way to the FLOWER beside your wall, to collect the POLLEN at the bottom of it."},
+    {"match": "void farFlower", "says": "The way to the FLOWER at the far wall."},
+    {"match": "intake.setPower(1)", "says": "Starts the pick-up roller, so balls it touches go in."},
+    {"match": "double up()", "says": "A short name for the place up the field, so the lines above are easier to read."},
+    {"match": "double left()", "says": "A short name for the place across the field."},
+    {"match": "getPosX", "says": "Asks the position sensor how far up the field the robot is. 0 is the middle."},
+    {"match": "getPosY", "says": "Asks the position sensor how far left of the middle the robot is."},
+    {"match": "void driveTo", "says": "Turns to a place on the field, then drives there. x is up the field and y is to the left."},
+    {"match": "Math.atan2(y - left(), x - up())", "says": "Works out which way the place is, from how far up and how far left it is."},
+    {"match": "Math.hypot(x - up(), y - left())", "says": "Works out how far away the place is."},
+    {"match": "double last", "says": "Remembers the shortest distance so far, so the robot can tell when it has gone past."},
+    {"match": "while (opModeIsActive() && far > 0.03", "says": "Keeps going until the place is 3 centimetres away, or the robot has gone past it."},
+    {"match": "double power = Math.min(fast", "says": "Slows down as the place gets near, so the robot stops on it."},
+    {"match": "double bend", "says": "Steers. If the robot points a little off, one side goes faster until it points right."},
+    {"match": "wheels(power - bend, power + bend)", "says": "Drives forward, with one side a little faster when it has to steer."},
+    {"match": "void turnTo", "says": "Turns on the spot until the robot faces an angle. Left is plus and right is minus."},
+    {"match": "double miss = shortest", "says": "How far off the angle is now, in degrees."},
+    {"match": "double power = Math.min(turnPower", "says": "Turns slower as the angle gets near, so it does not swing past."},
+    {"match": "wheels(-power, power)", "says": "Left side back, right side forward. The robot turns left."},
+    {"match": "wheels(power, -power)", "says": "Left side forward, right side back. The robot turns right."},
+    {"match": "double shortest", "says": "Turning 350 degrees left and 10 degrees right end in the same place. This picks the short way."},
+    {"match": "void push", "says": "Pushes gently at a FLOWER and rocks, so stuck balls come loose, then backs away."},
+    {"match": "(int i = 0; i < 2; i++)", "says": "Does the lines inside two times."},
+    {"match": "wheels(0.45, 0.05)", "says": "The left side goes faster, so the front rocks to the right."},
+    {"match": "wheels(0.05, 0.45)", "says": "The right side goes faster, so the front rocks to the left."},
+    {"match": "wheels(-0.4, -0.4)", "says": "Both sides back. The robot moves away."},
+    {"match": "double spinUp", "says": "Works out how fast to spin for this distance, and starts the launcher wheels."},
+    {"match": "void launch", "says": "Faces the HIVE, waits for the launcher wheels, and sends every ball."},
+    {"match": "flywheelPollen.getVelocity() < speed", "says": "Waits here until the launcher wheels are fast enough."},
+    {"match": "sleep(1700)", "says": "Waits 1.7 seconds. That is long enough for four balls to go."},
+    {"match": "pollenServo.setPower(1)", "says": "Pushes balls into the launcher."},
+    {"match": "pollenServo.setPower(0)", "says": "Stops pushing balls."},
+    {"match": "flywheelPollen.setVelocity", "says": "Sets how fast the first launcher wheel spins."},
+    {"match": "flywheelPollen2.setVelocity", "says": "The second launcher wheel spins the other way, so both push the ball out."},
+    {"match": "double throwSpeed", "says": "Works out how fast a ball must leave to land this far away."},
+    {"match": "void steady", "says": "Makes a wheel hold the speed you ask for, and stop when you ask for 0."},
+    {"match": "void wheels", "says": "Sets the power of both wheels on each side."},
+    {"match": "wheels(0, 0)", "says": "Both sides stop."},
+    {"match": "setPower(left)", "says": "Puts the left number on this wheel."},
+    {"match": "setPower(right)", "says": "Puts the right number on this wheel."},
+    {"match": "pinpoint.update()", "says": "Asks the position sensor where the robot is now."},
+    {"match": "waitForStart()", "says": "The robot waits here until the match starts."},
+    {"match": "REVERSE", "says": "The right side is mounted the other way round, so it has to spin backward to go forward."}
   ],
   "partners": [
     {

@@ -16,7 +16,7 @@ const picks: Picks = { make: 'quick', make2: 'steady', level: 'hard' };
 
 const newGame = (over = () => undefined as void): Game => {
   const game = createGame(R, { event: () => undefined, count: () => undefined, phase: () => undefined, over, broke: () => undefined });
-  game.setAuto(java('auto'));
+  game.setAuto(java('presets/auto'));
   game.run(java('driver'));
   return game;
 };

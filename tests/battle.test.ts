@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import words from '../content/arena/arena.json';
-import { BATTLE, PADS, POWERS, type Power } from '../src/sim/arena/battle';
-import { MAKES, type Make } from '../src/sim/arena/builds';
+import { BATTLE, FIGHTERS, PADS, POWERS, type Power } from '../src/sim/arena/battle';
+import { type Make } from '../src/sim/arena/builds';
 import type { R } from '../src/sim/arena/hive';
 import { battleTip } from '../src/ui/arena/battleCard';
 import { makeRival, SKILLS } from '../src/sim/arena/rival';
@@ -113,7 +113,7 @@ describe('Battle: the tip after a round', () => {
 describe('Battle: whole battles', () => {
   const many = Number(process.env.BATTLES ?? 3), from = Number(process.env.BATTLES_FROM ?? 1);
   it(`${many} battles end, no ball is lost, and the same seed gives the same battle`, async () => {
-    const pairs = MAKES.flatMap((p) => MAKES.filter((q) => q !== p).map((q) => [p, q] as const)), won: Record<Make, number> = { quick: 0, steady: 0, turret: 0 }, of = { ...won };
+    const pairs = FIGHTERS.flatMap((p) => FIGHTERS.filter((q) => q !== p).map((q) => [p, q] as const)), won: Record<(typeof FIGHTERS)[number], number> = { quick: 0, steady: 0, turret: 0 }, of = { ...won };
     const play = (s: number) => {
       const [make, make2] = pairs[s % pairs.length]!, a = new Arena(R, setupFor('battle', { make, make2, level: 'medium', seed: s })), r = new Round('battle');
       a.me.mind = makeRival(SKILLS.medium, s * 10 + 9, 'battle');
@@ -134,6 +134,6 @@ describe('Battle: whole battles', () => {
       if (r.red === r.blue) { won[r.make] += 0.5; won[r.make2] += 0.5; } else won[r.red > r.blue ? r.make : r.make2]++;
     }
     // Fewer than this is too few to say anything about who is better.
-    if (many >= 300) for (const m of MAKES) { expect(won[m] / of[m], m).toBeGreaterThanOrEqual(0.45); expect(won[m] / of[m], m).toBeLessThanOrEqual(0.55); }
+    if (many >= 300) for (const m of FIGHTERS) { expect(won[m] / of[m], m).toBeGreaterThanOrEqual(0.45); expect(won[m] / of[m], m).toBeLessThanOrEqual(0.55); }
   }, 1_200_000);
 });

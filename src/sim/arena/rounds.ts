@@ -1,6 +1,7 @@
-import { BUILDS, MAKES, TURRET, type Make } from './builds';
+import { buildOf, MAKES, readSpec, STOCK, TURRET, type Make, type Spec } from './builds';
 import { HIVE } from './hive';
-import { makePerson, makeRival, SKILLS, type Level } from './rival';
+import { LEVELS, makePerson, makeRival, SKILLS, type Level, type Style } from './rival';
+import type { Alliance } from '../biobuzz';
 import type { GamepadState } from '../simulation';
 import { matchClock, type Phase, type RuleSet } from './rules';
 import { ahead, FLOWERS, nectarOf, INNER, PARKING, touches, wrap, type Arena, type Ask, type Entry, type Robot, type Setup } from './world';
@@ -84,26 +85,90 @@ const SETUPS: Record<RoundId, Setup> = {
   battle: { loose: EVEN }, battle2: { loose: EVEN },
 };
 
+/** Where a robot may begin. G304: on its own side, touching the wall, clear of the FLOWERS and the LOADING ZONE. */
+export const PLACES = ['near', 'corner', 'side', 'far'] as const;
+export type Place = (typeof PLACES)[number];
+/** From the red side, facing into the field. Blue has the same places turned half way round. */
+export function placeAt(p: Place, who: Alliance, half: number): { x: number; z: number; heading: number } {
+  const w = INNER - half - 0.003, red = { near: { x: -0.3, z: w, heading: 0 }, corner: { x: -0.95, z: w, heading: 0 }, side: { x: -w, z: 0.12, heading: -Math.PI / 2 }, far: { x: -1.1, z: -w, heading: Math.PI } }[p];
+  return who === 'red' ? red : { x: -red.x, z: -red.z, heading: wrap(red.heading + Math.PI) };
+}
+
 /** Everything the player picked before a round. */
 export type Partner = 'collect' | 'flowers' | 'own';
-export interface Picks { make: Make; make2: Make; level: Level; /** What your partner does in an official match. */ partner?: Partner; seed?: number }
+/** A robot in an event: its parts, and how it plays. */
+export interface Crew { spec: Spec; level: Level; role: Partner | 'guard' }
+export interface Picks {
+  make: Make; make2: Make; level: Level; /** What your partner does in an official match. */ partner?: Partner; seed?: number;
+  /** Robots built in the Garage. */
+  spec?: Spec; spec2?: Spec;
+  side?: Alliance; place?: Place;
+  /** The first balls lie on the floor in front of the robot. */
+  floor?: boolean;
+  /** How many robots each side has. 0 is only you. */
+  size?: 0 | 1 | 2;
+  /** Two people at this computer. */
+  two?: 'with' | 'against';
+  style?: Style;
+  /** The other three robots, in an event: your partner, then the other side. */
+  crew?: readonly [Crew, Crew, Crew];
+  /** You tell your own human player when to send NECTAR. */
+  ask?: boolean;
+  /** Nobody calls fouls. */
+  noFouls?: boolean;
+}
+const ROLES = ['collect', 'flowers', 'own', 'guard'] as const, STYLES: readonly Style[] = ['offense', 'defense', 'mixed'];
+/** Picks from a file somebody else may have changed. Anything it does not know is left out. */
+export function readPicks(raw: unknown): Picks | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const p = raw as Record<string, unknown>, one = <T extends string | number>(v: unknown, of: readonly T[]): T | undefined => of.find((o) => o === v);
+  const make = one(p.make, MAKES), make2 = one(p.make2, MAKES), level = one(p.level, LEVELS);
+  if (!make || !make2 || !level) return null;
+  const out: Picks = { make, make2, level }, put = <K extends keyof Picks>(k: K, v: Picks[K] | null | undefined) => { if (v !== undefined && v !== null) out[k] = v; };
+  const crewOf = (c: unknown): Crew | null => { const { spec, level: l, role } = (c ?? {}) as Crew, s = readSpec(spec), lv = one(l, LEVELS), r = one(role, ROLES); return s && lv && r ? { spec: s, level: lv, role: r } : null; };
+  put('partner', one(p.partner, ['own', 'collect', 'flowers'] as const));
+  put('spec', readSpec(p.spec)); put('spec2', readSpec(p.spec2));
+  put('side', one(p.side, ['red', 'blue'] as const)); put('place', one(p.place, PLACES)); put('size', one(p.size, [0, 1, 2] as const));
+  put('two', one(p.two, ['with', 'against'] as const)); put('style', one(p.style, STYLES));
+  for (const k of ['floor', 'ask', 'noFouls'] as const) if (p[k] === true) out[k] = true;
+  if (Array.isArray(p.crew) && p.crew.length === 3) { const c = p.crew.map(crewOf); if (c.every((x) => x)) out.crew = c as [Crew, Crew, Crew]; }
+  return out;
+}
 /** What counts in each round. */
 const rulesFor = (id: RoundId): RuleSet => (id === 'full' || id === 'plant' || id === 'send' || id === 'pin' ? 'official' : isMatch(id) && id !== 'auto' && !isBattle(id) ? 'quick' : 'open');
-export function setupFor(id: RoundId, { make, make2, level, partner = 'own', seed = 1 }: Picks): Setup & { rules: RuleSet; soft?: boolean; battle?: boolean; people?: ReturnType<typeof makePerson>[] } {
-  const rules = rulesFor(id);
-  if (!isMatch(id)) return { ...SETUPS[id], make, rules };
+type Everything = Setup & { rules: RuleSet; soft?: boolean; noFouls?: boolean; battle?: boolean; people?: ReturnType<typeof makePerson>[] };
+export function setupFor(id: RoundId, picks: Picks): Everything {
+  const { make, make2, level, seed = 1 } = picks, rules = rulesFor(id), spec = picks.spec ?? STOCK[make], spec2 = picks.spec2 ?? STOCK[make2];
+  if (id === 'full') return official(picks, spec, spec2);
+  if (!isMatch(id)) return { ...SETUPS[id], spec, rules, ...(picks.noFouls ? { noFouls: true } : {}) };
   // In a match everybody begins against their own wall, so driving off it earns LEAVE.
-  const wall = (m: Make) => INNER - BUILDS[m].half - 0.003;
-  const red = (m: Make, x: number) => ({ x, z: wall(m), heading: 0 }), blue = (m: Make, x: number) => ({ x, z: -wall(m), heading: Math.PI });
-  // The computer's robots are the two makes you did not pick.
-  const [a, b] = MAKES.filter((m) => m !== make) as [Make, Make];
-  const they = (m: Make, x: number, n: number): Entry => ({ who: 'blue', make: m === 'turret' ? 'quick' : m, start: blue(m === 'turret' ? 'quick' : m, x), mind: makeRival(SKILLS[level], seed * 10 + n) });
+  const at = (s: Spec, who: Alliance, x: number) => { const w = INNER - buildOf(s).half - 0.003; return who === 'red' ? { x, z: w, heading: 0 } : { x, z: -w, heading: Math.PI }; };
+  const they = (s: Spec, x: number, n: number, role?: 'battle'): Entry => ({ who: 'blue', spec: s, start: at(s, 'blue', x), mind: makeRival(SKILLS[level], seed * 10 + n, role) });
+  const [a, b] = (['quick', 'steady', 'round'] as const).filter((m) => m !== make).map((m) => STOCK[m]) as [Spec, Spec];
   const others: Entry[] = id === 'auto' ? [] : id === 'match' || id === 'cup' ? [they(a, 0.95, 1)]
-    : id === 'battle' ? [{ who: 'blue', make: make2, start: blue(make2, 0.95), mind: makeRival(SKILLS[level], seed * 10 + 1, 'battle') }]
-    : id === 'versus' || id === 'battle2' ? [{ who: 'blue', make: make2, start: blue(make2, 0.95) }]
-    : id === 'together' ? [{ who: 'red', make: make2, start: red(make2, -0.3) }, they(a, 0.95, 1), they(b, 0.3, 2)]
-    : [{ who: 'red', make: a === 'turret' ? b : a, start: red(a === 'turret' ? b : a, -0.3), mind: makeRival(SKILLS[level === 'easy' ? 'medium' : level], seed * 10 + 7, partner) }, they(a, 0.95, 1), they(b, 0.3, 2)];
-  return { ...SETUPS[id], make, rules, start: red(make, -0.95), others, ...(isBattle(id) ? { battle: true, seed } : {}), ...(id === 'full' ? { soft: level === 'easy', people: [makePerson('blue', SKILLS[level], seed)] } : {}) };
+    : id === 'battle' ? [they(spec2, 0.95, 1, 'battle')]
+    : id === 'versus' || id === 'battle2' ? [{ who: 'blue', spec: spec2, start: at(spec2, 'blue', 0.95) }]
+    : [{ who: 'red', spec: spec2, start: at(spec2, 'red', -0.3) }, they(a, 0.95, 1), they(b, 0.3, 2)];
+  return { ...SETUPS[id], spec, rules, start: at(spec, 'red', -0.95), others, ...(isBattle(id) ? { battle: true, seed } : {}) };
+}
+
+/** An official match: 2 against 2, 1 against 1, or you alone. */
+function official(picks: Picks, spec: Spec, spec2: Spec): Everything {
+  const { level, partner = 'own', seed = 1, side = 'red', place = 'corner', size = 2, two, style = 'mixed', crew } = picks, them: Alliance = side === 'red' ? 'blue' : 'red';
+  const enter = (s: Spec, who: Alliance, p: Place, mind?: Entry['mind']): Entry => ({ who, spec: s, start: placeAt(p, who, buildOf(s).half), ...(mind ? { mind } : {}) });
+  // Different robots each match, and never two the same.
+  const pool = MAKES.filter((m) => m !== spec.make && m !== spec2.make), pick = (n: number) => STOCK[pool[(seed * 3 + n * 2) % pool.length]!];
+  const free = PLACES.filter((p) => p !== place), beside: Place = place === 'near' ? 'corner' : place === 'corner' ? 'near' : free[0]!;
+  const roles = style === 'offense' ? ['own', 'own'] as const : style === 'defense' ? ['guard', 'own'] as const : (['own', seed % 2 ? 'guard' : 'own'] as const);
+  const mind = (l: Level, n: number, role: Partner | 'guard') => makeRival(SKILLS[l], seed * 10 + n, role);
+  const others: Entry[] = [];
+  if (size === 2) others.push(two === 'with' ? enter(spec2, side, beside) : crew ? enter(crew[0].spec, side, beside, mind(crew[0].level, 7, crew[0].role)) : enter(pick(2), side, beside, mind(level === 'easy' ? 'medium' : level, 7, partner)));
+  if (size >= 1) others.push(two === 'against' ? enter(spec2, them, 'corner') : crew ? enter(crew[1].spec, them, 'corner', mind(crew[1].level, 1, crew[1].role)) : enter(pick(0), them, 'corner', mind(level, 1, roles[0])));
+  if (size === 2) others.push(crew ? enter(crew[2].spec, them, 'near', mind(crew[2].level, 2, crew[2].role)) : enter(pick(1), them, 'near', mind(level, 2, roles[1])));
+  // The second player is always robot 1, so their program has the same seat in every match.
+  if (two === 'against') others.sort((p, q) => Number(p.mind !== undefined) - Number(q.mind !== undefined));
+  const people = [...(size >= 1 && two !== 'against' ? [makePerson(them, SKILLS[level], seed)] : []), ...(two === 'against' && !picks.ask ? [makePerson(them, SKILLS.medium, seed)] : []), ...(picks.ask ? [] : [makePerson(side, SKILLS.medium, seed + 5)])];
+  return { ...SETUPS.full, spec, rules: 'official', who: side, start: placeAt(place, side, buildOf(spec).half), ...(picks.floor ? { floor: true } : {}), others, ...(picks.noFouls ? { noFouls: true } : {}), people };
 }
 
 export interface Progress { done: number; of: number; over: boolean }

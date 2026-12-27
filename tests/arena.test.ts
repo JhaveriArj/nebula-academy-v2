@@ -129,17 +129,17 @@ describe('random driving', () => {
   }, 1_200_000);
 });
 
-describe('three robots', () => {
+describe('robots', () => {
   const push = (f: number, t = 0) => [f + t, f - t, f + t, f - t].map((p) => ({ power: p, coast: false, steady: true }));
   const off = { intake: 0, feeder: 0, flywheel: 0 };
   it('they drive differently: the quick one is fastest and the steady one is slowest', () => {
-    const top = MAKES.map((make) => { const a = new Arena(R, { make, bare: true, preload: 0, start: { x: -1.2, z: 1.4, heading: 0 } }); let v = 0; for (let i = 0; i < 70; i++) { a.tick(push(1), off); v = Math.max(v, Math.hypot(a.me.vx, a.me.vz)); } a.free(); return v; });
+    const top = (['quick', 'steady', 'turret'] as const).map((make) => { const a = new Arena(R, { make, bare: true, preload: 0, start: { x: -1.2, z: 1.4, heading: 0 } }); let v = 0; for (let i = 0; i < 70; i++) { a.tick(push(1), off); v = Math.max(v, Math.hypot(a.me.vx, a.me.vz)); } a.free(); return v; });
     const [quick, steady, turret] = top as [number, number, number];
     expect(quick).toBeGreaterThan(turret + 0.1);
     expect(turret).toBeGreaterThan(steady + 0.2);
   });
-  it('the first 30 seconds of Java tips the HIVE on all three', () => {
-    const text = readFileSync(new URL('../content/arena/auto.java', import.meta.url), 'utf8');
+  it('the autonomous Java tips the HIVE on every robot', () => {
+    const text = readFileSync(new URL('../content/arena/presets/auto.java', import.meta.url), 'utf8');
     for (const make of MAKES) {
       const arena = new Arena(R, setupFor('full', { make, make2: 'quick', level: 'easy' }));
       arena.robots.forEach((r) => { r.mind = null; });
@@ -251,7 +251,7 @@ describe('arena words and saving', () => {
     for (const { match } of words.lines) expect(DRIVER, match).toContain(match);
     const file = (name: string) => readFileSync(new URL(`../content/arena/${name}.java`, import.meta.url), 'utf8');
     for (const { match } of words.turretLines) expect(file('driver-turret'), match).toContain(match);
-    for (const { match } of words.autoLines) expect(file('auto'), match).toContain(match);
+    for (const { match } of words.autoLines) expect(file('presets/auto'), match).toContain(match);
   });
   it('a damaged save still opens', () => {
     expect(readArena({ camera: 7, muted: 'yes', code: 5, best: { gates: 'x', match: 40 } })).toMatchObject({ camera: 'chase', muted: false, code: null, best: { match: 40 } });

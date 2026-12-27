@@ -23,10 +23,10 @@ export class Arena extends Physics implements Plant {
   /** Between the two parts of a match nobody may drive. */
   halted = false;
 
-  constructor(rapier: R, setup: Setup & { rules?: RuleSet; soft?: boolean; battle?: boolean; people?: readonly ((a: Arena) => void)[] } = {}) {
+  constructor(rapier: R, setup: Setup & { rules?: RuleSet; soft?: boolean; noFouls?: boolean; battle?: boolean; people?: readonly ((a: Arena) => void)[] } = {}) {
     super(rapier, setup);
     this.people = setup.people ?? [];
-    this.referee = new Referee(this, setup.rules ?? 'open', setup.soft);
+    this.referee = new Referee(this, setup.rules ?? 'open', setup.soft, setup.noFouls);
     this.battle = setup.battle ? new Battle(this, setup.seed ?? 1) : null;
     for (const b of this.balls) b.already = scoresNow(this, b) !== null;
   }
@@ -35,15 +35,15 @@ export class Arena extends Physics implements Plant {
 
   get me(): Robot { return this.robots[0]!; }
   get ticksPerCm(): number { return ticksPerCm(this.me); }
-  get pose(): RobotPose { return poseOf(this.me); }
-  position(): ReturnType<Plant['position']> { return whereIs(this.me); }
+  get pose(): RobotPose { return fromWall(this.me, poseOf(this.me)); }
+  position(): ReturnType<Plant['position']> { return seen(this.me); }
   /** Another robot, for a second player's Java. Step that program before the first player's, which moves the world. */
   seat(n: number): Plant {
     const r = this.robots[n]!, { flywheel, asks } = this;
     let launches = r.launches;
     return {
       get pose() { return fromWall(r, poseOf(r)); },
-      position() { const p = whereIs(r); return r.who === 'red' ? p : { ...p, ...fromWall(r, p), vx: -p.vx, vy: -p.vy }; },
+      position: () => seen(r),
       ticksPerCm: ticksPerCm(r), flywheel,
       tick(wheels, parts) {
         const launched = r.launches > launches;
@@ -87,3 +87,5 @@ const fromWall = <P extends { x: number; y: number; headingDeg?: number }>(r: Ro
 const ticksPerCm = (r: Robot): number => r.build.ticksPerRev / (Math.PI * r.build.drive.wheelR * 200);
 const poseOf = (r: Robot): RobotPose => ({ x: CENTRE + r.x * 100, y: CENTRE - r.z * 100, headingDeg: (wrap(r.heading) * 180) / Math.PI });
 const whereIs = (r: Robot): ReturnType<Plant['position']> => ({ x: CENTRE + r.x * 100, y: CENTRE - r.z * 100, vx: r.vx * 100, vy: -r.vz * 100, turning: (r.turning * 180) / Math.PI });
+/** Where a robot is, measured from its own side's wall. */
+const seen = (r: Robot): ReturnType<Plant['position']> => { const p = whereIs(r); return r.who === 'red' ? p : { ...p, ...fromWall(r, p), vx: -p.vx, vy: -p.vy }; };

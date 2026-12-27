@@ -963,6 +963,8 @@ class Parser {
       this.parseTypeRef();
       if (!this.isOp(')')) {
         this.restore(mark);
+        // `(a < b + 1)` was tried as a type here, and what went wrong with that is no mistake in the program.
+        this.diagnostics.length = before;
         return false;
       }
       this.next(); // ')'
