@@ -9,7 +9,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const scenes = `${root}art/scenes/`;
 const blender = process.env.BLENDER ?? '/Applications/Blender.app/Contents/MacOS/Blender';
 // Files that other scripts import are helpers, not assets.
-const helpers = new Set(['common', 'kit', 'mascot_kit', 'forge', 'bake', 'humans']);
+const helpers = new Set(['common', 'kit', 'mascot_kit', 'forge', 'bake', 'build', 'station_out', 'station_bake', 'station_things']);
 const assets = readdirSync(scenes).filter((f) => f.endsWith('.py')).map((f) => f.slice(0, -3)).filter((n) => !helpers.has(n));
 
 const [wanted, ...rest] = process.argv.slice(2);

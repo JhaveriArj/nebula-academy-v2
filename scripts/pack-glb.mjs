@@ -38,8 +38,14 @@ for (const mesh of doc.getRoot().listMeshes()) {
     for (const p of prims) { mesh.removePrimitive(p); p.dispose(); }
   }
 }
+// Light baked into points, 0 to 1, in 128 steps, or 64 for the glow of small lamps: small whole numbers pack far better than bytes that use their whole range. The page scales them back up.
+let baked = false;
+for (const [a, top] of doc.getRoot().listMeshes().flatMap((m) => m.listPrimitives()).flatMap((p) => p.listSemantics().filter((s) => s.startsWith('_')).map((s) => [p.getAttribute(s), /glow/i.test(s) ? 63 : 127]))) {
+  const v = a.getArray();
+  if (v instanceof Float32Array) { baked = true; a.setNormalized(true).setArray(Uint8Array.from(v, (x) => Math.round(Math.min(1, Math.max(0, x)) * top))); }
+}
 await doc.transform(
   // Not materials: they differ only by name here, and the site needs the names.
   dedup({ propertyTypes: [PropertyType.ACCESSOR, PropertyType.MESH] }), weld(), prune({ propertyTypes: [PropertyType.NODE, PropertyType.MESH, PropertyType.PRIMITIVE, PropertyType.ACCESSOR, PropertyType.BUFFER, PropertyType.MATERIAL], keepAttributes: true, keepLeaves: true }),
-  meshopt({ encoder: MeshoptEncoder, level: 'high', quantizePosition: 14, quantizeNormal: 10, quantizeTexcoord: 14 }));
+  meshopt({ encoder: MeshoptEncoder, level: 'high', quantizePosition: baked ? 13 : 14, quantizeNormal: baked ? 8 : 10, quantizeTexcoord: 14 }));
 await io.write(to, doc);

@@ -1,6 +1,7 @@
 import type { ArenaEvent, Shown } from '../../sim/arena/world';
 
-/* The sound of a match in a gym: gear motors, rollers, launcher wheels, hollow balls on hard plastic, and a crowd.
+/* The sound of a match in a station's dome: gear motors, rollers, launcher wheels, hollow balls on hard plastic, and
+   the low hum of the station, which swells when something big happens.
    Every sound is made here from waves and noise, so there are no sound files and nobody else's recordings. The
    match cues are our own and are not the ones a real event plays.
 
@@ -22,11 +23,13 @@ export interface Sound {
 }
 
 const MOST = 4;
+/** How loud the station is when nothing happens. */
+const HUM = 0.05;
 /** Half as loud at 3 metres, like a sound in a room with some echo. */
 const near = (far: number) => 1 / (1 + far / 3);
 
 export function createSound(muted: boolean, loud: number): Sound {
-  let ctx: AudioContext | null = null, out: GainNode, echo: GainNode, noise: AudioBuffer, crowd: { gain: GainNode; band: BiquadFilterNode };
+  let ctx: AudioContext | null = null, out: GainNode, echo: GainNode, noise: AudioBuffer, hum: { gain: GainNode; band: BiquadFilterNode };
   let quietNow = muted, volume = loud;
   const level = () => (quietNow ? 0 : volume);
   interface Engine { all: GainNode; side: StereoPannerNode; gears: OscillatorNode[]; gear: GainNode; grit: GainNode; gritBand: BiquadFilterNode; roller: GainNode; brush: OscillatorNode; wheel: GainNode; wheelTone: OscillatorNode[]; wind: BiquadFilterNode }
@@ -69,15 +72,16 @@ export function createSound(muted: boolean, loud: number): Sound {
     // The echo of a big hard room: noise that dies away in a second and a half.
     const room = c.createBuffer(2, Math.round(c.sampleRate * 1.5), c.sampleRate);
     for (let ch = 0; ch < 2; ch++) { const r = room.getChannelData(ch); let soft = 0; for (let i = 0; i < r.length; i++) { const t = i / c.sampleRate; soft += ((Math.random() * 2 - 1) - soft) * 0.35; r[i] = soft * Math.exp(-t * 4.2) * Math.min(1, i / 600); } }
-    const hall = c.createConvolver();
-    hall.buffer = room;
+    const dome = c.createConvolver();
+    dome.buffer = room;
     echo = gain(c, 0.32);
-    echo.connect(hall).connect(out);
-    // People talking, too far away to make out.
-    const band = filter(c, 'bandpass', 480, 0.55), g = gain(c, 0.028), sway = c.createOscillator(), depth = gain(c, 0.008);
-    sway.frequency.value = 0.23; sway.connect(depth).connect(g.gain); sway.start();
-    loopNoise(c, 0.55).connect(band).connect(g).connect(out);
-    crowd = { gain: g, band };
+    echo.connect(dome).connect(out);
+    // The station: air in the pipes, and machines far below.
+    const band = filter(c, 'lowpass', 190, 0.6), g = gain(c, HUM), sway = c.createOscillator(), depth = gain(c, 0.006);
+    sway.frequency.value = 0.11; sway.connect(depth).connect(g.gain); sway.start();
+    loopNoise(c, 0.4).connect(band).connect(g).connect(out);
+    for (const [hz, v] of [[55, 0.16], [82.6, 0.07], [110.4, 0.04]] as const) { const o = c.createOscillator(), low = gain(c, v); o.type = 'sine'; o.frequency.value = hz; o.connect(low).connect(g); o.start(); }
+    hum = { gain: g, band };
     engines = Array.from({ length: MOST }, () => engine(c));
   }
 
@@ -111,13 +115,13 @@ export function createSound(muted: boolean, loud: number): Sound {
     for (const hz of notes) for (const off of [0.997, 1.003]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = hz * off; o.connect(low); o.start(t); o.stop(t + s + 0.02); }
     low.connect(g).connect(out); g.connect(echo);
   };
-  const roar = (v: number, s: number) => {
+  /** The lights of the whole station come up: the hum opens, and a soft chord rises over it. */
+  const swell = (v: number, s: number) => {
     if (!ctx) return;
     const t = ctx.currentTime;
-    crowd.gain.gain.cancelScheduledValues(t); crowd.gain.gain.setTargetAtTime(v, t, 0.16); crowd.gain.gain.setTargetAtTime(0.028, t + s, 0.9);
-    crowd.band.frequency.cancelScheduledValues(t); crowd.band.frequency.setTargetAtTime(1050, t, 0.16); crowd.band.frequency.setTargetAtTime(480, t + s, 0.9);
-    // Clapping, all over the stands.
-    for (let i = 0; i < Math.round(s * 26 * Math.min(1, v * 8)); i++) puff(1200 + Math.random() * 900, 900, 0.018, v * 0.22 * Math.random(), 0.9, 0.12 + Math.random() * s);
+    hum.gain.gain.cancelScheduledValues(t); hum.gain.gain.setTargetAtTime(HUM + v * 0.5, t, 0.12); hum.gain.gain.setTargetAtTime(HUM, t + s, 0.8);
+    hum.band.frequency.cancelScheduledValues(t); hum.band.frequency.setTargetAtTime(900, t, 0.14); hum.band.frequency.setTargetAtTime(190, t + s, 0.7);
+    for (const [i, hz] of [147, 220, 294, 440].entries()) tone(hz * 0.985, hz, s + 0.5, v * (0.42 - i * 0.07), 'triangle', i * 0.05);
   };
 
   let hits = 0, hitAt = 0;
@@ -159,9 +163,9 @@ export function createSound(muted: boolean, loud: number): Sound {
         puff(300, 700, 0.5, 0.2 * v, 0.7);
         thud(0.95 * v, 0.55); puff(900, 300, 0.09, 0.6 * v, 0.6, 0.55); tone(318, 300, 0.4, 0.13 * v, 'triangle', 0.55); tone(187, 180, 0.5, 0.15 * v, 'triangle', 0.55);
         thud(0.3 * v, 0.78);
-        roar(0.12, 1.7);
+        swell(0.12, 1.7);
       } else if (e.kind === 'bump') { const f = e.force ?? 0.3; thud(0.7 * f * v); puff(1100, 380, 0.07, 0.42 * f * v, 0.8); if (f > 0.4) { clack(0.24 * v, 0.03); tone(420, 380, 0.12, 0.07 * v, 'triangle', 0.02); } }
-      else if (e.kind === 'fell') { thud(1 * v, 0.1); puff(1400, 300, 0.3, 0.5 * v, 0.6, 0.1); roar(0.07, 0.8); }
+      else if (e.kind === 'fell') { thud(1 * v, 0.1); puff(1400, 300, 0.3, 0.5 * v, 0.6, 0.1); swell(0.07, 0.8); }
       else if (e.kind === 'hit') {
         // A pile of balls landing makes a rattle and not a roar.
         const t = ctx.currentTime;
@@ -172,18 +176,18 @@ export function createSound(muted: boolean, loud: number): Sound {
     play(name) {
       if (name === 'count') tone(587, 587, 0.13, 0.17, 'square', 0, false);
       else if (name === 'last') tone(784, 784, 0.07, 0.09, 'square', 0, false);
-      else if (name === 'go') { horn([294, 440], 0.26, 0.07); horn([392, 587], 0.62, 0.08, 0.28); roar(0.06, 0.9); }
+      else if (name === 'go') { horn([294, 440], 0.26, 0.07); horn([392, 587], 0.62, 0.08, 0.28); swell(0.06, 0.9); }
       else if (name === 'stop') { horn([330, 415], 0.3, 0.07); horn([220, 277], 0.7, 0.08, 0.32); }
       else if (name === 'open') { for (let i = 0; i < 2; i++) { tone(1175, 1170, 0.5, 0.13, 'triangle', i * 0.24); tone(1760, 1755, 0.6, 0.07, 'sine', i * 0.24); } }
-      else if (name === 'end') { horn([196, 233, 294], 1.5, 0.085); roar(0.13, 2.6); }
+      else if (name === 'end') { horn([196, 233, 294], 1.5, 0.085); swell(0.13, 2.6); }
       else if (name === 'foul') { for (let i = 0; i < 2; i++) { tone(2480, 2440, 0.17, 0.045, 'square', i * 0.24); puff(2500, 2450, 0.17, 0.1, 9, i * 0.24); } }
       else if (name === 'gate') { tone(880, 875, 0.1, 0.11, 'triangle'); tone(1320, 1315, 0.16, 0.08, 'triangle', 0.07); }
       else if (name === 'row') { clack(0.12); }
       else if (name === 'power') { tone(440, 880, 0.2, 0.12, 'triangle'); }
       else if (name === 'took') [523, 784, 1047].forEach((hz, i) => tone(hz, hz * 1.01, 0.18, 0.14, 'triangle', i * 0.06));
       else if (name === 'crash') { thud(0.7); puff(900, 180, 0.22, 0.4); }
-      else if (name === 'smash') { thud(1); puff(1600, 140, 0.45, 0.6); roar(0.14, 1.2); }
-      else { [392, 494, 587, 784].forEach((hz, i) => tone(hz, hz, 0.45, 0.12, 'triangle', i * 0.11)); roar(0.08, 1); }
+      else if (name === 'smash') { thud(1); puff(1600, 140, 0.45, 0.6); swell(0.14, 1.2); }
+      else { [392, 494, 587, 784].forEach((hz, i) => tone(hz, hz, 0.45, 0.12, 'triangle', i * 0.11)); swell(0.08, 1); }
     },
     destroy() { void ctx?.close(); ctx = null; engines = []; },
   };

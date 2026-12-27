@@ -21,9 +21,9 @@ measurements only. None of it is here, and the numbers are in `content/season/bi
 |---|---|---|
 | `public/3d/robot-hero.*`, `robot-club.*` | `forge.py`, `robot_club.py`. An original design, not a copy of the team's robot | Same as the repo |
 | `public/3d/robot-arena.*` | `forge.py`, `robot_club.py`, `robot_arena.py`. Eight original designs from one kit of parts | Same as the repo |
-| `public/3d/gym.webp`, `gym-small.webp`, `gym.hdr` | `gym.py`, `humans.py`. A made-up school gym. Every person and banner in it is invented | Same as the repo |
-| `public/3d/crowd.webp`, `content/arena/crowd.json` | `gym.py --crowd`, `humans.py`. 96 cut-outs of invented people and the 414 seats they fill. Modelled here from scratch, not made from any real person | Same as the repo |
-| `public/3d/crew.glb`, `crew.webp` | `gym.py --crew`, `humans.py`. Invented people and the scoring table beside the field. Modelled here from scratch, not made from any real person | Same as the repo |
+| `public/3d/station.glb`, `station-env.webp`, `hull*.webp` | `station.py`, `build.py`, `station_bake.py`, `station_out.py`. An original station, not a copy of any film or game | Same as the repo |
+| `public/3d/space*.webp`, `planet.webp` | `space.py`. A made-up nebula and planet, painted by our own shader. No telescope pictures | Same as the repo |
+| `public/3d/fliers.glb`, `bay.glb`, `bay-env.webp` | `station_things.py`. Original drones, rocks, freighter and workshop | Same as the repo |
 | `public/3d/robot-tank.*` | `forge.py`, `robot_tank.py` | Same as the repo |
 | `public/3d/field-*`, `floor-*`, `balls.*` | `field_detail.py`, from published sizes | Same as the repo |
 | `public/3d/ground`, `cloth`, `worn` | `world_textures.py` | Same as the repo |

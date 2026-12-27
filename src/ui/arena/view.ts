@@ -10,15 +10,18 @@ import { prefersReducedMotion } from '../dom';
 import { contactShadow, createPainter, dispose, drawn, fit, makeRenderer, model, softDot } from '../three/base';
 import { dress, loadGrain } from '../three/materials';
 import { makeBot, type Bot } from './bots';
-import { makeHall, type ScreenFacts } from './hall';
+import { makeGuests, type Guests } from './guests';
+import { planetWay } from './space';
+import { makeStation, MIRRORED, type Mood, type ScreenFacts, type Side } from './station';
 
 /* Draws the arena. The game says where things are, 50 times a second, and this draws the moment between two
    of those, so motion is smooth on any screen.
 
-   It should look like a video of a real event: gym light, real things on the floor, and nothing that glows. */
+   The field, the robots and the balls look real, and are always the clearest things in the picture. Round them
+   is a station in space (station.ts), whose lights follow the match. */
 
-export type CameraName = 'driver' | 'chase' | 'eye' | 'top' | 'crowd' | 'free' | 'film' | 'garage' | 'show';
-export const CAMERAS: readonly CameraName[] = ['driver', 'chase', 'eye', 'top', 'crowd', 'free'];
+export type CameraName = 'driver' | 'chase' | 'eye' | 'top' | 'wide' | 'free' | 'film' | 'garage' | 'show';
+export const CAMERAS: readonly CameraName[] = ['driver', 'chase', 'eye', 'top', 'wide', 'free'];
 
 export interface Extras {
   /** The path a ball would take, for each person driving. Only when it would go in. */
@@ -38,6 +41,10 @@ export interface Extras {
 
 export interface View {
   board(f: ScreenFacts): void;
+  /** What the match is doing, for the lights of the station. */
+  mood(m: Mood): void;
+  /** The referee called something on this side. */
+  foul(who: Side): void;
   show(a: Shown, b: Shown, k: number, extras: Extras): void;
   happened(e: ArenaEvent): void;
   /** Something in Arcade. */
@@ -62,8 +69,8 @@ const token = (name: string) => new THREE.Color(getComputedStyle(document.docume
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 const turnTo = (a: number, b: number, k: number) => a + wrap(b - a) * k;
 
-/** How soft the far background is, and from how many metres. */
-const FOCUS: Partial<Record<CameraName, [soft: number, focus: number]>> = { driver: [0.0028, 4.3], chase: [0.0034, 3.4], eye: [0.003, 3.6], top: [0, 1], crowd: [0.0018, 8.5], garage: [0.0075, 1.1], show: [0.0024, 5.2], film: [0.004, 3] };
+/** How soft the far background is, and from how many metres. Only up close in the workshop, where a real lens would do it. */
+const FOCUS: Partial<Record<CameraName, [soft: number, focus: number]>> = { garage: [0.0035, 1.2] };
 
 /** Anything drawn with this fades where it stands between the camera and the robot. */
 const seen = { uRobot: { value: new THREE.Vector3(0, 0, 3) }, uFade: { value: 1 }, uWide: { value: 1 } };
@@ -97,10 +104,10 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
       model('field-biobuzz').then((g) => dress(g, 'field-biobuzz', renderer, grain, 'floor-biobuzz', light ? 2048 : 0)),
       model('robot-arena').then((g) => dress(g, 'robot-arena', renderer, grain, undefined, light ? 1536 : 0)),
       model('balls').then((g) => dress(g, 'balls', renderer, grain)),
-      makeHall(renderer, !light && innerWidth >= 900 && renderer.capabilities.maxTextureSize >= 8192),
+      makeStation(renderer, light),
     ]);
   } catch (e) { renderer.dispose(); renderer.domElement.remove(); throw e; }
-  const [field, robotModel, ballModel, hall] = loaded;
+  const [field, robotModel, ballModel, station] = loaded;
 
   // The real panels are so clear that you mostly see their frames, and the tape is duller than fresh paint.
   field.scene.traverse((o) => {
@@ -111,24 +118,29 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
   });
 
   const world = new THREE.Scene();
-  world.background = new THREE.Color(0x0b0b0c);
-  world.environment = hall.light;
-  world.environmentIntensity = 0.85;
-  // The rows of lamps in the roof, as one soft light from above. The rest of the light comes from the picture of the hall.
-  const key = new THREE.DirectionalLight(0xfff6e8, 1.5);
+  world.background = new THREE.Color(0x020207);
+  world.environment = station.light;
+  // The ring of lamps over the field, as one light from above. The rest comes from the picture of the station.
+  const KEY = 3.1, ROOM = 0.85, WHITE = new THREE.Color(0xfff6e8), WARM = new THREE.Color(0xffd3a0);
+  const key = new THREE.DirectionalLight(WHITE, KEY);
   key.position.set(-1.1, 7, 1.6);
   key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048);
   key.shadow.bias = -0.0004; key.shadow.normalBias = 0.014; key.shadow.radius = 11; key.shadow.intensity = 0.4;
   Object.assign(key.shadow.camera, { left: -2.9, right: 2.9, top: 2.9, bottom: -2.9, near: 2, far: 11 });
-  world.add(key, hall.group, field.scene);
+  // Edges of light: cool from the nebula on one side, warm from the planet on the other. They come in low, so they catch robots and hardly touch the floor.
+  const cool = new THREE.DirectionalLight(0xa9b4ff, 1.7), warm = new THREE.DirectionalLight(0xffcfae, 1.35);
+  cool.position.set(-planetWay.x, 0.34, -planetWay.z); warm.position.set(planetWay.x, 0.26, planetWay.z);
+  world.add(key, cool, warm, station.group, field.scene);
+  for (const l of [key, cool, warm]) l.layers.enable(MIRRORED);
+  let guests: Guests | null = null;
   const battle = createBattleLook(world, (text) => nameTag(text), Object.fromEntries(words.battle.powers.map((p) => [p.id, p.name])) as Record<Power, string>);
 
   const hives: Record<Alliance, THREE.Object3D | undefined> = { red: field.scene.getObjectByName('hive_red'), blue: field.scene.getObjectByName('hive_blue') };
   const mats = new Set<THREE.Material>();
   field.scene.traverse((o) => { if (o instanceof THREE.Mesh && (o.material as THREE.Material).name !== 'floor') mats.add(o.material as THREE.Material); });
   for (const m of mats) seeThrough(m, 0.85);
-  field.scene.traverse((o) => { if (o instanceof THREE.Mesh && !o.renderOrder) o.renderOrder = mats.has(o.material as THREE.Material) ? -1 : -4; });
+  field.scene.traverse((o) => { if (o instanceof THREE.Mesh && !o.renderOrder) o.renderOrder = mats.has(o.material as THREE.Material) ? -1 : -4; if (o instanceof THREE.Mesh && mats.has(o.material as THREE.Material)) o.layers.enable(MIRRORED); });
 
   /* ---- robots. Built when somebody new comes onto the field, and kept for the next round. */
   const built: { key: string; body: Bot }[] = [];
@@ -157,7 +169,7 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
           // Small parts add nothing to a soft shadow.
           const g = o.geometry as THREE.BufferGeometry;
           if (!g.boundingSphere) g.computeBoundingSphere();
-          if (g.boundingSphere!.radius * o.getWorldScale(new THREE.Vector3()).x < 0.06) o.castShadow = false;
+          if (g.boundingSphere!.radius * o.getWorldScale(new THREE.Vector3()).x < 0.06) o.castShadow = false; else o.layers.enable(MIRRORED);
         });
         built.push(found = { key: k, body: bot });
       }
@@ -264,12 +276,14 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
   /* ---- cameras. Each person has one. */
   type At = { x: number; z: number; heading: number; speed: number };
   interface Rig { person: 0 | 1; name: CameraName; camera: THREE.PerspectiveCamera; fresh: boolean; turn: number; up: number; near: number; eye: THREE.Vector3; look: THREE.Vector3; fov: number; robot: THREE.Vector3; fade: number; wide: number }
-  const rigs = ([0, 1] as const).map((person): Rig => ({ person, name: person ? 'chase' : 'driver', camera: new THREE.PerspectiveCamera(52, 1, 0.05, 60), fresh: true, turn: 0, up: 0, near: 0, eye: new THREE.Vector3(), look: new THREE.Vector3(), fov: 52, robot: new THREE.Vector3(0, 0, 3), fade: 1, wide: 1 })) as [Rig, Rig];
+  const rigs = ([0, 1] as const).map((person): Rig => ({ person, name: person ? 'chase' : 'driver', camera: new THREE.PerspectiveCamera(52, 1, 0.06, 700), fresh: true, turn: 0, up: 0, near: 0, eye: new THREE.Vector3(), look: new THREE.Vector3(), fov: 52, robot: new THREE.Vector3(0, 0, 3), fade: 1, wide: 1 })) as [Rig, Rig];
   const camera = rigs[0].camera;
   let split = false, kick = 0, spin = 0;
   /** The free camera: how far round, how high, how far away, and what it looks at. */
   const loose = { round: 0.7, high: 0.42, far: 3.4 };
-  const looks = () => rigs.slice(0, split ? 2 : 1).map((r, i) => ({ camera: r.camera, x: split ? i / 2 : 0, w: split ? 0.5 : 1, before: () => { const own = places[r.person]; if (hall) hall.clear(r.camera.position, own && r.name !== 'show' ? own : undefined); seen.uRobot.value.copy(r.robot); seen.uFade.value = r.fade; hidden.value = r.wide; } }));
+  const looks = () => rigs.slice(0, split ? 2 : 1).map((r, i) => ({ camera: r.camera, x: split ? i / 2 : 0, w: split ? 0.5 : 1, before: () => { seen.uRobot.value.copy(r.robot); seen.uFade.value = r.fade; hidden.value = r.wide; } }));
+  /** Draws the floor's mirror before the picture. What is see-through for the player is solid in there. */
+  const mirror = () => { const one = split || away ? null : rigs[0].camera, was = seen.uFade.value; station.mirror(renderer, world, one, () => { seen.uFade.value = 0; }, () => { seen.uFade.value = was; }); };
   const painter = createPainter(renderer, world, camera, onGiveUp, { strength: 0.03, radius: 0.2, above: 1.6, lines: 300, dots: 4_200_000, light: true, film: true, depth: true, most: 16, shadowsLast: true, looks });
   let rigSize = { w: 1, h: 1 };
   if (new URLSearchParams(location.search).has('watch')) Object.assign(globalThis, { nebulaView: { renderer, world, camera, painter, THREE } });
@@ -285,11 +299,11 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
     camera.up.set(0, 1, 0);
     rig.fade = 1; rig.wide = 1;
     if (rig.name === 'driver') {
-      // Where a driver stands: behind the tape at the end of the field, eyes 1.62 m up. Their head follows their robot.
-      rig.eye.set(side * (3.02 + (narrow - 1) * 0.9), 1.66 + (narrow - 1) * 0.5, side * -0.1);
-      const toward = new THREE.Vector3(lerp(side * 0.2, x, 0.42), 0.5, lerp(0, z, 0.42));
+      // Between the field and the desks at the end, a little lower than a grown-up's eyes. The head follows the robot.
+      rig.eye.set(side * (2.74 + (narrow - 1) * 1.0), 1.4 + (narrow - 1) * 0.6, side * -0.1);
+      const toward = new THREE.Vector3(lerp(side * 0.25, x, 0.42), 0.4, lerp(0, z, 0.45));
       rig.look.lerp(toward, ease(3.2));
-      rig.fov = lerp(rig.fov, 56 + Math.max(0, 0.95 - Math.abs(side * 3.02 - x) * 0.5) * 17, ease(3));
+      rig.fov = lerp(rig.fov, 57 + Math.max(0, 0.95 - Math.abs(side * 2.74 - x) * 0.5) * 17, ease(3));
       rig.fade = 0.8;
       rig.wide = 0.62;
     } else if (rig.name === 'chase') {
@@ -313,24 +327,24 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
       rig.turn = heading;
       rig.fov = lerp(rig.fov, 68, ease(8));
       rig.fade = 0;
-    } else if (rig.name === 'crowd') {
-      // Halfway up the stands, with a long lens that follows play.
-      rig.eye.set(0.7, 2.9, 7.4);
-      rig.look.lerp(new THREE.Vector3(x * 0.28, 0.35, z * 0.2), ease(1.6));
-      rig.fov = lerp(rig.fov, 33 * Math.min(1.5, narrow), ease(4));
+    } else if (rig.name === 'wide') {
+      // On the walkway round the deck, with a long lens that follows play.
+      rig.eye.set(-1.45, 2.2, 6.2);
+      rig.look.lerp(new THREE.Vector3(x * 0.28 + 0.45, 1.0, z * 0.2), ease(1.6));
+      rig.fov = lerp(rig.fov, 41 * Math.min(1.5, narrow), ease(4));
       rig.fade = 0.5;
     } else if (rig.name === 'garage') {
       // Close to the robot, turning slowly, with the robot to the right of the menu.
       // It swings to and fro on the open side, so no FLOWER comes in front.
-      spin = heading + Math.PI - 1.15 + (calm ? 0 : Math.sin(performance.now() / 4200) * 0.5);
-      const far = 1.02 * narrow, off = wide > 1.2 ? 0.25 : 0;
-      rig.eye.set(x + Math.sin(spin) * far, wide > 1.2 ? 0.5 : 0.62, z + Math.cos(spin) * far);
-      rig.look.set(x - Math.cos(spin) * off, wide > 1.2 ? 0.17 : 0.02, z + Math.sin(spin) * off);
-      rig.fov = 44;
+      spin = heading + Math.PI - 1.45 + (calm ? 0 : Math.sin(performance.now() / 4200) * 0.42);
+      const far = 1.0 * narrow, off = wide > 1.2 ? 0.25 : 0;
+      rig.eye.set(x + Math.sin(spin) * far, wide > 1.2 ? 0.42 : 0.55, z + Math.cos(spin) * far);
+      rig.look.set(x - Math.cos(spin) * off, wide > 1.2 ? 0.27 : 0.1, z + Math.sin(spin) * off);
+      rig.fov = 50;
       rig.fade = 0;
     } else if (rig.name === 'show') {
       // Behind the menus: a slow look across the whole field.
-      if (jump) spin = 0.55;
+      if (jump) spin = -0.42;
       spin += dt * (calm ? 0 : 0.012);
       rig.eye.set(Math.sin(spin) * 4.3, 1.75, Math.cos(spin) * 4.3);
       rig.look.lerp(new THREE.Vector3(wide > 1.2 ? -0.75 : 0, 0.45, 0), ease(2));
@@ -385,7 +399,7 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
   canvas.addEventListener('wheel', (e) => { if (!isFree()) return; e.preventDefault(); loose.far = Math.max(0.8, Math.min(7, loose.far * Math.exp(e.deltaY * 0.0012))); }, { passive: false });
 
   let places: At[] = [{ x: 0, z: 0, heading: 0, speed: 0 }];
-  let sized = false, gone = false;
+  let sized = false, gone = false, away = false, mood: Mood = { count: false, late: false, over: false, winner: null };
   const unfit = fit(host, (w, h) => {
     rigSize = { w, h };
     for (const r of rigs) { r.camera.aspect = (w * (split ? 0.5 : 1)) / h; r.camera.updateProjectionMatrix(); }
@@ -417,7 +431,9 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
   }
 
   return {
-    board: (f) => hall.board(f),
+    board: (f) => station.board(f),
+    mood(m) { if (m.over !== mood.over) guests?.over(m.over ? m.winner : null); mood = m; station.mood(m); },
+    foul(who) { guests?.foul(who); },
     show(a, b, k, extras) {
       if (gone) return;
       const now = performance.now();
@@ -503,12 +519,18 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
       battle.show(b, at, bodies, time, calm);
       kick *= Math.exp(-dt * 7);
       for (const r of split ? rigs : [rigs[0]]) aimCamera(r, at, extras.look, dt);
-      hall.tick(calm ? 0 : time);
-      // The lens is set on the field, so the stands behind it are a little soft.
-      const rig = rigs[0], [soft, focus] = FOCUS[rig.name] ?? [0.0026, 4.4];
+      const rig = rigs[0], [soft, focus] = FOCUS[rig.name] ?? [0, 4.4];
+      station.tick(dt, time, rig.camera.position);
+      // The workshop is the same station, one door along. Only the robot goes there.
+      const shop = station.bay(rig.name === 'garage' ? me : null), inShop = shop !== null;
+      if (inShop !== away) { away = inShop; field.scene.visible = !inShop; for (const { mesh } of balls.values()) mesh.visible = !inShop; blobs.visible = !inShop; world.environment = shop ?? station.light; }
+      for (let i = 1; i < bodies.length; i++) bodies[i]!.root.visible = !inShop;
+      const { level } = station, dim = inShop ? 1 : level.rig;
+      key.intensity = inShop ? 2.6 : KEY * dim; world.environmentIntensity = ROOM * (inShop ? 0.95 : 0.5 + 0.5 * dim);
+      key.color.copy(WHITE).lerp(WARM, inShop ? 0 : level.warm * 0.45);
+      if (guests && !inShop) guests.tick(dt, time, { x: me.x, z: me.z }, rig.camera, rig.name === 'show' || rig.name === 'wide' ? null : p3c.set(me.x, 0.2, me.z).clone());
       painter.soften(split ? 0 : soft, focus);
-      if (sized) painter.draw();
-      void me;
+      if (sized) { mirror(); painter.draw(); }
     },
     fought(e) {
       const c = new THREE.Color(e.power ? POWER_COLOR[e.power] : 0xffc890), at = { x: e.at.x, y: 0.25, z: e.at.z };
@@ -520,12 +542,11 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
       kick = Math.max(kick, big ? 2.2 : 1.1);
     },
     happened(e) {
-      if (e.kind === 'tip') { hall.cheer(1); kick = Math.max(kick, 0.5); }
-      else if (e.kind === 'in') hall.cheer(0.3);
+      if (e.kind === 'tip') { const who = e.who ?? arena().robots[e.by ?? 0]?.who ?? 'red'; station.pulse(who); guests?.tip(who); kick = Math.max(kick, 0.5); }
       else if (e.kind === 'bump') kick = Math.max(kick, (e.force ?? 0) * 0.8);
     },
     camera(next, person = 0) { rigs[person].name = next; rigs[person].fresh = true; canvas.style.touchAction = isFree() ? 'none' : ''; },
-    calm(on) { calm = on || prefersReducedMotion(); },
+    calm(on) { calm = on || prefersReducedMotion(); station.calm(calm); guests?.calm(calm); },
     above(n, person = 0) {
       const p = places[n], cam = rigs[person].camera;
       if (!p) return null;
@@ -538,8 +559,12 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
     where(n) { if (rigs[0].name === 'eye') return { x: 0.5, y: 0.86 }; const p = places[n] ?? places[0]!; const dx = camera.position.x - p.x, dz = camera.position.z - p.z, d = Math.hypot(dx, dz) || 1; p3.set(p.x + (dx / d) * 0.36, 0.02, p.z + (dz / d) * 0.36).project(camera); return { x: (p3.x + 1) / 2, y: (1 - p3.y) / 2 }; },
     canvas,
     cut() { for (const r of rigs) r.fresh = true; },
-    ready: () => { painter.draw(); return drawn(renderer); },
-    destroy() { gone = true; unfit(); dispose(world, renderer); },
+    async ready() {
+      painter.draw(); await drawn(renderer);
+      // Nebula, the drones and what flies outside come once the field can be played on.
+      setTimeout(() => { if (!gone) makeGuests(renderer, world, station, light).then((g) => { if (gone) return; guests = g; g.calm(calm); }).catch(() => undefined); }, 350);
+    },
+    destroy() { gone = true; unfit(); station.destroy(); dispose(world, renderer); },
   };
 }
 

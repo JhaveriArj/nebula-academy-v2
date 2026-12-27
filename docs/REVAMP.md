@@ -3,12 +3,28 @@
 Working notes for branch `arena-2`. The arena becomes a simulator that FTC drivers would practice with.
 Nothing here is published until the owner says "publish it".
 
-**Look: hyperrealistic.** It should pass for footage of a real event at a glance: hall lighting, real materials,
-believable robots, contact shadows, wear. No neon, no space sky, no glow around robots, no floating toy arrows.
+**Look: a championship arena on a space station.** The field, robots and balls stay real: real materials, wear and
+soft shadows. They sit on a round platform inside a glass dome, with a nebula, a ringed planet, stars and slow
+rocks outside. It should look like a big-budget space film. The field is always the clearest thing on screen.
+No people anywhere. No toy arrows, no glow round robots, no fog over the field.
 
 ## Checklist
 
 Marks: `[ ]` not done, `[~]` partly, `[x]` done and seen working.
+
+### The place
+- [x] Three stills made in Blender and compared (see "Which dome")
+- [ ] Every person and every gym part gone from code, files and pictures
+- [ ] Field on a round platform in a glass dome; nebula, stars, ringed planet, rocks
+- [ ] Alliance stations with empty desks, two live score screens, light rigs
+- [ ] Floor softly reflects the field and the sky
+- [ ] Nebula is the referee; camera drones stay out of the driver's view
+- [ ] Reacts: start, GO, HIVE TIP, last 60 seconds, winner. Something passes outside now and then
+- [ ] Reduced motion turns off sweeps, pulses and flying things
+- [ ] Driver camera closer and lower
+- [ ] Garage is a workshop bay in the same station
+- [ ] 60 fps on the owner's Mac, a lighter version, loads no slower than the gym did
+- [ ] Three rounds of "find the 10 weakest things and fix them"
 
 ### Four sections on one start screen
 - [x] PLAY, the biggest button. PRACTICE, GARAGE, CODE LAB
@@ -31,8 +47,8 @@ Marks: `[ ]` not done, `[~]` partly, `[x]` done and seen working.
 - [x] A person sends in NECTAR by the real rules
 - [x] Automatic referee, shows who, rule and points. Can be off in Practice
 - [x] HIVES tip with real weight; balls pile, roll and get pushed; momentum, wheel slip, battery sag; balls seen going through the robot
-- [x] Cameras: driver station at eye level (default), chase, robot, top-down, audience, free. Own robot always easy to see
-- [~] Original sound: motors, intake, flywheel, balls, HIVE tip, crowd, match cues
+- [x] Cameras: driver station at eye level (default), chase, robot, top-down, wide, free. Own robot always easy to see
+- [~] Original sound: motors, intake, flywheel, balls, HIVE tip, the station, match cues
   - Made in the browser and running without errors. No person has listened to it and judged it yet.
 - [x] Clean display. The aiming line shows only when a shot is possible
 
@@ -80,7 +96,13 @@ Marks: `[ ]` not done, `[~]` partly, `[x]` done and seen working.
 - Fouls now give points at every level. Before, Easy showed them but gave no points, which is not the real rule.
 - Your human player sends NECTAR by themself unless you turn on "I say when".
 - Arcade uses the three robots its power-ups were tuned for.
-- The gym round the field is one path-traced picture, drawn in Blender and projected onto plain shapes. Only what is near the field is real 3D. That is what lets it look real on a Chromebook.
+- The place is built in Blender from numbers in `content/arena/station.json`. What is near is real 3D with light baked into its points, the outside station is simpler 3D, and the nebula is a picture.
+
+### Which dome
+Three stills with the same light, field and cameras:
+- **Crown**: thick ribs that meet at a round window in the roof. The planet, its rings and the nebula all show, and the frames stay clear of the field. **Picked.**
+- **Lantern**: a net of crossing beams. Handsome alone, but it is busy right behind the HIVES and cuts the planet into pieces.
+- **Harbor**: four huge arches and a giant planet. The strongest single picture, but the orange pulls the eye off the field and hides the nebula.
 
 ### Rules check (manual with Team Update 15, December 24, 2026)
 - Checked: 30 s, 8 s and 2:00; the 60 second unlock; 16 POLLEN in FLOWERS, 4 in each GARDEN, 4 preloaded; 3 NECTAR in each raised CELL and 5 in each ALLIANCE AREA; every point, ranking point and foul value; R105 size; G304 starting rules.
@@ -105,7 +127,6 @@ Marks: `[ ]` not done, `[~]` partly, `[x]` done and seen working.
 - The privacy test found two boxes to type in, for naming builds and presets. The rule is that the site has none, so both get a name by themselves.
 
 ### Still weak
-- The people look a little smooth up close. They are our own models, because we do not use other people's.
 - Nothing is measured on a real robot or a real field yet. `docs/PHYSICS_NUMBERS.md` marks every number as sourced or a guess.
 - Speed was measured on one Mac (about 60 pictures a second). No school Chromebook has run it.
 

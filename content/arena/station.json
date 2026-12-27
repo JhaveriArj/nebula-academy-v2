@@ -1,0 +1,88 @@
+{
+ "note": "The arena on a space station, in metres. art/scenes/space.py and station.py build it and src/ui/arena/station.ts draws it, all from these numbers. x runs red to blue, y is up, z runs toward the side the wide camera stands on, and 0 is the middle of the field.",
+ "space": {
+  "note": "Directions in the sky. heart, second and third are the young stars that light the gas. side is square to the river of gas. white is how bright the brightest dot in the picture is.",
+  "heart": [-0.62, 0.3, -0.72],
+  "second": [0.62, 0.42, 0.58],
+  "third": [0.3, 0.5, -0.86],
+  "side": [0.22, 0.92, 0.18],
+  "glow": 1.0,
+  "white": 4,
+  "planet": [0.69, 0.13, -0.71],
+  "sun": [-0.8, 0.34, 0.12],
+  "axis": [0.26, 0.93, 0.27],
+  "planetWide": 15
+ },
+ "deck": {
+  "note": "out is the edge of the round deck, gallery and wall are the ring round it, sill is where the glass starts. Walkways and lamps are in degrees, with 0 toward blue and 90 toward the wide camera. Screens: x, y, z, which way they face, width and height.",
+  "floor": -0.016,
+  "out": 6.6,
+  "gallery": 9.6,
+  "wall": 13.2,
+  "floorOut": -0.35,
+  "well": -4.6,
+  "sill": 1.18,
+  "top": 10.4,
+  "oculus": 2.3,
+  "ribs": 10,
+  "desk": 3.25,
+  "walkways": [45, 135, 225, 315],
+  "rig": {
+   "r": 4.4,
+   "y": 6.3,
+   "lamps": [18, 54, 90, 126, 162, 198, 234, 270, 306, 342]
+  },
+  "screens": [
+   [-4.4, 4.0, -8.6, 63, 4.0, 2.2],
+   [4.4, 4.0, 8.6, 243, 4.0, 2.2]
+  ],
+  "screenTip": 14,
+  "bigRing": {
+   "at": [10, -62, -40],
+   "r": 96,
+   "tilt": 24,
+   "turn": 28
+  }
+ },
+ "materials": {
+  "note": "red, green, blue, how rough, how metallic. The last number is how much light it gives off.",
+  "floor": [0.012, 0.0125, 0.015, 0.2, 0.2, 0],
+  "hull": [0.06, 0.066, 0.082, 0.46, 0.75, 0],
+  "frame": [0.115, 0.12, 0.138, 0.4, 0.85, 0],
+  "panel": [0.24, 0.248, 0.27, 0.5, 0.35, 0],
+  "dark": [0.022, 0.024, 0.03, 0.55, 0.4, 0],
+  "steel": [0.42, 0.43, 0.45, 0.3, 1.0, 0],
+  "grate": [0.075, 0.08, 0.092, 0.55, 0.7, 0],
+  "rubber": [0.014, 0.014, 0.016, 0.72, 0, 0],
+  "copper": [0.44, 0.2, 0.1, 0.36, 1.0, 0],
+  "gold": [0.62, 0.4, 0.14, 0.34, 1.0, 0],
+  "orange": [0.46, 0.115, 0.022, 0.46, 0.1, 0],
+  "warn": [0.62, 0.4, 0.04, 0.55, 0, 0],
+  "solar": [0.022, 0.03, 0.105, 0.22, 0.6, 0],
+  "red": [0.36, 0.008, 0.012, 0.42, 0.1, 0],
+  "blue": [0.008, 0.05, 0.4, 0.42, 0.1, 0],
+  "screen": [0.05, 0.16, 0.3, 0.3, 0, 0.5],
+  "strip": [0.62, 0.45, 1.0, 0.5, 0, 3],
+  "red_strip": [1.0, 0.02, 0.03, 0.5, 0, 3],
+  "blue_strip": [0.03, 0.2, 1.0, 0.5, 0, 3],
+  "amber": [1.0, 0.42, 0.1, 0.5, 0, 4],
+  "lamp": [1.0, 0.86, 0.7, 0.5, 0, 4],
+  "lens": [1.0, 0.96, 0.9, 0.5, 0, 14],
+  "dot": [0.35, 0.9, 1.0, 0.5, 0, 3],
+  "rock": [0.16, 0.13, 0.12, 0.9, 0, 0],
+  "lens_dark": [0.01, 0.012, 0.03, 0.06, 0.3, 0],
+  "engine": [0.45, 0.7, 1.0, 0.5, 0, 9],
+  "shell": [0.15, 0.155, 0.17, 0.36, 0.8, 0]
+ },
+ "looks": {
+  "a": {},
+  "b": {
+   "planet": [0.62, 0.44, -0.62],
+   "planetWide": 21
+  },
+  "c": {
+   "planet": [0.88, 0.02, -0.42],
+   "planetWide": 26
+  }
+ }
+}

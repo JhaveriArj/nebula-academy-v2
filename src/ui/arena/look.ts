@@ -11,7 +11,7 @@ import type { CameraName } from './view';
    was told, and the line of Java that told it. A replay plays the same seconds, or a whole match, from any camera
    and at any speed. */
 
-const CAMERAS: readonly [CameraName, string][] = [['film', 'Moving'], ['driver', 'Driver station'], ['chase', 'Behind the robot'], ['eye', 'On the robot'], ['top', 'From above'], ['crowd', 'Audience'], ['free', 'Free']];
+const CAMERAS: readonly [CameraName, string][] = [['film', 'Moving'], ['driver', 'Driver station'], ['chase', 'Behind the robot'], ['eye', 'On the robot'], ['top', 'From above'], ['wide', 'Wide view'], ['free', 'Free']];
 const PACES: readonly [number, string][] = [[0.1, 'Slowest'], [0.25, 'Slow'], [0.5, 'Half speed'], [1, 'Real time'], [2, '2 times'], [4, '4 times']];
 
 export interface Look {

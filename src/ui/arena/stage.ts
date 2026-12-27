@@ -42,7 +42,7 @@ export interface Plan {
   /** Keep what you drive, to turn it into an auto. */
   record?: true;
 }
-export const CAMERA_NAMES: Record<CameraName, string> = { driver: 'Driver station', chase: 'Behind the robot', eye: 'On the robot', top: 'From above', crowd: 'Audience', free: 'Free', film: 'Moving', garage: 'Garage', show: 'Field' };
+export const CAMERA_NAMES: Record<CameraName, string> = { driver: 'Driver station', chase: 'Behind the robot', eye: 'On the robot', top: 'From above', wide: 'Wide view', free: 'Free', film: 'Moving', garage: 'Garage', show: 'Field' };
 export const clock = (s: number): string => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 export interface Stage {
@@ -84,7 +84,8 @@ export interface Stage {
 }
 
 const GHOST_S = 0.1;
-const cameraSaved = (): CameraName => CAMERAS.find((c) => c === arenaSaved().view) ?? 'driver';
+/** The wide view had another name once, and browsers may still have that saved. */
+const cameraSaved = (): CameraName => { const { view } = arenaSaved(); return CAMERAS.find((c) => c === view) ?? 'driver'; };
 /** A computer that will struggle starts with the lighter picture. Settings can change that. */
 const isLight = () => { const { picture } = arenaSaved(), nav = navigator as Navigator & { deviceMemory?: number }; return picture === 'light' || (picture === 'auto' && ((nav.deviceMemory ?? 8) <= 4 || (nav.hardwareConcurrency || 8) <= 4)); };
 
@@ -190,6 +191,7 @@ export async function createStage(on: {
       const by = c.by === 0 ? 'You' : c.by < 0 ? `${side}’s human player` : two() && c.by === 1 ? 'Player 2' : c.who === us ? 'Your partner' : `A ${side.toLowerCase()} robot`;
       hud.call(c.who, `${by}: ${{ warning: 'warning', card: 'yellow card', minor: 'minor foul', major: 'major foul' }[c.level]}`, `${ruleWords(c.rule).name}. Rule ${c.rule}.`, points ? `${other} +${points}` : '');
       sound.play('foul');
+      view.foul(c.who);
     }
   }
   function fight(): void {
@@ -274,6 +276,9 @@ export async function createStage(on: {
     sound.follow(arena.robots.map((o, n) => ({ robot: b.robots[n]!, speed: old ? 0 : Math.hypot(o.vx, o.vz), ...view.hear(o.x, o.z) })).sort((p, q) => p.far - q.far), still || plan.mode === 'show' || !!old);
     on.frame?.();
     hud.tick(at);
+    const total = { red: 0, blue: 0 }, done = live() && !old && r.over && isMatch(r.id);
+    if (done) for (const who of ['red', 'blue'] as const) total[who] = arena.battle ? arena.battle[who].points : arena.score()[who].total;
+    view.mood({ count: live() && !old && isMatch(r.id) && game.ready > 0, late: live() && isMatch(r.id) && r.phase === 'driver' && !r.over && r.left <= 60, over: done, winner: total.red === total.blue ? null : total.red > total.blue ? 'red' : 'blue' });
     if (!live()) { hud.tags([]); return; }
     if (!old) { fight(); if (arena.referee.rules === 'official') hearCalls(); }
 
