@@ -60,7 +60,7 @@ const GLOW: Record<string, [color: number, strength: number]> = {
 
 /** Replaces the plain materials in a model with the baked ones. `name` is the texture sheet's. */
 export async function dress(gltf: GLTF, name: string, renderer: THREE.WebGLRenderer, grain: Grain, floorName?: string, across = 0): Promise<GLTF> {
-  const [{ color, orm }, floorMap] = await Promise.all([sheet(name, renderer, across), floorName ? loadPicture(floorName, false) : null]);
+  const [{ color, orm }, floorMap] = await Promise.all([sheet(name, renderer, across), floorName ? loadPicture(floorName, false, across ? 2048 : 0) : null]);
   const made = new Map<string, THREE.Material>();
   const material = (kind: string): THREE.Material => {
     const glass = GLASS[kind];

@@ -7,7 +7,7 @@ import type { V3 } from '../../sim/arena/hive';
 import { STOCK, type Make } from '../../sim/arena/builds';
 import { wrap, type Arena, type ArenaEvent, type Shown } from '../../sim/arena/world';
 import { prefersReducedMotion } from '../dom';
-import { createPainter, dispose, drawn, fit, makeRenderer, model, softDot } from '../three/base';
+import { contactShadow, createPainter, dispose, drawn, fit, makeRenderer, model, softDot } from '../three/base';
 import { dress, loadGrain } from '../three/materials';
 import { makeBot, type Bot } from './bots';
 import { makeHall, type ScreenFacts } from './hall';
@@ -62,6 +62,9 @@ const token = (name: string) => new THREE.Color(getComputedStyle(document.docume
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 const turnTo = (a: number, b: number, k: number) => a + wrap(b - a) * k;
 
+/** How soft the far background is, and from how many metres. */
+const FOCUS: Partial<Record<CameraName, [soft: number, focus: number]>> = { driver: [0.0028, 4.3], chase: [0.0034, 3.4], eye: [0.003, 3.6], top: [0, 1], crowd: [0.0018, 8.5], garage: [0.0075, 1.1], show: [0.0024, 5.2], film: [0.004, 3] };
+
 /** Anything drawn with this fades where it stands between the camera and the robot. */
 const seen = { uRobot: { value: new THREE.Vector3(0, 0, 3) }, uFade: { value: 1 }, uWide: { value: 1 } };
 const hidden = seen.uWide;
@@ -91,13 +94,21 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
   try {
     const grain = await loadGrain(renderer);
     loaded = await Promise.all([
-      model('field-biobuzz').then((g) => dress(g, 'field-biobuzz', renderer, grain, 'floor-biobuzz')),
+      model('field-biobuzz').then((g) => dress(g, 'field-biobuzz', renderer, grain, 'floor-biobuzz', light ? 2048 : 0)),
       model('robot-arena').then((g) => dress(g, 'robot-arena', renderer, grain, undefined, light ? 1536 : 0)),
       model('balls').then((g) => dress(g, 'balls', renderer, grain)),
       makeHall(renderer, !light && innerWidth >= 900 && renderer.capabilities.maxTextureSize >= 8192),
     ]);
   } catch (e) { renderer.dispose(); renderer.domElement.remove(); throw e; }
   const [field, robotModel, ballModel, hall] = loaded;
+
+  // The real panels are so clear that you mostly see their frames, and the tape is duller than fresh paint.
+  field.scene.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    const m = o.material as THREE.MeshPhysicalMaterial;
+    if (m.name === 'clear') { m.opacity = 0.06; m.envMapIntensity = 1; }
+    if (m.name === 'skin') { m.opacity = 0.15; m.envMapIntensity = 1.1; }
+  });
 
   const world = new THREE.Scene();
   world.background = new THREE.Color(0x0b0b0c);
@@ -108,7 +119,7 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
   key.position.set(-1.1, 7, 1.6);
   key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048);
-  key.shadow.bias = -0.0004; key.shadow.normalBias = 0.014; key.shadow.radius = 9; key.shadow.intensity = 0.62;
+  key.shadow.bias = -0.0004; key.shadow.normalBias = 0.014; key.shadow.radius = 11; key.shadow.intensity = 0.4;
   Object.assign(key.shadow.camera, { left: -2.9, right: 2.9, top: 2.9, bottom: -2.9, near: 2, far: 11 });
   world.add(key, hall.group, field.scene);
   const battle = createBattleLook(world, (text) => nameTag(text), Object.fromEntries(words.battle.powers.map((p) => [p.id, p.name])) as Record<Power, string>);
@@ -135,8 +146,19 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
       if (!found) {
         const bot = makeBot(robotModel, r.who, r.spec, (m) => seeThrough(m, 0.4));
         world.add(bot.root);
+        // The dark under it, which is what makes it stand on the floor.
+        const under = contactShadow(0.4, 0.42, 0.85);
+        under.position.y = 0.004;
+        bot.root.add(under);
         // Robots before the field, and yours before the rest, so what fades in front of yours shows it.
-        bot.root.traverse((o) => { if (o instanceof THREE.Mesh && !o.renderOrder) o.renderOrder = r === robots[0] ? -3 : -2; });
+        bot.root.traverse((o) => {
+          if (!(o instanceof THREE.Mesh)) return;
+          if (!o.renderOrder) o.renderOrder = r === robots[0] ? -3 : -2;
+          // Small parts add nothing to a soft shadow.
+          const g = o.geometry as THREE.BufferGeometry;
+          if (!g.boundingSphere) g.computeBoundingSphere();
+          if (g.boundingSphere!.radius * o.getWorldScale(new THREE.Vector3()).x < 0.06) o.castShadow = false;
+        });
         built.push(found = { key: k, body: bot });
       }
       used.add(found.body);
@@ -169,7 +191,8 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
     if (tint) paint.color = token(tint);
     const mesh = new THREE.InstancedMesh(source.geometry, paint, 64);
     source.updateWorldMatrix(true, false);
-    mesh.castShadow = mesh.receiveShadow = true;
+    // Its own dark patch stands for its shadow, which costs far less.
+    mesh.receiveShadow = true;
     mesh.frustumCulled = false;
     balls.set(kind, { mesh, base: source.matrixWorld.clone().setPosition(0, 0, 0) });
     world.add(mesh);
@@ -247,8 +270,9 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
   /** The free camera: how far round, how high, how far away, and what it looks at. */
   const loose = { round: 0.7, high: 0.42, far: 3.4 };
   const looks = () => rigs.slice(0, split ? 2 : 1).map((r, i) => ({ camera: r.camera, x: split ? i / 2 : 0, w: split ? 0.5 : 1, before: () => { seen.uRobot.value.copy(r.robot); seen.uFade.value = r.fade; hidden.value = r.wide; } }));
-  const painter = createPainter(renderer, world, camera, onGiveUp, { strength: 0.03, radius: 0.2, above: 1.6, lines: 300, dots: 4_200_000, light: true, most: 16, shadowsLast: true, looks });
+  const painter = createPainter(renderer, world, camera, onGiveUp, { strength: 0.03, radius: 0.2, above: 1.6, lines: 300, dots: 4_200_000, light: true, film: true, depth: true, most: 16, shadowsLast: true, looks });
   let rigSize = { w: 1, h: 1 };
+  if (new URLSearchParams(location.search).has('watch')) Object.assign(globalThis, { nebulaView: { renderer, world, camera, painter, THREE } });
 
   function aimCamera(rig: Rig, at: readonly At[], tip: number, dt: number): void {
     const { camera } = rig, me = at[rig.person] ?? at[0]!, { x, z, heading, speed } = me;
@@ -262,10 +286,10 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
     rig.fade = 1; rig.wide = 1;
     if (rig.name === 'driver') {
       // Where a driver stands: behind the tape at the end of the field, eyes 1.62 m up. Their head follows their robot.
-      rig.eye.set(side * (2.86 + (narrow - 1) * 0.9), 1.62 + (narrow - 1) * 0.5, side * -0.1);
+      rig.eye.set(side * (3.02 + (narrow - 1) * 0.9), 1.66 + (narrow - 1) * 0.5, side * -0.1);
       const toward = new THREE.Vector3(lerp(side * 0.2, x, 0.42), 0.5, lerp(0, z, 0.42));
       rig.look.lerp(toward, ease(3.2));
-      rig.fov = lerp(rig.fov, 63 + Math.max(0, 0.9 - Math.abs(side * 2.86 - x) * 0.5) * 16, ease(3));
+      rig.fov = lerp(rig.fov, 56 + Math.max(0, 0.95 - Math.abs(side * 3.02 - x) * 0.5) * 17, ease(3));
       rig.fade = 0.8;
       rig.wide = 0.62;
     } else if (rig.name === 'chase') {
@@ -481,6 +505,9 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
       for (const r of split ? rigs : [rigs[0]]) aimCamera(r, at, extras.look, dt);
       hall.clear(camera.position);
       hall.tick(calm ? 0 : time);
+      // The lens is set on the field, so the stands behind it are a little soft.
+      const rig = rigs[0], [soft, focus] = FOCUS[rig.name] ?? [0.0026, 4.4];
+      painter.soften(split ? 0 : soft, focus);
       if (sized) painter.draw();
       void me;
     },

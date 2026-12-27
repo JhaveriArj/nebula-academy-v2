@@ -15,7 +15,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from forge import *
-import people
+import humans
 
 DRAFT = '--draft' in sys.argv
 HALL = json.load(open(path('content/arena/hall.json')))
@@ -275,11 +275,13 @@ for s in (-1, 1):
 # ---------------------------------------------------------------- bleachers and crowd
 wood = mat('seat', (0.30, 0.185, 0.085), 0.42)
 riser = mat('riser', (0.028, 0.042, 0.10), 0.5)
-crowd_sit = [people.person(100 + i, 'sit', sub=0 if DRAFT else 1) for i in range(12 if DRAFT else 44)]
-team_red = [people.person(300 + i, 'sit', shirt=(0.36, 0.022, 0.03), sub=0 if DRAFT else 1) for i in range(5)]
-team_teal = [people.person(330 + i, 'sit', shirt=(0.02, 0.22, 0.24), sub=0 if DRAFT else 1) for i in range(5)]
-team_gold = [people.person(360 + i, 'sit', shirt=(0.62, 0.36, 0.03), sub=0 if DRAFT else 1) for i in range(5)]
-stand = [people.person(200 + i, 'stand', sub=0 if DRAFT else 1) for i in range(8 if DRAFT else 18)]
+CREW = '--crew' in sys.argv      # Bakes the people by the field instead of taking the picture.
+folk = humans.cast()
+crowd_sit = [o for n, o in sorted(folk.items()) if n.startswith('sit_')]
+stand = [o for n, o in sorted(folk.items()) if n.startswith(('stand_', 'player_'))]
+# Teams sit together in one shirt: (stand, from x, to x, colour).
+TEAMS = ((-1, -10.6, -8.2, (0.033, 0.062, 0.174)), (-1, -7.4, -5.0, (0.174, 0.03, 0.036)), (-1, -3.6, -1.2, (0.03, 0.03, 0.033)), (-1, 2.4, 4.7, (0.033, 0.134, 0.15)),
+         (-1, 5.0, 6.4, (0.59, 0.222, 0.038)), (-1, 7.6, 9.8, (0.033, 0.062, 0.174)), (1, -8.6, -6.2, (0.086, 0.04, 0.134)), (1, -4.4, -2.0, (0.033, 0.102, 0.059)), (1, 1.2, 3.6, (0.03, 0.03, 0.033)), (1, 4.2, 6.6, (0.174, 0.03, 0.036)))
 
 
 def place(o, x, y, z, turn):
@@ -305,11 +307,15 @@ for b in HALL['stands']:
             aisle = any(abs(x - q) < 0.55 for q in b['aisles'])
             full = b['full'] * (1.12 - 0.09 * i) * (1.0 if abs(x) < 8 else 0.7)
             if not aisle and R.random() < full:
-                group = next((t for q, t in ((-6.2, team_red), (3.6, team_teal), (8.4, team_gold)) if abs(x - q) < 1.5 and i < 5), None) if s < 0 else next((t for q, t in ((-3.0, team_gold), (5.6, team_red)) if abs(x - q) < 1.2 and i < 4), None)
-                c = place(R.choice(group if group and R.random() < 0.8 else crowd_sit), x + R.uniform(-0.06, 0.06), y + s * 0.44, z + 0.10, (math.pi if s < 0 else 0) + R.uniform(-0.3, 0.3))
+                t = next((c for w, a, e, c in TEAMS if w == s and a < x < e and i < 6), None)
+                c = place(R.choice(crowd_sit), x + R.uniform(-0.05, 0.05), y + s * 0.44, z + 0.10, (math.pi if s < 0 else 0) + R.uniform(-0.3, 0.3))
+                k = R.uniform(0.95, 1.06)
+                c.scale = (k * R.choice((-1, 1)), k, k)
+                if t and R.random() < 0.85:
+                    humans.team(c, t)
                 if R.random() < 0.16:
                     k = box(x + 0.2, y + s * 0.30, z + 0.215, x + 0.42, y + s * 0.48, z + 0.46, R.choice([riser, black, pad]), 0.05)
-            x += R.uniform(0.47, 0.62)
+            x += R.uniform(0.46, 0.56)
     for x in (x0, x1):
         for i in range(rows):
             y, z = b['front'] + s * i * deep, FLOOR + 0.24 + i * rise
@@ -320,12 +326,17 @@ for b in HALL['stands']:
 drape = mat('drape', (0.012, 0.012, 0.015), 0.95)
 t = HALL['table']
 cover = mat('cover', (0.016, 0.018, 0.03), 0.9)
-box(-2.6, t['y'], FLOOR, 2.6, t['y'] + 0.75, FLOOR + 0.76, cover, 0.02)
+desk = [box(-2.6, t['y'], FLOOR, 2.6, t['y'] + 0.75, FLOOR + 0.76, cover, 0.02)]
 screen = mat('screen', (0.16, 0.24, 0.36), 0.2, 0, 0.55)
-for x in (-1.9, -0.8, 0.4, 1.6):
-    box(x - 0.18, t['y'] + 0.28, FLOOR + 0.77, x + 0.18, t['y'] + 0.52, FLOOR + 0.785, steel)
-    q = box(x - 0.18, t['y'] + 0.275, FLOOR + 0.79, x + 0.18, t['y'] + 0.285, FLOOR + 1.02, frame)
-    place(people.person(700 + int(x * 10), 'sit', shirt=(0.03, 0.055, 0.15)), x + 0.1, t['y'] + 1.05, FLOOR + 0.36, R.uniform(-0.2, 0.2))
+for i, x in enumerate((-1.95, -0.75, 0.45, 1.65)):
+    desk.append(box(x - 0.18, t['y'] + 0.28, FLOOR + 0.77, x + 0.18, t['y'] + 0.52, FLOOR + 0.785, steel))
+    q = box(x - 0.18, -0.005, -0.12, x + 0.18, 0.005, 0.12, frame)
+    q.rotation_euler, q.location = (math.radians(-14), 0, 0), (x, t['y'] + 0.25, FLOOR + 0.90)
+    desk.append(q)
+    c = place(crowd_sit[(i * 5 + 2) % len(crowd_sit)], x + 0.08, t['y'] + 1.05, FLOOR + 0.36, R.uniform(-0.25, 0.25))
+    desk.append(c)
+for x, w, h in ((-1.3, 0.3, 0.05), (-0.2, 0.22, 0.03), (1.05, 0.28, 0.12), (2.25, 0.2, 0.22)):
+    desk.append(box(x, t['y'] + 0.2, FLOOR + 0.762, x + w, t['y'] + 0.42, FLOOR + 0.762 + h, R.choice([black, frame, frame]), 0.008))
 for s in (-1, 1):
     X = s * (HX - 1.7)
     for k in range(5):
@@ -342,9 +353,12 @@ for s in (-1, 1):
         bar((X, y, FLOOR), (X, y, FLOOR + 2.45), 0.02, steel)
     bar((X, -4.3, FLOOR + 2.43), (X, 1.7, FLOOR + 2.43), 0.016, steel)
     # Teams waiting for the next match, with a robot on a cart.
-    for k in range(7):
-        place(R.choice(stand), s * (HX - R.uniform(2.6, 4.6)), -3.6 + k * 0.92 + R.uniform(-0.2, 0.2), FLOOR, -s * math.pi / 2 + R.uniform(-0.6, 0.6))
-    cx, cy = s * (HX - 3.3), 3.2
+    for k in range(12):
+        c = place(R.choice(stand), s * (HX - 2.0 - (R.uniform(2.3, 4.9) - 2.3) * 0.16), -4.0 + k * 0.46 + R.uniform(-0.2, 0.2), FLOOR, -s * math.pi / 2 + R.uniform(-0.9, 0.9))
+        c.scale.x = R.choice((-1, 1))
+        if R.random() < 0.6:
+            humans.team(c, (0.033, 0.062, 0.174) if k < 5 else (0.174, 0.030, 0.036) if k < 9 else (0.034, 0.034, 0.036))
+    cx, cy = s * (HX - 0.7), 3.2
     for z in (0.18, 0.80):
         box(cx - 0.42, cy - 0.32, FLOOR + z, cx + 0.42, cy + 0.32, FLOOR + z + 0.03, black)
     for a in (-0.4, 0.4):
@@ -357,6 +371,51 @@ S = HALL['screen']
 box(S['x'] - S['wide'] / 2 - 0.06, YF - 0.13, S['z'] - S['high'] / 2 - 0.06, S['x'] + S['wide'] / 2 + 0.06, YF - 0.05, S['z'] + S['high'] / 2 + 0.06, black)
 box(S['x'] - S['wide'] / 2, YF - 0.14, S['z'] - S['high'] / 2, S['x'] + S['wide'] / 2, YF - 0.13, S['z'] + S['high'] / 2, mat('proj', (0.5, 0.55, 0.62), 0.9, 0, 0.35))
 
+# People standing at the top of the stands, and bags. Nobody stands on the open floor: the site throws this picture
+# onto plain shapes, and somebody in the middle of the floor would be smeared along it.
+for b in HALL['stands']:
+    s = 1 if b['front'] > 0 else -1
+    top_y, top_z = b['front'] + s * (b['rows'] * b['deep'] + 0.35), FLOOR + 0.24 + (b['rows'] - 1) * b['rise']
+    box(b['x0'], b['front'] + s * b['rows'] * b['deep'], FLOOR, b['x1'], top_y + s * 0.45, top_z, riser)
+    x = b['x0'] + 0.5
+    while x < b['x1'] - 0.4:
+        if R.random() < 0.8:
+            c = place(R.choice(stand), x, top_y + R.uniform(-0.1, 0.15), top_z, (math.pi if s < 0 else 0) + R.uniform(-0.6, 0.6))
+            c.scale.x = R.choice((-1, 1))
+            if R.random() < 0.4:
+                humans.team(c, R.choice([q[3] for q in TEAMS]))
+        x += R.uniform(0.48, 1.0)
+for _ in range(6):        # keeps the bags where they were
+    if (R.choice(stand), R.random()) and False:
+        pass
+for k in range(26):
+    x, y = R.uniform(-9, 9), R.choice((-5.15, 6.75)) + R.uniform(-0.1, 0.1)
+    box(x, y, FLOOR, x + R.uniform(0.25, 0.42), y + 0.22, FLOOR + R.uniform(0.18, 0.42), R.choice([black, riser, pad, frame]), 0.06)
+
+# The people by the field. They are models on the site, so the picture has only their shadows and reflections.
+crew = []
+for name, x, z, lx, lz in HALL['cast']:
+    c = folk[name].copy()
+    c.data = c.data.copy()
+    c.location, c.rotation_euler = (x, -z, FLOOR), (0, 0, math.atan2(-(lz - z), lx - x) + math.pi / 2)
+    c.visible_camera = CREW
+    sc.collection.objects.link(c)
+    crew.append(c)
+bpy.ops.object.select_all(action='DESELECT')
+for o in desk:
+    if o.data.users > 1:
+        o.data = o.data.copy()
+    o.select_set(True)
+bpy.context.view_layer.objects.active = desk[0]
+bpy.ops.object.convert(target='MESH')
+bpy.ops.object.join()
+desk = bpy.context.object
+bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+desk.name = 'table_high'
+desk.visible_camera = CREW
+crew.append(desk)
+NAMES = [q[0] for q in HALL['cast']] + ['table']
+
 # The field itself darkens and tints the floor round it, but is not in the picture.
 grey = mat('tile', (0.16, 0.16, 0.165), 0.9)
 f = [box(-1.8288, -1.8288, FLOOR + 0.001, 1.8288, 1.8288, 0, grey)]
@@ -366,6 +425,171 @@ for a in ((-1.83, -1.83, 1.83, -1.82), (-1.83, 1.82, 1.83, 1.83), (-1.83, -1.83,
     f.append(box(a[0], a[1], 0, a[2], a[3], 0.29, clear))
 for o in f:
     o.visible_camera = False
+
+def bake_crew():
+    """public/3d/crew.glb and crew.webp: light models of the people by the field, with the light of the hall
+    already on them, kept like the picture of the hall."""
+    import bmesh
+    S = 512 if DRAFT else 1024
+    sc.render.engine = 'CYCLES'
+    gpu()
+    sc.cycles.samples = 96 if DRAFT else 192
+    sc.cycles.use_denoising = True
+    sc.cycles.max_bounces, sc.cycles.diffuse_bounces = 6, 4
+    sc.render.bake.use_selected_to_active = True
+    sc.render.bake.cage_extrusion = 0.025
+    sc.render.bake.max_ray_distance = 0.055
+    sc.render.bake.margin = 6
+    for a in ('use_pass_direct', 'use_pass_indirect', 'use_pass_diffuse', 'use_pass_transmission', 'use_pass_emit'):
+        setattr(sc.render.bake, a, True)
+    sc.render.bake.use_pass_glossy = False
+    sheet = np.zeros((2 * S, 6 * S, 4), np.float32)
+    lows = []
+    for i, high in enumerate(crew):
+        bpy.ops.object.select_all(action='DESELECT')
+        # Clear lenses would come out as dark glasses.
+        bm = bmesh.new()
+        bm.from_mesh(high.data)
+        lens = {k for k, m in enumerate(high.data.materials) if m.name.split('.')[0] == 'lens'}
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index in lens], context='FACES')
+        bm.to_mesh(high.data)
+        bm.free()
+        low = high.copy()
+        low.data = high.data.copy()
+        sc.collection.objects.link(low)
+        low.select_set(True)
+        bpy.context.view_layer.objects.active = low
+        # Hair keeps more of its shape than cloth does.
+        kinds = [m.name.split('.')[0] for m in low.data.materials]
+        big = NAMES[i] == 'table'
+        want = {'cloth': 7000 if big else 3200, 'skin': 7000 if big else 2800, 'hair': 5000 if big else 2400}
+        sort = ['cloth' if k == 'cloth' else 'skin' if k == 'skin' else 'hair' if k == 'hair' else 'other' for k in kinds]
+        bits = []
+        for kind in dict.fromkeys(sort):
+            o = low.copy()
+            o.data = low.data.copy()
+            sc.collection.objects.link(o)
+            bm = bmesh.new()
+            bm.from_mesh(o.data)
+            bmesh.ops.delete(bm, geom=[f for f in bm.faces if sort[f.material_index] != kind], context='FACES')
+            tris = sum(len(f.verts) - 2 for f in bm.faces)
+            bm.to_mesh(o.data)
+            bm.free()
+            if kind == 'hair':
+                o.vertex_groups.new(name='locks').add([v.index for v in o.data.vertices], 1.0, 'REPLACE')
+            if kind == 'skin' and not big:
+                g = o.vertex_groups.new(name='head')
+                g.add([v.index for v in o.data.vertices if v.co.z > 1.25], 1.0, 'REPLACE')
+            m = o.modifiers.new('d', 'DECIMATE')
+            m.ratio = min(1, want.get(kind, 1200 if big else 600) / max(1, tris))
+            bpy.context.view_layer.objects.active = o
+            bpy.ops.object.modifier_apply(modifier='d')
+            bits.append(o)
+        bpy.data.objects.remove(low)
+        bpy.ops.object.select_all(action='DESELECT')
+        for o in bits:
+            o.select_set(True)
+        low = bits[0]
+        bpy.context.view_layer.objects.active = low
+        bpy.ops.object.join()
+        for k in reversed(range(len(low.data.color_attributes))):
+            low.data.color_attributes.remove(low.data.color_attributes[k])
+        for k in reversed(range(len(low.data.uv_layers))):
+            low.data.uv_layers.remove(low.data.uv_layers[k])
+        low.data.uv_layers.new(name='UVMap')
+        bpy.ops.object.mode_set(mode='EDIT')
+        bpy.ops.mesh.select_all(action='SELECT')
+        bpy.ops.uv.smart_project(angle_limit=math.radians(72), island_margin=0.0)
+        bpy.ops.object.mode_set(mode='OBJECT')
+        # Faces are what people look at, so they get more of the picture.
+        uv = low.data.uv_layers[0].data
+        gi = low.vertex_groups['head'].index if 'head' in low.vertex_groups else -1
+        for p in low.data.polygons:
+            if all(any(q.group == gi and q.weight > 0.5 for q in low.data.vertices[v].groups) for v in p.vertices):
+                for li in p.loop_indices:
+                    uv[li].uv = uv[li].uv * 1.9
+        # Hair is thousands of small pieces of one colour. It needs little room.
+        if 'locks' in low.vertex_groups:
+            li2 = low.vertex_groups['locks'].index
+            for p in low.data.polygons:
+                if all(any(q.group == li2 and q.weight > 0.5 for q in low.data.vertices[v].groups) for v in p.vertices):
+                    for li in p.loop_indices:
+                        uv[li].uv = uv[li].uv * 0.4
+        bpy.ops.object.mode_set(mode='EDIT')
+        bpy.ops.mesh.select_all(action='SELECT')
+        bpy.ops.uv.select_all(action='SELECT')
+        bpy.ops.uv.pack_islands(margin=0.002, rotate=True, scale=True)
+        bpy.ops.object.mode_set(mode='OBJECT')
+        im = bpy.data.images.new(f'crew{i}', S, S, float_buffer=True, alpha=True)
+        mt = bpy.data.materials.new('crew')
+        mt.use_nodes = True
+        t = mt.node_tree.nodes.new('ShaderNodeTexImage')
+        t.image = im
+        mt.node_tree.nodes.active = t
+        low.data.materials.clear()
+        low.data.materials.append(mt)
+        for p in low.data.polygons:
+            p.material_index = 0
+        low.visible_camera = low.visible_diffuse = low.visible_glossy = low.visible_shadow = low.visible_transmission = False
+        high.select_set(True)
+        bpy.context.view_layer.objects.active = low
+        bpy.ops.object.bake(type='COMBINED', pass_filter={'DIRECT', 'INDIRECT', 'DIFFUSE', 'TRANSMISSION', 'EMIT'}, use_selected_to_active=True)
+        px = np.empty(S * S * 4, np.float32)
+        im.pixels.foreach_get(px)
+        px = px.reshape(S, S, 4)
+        cx, cy = i % 6, i // 6
+        sheet[cy * S:(cy + 1) * S, cx * S:(cx + 1) * S] = px
+        uvs = np.empty(len(uv) * 2, np.float32)
+        uv = low.data.uv_layers[0].data
+        uvs = np.empty(len(uv) * 2, np.float32)
+        uv.foreach_get('uv', uvs)
+        uvs = uvs.reshape(-1, 2) * (1 / 6, 1 / 2) + (cx / 6, cy / 2)
+        uv.foreach_set('uv', uvs.astype(np.float32).ravel())
+        low.location, low.rotation_euler = (0, 0, 0), (0, 0, 0)
+        low.name = low.data.name = NAMES[i] + '_'
+        lows.append(low)
+        print('baked', NAMES[i], len(low.data.polygons), 'faces', flush=True)
+    # Black between the islands bleeds in when the picture is made smaller, so it is filled from the average.
+    empty = sheet[..., 3] < 0.5
+    sheet[empty, :3] = sheet[~empty, :3].mean(0)
+    out(sheet, 'crew', 82)
+    one = bpy.data.materials.new('crew_skin')
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in lows:
+        o.data.materials.clear()
+        o.data.materials.append(one)
+        o.name = o.name[:-1]
+        o.select_set(True)
+    raw = path('art/renders/crew.raw.glb')
+    for c in crew:
+        c.name = 'high_' + c.name
+    for o, name in zip(lows, NAMES):
+        old = bpy.data.objects.get(name)
+        if old and old != o:
+            old.name = 'lib_' + name
+        o.name = name
+    bpy.ops.export_scene.gltf(filepath=raw, use_selection=True, export_apply=True, export_yup=True, export_materials='EXPORT', export_normals=False)
+    subprocess.run(['node', path('scripts/pack-glb.mjs'), raw, path('public/3d/crew.glb')], check=True)
+    print('crew.glb', os.path.getsize(path('public/3d/crew.glb')) // 1024, 'KB')
+
+
+import numpy as np
+
+
+# The picture keeps linear light in a square root, so the site can light it and tone it like everything else.
+def out(a, name, q):
+    h, ww = a.shape[:2]
+    i = bpy.data.images.new(name, ww, h, alpha=False)
+    i.colorspace_settings.name = 'Non-Color'
+    b = np.ones((h, ww, 4), dtype=np.float32)
+    b[..., :3] = np.sqrt(np.clip(a[..., :3] / HALL['white'], 0, 1))
+    i.pixels.foreach_set(b.ravel())
+    p = path(f'art/renders/{name}.png')
+    i.file_format, i.filepath_raw = 'PNG', p
+    i.save()
+    subprocess.run(['cwebp', '-quiet', '-q', str(q), '-m', '6', '-sharp_yuv', p, '-o', path(f'public/3d/{name}.webp')], check=True)
+    print(name, ww, os.path.getsize(path(f'public/3d/{name}.webp')) // 1024, 'KB')
+
 
 # ---------------------------------------------------------------- the picture
 sc.world = bpy.data.worlds.new('hall')
@@ -377,6 +601,9 @@ co = bpy.data.objects.new('c', cam)
 co.location, co.rotation_euler = (0, 0, HALL['eye']), (math.pi / 2, 0, 0)
 sc.collection.objects.link(co)
 sc.camera = co
+if CREW:
+    bake_crew()
+    sys.exit()
 sc.render.engine = 'CYCLES'
 gpu()
 sc.cycles.samples = 24 if DRAFT else 200
@@ -385,13 +612,40 @@ sc.cycles.use_adaptive_sampling = True
 sc.cycles.adaptive_threshold = 0.04 if DRAFT else 0.015
 sc.cycles.max_bounces, sc.cycles.diffuse_bounces = 8, 5
 sc.cycles.sample_clamp_indirect = 6
-w = 2048 if DRAFT else 8192
+w = 4096 if DRAFT else 8192
 sc.render.resolution_x, sc.render.resolution_y = w, w // 2
 sc.render.image_settings.file_format = 'OPEN_EXR'
 sc.render.image_settings.color_depth = '16'
 raw = path('art/renders/gym.exr')
-sc.render.filepath = raw
-bpy.ops.render.render(write_still=True)
+
+
+def pixels(f):
+    im = bpy.data.images.load(f)
+    a = np.empty(len(im.pixels), dtype=np.float32)
+    im.pixels.foreach_get(a)
+    return a.reshape(w // 2, w, 4)
+
+
+# `--patch 0.35,0.42,0.38,0.51` draws only that part again (left, right, from the bottom up) and puts it in the last picture.
+if '--patch' in sys.argv:
+    whole = pixels(raw)
+    for n, q in enumerate(sys.argv[sys.argv.index('--patch') + 1:]):
+        x0, x1, y0, y1 = map(float, q.split(','))
+        sc.render.use_border, sc.render.use_crop_to_border = True, False
+        sc.render.border_min_x, sc.render.border_max_x, sc.render.border_min_y, sc.render.border_max_y = x0, x1, y0, y1
+        sc.render.filepath = path(f'art/renders/gym-patch-{n}.exr')
+        bpy.ops.render.render(write_still=True)
+        part = pixels(sc.render.filepath)
+        cut = np.s_[int(y0 * w / 2) + 3:int(y1 * w / 2) - 3, int(x0 * w) + 3:int(x1 * w) - 3]
+        whole[cut] = part[cut]
+        print('patch', n, flush=True)
+    im = bpy.data.images.new('whole', w, w // 2, float_buffer=True, alpha=True)
+    im.pixels.foreach_set(whole.ravel())
+    im.file_format, im.filepath_raw = 'OPEN_EXR', raw
+    im.save()
+else:
+    sc.render.filepath = raw
+    bpy.ops.render.render(write_still=True)
 
 import numpy as np
 img = bpy.data.images.load(raw)
@@ -407,18 +661,5 @@ low[..., 3] = 1
 env.pixels.foreach_set(low.ravel())
 env.file_format, env.filepath_raw = 'HDR', path('public/3d/gym.hdr')
 env.save()
-# The picture keeps linear light in a square root, so the site can light it and tone it like everything else.
-def out(a, name, q):
-    h, ww = a.shape[:2]
-    i = bpy.data.images.new(name, ww, h, alpha=False)
-    i.colorspace_settings.name = 'Non-Color'
-    b = np.ones((h, ww, 4), dtype=np.float32)
-    b[..., :3] = np.sqrt(np.clip(a[..., :3] / HALL['white'], 0, 1))
-    i.pixels.foreach_set(b.ravel())
-    p = path(f'art/renders/{name}.png')
-    i.file_format, i.filepath_raw = 'PNG', p
-    i.save()
-    subprocess.run(['cwebp', '-quiet', '-q', str(q), '-m', '6', '-sharp_yuv', p, '-o', path(f'public/3d/{name}.webp')], check=True)
-    print(name, ww, os.path.getsize(path(f'public/3d/{name}.webp')) // 1024, 'KB')
 out(px, 'gym', 72)
 out(px.reshape(w // 4, 2, w // 2, 2, 4).mean((1, 3)), 'gym-small', 70)

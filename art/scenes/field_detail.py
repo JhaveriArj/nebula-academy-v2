@@ -31,8 +31,9 @@ GLASS['skin'] = ('#EEF3F6', 0.30)
 
 
 # ------------------------------------------------------------------ floor picture
-def floor_picture(kind, size=2048):
+def floor_picture(kind, size=None):
     """Foam tiles seen from straight above, with their jigsaw edges, scuffs and tape."""
+    size = size or (4096 if kind == 'biobuzz' else 2048)      # the arena is seen from closer than the lessons are
     rng = np.random.default_rng(11)
     half = 1828.8
     c = (np.arange(size) + 0.5) / size * 2 * half - half
@@ -44,8 +45,11 @@ def floor_picture(kind, size=2048):
         a = np.fft.ifft2(np.fft.fft2(rng.standard_normal((size, size))) * np.exp(-((r - (lo + hi) / 2) / ((hi - lo) / 2)) ** 2)).real
         return a / a.std()
     cloud, blotch, grain_ = noise_(0, 5), noise_(6, 40), noise_(380, 900)
+    crumb, streak = noise_(700, 1900), noise_(60, 260)
     base = np.array(lin('#585C61'))
-    tone = 1 + 0.045 * cloud + 0.035 * blotch + 0.05 * grain_
+    tone = 1 + 0.028 * cloud + 0.030 * blotch + 0.045 * grain_ + 0.075 * crumb + 0.03 * streak
+    # Dust and lint from a whole day of matches, and small nicks in the foam.
+    tone += 0.55 * np.clip(crumb * 0.7 + grain_ * 0.5 - 2.35, 0, 1) - 0.35 * np.clip(-crumb * 0.7 - grain_ * 0.5 - 2.2, 0, 1)
     col = np.repeat(base[None, None, :], size, 0).repeat(size, 1)
     tx, ty = np.floor(x / TILE).astype(int), np.floor(y / TILE).astype(int)
     lot = rng.uniform(0.93, 1.07, (12, 12))       # no two foam tiles are quite the same grey
@@ -55,11 +59,15 @@ def floor_picture(kind, size=2048):
             m = (tx + 3 == cx) & (ty + 3 == cy)
             col[m] = lin(h)
     # rubbed arcs and streaks from wheels
-    for _ in range(46):
-        cx, cy, R, a0, wd = rng.uniform(-1700, 1700), rng.uniform(-1700, 1700), rng.uniform(140, 900), rng.uniform(-3, 3), rng.uniform(9, 20)
-        d = np.abs(np.hypot(x - cx, y - cy) - R)
-        an = np.abs((np.arctan2(y - cy, x - cx) - a0 + np.pi) % (2 * np.pi) - np.pi)
-        tone *= 1 - rng.uniform(0.03, 0.10) * np.exp(-(d / wd) ** 2) * np.exp(-(an / rng.uniform(0.15, 0.5)) ** 4) * (0.7 + 0.3 * np.clip(grain_, -1, 1))
+    for _ in range(150):
+        cx, cy, R, a0, wd = rng.uniform(-1700, 1700), rng.uniform(-1700, 1700), rng.uniform(140, 900), rng.uniform(-3, 3), rng.uniform(5, 17)
+        lo = lambda q: max(0, int((q - R - 70 + half) / (2 * half) * size))
+        hi = lambda q: min(size, int((q + R + 70 + half) / (2 * half) * size))
+        w = np.s_[lo(cy):hi(cy), lo(cx):hi(cx)]
+        X, Y = x[w], y[w]
+        d = np.abs(np.hypot(X - cx, Y - cy) - R)
+        an = np.abs((np.arctan2(Y - cy, X - cx) - a0 + np.pi) % (2 * np.pi) - np.pi)
+        tone[w] *= 1 - rng.uniform(-0.07, 0.15) * np.exp(-(d / wd) ** 2) * np.exp(-(an / rng.uniform(0.15, 0.5)) ** 4) * (0.6 + 0.4 * np.clip(grain_[w] + streak[w] * 0.5, -1, 1))
     wave = lambda q: np.clip(np.sin(2 * np.pi * q / 59.69) * 4, -1, 1) * 7.5
     seam = np.zeros_like(x)
     for d, along in ((x, y), (y, x)):
@@ -111,7 +119,7 @@ def floor_picture(kind, size=2048):
         im.filepath_raw, im.file_format = png, 'PNG'
         im.save()
         im.update()
-        cweb(png, path('public/3d', f'floor-{kind}.webp'), 84)
+        cweb(png, path('public/3d', f'floor-{kind}.webp'), 62)
     return im
 
 
@@ -394,6 +402,9 @@ if __name__ == '__main__':
         solid_parts = parts[:-1]
         if kind == 'biobuzz':
             tilt(-30, 30)       # as the match starts, so the shading fits
+        if '--floor' in sys.argv:
+            floor_picture(sys.argv[sys.argv.index('--floor') + 1])
+            sys.exit()
         if '--bake' in sys.argv:
             im = atlas(solid_parts, 'field-' + kind, 2048, {'field'}, 86)
             tilt(0, 0) if kind == 'biobuzz' else None

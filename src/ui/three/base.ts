@@ -24,7 +24,9 @@ export const model = (name: string): Promise<GLTF> => loader.loadAsync(`${import
 THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', `vec3 CustomToneMapping( vec3 color ) {
   vec3 c = pow(AgXToneMapping(color), vec3(1.0 / 2.2));
   c = mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, 1.28);
-  c = clamp((c - 0.46) * 1.2 + 0.47, 0.0, 1.0);
+  // Dark cloth and rubber stay a little above black, as they do in any real picture.
+  c = clamp((c - 0.46) * 1.13 + 0.475, 0.0, 1.0);
+  c = max(c, vec3(0.0)) + 0.022 * (1.0 - c) * (1.0 - c);
   return pow(c, vec3(2.2));
 }`);
 
@@ -169,7 +171,7 @@ export interface Painter {
 
 /** One camera's part of the picture: from `x` to `x + w` of its width. */
 export interface Look { camera: THREE.Camera; x: number; w: number; before(): void }
-export interface PainterOptions { strength?: number; radius?: number; above?: number; lines?: number; dots?: number; light?: boolean; most?: number; shadowsLast?: boolean; depth?: boolean;
+export interface PainterOptions { strength?: number; radius?: number; above?: number; lines?: number; dots?: number; light?: boolean; /** A trace of the noise and the darker corners of a real camera. */ film?: boolean; most?: number; shadowsLast?: boolean; depth?: boolean;
   /** Which cameras to draw, side by side. */ looks?: () => readonly Look[] }
 
 /**
@@ -181,9 +183,10 @@ export interface PainterOptions { strength?: number; radius?: number; above?: nu
  * a few less dots, then pictures. A place with a lot to see keeps its shadows longest (`shadowsLast`), and a lesson its sharpness. The dots never go so low that the picture blurs. A quality the
  * person picked in Settings is kept.
  */
-export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, onGiveUp: () => void, { strength = 0.06, radius = 0.2, above = 1.6, lines = BLOOM_LINES, dots = MOST_DOTS, light = false, most = SMOOTH_MS, shadowsLast = false, depth = false, looks }: PainterOptions = {}): Painter {
+export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, onGiveUp: () => void, { strength = 0.06, radius = 0.2, above = 1.6, lines = BLOOM_LINES, dots = MOST_DOTS, light = false, film = false, most = SMOOTH_MS, shadowsLast = false, depth = false, looks }: PainterOptions = {}): Painter {
   const gl = renderer.getContext() as WebGL2RenderingContext;
   const chosen = posing() || getDetail() !== 'auto';
+  const grain = { value: 0 };
   let size = { w: 1, h: 1 };
   let scale = chosen ? 1 : saved.scale;
   let shadowed = true;
@@ -203,7 +206,15 @@ export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
     const setSize = bloom.setSize.bind(bloom);
     bloom.setSize = (w, h) => setSize(Math.round((lines * w) / h), lines);
     composer.addPass(bloom);
-    composer.addPass(new OutputPass());
+    const last = new OutputPass();
+    if (film) {
+      const look = last.material as THREE.RawShaderMaterial;
+      look.uniforms.uSeed = grain;
+      look.fragmentShader = look.fragmentShader.replace('varying vec2 vUv;', 'varying vec2 vUv; uniform float uSeed; float speck(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }')
+        .replace(/}\s*$/, `vec2 mid = vUv - 0.5; gl_FragColor.rgb *= 1.0 - dot(mid, mid) * 0.34;
+          float light = dot(gl_FragColor.rgb, vec3(0.333)); gl_FragColor.rgb += (speck(floor(gl_FragCoord.xy / 1.4) + uSeed) - 0.5) * 0.036 * (1.0 - light * 0.6); }`);
+    }
+    composer.addPass(last);
   }
 
   /** Dots for each CSS pixel, before anything is taken away. */
@@ -400,6 +411,7 @@ export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
       }
     },
     draw(moving = false) {
+      grain.value = Math.random() * 60;
       onTheMove = moving;
       paint();
       timeIt();

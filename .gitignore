@@ -13,6 +13,7 @@ ftc-stubs/out/
 # Raw Blender renders: rebuilt by rendering art/blend/*.blend; public/art holds the exported WebP
 art/renders/*.png
 art/renders/*.exr
+art/renders/*.blend
 art/scenes/__pycache__/
 .vercel
 .env*

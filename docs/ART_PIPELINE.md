@@ -38,7 +38,7 @@ Named parts are separate objects whose origin is their pivot. Everything else is
 | `robot-club.glb` | the same wheels, `intake` (X), `flywheel_1` `flywheel_2` (X), `feeder` (X), `flap` (X), `arm`, `claw_l`, `claw_r` |
 | `robot-arena.glb` | a kit: `core`, `body_<robot>`, `frame_` and `roll_<width>`, `tower_` and `fly_<launcher>`, `feeder`, `ring`, `head`, `mast`, `stage`, `carriage`, `claw`, `mec_*` and `grip_*` wheels. `src/ui/arena/bots.ts` puts one robot together. Materials that end in `-paint`, `-trim` or `-sign` are grey and coloured there |
 | `gym.webp`, `gym.hdr` | none. One picture taken all the way round from the middle of the field, put on simple walls by `src/ui/arena/hall.ts`, and a small one that lights the scene |
-| `crew.glb` | none. People who stand near the field |
+| `crew.glb`, `crew.webp` | `npm run art -- gym --crew`. The people and the table near the field, with the hall's light already in their picture, so they cost very little to draw |
 | `field-plain.glb` | none |
 | `field-biobuzz.glb` | `hive_red` `hive_blue` (tilt on X about the pivot; modelled level, code sets plus or minus 30 degrees) |
 | `mascot.glb` | armature only. Every pose is made in code, in `src/ui/three/run/` (`actor.ts` moves the bones, `nebula-acts.ts` decides what to do) |
@@ -65,3 +65,11 @@ brighter, and without that limit they fill the screen with haze.
 ## Budgets
 
 Home: first scene under 8 MB, with a finished picture showing first. A lesson's field: under 4 MB.
+
+## The gym and its people
+
+1. `./scripts/people.sh` makes 38 invented people (about 4 minutes). They are kept in `art/renders/`, which is not in git.
+2. `npm run art -- gym --crew` makes the ones who stand by the field.
+3. `npm run art -- gym` makes the picture of the hall. Add `--draft` to 2 or 3 for a quick look.
+
+`art/scenes/humans.py` builds each person from smooth shapes, then drops cloth on them so the clothes fold by themselves. Where the people by the field stand is in `content/arena/hall.json`.
