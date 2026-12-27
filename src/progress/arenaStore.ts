@@ -12,6 +12,10 @@ interface Saved {
   camera: string; muted: boolean; volume: number; best: Record<string, number>; keys: Partial<Record<Control, string>>; fixes: Record<string, string>; fixed: string[];
   /** The player's own programs: `code` drives, `auto` runs the first 30 seconds, and `turret` drives the turret robot. */
   code: string | null; auto: string | null; turret: string | null;
+  /** Player 2's programs, for each kind of launcher. */
+  second: { code: string | null; turret: string | null };
+  /** Less shaking and flashing. */
+  calm: boolean;
   make: string; make2: string; level: string; partner: string;
   /** Help holds a ball until it can go in. */
   help: boolean;
@@ -45,7 +49,7 @@ export const PAGE_KEYS: readonly string[] = ['c', 'm', 'v', 'p', 'n', 'Escape', 
 
 /** Takes only known fields of the right kind, so an edited save cannot break the page. */
 export function readArena(raw: unknown): Saved {
-  const out: Saved = { camera: 'chase', muted: false, volume: 0.8, code: null, auto: null, turret: null, best: {}, keys: {}, fixes: {}, fixed: [], make: 'quick', make2: 'steady', level: 'easy', partner: 'own', slide: true, help: true, met: false, ghosts: {}, lessons: {}, cup: 0, cups: 0, half: false };
+  const out: Saved = { camera: 'chase', muted: false, volume: 0.8, code: null, auto: null, turret: null, second: { code: null, turret: null }, calm: false, best: {}, keys: {}, fixes: {}, fixed: [], make: 'quick', make2: 'steady', level: 'easy', partner: 'own', slide: true, help: true, met: false, ghosts: {}, lessons: {}, cup: 0, cups: 0, half: false };
   if (typeof raw !== 'object' || raw === null) return out;
   const from = raw as Record<string, unknown>, { camera, best, keys, fixes, fixed } = from;
   const each = (of: unknown): [string, unknown][] => (typeof of === 'object' && of !== null ? Object.entries(of) : []);
@@ -56,6 +60,8 @@ export function readArena(raw: unknown): Saved {
   out.slide = from.slide !== false;
   if (['own', 'collect', 'flowers'].includes(from.partner as string)) out.partner = from.partner as string;
   out.half = from.half === true;
+  out.calm = from.calm === true;
+  for (const [k, v] of each(from.second)) if ((k === 'code' || k === 'turret') && typeof v === 'string' && v.length <= MAX_CODE) out.second[k] = v;
   if ([0, 1, 2].includes(from.cup as number)) out.cup = from.cup as number;
   if (Number.isInteger(from.cups) && (from.cups as number) >= 0) out.cups = from.cups as number;
   if (typeof from.volume === 'number' && from.volume >= 0 && from.volume <= 1) out.volume = from.volume;

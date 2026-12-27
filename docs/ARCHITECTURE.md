@@ -262,7 +262,7 @@ backward: nothing is run again. `src/ui/club/stage.ts` shows a flat field at onc
 
 The BIOBUZZ field, its scoring and the launcher are in `src/sim/biobuzz.ts`. Sizes and points come from
 `content/season/biobuzz.json`. A HIVE tips by weight. Our weights are an estimate that
-matches the four test amounts in the Event Field Setup Guide, section 12.3 (`hiveTest` in that file).
+matches all six test amounts in the Event Field Setup Guide, section 12.3 (`hiveTest` in that file).
 
 ## Older lessons, addresses and saved work
 
@@ -277,7 +277,9 @@ The site used to have 42 lessons in tiers, and then ten more beside them. The on
 
 `#/drive` (`src/ui/arena/`) is the arena: real physics (`src/sim/arena/`), drawn by `view.ts`, with the
 player's own Java driving the robot. The program runs on the page, not in a worker, so a key is on the
-field in the next frame or two. `openDriving` in the interpreter pauses after each trip round a loop, and
+field in the next frame or two. We tried a worker (26 December 2026, an M-series Mac, an official match). On the page a key took 6 to 35 ms to
+turn the robot, and physics plus Java took 1.5 ms of each frame, or 4 ms with the processor slowed 4 times. Both ran at 60 frames
+a second. In a worker a key took 16 to 34 ms, so it stays on the page. `openDriving` in the interpreter pauses after each trip round a loop, and
 a loop that never ends is stopped after a quarter of a second.
 
 The programs to fix are in `content/arena/fix/`. Each one is a lesson activity, so `src/club/run.ts` judges
@@ -295,8 +297,15 @@ What is where in the arena:
   A blue robot's program measures the field from the blue wall, so the same Java works on both sides.
 - `builds.ts` is the three robots, `rival.ts` the computer's drivers and the three levels, and `rounds.ts` every
   mode and drill.
-- `src/ui/arena/game.ts` steps it all, runs the 30 second auto and the 8 second gap, and keeps the last
-  12 seconds: the picture, the sticks, each motor's power and the line that last set it. `look.ts` shows them
+- `physics.ts` is the field, balls and robots. `rules.ts` is the referee, `score.ts` the points, and `story.ts` notes when
+  each point came. None of them draws or needs a browser, and none uses `Math.random`: one step is always 1/50 second,
+  and the same seed and the same keys give the same match.
+- `battle.ts` is Battle, our own rules on the same engine: points, hits, power-ups, and `TUNE`, the small changes that keep
+  the three robots even. It runs only when a round asks for it, so an official match never sees it. After changing it, run
+  `BATTLES=300 npx vitest run tests/battle.test.ts`: each robot must win 45 to 55 percent. `ui/arena/battleView.ts` draws
+  it and `battleCard.ts` holds its words.
+- `src/sim/arena/game.ts` steps it all, runs the 30 second auto and the 8 second gap, and keeps the whole match:
+  the picture, the sticks, each motor's power and the line that last set it. `look.ts` shows them
   ("Why did it do that?") and plays them back. A saved video is made in the browser and sent nowhere.
 - Easy, medium and hard are numbers in `SKILLS`. After changing them, play at least 50 matches per level by script.
 

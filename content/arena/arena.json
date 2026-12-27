@@ -13,6 +13,13 @@
       "says": "Two minutes, one against one. Only TIPS, balls left in the HIVE and parking count."
     },
     {
+      "id": "battle",
+      "front": true,
+      "name": "Battle",
+      "says": "Two robots, 90 seconds, best of three. Launch, ram and grab power-ups. Battle is for fun. These are not FTC rules.",
+      "next": ""
+    },
+    {
       "id": "full",
       "name": "Official match",
       "says": "Two against two, with everything: FLOWERS, NECTAR, GARDENS, fouls and ranking points.",
@@ -43,6 +50,12 @@
       "id": "versus",
       "name": "Two players: red or blue",
       "says": "Two people, one computer. You drive red. Your friend drives blue."
+    },
+    {
+      "id": "battle2",
+      "name": "Battle for two",
+      "says": "The same Battle, against a friend on this computer. Share the keyboard, use two controllers, or one of each.",
+      "next": ""
     },
     {
       "id": "together",
@@ -710,5 +723,81 @@
     "swarm": "SWARM: 16 points from LEAVE and PARK",
     "pollinator1": "POLLINATOR: 4 TIPS",
     "pollinator2": "POLLINATOR: 7 TIPS"
+  },
+  "battle": {
+    "title": "Battle",
+    "fun": "Battle is for fun. These are not FTC rules.",
+    "rules": [
+      "Each ball that lands in your HIVE is {ball} points. A TIP is {tip}.",
+      "A hard hit knocks a ball out. A very hard one stuns for {stun} seconds, and after that nobody can hurt that robot for {safe} seconds.",
+      "A power-up comes to the middle every {every} seconds. If you are behind, yours lasts longer.",
+      "In the last {last} seconds everything counts double.",
+      "Win two rounds to win the Battle."
+    ],
+    "powers": [
+      {
+        "id": "speed",
+        "name": "Speed",
+        "does": "Your wheels are stronger.",
+        "counter": "A fast robot gets hit harder. Stand still and let it crash."
+      },
+      {
+        "id": "shield",
+        "name": "Shield",
+        "does": "Hits do nothing to you.",
+        "counter": "Do not ram it. Take the balls near it, and wait until it runs out."
+      },
+      {
+        "id": "magnet",
+        "name": "Magnet",
+        "does": "Loose balls come to you.",
+        "counter": "Ram it. It drops twice as many balls."
+      },
+      {
+        "id": "mega",
+        "name": "Mega launch",
+        "does": "Your next balls are worth three times as much.",
+        "counter": "Ram it before it launches, and the mega balls are gone."
+      }
+    ],
+    "robots": {
+      "quick": "Comet speeds up fast, but a hit pushes it hard.",
+      "steady": "Anvil is heavy. It hits hard, and is hard to stun.",
+      "turret": "Orbit aims by itself while it drives past."
+    },
+    "next": {
+      "power": "Drive to the middle. A power-up is waiting: {power}",
+      "stunned": "You are stunned for {s} s",
+      "safe": "Nobody can hurt you for {s} s"
+    },
+    "say": {
+      "power": "Power-up in the middle: {power}",
+      "tookRed": "{who} got {power}",
+      "hitThem": "You knocked {n} out",
+      "hitYou": "A hit knocked {n} out of your robot",
+      "stunThem": "You stunned the other robot",
+      "stunYou": "That was a very hard hit. You are stunned for 2 seconds.",
+      "blocked": "The shield stopped that hit",
+      "last": "Last 20 seconds. Everything counts double."
+    },
+    "why": {
+      "collect": "Each ball in your HIVE is {ball} points.",
+      "side": "Balls only go in the end that is up.",
+      "near": "A throw needs room to come down into the HIVE.",
+      "turn": "The launcher has to face the HIVE.",
+      "launch": "Each ball is {ball} points, and a TIP is {tip} more.",
+      "tipping": "Use this time to get more balls.",
+      "double": "Double points now. Launch everything you have."
+    },
+    "tips": {
+      "fast": "Your misses went too far. Your extraThrow is {now}. Try {try}.",
+      "slow": "Your misses fell short. Your extraThrow is {now}. Try {try}.",
+      "turn": "Your misses went to the side. Your turnSpeed is {now}. Try {try}, and aiming gets easier.",
+      "stunned": "You got stunned {n}. Your slowSpeed is {now}. Try {try}, so you can get away while you aim.",
+      "few": "You launched {n} balls. Your turnSpeed is {now}. Try {try} to get to the next ball sooner.",
+      "good": "You are driving well. Your driveSpeed is {now}. Try {try} and see if you score more.",
+      "other": "Your driveSpeed is {now}. Try {try} and see if you pick up more balls.",
+      "slower": "Your slowSpeed is {now}. Try {try}. Then hold the slow button to stop on a ball."
+    }
   }
 }

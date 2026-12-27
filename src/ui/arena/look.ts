@@ -13,7 +13,7 @@ export interface Look {
   element: HTMLElement;
   readonly open: boolean;
   /** `film` plays it from beside the field. Otherwise it opens paused on the last moment. */
-  start(moments: readonly Moment[], film: boolean): void;
+  start(moments: readonly Moment[], film: boolean, pace?: number): void;
   stop(): void;
   /** What to draw now, or null when nothing is open. */
   frame(ms: number): { a: Shown; b: Shown; k: number } | null;
@@ -35,7 +35,7 @@ export function createLook(on: {
   closed(): void;
 }): Look {
   let moments: readonly Moment[] = [];
-  let at = 0, playing = false, film = false, isOpen = false, painted = -1;
+  let pace = 0.7, at = 0, playing = false, film = false, isOpen = false, painted = -1;
   let recorder: MediaRecorder | null = null;
 
   const button = (text: string, onclick: () => void, art?: SVGElement, cls = 'btn') => el('button', { type: 'button', class: cls, onclick }, ...(art ? [art] : []), text);
@@ -138,7 +138,8 @@ export function createLook(on: {
   return {
     element, stop, step, toggle,
     get open() { return isOpen; },
-    start(list, asFilm) {
+    start(list, asFilm, speed = 0.7) {
+      pace = speed;
       if (list.length < 2) return;
       moments = [...list];
       isOpen = true; film = asFilm; playing = asFilm;
@@ -153,7 +154,7 @@ export function createLook(on: {
     frame(ms) {
       if (!isOpen) return null;
       if (playing) {
-        at += (Math.min(ms, 100) / 1000 / TICK_S) * (film ? 0.7 : 0.35);
+        at += (Math.min(ms, 100) / 1000 / TICK_S) * (film ? pace : 0.35);
         if (at >= moments.length - 1) {
           at = moments.length - 1;
           if (recorder) { const r = recorder; playing = false; setTimeout(() => r.state !== 'inactive' && r.stop(), 200); }

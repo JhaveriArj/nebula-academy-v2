@@ -3,7 +3,7 @@ import { startDriving, startTeleOp } from '../../runtime/java/interpreter';
 import { emptyGamepad, Simulation, TICK_MS, type GamepadState, type SimOptions } from '../simulation';
 import { MAKES } from './builds';
 import { Story, type Item } from './story';
-import { isMatch, isRound, Round, setupFor, type Phase, type Picks, type RoundId } from './rounds';
+import { hasTwo, isMatch, isRound, Round, setupFor, type Phase, type Picks, type RoundId } from './rounds';
 import { atRest, type Sent } from './rules';
 import type { Alliance } from '../biobuzz';
 import { Arena, type ArenaEvent, type Setup, type Shown } from './world';
@@ -66,7 +66,7 @@ export interface Game {
   /** The program for the first 30 seconds of a full match. */
   setAuto(source: string): FriendlyError | null;
   /** The second player's robot runs this. */
-  setSecond(source: string): void;
+  setSecond(source: string): FriendlyError | null;
   /** Help holds a ball until it can go in. */
   careful(on: boolean): void;
   /** Moves the clock on and says what to draw: a is before now, b is after, and k is how far between. */
@@ -177,7 +177,7 @@ export function createGame(R: Rapier, on: {
     story = new Story();
     tick = padAt = pad2At = deedAt = 0; playPad = playPad2 = {}; lastPad = lastPad2 = '';
     one = newSeat(0);
-    two = id === 'versus' || id === 'together' ? newSeat(1) : null;
+    two = hasTwo(id) ? newSeat(1) : null;
     frames = [arena.show()];
     past = []; tip = []; tipAt = -1;
     now = 0; settle = -1; done = false; touched = false;
@@ -254,7 +254,7 @@ export function createGame(R: Rapier, on: {
       return wrong;
     },
     lesson(opts) { lesson = opts; },
-    setSecond(text) { second = text; },
+    setSecond(text) { const wrong = check(text); if (!wrong) second = text; return wrong; },
     careful(on) { help = on; if (tick > 0) tape.deeds.push({ at: tick, careful: on }); else tape.help = on; setCareful(); },
     advance(ms, pad, pad2) {
       if (ready > 0) {

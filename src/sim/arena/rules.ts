@@ -197,5 +197,5 @@ function backed(a: Physics, r: Robot, dx: number, dz: number): boolean {
 /** True when everything on the field has stopped. 10.5 A, C, D and E wait for this. */
 export function atRest(a: Physics): boolean {
   return a.robots.every((r) => Math.hypot(r.vx, r.vz) < 0.03 && Math.abs(r.turning) < 0.05) && [a.hives.red, a.hives.blue].every((h) => Math.abs(h.omega) < 0.03 && !h.moving)
-    && a.balls.every((b) => b.at !== 'free' || !b.awake || Math.hypot(b.v.x, b.v.y, b.v.z) < 0.03);
+    && a.balls.every((b) => b.at !== 'free' || (b.outS === 0 && (!b.awake || Math.hypot(b.v.x, b.v.y, b.v.z) < 0.03)));
 }

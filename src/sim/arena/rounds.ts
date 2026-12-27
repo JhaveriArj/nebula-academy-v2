@@ -5,17 +5,20 @@ import type { GamepadState } from '../simulation';
 import { matchClock, type Phase, type RuleSet } from './rules';
 import { ahead, FLOWERS, nectarOf, INNER, PARKING, touches, wrap, type Arena, type Ask, type Entry, type Robot, type Setup } from './world';
 import { flowerPoints } from './score';
+import { BATTLE } from './battle';
 
 /* What there is to do in the arena. Each round sets out the field and says when it is over. */
 
 export const DRILLS = ['pickup', 'gates', 'slide', 'rings', 'lights', 'tip', 'shots', 'flower', 'plant', 'send', 'pin', 'moving', 'twice'] as const;
 export type DrillId = (typeof DRILLS)[number];
-export type RoundId = 'free' | 'first' | 'match' | 'full' | 'cup' | 'rush' | 'auto' | 'versus' | 'together' | DrillId;
-const ROUND_IDS: readonly string[] = ['free', 'first', 'match', 'full', 'cup', 'rush', 'auto', 'versus', 'together', ...DRILLS];
+export type RoundId = 'free' | 'first' | 'match' | 'full' | 'cup' | 'rush' | 'auto' | 'versus' | 'together' | 'battle' | 'battle2' | DrillId;
+export const ROUND_IDS: readonly string[] = ['free', 'first', 'match', 'full', 'cup', 'rush', 'auto', 'versus', 'together', 'battle', 'battle2', ...DRILLS];
 export const isRound = (id: unknown): id is RoundId => typeof id === 'string' && ROUND_IDS.includes(id);
 export const isDrill = (id: RoundId): id is DrillId => (DRILLS as readonly string[]).includes(id);
-export const isMatch = (id: RoundId): boolean => ['match', 'full', 'cup', 'auto', 'versus', 'together'].includes(id);
-export const hasTwo = (id: RoundId): boolean => id === 'versus' || id === 'together';
+export const isMatch = (id: RoundId): boolean => ['match', 'full', 'cup', 'auto', 'versus', 'together', 'battle', 'battle2'].includes(id);
+/** Our own game, not the FTC one. */
+export const isBattle = (id: RoundId): boolean => id === 'battle' || id === 'battle2';
+export const hasTwo = (id: RoundId): boolean => id === 'versus' || id === 'together' || id === 'battle2';
 
 /** How long before the end the screen says to park. */
 const PARK_S = 10;
@@ -27,7 +30,9 @@ export const CUP: readonly Level[] = ['easy', 'medium', 'hard'];
 
 export type { Phase } from './rules';
 
-const LOOSE = [[-0.75, 0.62], [-1.12, 0.2], [-1.0, 1.55], [0.1, 1.25], [0.62, 1.3], [1.2, 0.95], [-1.25, -0.45], [-0.5, -1.2], [0.4, -1.1], [1.25, -0.5]] as const;
+/** The same from both sides, for a fair Battle. */
+const EVEN = [[-0.75, 0.75], [-1.2, 0.35], [-1.25, -0.45], [-0.5, -1.35], [-0.95, 1.0], [-0.35, 1.0], [0.4, 1.5]].flatMap(([x, z]) => [[x!, z!], [-x!, -z!]] as const);
+const LOOSE = [[-0.75, 0.62], [-1.12, 0.2], [-0.3, 1.2], [0.1, 1.25], [0.62, 1.3], [1.2, 0.95], [-1.25, -0.45], [-0.5, -1.2], [0.4, -1.1], [1.25, -0.5]] as const;
 type Spot = { x: number; z: number };
 type Gate = Spot & { turn: number };
 const SIDE = Math.PI / 2;
@@ -76,14 +81,15 @@ const SETUPS: Record<RoundId, Setup> = {
   twice: { loose: [...LOOSE, [-0.85, 1.05], [0.95, 1.4], [-1.4, 0.7], [1.45, 0.4], [0.05, -1.4]], preload: 4, start: { x: -0.95, z: 1.4, heading: 0 } },
   rush: { loose: [...LOOSE, [-0.85, 1.05], [0.95, 1.4], [-1.4, 0.7], [1.45, 0.4], [0.05, -1.4]], preload: 4, start: { x: -0.95, z: 1.4, heading: 0 } },
   auto: { loose: LOOSE }, cup: { loose: LOOSE }, match: { loose: LOOSE }, full: { stock: true }, versus: { loose: LOOSE }, together: { loose: LOOSE },
+  battle: { loose: EVEN }, battle2: { loose: EVEN },
 };
 
 /** Everything the player picked before a round. */
 export type Partner = 'collect' | 'flowers' | 'own';
 export interface Picks { make: Make; make2: Make; level: Level; /** What your partner does in an official match. */ partner?: Partner; seed?: number }
 /** What counts in each round. */
-const rulesFor = (id: RoundId): RuleSet => (id === 'full' || id === 'plant' || id === 'send' || id === 'pin' ? 'official' : isMatch(id) && id !== 'auto' ? 'quick' : 'open');
-export function setupFor(id: RoundId, { make, make2, level, partner = 'own', seed = 1 }: Picks): Setup & { rules: RuleSet; soft?: boolean; people?: ReturnType<typeof makePerson>[] } {
+const rulesFor = (id: RoundId): RuleSet => (id === 'full' || id === 'plant' || id === 'send' || id === 'pin' ? 'official' : isMatch(id) && id !== 'auto' && !isBattle(id) ? 'quick' : 'open');
+export function setupFor(id: RoundId, { make, make2, level, partner = 'own', seed = 1 }: Picks): Setup & { rules: RuleSet; soft?: boolean; battle?: boolean; people?: ReturnType<typeof makePerson>[] } {
   const rules = rulesFor(id);
   if (!isMatch(id)) return { ...SETUPS[id], make, rules };
   // In a match everybody begins against their own wall, so driving off it earns LEAVE.
@@ -93,10 +99,11 @@ export function setupFor(id: RoundId, { make, make2, level, partner = 'own', see
   const [a, b] = MAKES.filter((m) => m !== make) as [Make, Make];
   const they = (m: Make, x: number, n: number): Entry => ({ who: 'blue', make: m === 'turret' ? 'quick' : m, start: blue(m === 'turret' ? 'quick' : m, x), mind: makeRival(SKILLS[level], seed * 10 + n) });
   const others: Entry[] = id === 'auto' ? [] : id === 'match' || id === 'cup' ? [they(a, 0.95, 1)]
-    : id === 'versus' ? [{ who: 'blue', make: make2, start: blue(make2, 0.95) }]
+    : id === 'battle' ? [{ who: 'blue', make: make2, start: blue(make2, 0.95), mind: makeRival(SKILLS[level], seed * 10 + 1, 'battle') }]
+    : id === 'versus' || id === 'battle2' ? [{ who: 'blue', make: make2, start: blue(make2, 0.95) }]
     : id === 'together' ? [{ who: 'red', make: make2, start: red(make2, -0.3) }, they(a, 0.95, 1), they(b, 0.3, 2)]
     : [{ who: 'red', make: a === 'turret' ? b : a, start: red(a === 'turret' ? b : a, -0.3), mind: makeRival(SKILLS[level === 'easy' ? 'medium' : level], seed * 10 + 7, partner) }, they(a, 0.95, 1), they(b, 0.3, 2)];
-  return { ...SETUPS[id], make, rules, start: red(make, -0.95), others, ...(id === 'full' ? { soft: level === 'easy', people: [makePerson('blue', SKILLS[level], seed)] } : {}) };
+  return { ...SETUPS[id], make, rules, start: red(make, -0.95), others, ...(isBattle(id) ? { battle: true, seed } : {}), ...(id === 'full' ? { soft: level === 'easy', people: [makePerson('blue', SKILLS[level], seed)] } : {}) };
 }
 
 export interface Progress { done: number; of: number; over: boolean }
@@ -112,6 +119,8 @@ export class Round {
   /** Seconds in the right place. */
   private held = 0;
   private was: Spot | null = null;
+  /** The NECTAR that was sent in last. */
+  private sentIn: number | null = null;
   /** Where the PIN going on now has got to, in the PIN drill. */
   private pinned: 'none' | 'on' | 'off' | 'late' | 'done' = 'none';
   /** In the PIN drill: push, back away, or stay away. */
@@ -121,13 +130,13 @@ export class Round {
 
   constructor(readonly id: RoundId) {}
 
-  private get part(): ReturnType<typeof matchClock> { return matchClock(this.clock, this.id === 'auto' ? 'auto' : this.id === 'full' ? 'both' : 'driver'); }
+  private get part(): ReturnType<typeof matchClock> { return isBattle(this.id) ? { phase: 'driver', left: Math.max(0, BATTLE.lengthS - this.clock) } : matchClock(this.clock, this.id === 'auto' ? 'auto' : this.id === 'full' ? 'both' : 'driver'); }
   get phase(): Phase { return this.part.phase; }
   /** Seconds left on the clock in this part of a match. */
   get left(): number { return this.id === 'rush' ? Math.max(0, RUSH_S + rushBonus(this.passed) - this.clock) : this.part.left; }
 
   /** The last seconds of a match, when the thing to do is park. */
-  get parking(): boolean { return isMatch(this.id) && this.phase === 'driver' && this.left <= PARK_S && !this.over; }
+  get parking(): boolean { return isMatch(this.id) && !isBattle(this.id) && this.phase === 'driver' && this.left <= PARK_S && !this.over; }
 
   /** The first drive is gentle until its last step. Each step ends with the robot standing still, until the
       sticks are let go, so a held key never carries it past the place it was sent to. */
@@ -157,8 +166,10 @@ export class Round {
     const on = (s: Spot, r: number) => Math.hypot(s.x - me.x, s.z - me.z) < r;
     const slow = Math.hypot(me.vx, me.vz) < 0.12;
     if (id === 'plant' || id === 'send' || id === 'pin') a.referee.watch('driver', id === 'plant' ? 60 : 100, dt);
+    const entering = a.balls.findIndex((b) => b.entering === me.who);
+    if (entering >= 0) this.sentIn = entering;
     if (id === 'plant') this.passed = FLOWERS.filter((_, i) => flowerPoints(a, i).owner === me.who).length;
-    if (id === 'send') this.passed = a.robots[0]!.held.some((b) => b.kind === nectarOf(me.who)) ? 3 : a.referee.sent.red ? Math.max(2, this.passed) : a.hives.red.tips ? Math.max(1, this.passed) : 0;
+    if (id === 'send') this.passed = this.sentIn !== null && a.balls[this.sentIn]!.at === 'held' ? 3 : a.referee.sent.red ? Math.max(2, this.passed) : a.hives.red.tips ? Math.max(1, this.passed) : 0;
     if (id === 'pin') {
       // Back away before the count is up. A foul means that one does not count.
       const count = a.referee.pins.find((p) => p.by === 0 && p.count > 0);
@@ -195,7 +206,7 @@ export class Round {
     this.was = now;
   }
 
-  get of(): number { return { free: 0, match: 0, full: 0, cup: 0, rush: 0, auto: 0, versus: 0, together: 0, first: 5, pickup: 4, gates: 6, slide: 5, rings: 4, lights: 5, tip: 1, shots: 3, flower: 4, plant: 2, send: 3, pin: 2, moving: 2, twice: 2 }[this.id]; }
+  get of(): number { return { free: 0, battle: 0, battle2: 0, match: 0, full: 0, cup: 0, rush: 0, auto: 0, versus: 0, together: 0, first: 5, pickup: 4, gates: 6, slide: 5, rings: 4, lights: 5, tip: 1, shots: 3, flower: 4, plant: 2, send: 3, pin: 2, moving: 2, twice: 2 }[this.id]; }
   progress(): Progress { return { done: Math.min(this.passed, this.of), of: this.of, over: this.over }; }
 
   /** What to draw on the floor for this round. */
@@ -235,8 +246,8 @@ export function whatNext(a: Arena, n = 0): Next {
   if (ref.rules === 'official' && ref.flowersOpen) {
     const at = plantAt(a, n);
     if (at) {
-      const away = Math.hypot(at.x - me.x, at.z - me.z), touching = away < me.build.half + 0.085;
-      return away > 0.95 ? 'toFlower' : me.arm < 0.9 ? 'lift' : !touching ? 'forward' : 'drop';
+      const away = Math.hypot(at.x - me.x, at.z - me.z), claw = a.clawAt(me), over = Math.hypot(claw.x - at.x, claw.z - at.z) < 0.025;
+      return away > 0.95 ? 'toFlower' : me.arm < 0.9 ? 'lift' : !over ? 'forward' : 'drop';
     }
     if (a.has(me) < 4 && nectarFor(a, n)) return 'nectar';
     if (a.has(me) < 4 && ref.unlocked(me.who)) return 'send';

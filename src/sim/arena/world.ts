@@ -2,7 +2,8 @@ import type { Alliance } from '../biobuzz';
 import type { WheelAsk } from '../drivetrain';
 import type { Plant, RobotPose } from '../simulation';
 import type { R } from './hive';
-import { CENTRE, Physics, wrap, type Ask, type Robot, type Setup } from './physics';
+import { CENTRE, Physics, wrap, type Ask, type Robot, type Setup, type Shown } from './physics';
+import { Battle } from './battle';
 import { Referee, type RuleSet } from './rules';
 import { scoreOf, scoresNow, type AutoPoints, type Points } from './score';
 
@@ -17,13 +18,16 @@ export class Arena extends Physics implements Plant {
   readonly referee: Referee;
   /** The people beside the field for the computer's side. */
   private readonly people: readonly ((a: Arena) => void)[];
+  /** Our own game for two robots, when that is what is being played. */
+  readonly battle: Battle | null;
   /** Between the two parts of a match nobody may drive. */
   halted = false;
 
-  constructor(rapier: R, setup: Setup & { rules?: RuleSet; soft?: boolean; people?: readonly ((a: Arena) => void)[] } = {}) {
+  constructor(rapier: R, setup: Setup & { rules?: RuleSet; soft?: boolean; battle?: boolean; people?: readonly ((a: Arena) => void)[] } = {}) {
     super(rapier, setup);
     this.people = setup.people ?? [];
     this.referee = new Referee(this, setup.rules ?? 'open', setup.soft);
+    this.battle = setup.battle ? new Battle(this, setup.seed ?? 1) : null;
     for (const b of this.balls) b.already = scoresNow(this, b) !== null;
   }
 
@@ -54,7 +58,7 @@ export class Arena extends Physics implements Plant {
     const me = this.me, before = me.launches;
     this.events = [];
     this.run(this.robots.map((r): Ask => (this.halted ? IDLE : r.mind ? r.mind(this, r) : r === me ? { wheels, ...parts } : this.asks.get(r.n) ?? IDLE)));
-    if (!this.halted) for (const p of this.people) p(this);
+    if (!this.halted) { for (const p of this.people) p(this); this.battle?.after(TICK_S); }
     return { rimsCmS: me.drive.rims.map((v) => v * 100), launched: me.launches > before, hitWall: me.hitWall };
   }
 
@@ -62,10 +66,20 @@ export class Arena extends Physics implements Plant {
     for (const b of this.balls) if (b.already && b.awake && scoresNow(this, b) === null) b.already = false;
   }
 
-  score(): Record<Alliance, Points> { return scoreOf(this, this.referee); }
+  score(): Record<Alliance, Points> {
+    const s = scoreOf(this, this.referee), { battle } = this;
+    if (battle) for (const who of ['red', 'blue'] as const) s[who] = { ...s[who], tips: battle[who].tips, total: battle[who].points };
+    return s;
+  }
+  override show(): Shown {
+    const shown = super.show(), { battle } = this;
+    if (battle) shown.battle = { waiting: battle.waiting && { power: battle.waiting.power, x: battle.waiting.x, z: battle.waiting.z }, worn: this.robots.map((r) => ({ power: battle.of(r).power, safe: battle.of(r).safeS > 0 })), now: battle.now };
+    return shown;
+  }
   autoNow(): Record<Alliance, AutoPoints> { return this.referee.autoNow(); }
 }
 
+const TICK_S = 0.02;
 const IDLE: Ask = { wheels: [0, 1, 2, 3].map(() => ({ power: 0, coast: false, steady: true })), intake: 0 };
 /** A program measures the field from its own side's wall, so the same Java works for red and for blue. */
 const fromWall = <P extends { x: number; y: number; headingDeg?: number }>(r: Robot, p: P): P => (r.who === 'red' ? p

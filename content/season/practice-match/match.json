@@ -8,7 +8,7 @@
     { "method": "park", "says": "Slide left, then drive up to the LOADING ZONE." }
   ],
   "differs": [
-    "Our HIVE tips by weight. It matches the four test amounts in section 12.3 of the official Event Field Setup Guide, such as 3 NECTAR plus 3 POLLEN. The weights in between are our own estimate.",
+    "Our HIVE tips by weight. It matches the six test amounts in section 12.3 of the official Event Field Setup Guide, such as 3 NECTAR plus 3 POLLEN. The weights in between are our own estimate.",
     "The launcher always throws at the same angle, and balls do not bump into each other.",
     "This robot drives by time. A real robot slips, and a tired battery makes it slower, so teams measure distance instead.",
     "There is one robot here. A real match has four."

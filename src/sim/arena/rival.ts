@@ -50,15 +50,19 @@ export function atFlower(r: { build: { half: number } }, n: number, off = 0): Sp
 }
 const lowest = (a: Arena, n: number) => a.balls.find((b) => b.at === 'free' && b.flower === n && b.p.y < 0.1);
 
-type Job = 'collect' | 'shoot' | 'rob' | 'plant' | 'park' | 'bring';
+type Job = 'collect' | 'shoot' | 'rob' | 'plant' | 'park' | 'bring' | 'power' | 'ram';
+/** In Battle: how often it thinks of ramming, seconds, and how far it goes for a power-up, metres. */
+const FIGHT: Record<Level, { every: number; far: number }> = { easy: { every: 16, far: 1.2 }, medium: { every: 10, far: 2 }, hard: { every: 7, far: 3 } };
 
-export function makeRival(skill: Skill, seed = 11, role: Partner = 'own'): (a: Arena, me: Robot) => Ask {
+export function makeRival(skill: Skill, seed = 11, role: Partner | 'battle' = 'own'): (a: Arena, me: Robot) => Ask {
   const chance = chancer(1 + (seed * 7919) % 2147483646);
   let job: Job = 'shoot', target: Ball | null = null, since = 0, wait = -1, aimOff = 0, speedOff = 1;
   let stuck = 0, backOff = 0, veer = 1, ease = { f: 0, r: 0, t: 0 }, launches = 0, spin = 1900, spunAt: Spot | null = null, flee = 0, opened = 0;
   let from: Phase = 'driver';
   /** Balls it could not get, and FLOWERS it gave up on, and when to try them again. */
   const left = new Map<Ball | number, number>();
+  const fight = FIGHT[(Object.keys(SKILLS) as Level[]).find((k) => SKILLS[k] === skill) ?? 'medium'];
+  let ramAt = 6 + fight.every * chance(), sawPower = -9;
   const shaky = () => { aimOff = (chance() - 0.5) * 2 * skill.shake; speedOff = 1 + (chance() - 0.5) * skill.shake * 0.35; };
   shaky();
 
@@ -91,6 +95,16 @@ export function makeRival(skill: Skill, seed = 11, role: Partner = 'own'): (a: A
     } else if (job === 'plant' && opened === 0 && (nectar === 0 || !late || (mine.flower === null && toPlant() === undefined))) to(holds ? 'shoot' : 'collect');
     else if (job === 'bring' && holds === 0) to('collect');
 
+    const game = a.battle, enemy = game ? others[0]! : null;
+    if (game && enemy) {
+      const w = game.waiting, { safeS, mega } = game.of(enemy), mineNow = game.of(me);
+      if (w && sawPower !== w.since && a.timeS - w.since > skill.think) { sawPower = w.since; if (gap(w, me) < fight.far && !mineNow.power) to('power'); }
+      if (job === 'power' && (!w || since > 6)) to(holds ? 'shoot' : 'collect');
+      // Hit somebody who has balls to lose, when there is less to lose.
+      if (job !== 'ram' && job !== 'power' && a.timeS > ramAt && enemy.perk.stun <= 0 && safeS <= 0 && !enemy.perk.shield && a.has(enemy) >= (mega ? 1 : 2) && holds <= 2 && gap(enemy, me) < 1.6 && around(me, enemy, 0) === enemy) to('ram');
+      if (job === 'ram' && (since > 2.2 || enemy.perk.shield || enemy.perk.stun > 0 || (since > 0.4 && gap(enemy, me) < me.build.half + enemy.build.half + 0.02))) { ramAt = a.timeS + fight.every * (0.6 + chance() * 0.8); to(holds ? 'shoot' : 'collect'); }
+    }
+
     let goal: Spot = me, face: number | null = null, feeder = 0, intake = 1, arm = 0, open = false, near = 0.05, slow = 1;
     if (job === 'collect') {
       if (!target || target.at !== 'free' || target.flower >= 0 || target.p.y > 0.2 || since > 4.5) {
@@ -109,6 +123,8 @@ export function makeRival(skill: Skill, seed = 11, role: Partner = 'own'): (a: A
       goal = target ? { x: target.p.x, z: target.p.z } : { x: out * 1.2, z: hive.way * 1.3 };
       face = target ? facing(me, goal) : null;
     }
+    if (job === 'power' && game?.waiting) goal = { x: game.waiting.x, z: game.waiting.z };
+    if (job === 'ram' && enemy) { goal = { x: enemy.x + enemy.vx * 0.25, z: enemy.z + enemy.vz * 0.25 }; near = 0; }
     if (job !== 'collect') mine.ball = target = null;
     if (job === 'rob') {
       mine.flower ??= toRob() ?? null;
@@ -156,10 +172,10 @@ export function makeRival(skill: Skill, seed = 11, role: Partner = 'own'): (a: A
     const via = around(me, goal, phase === 'auto' ? out : 0);
     let dx = via.x - me.x, dz = via.z - me.z;
     const far = Math.hypot(dx, dz) || 1, last = via === goal;
-    let pace = Math.min(skill.drive, last ? 0.12 + far * (job === 'collect' ? 1.3 : 0.9) : 1) * slow;
+    let pace = job === 'ram' ? Math.min(1, skill.drive + 0.35) : Math.min(skill.drive, last && job !== 'power' ? 0.12 + far * (job === 'collect' ? 1.3 : 0.9) : 1) * slow;
     dx /= far; dz /= far;
     // Another robot ahead: go round it, always by the same side, and let the player go first.
-    for (const o of others) {
+    for (const o of job === 'ram' ? [] : others) {
       const ox = o.x - me.x, oz = o.z - me.z, space = Math.hypot(ox, oz) || 1, inWay = (ox * dx + oz * dz) / space;
       if (space > 0.95 || space > far + 0.35 || inWay < 0.35) continue;
       const push = ((0.95 - space) / 0.4) * inWay;

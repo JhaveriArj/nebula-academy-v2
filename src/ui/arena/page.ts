@@ -6,6 +6,8 @@ import type { Make } from '../../sim/arena/builds';
 import type { Level } from '../../sim/arena/rival';
 import { lessonSetup } from '../../sim/arena/lesson';
 import { CUP, flowerFor, hasTwo, isDrill, isMatch, launchSpot, nectarFor, whatNext, type Partner, type Phase, type RoundId } from '../../sim/arena/rounds';
+import { BATTLE } from '../../sim/arena/battle';
+import { battleIntro, battleSays, battleTable, battleTip, battleWhy, isFun, numbers, powerWords } from './battleCard';
 import { INNER, loadPhysics, type ArenaEvent } from '../../sim/arena/world';
 import { arenaKeys, arenaSaved, LEFT_KEYS, offerBest, RIGHT_KEYS, saveArena, tankKeys } from '../../progress/arenaStore';
 import { learnHref, lessonFor, loadLearn } from '../../learn/course';
@@ -21,7 +23,7 @@ import type { Item } from '../../sim/arena/story';
 import { createHands } from './hands';
 import { keysTable } from './keysDialog';
 import { createLook } from './look';
-import { autoTable, callWords, coach, CUP_WORDS, medalName, medalWords, menuBody, moments, noCounts, pointsTable, ROUNDS, simplified, ruleWords, secs, tipsWords, type RoundWords } from './menu';
+import { autoTable, callWords, coach, CUP_WORDS, medalName, medalWords, menuBody, pick, moments, noCounts, pointsTable, ROUNDS, simplified, ruleWords, secs, tipsWords, type RoundWords } from './menu';
 import { jobsOf } from './reads';
 import { createSound } from './sound';
 import { CAMERAS, createView, type CameraName } from './view';
@@ -56,8 +58,8 @@ export async function arenaPage(from: string | null = null): Promise<HTMLElement
   const pips = [0, 1, 2, 3].map(() => el('i'));
   const next = el('p', { class: 'arena-next' }), whyNext = el('p', { class: 'arena-why' });
   const holding = el('div', { class: 'arena-hold-row' }, el('span', { class: 'arena-pips', role: 'img', 'aria-label': 'Balls in the robot' }, ...pips), el('div', {}, next, whyNext));
-  const next2 = el('p', { class: 'arena-next' }), pips2 = [0, 1, 2, 3].map(() => el('i'));
-  const holding2 = el('div', { class: 'arena-hold-row is-second', hidden: true }, el('span', { class: 'arena-pips', 'aria-hidden': 'true' }, ...pips2), next2);
+  const next2 = el('p', { class: 'arena-next' }), whyNext2 = el('p', { class: 'arena-why' }), pips2 = [0, 1, 2, 3].map(() => el('i'));
+  const holding2 = el('div', { class: 'arena-hold-row is-second', hidden: true }, el('span', { class: 'arena-pips', 'aria-hidden': 'true' }, ...pips2), el('div', {}, next2, whyNext2));
   const how = el('dl', { class: 'arena-how' });
   const sendState = el('span'), sendKey = el('kbd', { text: 'N' });
   const sendTool = el('button', { type: 'button', class: 'arena-send', hidden: true, onclick: () => { sendNectar(); stage.focus({ preventScroll: true }); } }, el('strong', { text: 'Send NECTAR' }), sendKey, sendState);
@@ -85,8 +87,8 @@ export async function arenaPage(from: string | null = null): Promise<HTMLElement
   let round: RoundWords = ROUNDS.find((r) => r.id === 'free')!;
   const drives = () => (arenaSaved().make === 'turret' ? 'turret' as const : 'code' as const);
   const panel = createCodePanel({
-    run(source, which) { if (which === 'lesson') { const wrong = runOn(source); if (!wrong) begin('free', 'lesson'); return wrong; } if (which !== 'auto') return runOn(source); const wrong = game.setAuto(source); if (!wrong) begin(round.id === 'auto' ? 'auto' : 'full', 'auto'); return wrong; },
-    drives, show: (to) => panel.load(to === 'auto' ? 'auto' : drives()),
+    run(source, which) { if (which === 'lesson') { const wrong = runOn(source); if (!wrong) begin('free', 'lesson'); return wrong; } if (which === 'second') { const wrong = game.setSecond(source); if (!wrong) begin(round.id, 'second'); return wrong; } if (which !== 'auto') return runOn(source); const wrong = game.setAuto(source); if (!wrong) begin(round.id === 'auto' ? 'auto' : 'full', 'auto'); return wrong; },
+    drives, two: () => two(), show: (to) => panel.load(to === 'drive' ? drives() : to),
     running() { tell('Your code is running', 1500, 'good'); stage.focus({ preventScroll: true }); },
     closed() { stage.focus({ preventScroll: true }); },
     toggled(open) { page.classList.toggle('has-code', open); codeTool.b.setAttribute('aria-expanded', String(open)); },
@@ -107,7 +109,7 @@ export async function arenaPage(from: string | null = null): Promise<HTMLElement
     line: (n, inAuto) => panel.program(inAuto ? 'auto' : typeof panel.which === 'number' || panel.which === 'lesson' ? panel.which : drives()).split('\n')[n - 1] ?? '',
     showLine(n, inAuto) { if (typeof panel.which !== 'number' && panel.which !== 'lesson') panel.load(inAuto ? 'auto' : drives()); panel.point(n); },
     canvas: () => view.canvas,
-    camera: (film) => view.camera(film ? 'film' : two() ? 'driver' : camera),
+    camera: (film) => view.camera(film && !game.arena.battle ? 'film' : film ? 'driver' : two() ? 'driver' : camera),
     size: (px) => { stage.style.bottom = `${px + 12}px`; },
     closed() { stage.style.bottom = ''; page.classList.remove('is-looking'); view.camera(two() ? 'driver' : camera); if (game.round.over) finished(); else stage.focus({ preventScroll: true }); },
   });
@@ -148,6 +150,7 @@ export async function arenaPage(from: string | null = null): Promise<HTMLElement
   }
 
   const [rapier, view] = await Promise.all([loadPhysics(), createView(stage, () => game.arena, () => tell('This computer is slow at 3D, so the picture is at its lowest detail.', 6000))]);
+  view.calm(arenaSaved().calm);
   const game = createGame(rapier, { event: happened, phase: changed, over: finished, broke: (e) => { if (panel.which === 'lesson') { if (e) panel.broke(e); else lessonOver(); return; } if (game.round.phase !== 'driver') panel.load('auto'); panel.broke(e); }, count(n) { if (n > 0) { yell(String(n)); sound.play('count'); } else { yell('Go'); sound.play('go'); } } });
 
   function happened(e: ArenaEvent): void {
@@ -161,9 +164,9 @@ export async function arenaPage(from: string | null = null): Promise<HTMLElement
     if (e.kind === 'fell') { tell(e.by === 0 ? 'Your robot fell over. Somebody is standing it up.' : 'A robot fell over', 2400, 'bad'); return; }
     if (e.kind === 'drop' && e.by === 0) { tell('That hit knocked a ball out', 1500, 'bad'); return; }
     if (e.kind === 'tip' && (e.who === 'red') !== (e.by === 0 || round.id === 'together' || round.id === 'full')) { if (e.who === 'blue') tell('Blue tipped their HIVE', 1500); return; }
-    if (e.by === 1 && two()) { if (e.kind === 'pickup' || e.kind === 'launch') hands2.rumble(0.3, 80); if (e.kind === 'tip') yell('+20'); return; }
+    if (e.by === 1 && two()) { if (e.kind === 'pickup' || e.kind === 'launch') hands2.rumble(0.3, 80); if (e.kind === 'tip') yell(tipWorth()); return; }
     if (e.kind !== 'tip' && e.by !== 0) return;
-    if (e.kind === 'tip') { yell('+20'); tell(e.by === 0 ? 'You tipped the HIVE' : round.id === 'full' ? 'Your partner tipped the HIVE' : two() ? 'Player 2 tipped the HIVE' : 'The HIVE tipped', 1800, 'good'); hands.rumble(1, 420); }
+    if (e.kind === 'tip') { yell(tipWorth()); tell(e.by === 0 ? 'You tipped the HIVE' : round.id === 'full' ? 'Your partner tipped the HIVE' : two() ? 'Player 2 tipped the HIVE' : 'The HIVE tipped', 1800, 'good'); hands.rumble(1, 420); }
     else if (e.kind === 'in') { tell('In the HIVE', 900, 'good'); hands.rumble(0.35, 110); }
     else if (e.kind === 'miss' && e.why) { const w = e.why; tell(`${words.misses[w]}. ${words.missFix[w]}`, 2300, 'bad'); }
     else if (e.kind === 'launch') hands.rumble(0.5, 90);
@@ -207,13 +210,13 @@ export async function arenaPage(from: string | null = null): Promise<HTMLElement
   }
   /** A saved program with a mistake in it never stops a round from starting. */
   function loadPrograms(which: Which): void {
-    const mine = which === 'auto' ? drives() : which;
+    const mine = which === 'auto' || which === 'second' ? drives() : which;
     const ours = mine === 'lesson' ? lesson : null;
     game.lesson(ours && { pairs: loaded!.lesson.scene.robot === 'tank', gentle: !ours.driver, count: !ours.driver });
     if (runOn(panel.program(mine)) && typeof mine !== 'number') { runOn(mine === 'lesson' ? lesson!.starter : FRESH[mine]); tell('Your saved code has an error, so the first program is running.', 5000); }
     if (game.setAuto(panel.program('auto'))) game.setAuto(FRESH.auto);
     game.slide(arenaSaved().slide);
-    game.setSecond(FRESH[arenaSaved().make2 === 'turret' ? 'turret' : 'code']);
+    if (game.setSecond(panel.program('second'))) game.setSecond(FRESH[arenaSaved().make2 === 'turret' ? 'turret' : 'code']);
     game.careful(arenaSaved().help && typeof mine !== 'number' && mine !== 'lesson');
   }
   function begin(id: RoundId, which: Which = id === 'auto' ? 'auto' : drives()): void {
@@ -226,7 +229,7 @@ export async function arenaPage(from: string | null = null): Promise<HTMLElement
     look.stop();
     if (dialog.open) { leaving = true; dialog.close(); }
     if (id !== 'first') saveArena({ met: true });
-    if (which !== panel.which) { panel.load(which); if (typeof which !== 'number' && which !== 'auto') openCode(false); }
+    if (which !== panel.which) { panel.load(which); if (typeof which !== 'number' && which !== 'auto' && which !== 'second') openCode(false); }
     loadPrograms(which);
     const saved = arenaSaved(), fix = typeof which === 'number' ? { start: { ...FIXES[which]!.begin, heading: 0 } } : mine ? lessonSetup(loaded!.lesson) : undefined;
     game.begin(id, { make: mine ? 'quick' : saved.make as Make, make2: saved.make2 as Make, level: id === 'cup' ? CUP[saved.cup]! : saved.level as Level, partner: saved.partner as Partner }, fix, isDrill(id) || id === 'first' ? 1 : 1 + Math.floor(Math.random() * 1e6));
@@ -236,13 +239,45 @@ export async function arenaPage(from: string | null = null): Promise<HTMLElement
     tell(typeof which === 'number' ? FIXES[which]!.try : round.says, 4200);
     stage.focus({ preventScroll: true });
   }
+  /* Battle: rounds won so far, and the card that starts one. */
+  let bout = { red: 0, blue: 0, n: 1 };
+  const boutSays = () => `Round ${bout.n} · ${bout.red} to ${bout.blue}`;
+  function openBattle(): void {
+    menuOpen = true; restart = true;
+    const { battle } = words, go = (id: RoundId) => { bout = { red: 0, blue: 0, n: 1 }; begin(id); };
+    const says = el('p', { class: 'arena-robot-says' }), saySo = () => { says.textContent = battle.robots[arenaSaved().make as Make]; };
+    saySo();
+    const calmWords = () => `Shaking and flashing: ${arenaSaved().calm ? 'less' : 'full'}`;
+    const picks = el('div', { class: 'arena-picks' }, pick<Make>('Your robot', words.robots, () => arenaSaved().make, (make) => { saveArena({ make }); saySo(); }), says,
+      pick<Make>('The other robot', words.robots, () => arenaSaved().make2, (make2) => saveArena({ make2 })), pick<Level>('The computer', words.levels, () => arenaSaved().level, (level) => saveArena({ level })),
+      el('div', { class: 'arena-buttons' }, el('button', { type: 'button', class: 'btn btn-go', text: 'Against the computer', onclick: () => go('battle') }), el('button', { type: 'button', class: 'btn', text: 'Two players', onclick: () => go('battle2') }),
+        el('button', { type: 'button', class: 'btn', text: calmWords(), onclick: (e: Event) => { saveArena({ calm: !arenaSaved().calm }); view.calm(arenaSaved().calm); (e.currentTarget as HTMLElement).textContent = calmWords(); } }),
+        el('button', { type: 'button', class: 'btn', text: 'All modes', onclick: () => openMenu() })));
+    card(el('h2', { text: battle.title }), battleIntro(picks));
+  }
+  /** What a hit or a power-up looks, sounds and feels like. */
+  function fight(): void {
+    const { battle } = game.arena;
+    if (!battle) { fought = 0; return; }
+    for (; fought < battle.all.length; fought++) {
+      const e = battle.all[fought]!, said = battleSays(e, two());
+      view.fought(e);
+      if (said) { tell(said.text, e.kind === 'power' ? 2600 : 2000, said.tone); if (said.shout) yell(said.shout); }
+      if (e.kind === 'power' || e.kind === 'took') sound.play(e.kind); else if (e.kind === 'stun') sound.play('smash'); else if (e.kind === 'last') sound.play('go'); else sound.play('crash');
+      if (e.kind === 'hit' || e.kind === 'stun') { hands.rumble(e.kind === 'stun' ? 1 : 0.5, e.kind === 'stun' ? 350 : 140); if (two()) hands2.rumble(e.kind === 'stun' ? 1 : 0.5, e.kind === 'stun' ? 350 : 140); }
+    }
+  }
+  let fought = 0;
+  /** What a TIP is worth in this round now. */
+  const tipWorth = () => { const b = game.arena.battle; return `+${b ? BATTLE.tip * (b.double ? 2 : 1) : season.points.driver.hiveTip}`; };
+  let lastTip = '';
   /** Clears what the page remembers about the round before. */
   function fresh(id: RoundId): void {
     hands.arm(id === 'full' || id === 'plant');
     hands.keysChanged(); hands2.keysChanged();
     view.camera(two() ? 'driver' : camera);
     view.cut();
-    passed = 0; heard = 0; askedAt = -9999;
+    passed = 0; heard = 0; fought = 0; askedAt = -9999;
     lastCount = 99;
     counts = noCounts(); slowed = false; cupAt = arenaSaved().cup;
     track = [];
@@ -341,6 +376,20 @@ export async function arenaPage(from: string | null = null): Promise<HTMLElement
       say(won ? (final ? 'You won the Cup' : `${CUP_WORDS[was]}: you won`) : draw ? 'A draw' : 'Blue wins this one',
         el('div', {}, pointsTable(s, id), won ? null : el('p', { text: `You keep your place. Play ${was === 2 ? 'the final' : `match ${was + 1}`} again.` }), body),
         button(won ? (final ? 'Play a new Cup' : was === 1 ? 'Play the final' : 'Play match 2') : 'Play it again', () => begin('cup'), true), won ? null : button(`Drill: ${drill.name}`, () => begin(drill.id)), tip, all);
+    } else if (game.arena.battle) {
+      const b = game.arena.battle, won = b.red.points === b.blue.points ? null : b.red.points > b.blue.points ? 'red' as const : 'blue' as const, name = (w: 'red' | 'blue') => (w === 'red' ? (two() ? 'Player 1' : 'You') : two() ? 'Player 2' : 'Blue');
+      if (won) bout[won]++;
+      const champion = bout.red >= BATTLE.wins ? 'red' as const : bout.blue >= BATTLE.wins ? 'blue' as const : null, wins = (w: 'red' | 'blue') => `${name(w)} ${name(w) === 'You' ? 'win' : 'wins'}`;
+      sound.play(champion === 'red' || (champion && two()) ? 'medal' : 'end');
+      const mine = drives(), tip = battleTip(counts, b.red, panel.program(mine), won === 'red', lastTip);
+      lastTip = tip ?? '';
+      const big = b.all.filter((e) => e.kind === 'stun' || e.kind === 'hit').sort((p, q) => (q.force ?? 0) - (p.force ?? 0))[0];
+      say(champion ? `${wins(champion)} the Battle, ${Math.max(bout.red, bout.blue)} to ${Math.min(bout.red, bout.blue)}` : won ? `${wins(won)} round ${bout.n}` : `Round ${bout.n} is a draw, so play it again`,
+        el('div', {}, battleTable(b), champion ? null : el('p', { text: `Rounds won: ${name('red')} ${bout.red}, ${name('blue')} ${bout.blue}. First to ${BATTLE.wins} wins.` }),
+          tip ? el('p', { class: 'battle-tip' }, el('strong', { text: two() ? 'Player 1, try this: ' : 'Try this: ' }), tip) : null, isFun()),
+        champion ? button('Battle again', () => { bout = { red: 0, blue: 0, n: 1 }; begin(id); }, true) : button(won ? `Play round ${bout.n + 1}` : 'Play it again', () => { if (won) bout.n++; begin(id); }, true),
+        big ? button('Watch the biggest hit', () => { const kept = game.past.filter((m) => m.shown.t > big.t - 1.6 && m.shown.t < big.t + 2.2); if (kept.length > 25) { if (dialog.open) { leaving = true; dialog.close(); } page.classList.add('is-looking'); look.start(kept, true, 0.35); } }) : null,
+        button('Change a number', () => { leaving = true; dialog.close(); begin(id); openCode(true); }), button('Change robots', openBattle), saver, all);
     } else if (isMatch(id)) {
       sound.play('end');
       const s = game.arena.score(), won = s.red.total - s.blue.total, alone = !two();
@@ -381,7 +430,7 @@ export async function arenaPage(from: string | null = null): Promise<HTMLElement
     mount(dialog, title, body, el('div', { class: 'arena-buttons' }, ...buttons));
     if (!dialog.open) dialog.showModal();
     dialog.scrollTop = 0;
-    buttons[0]!.focus();
+    (buttons[0] ?? dialog.querySelector<HTMLElement>('.btn-go'))?.focus();
   }
   function openMenu(): void {
     menuOpen = true;
@@ -399,7 +448,7 @@ export async function arenaPage(from: string | null = null): Promise<HTMLElement
     const speedWords = () => `Speed: ${arenaSaved().half ? 'half' : 'full'}`;
     const helpWords = () => `Hold bad throws: ${arenaSaved().help ? 'on' : 'off'}`;
     const slideWords = () => `Slide along walls: ${arenaSaved().slide ? 'on' : 'off'}`;
-    const { play, picks } = menuBody({ round: round.id, which: panel.which, begin: (id) => begin(id), openFix, openMatch: (f) => void openMatch(f), robot: start, level: start });
+    const { play, picks } = menuBody({ round: round.id, which: panel.which, begin: (id) => begin(id), battle: openBattle, openFix, openMatch: (f) => void openMatch(f), robot: start, level: start });
     mount(dialog, el('div', { class: 'arena-menu-top' }, el('h2', { text: 'The arena' }), back),
       lesson ? el('div', { class: 'arena-buttons' }, el('a', { class: 'btn', href: learnHref(lesson.id), text: `Back to lesson ${lesson.n}` }), button(`Run my code from lesson ${lesson.n}`, () => begin('free', 'lesson'))) : null,
       ...play,
@@ -468,7 +517,7 @@ export async function arenaPage(from: string | null = null): Promise<HTMLElement
 
 
   /* ---------------------------------------------------------------- every picture */
-  const NAMES: Partial<Record<RoundId, string[]>> = { match: ['', 'Computer'], cup: ['', 'Computer'], full: ['', 'Partner', 'Computer', 'Computer'], versus: ['Player 1', 'Player 2'], together: ['Player 1', 'Player 2', 'Computer', 'Computer'] };
+  const NAMES: Partial<Record<RoundId, string[]>> = { match: ['', 'Computer'], cup: ['', 'Computer'], battle: ['', 'Computer'], battle2: ['Player 1', 'Player 2'], full: ['', 'Partner', 'Computer', 'Computer'], versus: ['Player 1', 'Player 2'], together: ['Player 1', 'Player 2', 'Computer', 'Computer'] };
   const TWO_KEYS = [['Player 1', ''], ['W A S D', 'Drive and slide'], ['Q E', 'Turn'], ['Space', 'Hold to launch'], ['Player 2', 'Or a controller'], ['↑ ← ↓ →', 'Drive and slide'], [', .', 'Turn'], ['/', 'Hold to launch']] as const;
   let at3: { make: Make; x: number; z: number; heading: number } | null = null;
   let flowersWere = false, fromFlower = false;
@@ -512,7 +561,7 @@ export async function arenaPage(from: string | null = null): Promise<HTMLElement
       aim: !old && r.phase === 'driver' && me.held.length && me.arm < 0.1 && r.id !== 'plant' && r.id !== 'pin' && todo !== 'tipping' && !(r.id === 'first' && r.passed < 3) ? arena.aim(me) : null,
       spot: old ? null : marks.ring ?? (aiming ? { ...spot, on: Math.hypot(me.x - spot.x, me.z - spot.z) < 0.35 } : null),
       gates: old ? [] : marks.gates, post: old || r.id === 'first' ? null : marks.post ?? (flower && Math.hypot(flower.x - me.x, flower.z - me.z) > 0.95 ? flower : null),
-      arrow: old ? null : r.id === 'first' ? marks.post ?? loose : loose,
+      arrow: old ? null : arena.battle?.waiting && !arena.battle.red.power && middleNear(arena.battle.waiting) ? arena.battle.waiting : r.id === 'first' ? marks.post ?? loose : loose,
       toward: old ? null : marks.gates.find((g) => g.state === 'next') ?? marks.ring ?? marks.post ?? flower ?? loose ?? (aiming ? spot : null),
       ghost: old ? null : at3, two: two(), names: NAMES[r.id] ?? [],
       look: !old && r.phase === 'driver' && (todo === 'launch' || todo === 'tipping') && !marks.gates.length ? (pad.right_trigger > 0.2 ? 1 : 0.6) : 0,
@@ -525,6 +574,8 @@ export async function arenaPage(from: string | null = null): Promise<HTMLElement
       if (left > 5) lastCount = 99;
       if (left <= 5 && left < lastCount && left > 0) { lastCount = left; sound.play('last'); }
     }
+
+    if (!old) fight();
 
     /* The referee, and the moment FLOWERS open. */
     if (official && !old) {
@@ -541,10 +592,11 @@ export async function arenaPage(from: string | null = null): Promise<HTMLElement
     const time = match ? clock(Math.ceil(r.left)) : r.id === 'free' || r.id === 'first' ? '' : secs(r.clock);
     const fill = (t: string, n = names) => t.replace('{launch}', n.launch).replace('{drive}', n.drive).replace('{turn}', n.turn).replace('{slow}', n.slow).replace('{arm}', n.arm).replace('{let}', n.let).replace('{send}', n.send);
     const held = me.holding && pad[jobs.launch as 'right_trigger'] ? words.holds[todo as 'side'] : null;
-    const best = r.id === 'pin' ? r.pinStep : parking ? (marks.ring!.on ? 'parked' as const : 'park' as const) : todo === 'collect' && fromFlower ? 'fromFlower' as const : r.id === 'send' && me.held.length < 4 && arena.referee.unlocked('red') ? 'send' as const : r.id === 'send' && arena.referee.sent.red ? 'nectar' as const : todo;
-    const step = replaying ? round.next! : r.phase !== 'driver' ? words.phases[r.phase] : r.id === 'first' ? (r.waiting && !r.over ? words.letGo[kind === 'keys' ? 'keys' : 'sticks'] : words.steps[r.passed] ?? '') : held ?? (round.next || words.next[best]);
-    const text = fill(step), part = r.phase === 'auto' ? 'Auto' : r.phase === 'gap' ? 'Get ready' : p.of ? `${p.done} of ${p.of}` : r.id === 'rush' ? tipsWords(r.passed) : r.id === 'cup' ? CUP_WORDS[cupAt]! : r.id === 'full' ? (arena.referee.flowersOpen ? 'FLOWERS are open' : 'You drive') : '';
-    const reason = isMatch(r.id) && !replaying && r.phase === 'driver' && !held ? (words.why as Record<string, string>)[best] ?? '' : '';
+    const best = r.id === 'pin' ? r.pinStep : parking ? (marks.ring!.on ? 'parked' as const : 'park' as const) : todo === 'collect' && fromFlower ? 'fromFlower' as const : r.id === 'send' && me.held.length < 4 && arena.referee.unlocked('red') ? 'send' as const : (r.id === 'send' && arena.referee.sent.red) || (r.id === 'plant' && todo === 'collect') ? 'nectar' as const : todo;
+    const fighting = arena.battle, foe = fighting?.waiting && !fighting.red.power && me.perk.stun <= 0 ? fighting.waiting : null;
+    const step = fighting && !replaying && me.perk.stun > 0 ? numbers(words.battle.next.stunned, { s: Math.ceil(me.perk.stun) }) : fighting && !replaying && foe && middleNear(foe) ? numbers(words.battle.next.power, { power: powerWords(foe.power).name }) : replaying ? round.next! : r.phase !== 'driver' ? words.phases[r.phase] : r.id === 'first' ? (r.waiting && !r.over ? words.letGo[kind === 'keys' ? 'keys' : 'sticks'] : words.steps[r.passed] ?? '') : held ?? (round.next || words.next[best]);
+    const text = fill(step), part = r.phase === 'auto' ? 'Auto' : r.phase === 'gap' ? 'Get ready' : p.of ? `${p.done} of ${p.of}` : r.id === 'rush' ? tipsWords(r.passed) : r.id === 'cup' ? CUP_WORDS[cupAt]! : fighting ? (fighting.double ? 'Double points' : boutSays()) : r.id === 'full' ? (arena.referee.flowersOpen ? 'FLOWERS are open' : 'You drive') : '';
+    const reason = fighting ? (held || replaying ? '' : foe && middleNear(foe) && me.perk.stun <= 0 ? powerWords(foe.power).does : fighting.red.safeS > 0 && me.perk.stun <= 0 ? numbers(words.battle.next.safe, { s: Math.ceil(fighting.red.safeS) }) : battleWhy(fighting, best)) : isMatch(r.id) && !replaying && r.phase === 'driver' && !held ? (words.why as Record<string, string>)[best] ?? '' : '';
     const stock = arena.referee.stock('red'), open = arena.referee.unlocked('red');
     const now = [stock, open, official && r.phase === 'driver' && !r.over && !replaying, kind, reason, s.red.total, s.blue.total, time, part, p.done, me.held.length, text, r.id].join('|');
     if (now !== facts) {
@@ -569,6 +621,8 @@ export async function arenaPage(from: string | null = null): Promise<HTMLElement
     holding2.hidden = !mate;
     if (mate) {
       const say2 = fill(words.next[parking ? 'park' : whatNext(arena, 1)], { ...names, launch: hands2.kind() === 'keys' ? '/' : namesFor(hands2.kind(), jobs).launch });
+      const why = arena.battle ? battleWhy(arena.battle, whatNext(arena, 1), 'blue') : '';
+      if (whyNext2.textContent !== why) whyNext2.textContent = why;
       if (next2.textContent !== say2) next2.textContent = say2;
       pips2.forEach((pip, i) => pip.classList.toggle('is-on', i < mate.held.length));
       stick(holding2, 1, at);
@@ -596,6 +650,8 @@ export async function arenaPage(from: string | null = null): Promise<HTMLElement
     if (shoutUntil && at > shoutUntil) { shout.classList.remove('is-on'); shoutUntil = 0; }
     paused.hidden = !panel.editing;
   }
+  /** Close enough to a power-up that going for it is a good idea. */
+  const middleNear = (w: { x: number; z: number }) => Math.hypot(w.x - game.arena.me.x, w.z - game.arena.me.z) < 1.9;
   const nearestNectar = () => nectarFor(game.arena);
   function nearest(): { x: number; z: number } | null {
     const me = game.arena.me, plant = game.round.id === 'plant';

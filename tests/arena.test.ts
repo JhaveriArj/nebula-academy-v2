@@ -35,6 +35,8 @@ function start(setup: Setup = {}): { arena: Arena; sim: Simulation; run(seconds:
 describe('the HIVE tips by weight alone', () => {
   // Section 12.3 of the Event Field Setup Guide. Real balls land in it, and the last one is tossed or set in gently.
   it.each(season.hiveTest.rows)('12.3: $nectar NECTAR and $pollen POLLEN, the last one $last: tips $tips', ({ nectar, pollen, last, tips }) => {
+    // The same row with a little more or less to the side and a little faster or slower must not come out different.
+    for (const [aside, faster] of [[0, 0], [0.05, 0.25], [-0.05, -0.25], [0.06, -0.3], [-0.06, 0.3]] as const) {
     const arena = new Arena(R, { bare: true, preload: 0 });
     const hive = arena.hives.red;
     const free = arena.balls.filter((b) => b.kind === 'pollen');
@@ -52,13 +54,15 @@ describe('the HIVE tips by weight alone', () => {
       if (last === 'tossed' && i === pollen - 1) {
         // From an arm's length outside the opening, at about the speed of an easy underarm throw.
         const m = hive.middle(), way = { y: -Math.sin(HIVE.tilt), z: -hive.way * Math.cos(HIVE.tilt) };
-        b.body.setTranslation({ x: m.x, y: m.y - way.y * 0.4, z: m.z - way.z * 0.4 }, true);
-        b.body.setLinvel({ x: 0, y: way.y * 2.5 + 0.6, z: way.z * 2.5 }, true);
+        b.body.setTranslation({ x: m.x + aside, y: m.y - way.y * 0.4, z: m.z - way.z * 0.4 }, true);
+        b.body.setLinvel({ x: 0, y: way.y * (2.5 + faster) + 0.6, z: way.z * (2.5 + faster) }, true);
       } else b.body.setTranslation({ x, y: HIVE.pivotY + y * c - z * s, z: y * s + z * c }, true);
       wait(0.8);
     }
     wait(3);
-    expect(hive.tips > 0).toBe(tips);
+    expect(hive.tips > 0, `${aside} m aside, ${faster} m/s faster`).toBe(tips);
+    arena.free();
+    }
   });
 });
 

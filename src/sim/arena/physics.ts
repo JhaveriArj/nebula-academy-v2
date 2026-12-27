@@ -3,6 +3,7 @@ import season from '../../../content/season/biobuzz.json';
 import type { Alliance, PieceKind } from '../biobuzz';
 import { Drivetrain, spinInertia, type WheelAsk } from '../drivetrain';
 import { BUILDS, TURRET, turretAngle, type Build, type Make } from './builds';
+import type { BattleEvent, Power } from './battle';
 import { GROUP, groups, HIVE, Hive, type R, type V3 } from './hive';
 import type { Arena } from './world';
 
@@ -133,7 +134,7 @@ export interface Robot {
   /** Help against walls. */
   slide: boolean;
   /** What a game of its own may change: how strong its motors are, how far its pick-up pulls, how hard it throws, and seconds it cannot move for. */
-  perk: { drive: number; pull: number; throw: number; stun: number; shield: boolean };
+  perk: { drive: number; feed: number; pull: number; throw: number; stun: number; shield: boolean };
 }
 
 export interface Shown {
@@ -147,6 +148,8 @@ export interface Shown {
   /** 1 for a ball on its way to a HIVE. */
   flying: Uint8Array;
   events: ArenaEvent[];
+  /** Only in Battle: the power-up waiting, what each robot has, and what happened in this tick. */
+  battle?: { waiting: { power: Power; x: number; z: number } | null; worn: { power: Power | null; safe: boolean }[]; now: BattleEvent[] };
 }
 
 export interface Entry { who: Alliance; make?: Make; start: { x: number; z: number; heading: number }; preload?: number; mind?: Mind }
@@ -239,6 +242,8 @@ export class Physics {
       put(R.ColliderDesc.cuboid(T, WALL_TOP / 2, INNER + 2 * T), s * (INNER + T), WALL_TOP / 2, 0, 0.3);
       put(R.ColliderDesc.cuboid(INNER + 2 * T, WALL_TOP / 2, T), 0, WALL_TOP / 2, s * (INNER + T), 0.3);
       put(R.ColliderDesc.cuboid(HIVE.foot.halfX, HIVE.foot.height / 2, HIVE.foot.halfZ), s * HIVE.foot.x, HIVE.foot.height / 2, 0, 0.3);
+      // To a robot the rail is a wall, so no corner climbs on top of it and hangs there.
+      put(R.ColliderDesc.cuboid(HIVE.foot.halfX, 0.15, HIVE.foot.halfZ), s * HIVE.foot.x, 0.15, 0, 0.3, GROUP.robot);
       for (const sz of [-1, 1]) {
         const { from, to, size } = HIVE.leg;
         const d = { x: s * (to.x - from.x), y: to.y - from.y, z: sz * (to.z - from.z) };
@@ -299,7 +304,7 @@ export class Physics {
       who, n: this.robots.length, make, build, mind: mind ?? null, turret: 0, careful: false, holding: false, filling: preload === 0, launches: 0, scored: 0,
       atWall: Math.max(Math.abs(at.x), Math.abs(at.z)) + build.half > INNER - 0.06, body, drive: new Drivetrain(1, build.drive),
       x: at.x, z: at.z, heading: at.heading, vx: 0, vz: 0, turning: 0, held: [], wheelTurns: [0, 0, 0, 0], wait: 0, feed: 0, flywheel: 0, intake: 0, hitWall: false, press: { x: 0, z: 0, left: 0 },
-      q: body.rotation(), y: up, upright: 1, fellS: 0, jam: 0, arm: 0, claw: null, shutter, trying: false, slide: true, perk: { drive: 1, pull: 1, throw: 1, stun: 0, shield: false } };
+      q: body.rotation(), y: up, upright: 1, fellS: 0, jam: 0, arm: 0, claw: null, shutter, trying: false, slide: true, perk: { drive: 1, feed: 1, pull: 1, throw: 1, stun: 0, shield: false } };
     this.robots.push(robot);
     for (let i = 0; i < preload; i++) { const b = this.addBall('pollen', { x: at.x, y: 0.2, z: at.z }, 'held'); b.ride = 1; b.by = robot.n; robot.held.push(b); }
   }
@@ -343,7 +348,7 @@ export class Physics {
     r.holding = false;
     if (r.held.length === 0) r.filling = true; else if (r.held.length >= 3) r.filling = false;
     if ((ask.feeder ?? 0) > 0.05 && r.held.length) {
-      r.feed = Math.min(1, r.feed + (ask.feeder! * dt) / r.build.feedS);
+      r.feed = Math.min(1, r.feed + (ask.feeder! * dt * r.perk.feed) / r.build.feedS);
       if (r.feed < 1 || r.held[0]!.ride < 1 || r.upright < 0.7) return;
       if (r.careful && !this.aim(r).goes) { r.holding = true; return; }
       r.feed = 0;
@@ -376,18 +381,30 @@ export class Physics {
     const df = (v.forward - from.forward) * m, dr = (v.right - from.right) * m, at = r.body.translation();
     r.body.applyImpulseAtPoint({ x: df * fx - dr * fz, y: 0, z: df * fz + dr * fx }, { x: at.x, y: Math.max(0, at.y - r.build.weightUp), z: at.z }, true);
     r.body.applyTorqueImpulse({ x: 0, y: (v.turn - from.turn) * spinInertia(m), z: 0 }, true);
-    if (r.trying) this.guide(r, fx, fz);
+    if (r.trying) this.guide(r, fx, fz, wheels.reduce((n, w) => n + w.power, 0) / 4);
     for (let i = 0; i < 4; i++) r.wheelTurns[i]! += (r.drive.rims[i]! * STEP_S) / r.build.drive.wheelR;
   }
 
-  /** Slanted guides on the front slide it sideways until a FLOWER it is pushed against is in its middle. */
-  private guide(r: Robot, fx: number, fz: number): void {
-    const { half } = r.build;
+  /** Slanted guides on the front slide it sideways until a FLOWER it is pushed against is in its middle.
+      With the arm up, help also turns it flat to the wall, as pushing into a wall does to a real robot. */
+  private guide(r: Robot, fx: number, fz: number, push: number): void {
+    const { half } = r.build, helped = r.slide && r.arm > 0.5 && push > 0.05;
     for (const f of FLOWERS) {
+      if (helped && Math.hypot(f.x - r.x, f.z - r.z) < 0.5) {
+        const flat = Math.abs(f.x) > Math.abs(f.z) ? (f.x > 0 ? -Math.PI / 2 : Math.PI / 2) : f.z > 0 ? Math.PI : 0, off = wrap(flat - r.heading);
+        if (Math.abs(off) < 1.2) {
+          const want = Math.max(-1.5, Math.min(1.5, off * 5)), m = r.build.drive.massKg;
+          r.body.applyTorqueImpulse({ x: 0, y: Math.max(-0.3, Math.min(0.3, want - r.turning)) * spinInertia(m), z: 0 }, true);
+          const [wx, wz] = ahead(flat), aside = -(f.x - r.x) * wz + (f.z - r.z) * wx, now = -r.vx * wz + r.vz * wx;
+          const to = Math.max(-0.06, Math.min(0.06, Math.max(-0.25, Math.min(0.25, aside * 4)) - now)) * m;
+          r.body.applyImpulse({ x: -wz * to, y: 0, z: wx * to }, true);
+          continue;
+        }
+      }
       const dx = f.x - r.x, dz = f.z - r.z, front = dx * fx + dz * fz - half, side = -dx * fz + dz * fx;
       if (front < 0.03 || front > 0.1 || Math.abs(side) > 0.12 || Math.abs(side) < 0.002) continue;
-      const now = -r.vx * fz + r.vz * fx, push = Math.max(-0.06, Math.min(0.06, Math.max(-0.22, Math.min(0.22, side * 5)) - now)) * r.build.drive.massKg;
-      r.body.applyImpulse({ x: -fz * push, y: 0, z: fx * push }, true);
+      const now = -r.vx * fz + r.vz * fx, shove = Math.max(-0.06, Math.min(0.06, Math.max(-0.22, Math.min(0.22, side * 5)) - now)) * r.build.drive.massKg;
+      r.body.applyImpulse({ x: -fz * shove, y: 0, z: fx * shove }, true);
     }
   }
 
@@ -493,7 +510,7 @@ export class Physics {
     }
     if (shot.in && hive.holds(b.p, 0)) {
       this.robots[shot.by]!.scored++;
-      this.events.push({ kind: 'in', at: { ...b.p }, who: shot.who, by: shot.by, moving: shot.moving });
+      this.events.push({ kind: 'in', at: { ...b.p }, who: shot.who, by: shot.by, moving: shot.moving, ball: this.balls.indexOf(b) });
       b.shot = null;
     } else if (b.p.y < b.radius + 0.02 || Math.abs(b.p.x) > INNER + 0.04 || Math.abs(b.p.z) > INNER + 0.04) {
       this.events.push({ kind: 'miss', at: { ...b.p }, who: shot.who, by: shot.by, why: this.why(shot, b) });
@@ -670,7 +687,7 @@ export class Physics {
     this.flywheel.loss = b.kind === 'pollen' ? LAUNCHER.loss.pollen : LAUNCHER.loss.nectar;
     r.flywheel *= 1 - this.flywheel.loss;
     b.shot = { who: r.who, by: r.n, tips: hive.tips, from: { ...p }, side: Math.sign(r.z) === hive.way && !hive.moving, heading: wrap(Math.atan2(-v.x, -v.z) - Math.atan2(-(to.x - p.x), -(to.z - p.z))), passed: null, in: false, moving: Math.hypot(r.vx, r.vz) > 0.35 };
-    this.events.push({ kind: 'launch', at: { ...p }, who: r.who, by: r.n, force: Math.min(1, speed / 7) });
+    this.events.push({ kind: 'launch', at: { ...p }, who: r.who, by: r.n, force: Math.min(1, speed / 7), ball: this.balls.indexOf(b) });
   }
   private backspin(r: Robot, speed: number, radius: number): V3 {
     const [fx, fz] = ahead(r.heading + r.turret), w = (LAUNCHER.backspin * speed) / radius;

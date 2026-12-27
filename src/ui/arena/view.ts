@@ -1,3 +1,6 @@
+import type { BattleEvent, Power } from '../../sim/arena/battle';
+import words from '../../../content/arena/arena.json';
+import { createBattleLook, POWER_COLOR } from './battleView';
 import * as THREE from 'three';
 import type { Alliance, PieceKind } from '../../sim/biobuzz';
 import { HIVE, type V3 } from '../../sim/arena/hive';
@@ -39,7 +42,11 @@ export interface View {
   readonly place: Place;
   show(a: Shown, b: Shown, k: number, extras: Extras): void;
   happened(e: ArenaEvent): void;
+  /** Something in Battle. */
+  fought(e: BattleEvent): void;
   camera(name: CameraName): void;
+  /** Less shaking and flashing. */
+  calm(on: boolean): void;
   /** The floor just in front of player n's robot, on the screen, in parts of its width and height. */
   where(n: number): { x: number; y: number };
   readonly canvas: HTMLCanvasElement;
@@ -74,7 +81,7 @@ function seeThrough(material: THREE.Material, wide: number, swap = false): void 
 }
 
 export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp: () => void): Promise<View> {
-  const calm = prefersReducedMotion();
+  let calm = prefersReducedMotion();
   const renderer = makeRenderer(host);
   renderer.toneMappingExposure = 1.16;
   let loaded;
@@ -104,6 +111,7 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
   world.add(flash);
   const place = makePlace(calm || innerWidth < 900);
   world.add(place.group, field.scene);
+  const battle = createBattleLook(world, (text) => nameTag(text, 'red', true), Object.fromEntries(words.battle.powers.map((p) => [p.id, p.name])) as Record<Power, string>);
 
   const hives: Record<Alliance, THREE.Object3D | undefined> = { red: field.scene.getObjectByName('hive_red'), blue: field.scene.getObjectByName('hive_blue') };
   const mats = new Set<THREE.Material>();
@@ -486,9 +494,21 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
       });
       for (let i = extras.gates.length; i < gates.length; i++) gates[i]!.root.visible = false;
 
+      battle.show(b, at, bodies, time, calm);
       aimCamera(at, extras.look, dt);
       place.tick(time);
       if (sized) painter.draw();
+    },
+    fought(e) {
+      const c = new THREE.Color(e.power ? POWER_COLOR[e.power] : 0xffc890), at = { x: e.at.x, y: 0.25, z: e.at.z };
+      if (e.kind === 'took') burst(at, 34, 1.4, c);
+      if (e.kind === 'blocked') burst(at, 24, 1.6, new THREE.Color(POWER_COLOR.shield));
+      if (e.kind !== 'hit' && e.kind !== 'stun') return;
+      const big = e.kind === 'stun';
+      burst(at, big ? 90 : 36, big ? 2.6 : 1.8, c);
+      rig.kick = Math.max(rig.kick, big ? 2.2 : 1.1);
+      if (calm) return;
+      flash.color.setHex(0xffe0b0); flash.position.set(at.x, 0.7, at.z); flash.intensity = big ? 18 : 8;
     },
     happened(e) {
       if (e.kind === 'tip') {
@@ -508,6 +528,7 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
       else if (e.kind === 'back') burst(e.at, 12, 0.6, new THREE.Color(0x9ab6ff));
     },
     camera(next) { name = next; fresh = true; },
+    calm(on) { calm = on || prefersReducedMotion(); },
     where(n) { if (name === 'eye') return { x: 0.5, y: 0.86 }; const p = places[n] ?? places[0]!; const dx = camera.position.x - p.x, dz = camera.position.z - p.z, d = Math.hypot(dx, dz) || 1; p3.set(p.x + (dx / d) * 0.36, 0.02, p.z + (dz / d) * 0.36).project(camera); return { x: (p3.x + 1) / 2, y: (1 - p3.y) / 2 }; },
     canvas: renderer.domElement,
     cut() { fresh = true; tails.clear(); },
@@ -516,11 +537,11 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
   };
 }
 
-function nameTag(text: string, who: Alliance): THREE.Texture {
+function nameTag(text: string, who: Alliance, plain = false): THREE.Texture {
   const c = document.createElement('canvas');
   c.width = 256; c.height = 64;
   const g = c.getContext('2d')!;
-  g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue(`--alliance-${who}`).trim();
+  g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue(plain ? '--sky' : `--alliance-${who}`).trim();
   g.beginPath(); g.roundRect(8, 6, 240, 52, 10); g.fill();
   g.fillStyle = 'rgb(255 255 255)'; g.font = `750 36px ${getComputedStyle(document.documentElement).getPropertyValue('--face')}`; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText(text, 128, 34);

@@ -11,7 +11,7 @@ export interface Sound {
   /** Motors, wheels and launcher follow the robot. `quiet` is for a paused game. */
   follow(r: Shown['robots'][number], speed: number, quiet: boolean): void;
   happened(e: ArenaEvent): void;
-  play(name: 'count' | 'go' | 'end' | 'medal' | 'gate' | 'last'): void;
+  play(name: 'count' | 'go' | 'end' | 'medal' | 'gate' | 'last' | 'power' | 'took' | 'crash' | 'smash'): void;
   destroy(): void;
 }
 
@@ -155,6 +155,10 @@ export function createSound(muted: boolean, loud: number): Sound {
       else if (name === 'last') tone(660, 660, 0.09, 0.12, 'square');
       else if (name === 'go') { tone(880, 880, 0.5, 0.24, 'square'); roar(0.09, 0.8); }
       else if (name === 'gate') { tone(660, 990, 0.12, 0.2, 'triangle'); tone(1320, 1320, 0.16, 0.12, 'triangle', 0.06); }
+      else if (name === 'power') chirp([[520, 780, 0.12], [780, 1040, 0.16]], 0.12, 0);
+      else if (name === 'took') [523, 784, 1047].forEach((hz, i) => tone(hz, hz * 1.01, 0.18, 0.18, 'triangle', i * 0.06));
+      else if (name === 'crash') { tone(120, 45, 0.28, 0.6, 'sine'); puff(900, 180, 0.22, 0.4); }
+      else if (name === 'smash') { tone(150, 32, 0.6, 0.85, 'sine'); puff(1600, 140, 0.45, 0.6); roar(0.16, 1.2); chirp([[900, 240, 0.35]], 0.14, 0.12); }
       else if (name === 'end') { tone(233, 220, 1.1, 0.24, 'sawtooth'); tone(155, 147, 1.1, 0.2, 'sawtooth'); roar(0.12, 1.5); }
       else [659, 784, 988, 1319].forEach((hz, i) => tone(hz, hz, 0.4, 0.2, 'triangle', i * 0.1));
     },
