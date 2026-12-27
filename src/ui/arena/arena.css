@@ -156,6 +156,10 @@ button.look-line:hover { background: var(--sky-line); }
 .arena-menu { color-scheme: dark; width: min(720px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); margin: auto; padding: var(--s-5); overflow: auto; border: 1px solid var(--sky-line); border-radius: var(--radius); background: var(--sky-2); color: var(--sky-ink); }
 .arena-menu::backdrop { background: color-mix(in srgb, var(--sky) 62%, transparent); }
 .arena-menu > * + * { margin-top: var(--s-4); }
+/* A long card keeps its buttons in sight. On a phone they would cover too much of it. */
+@media (min-width: 700px) and (min-height: 500px) {
+  .arena-menu > .arena-buttons:last-child:not(:empty) { position: sticky; bottom: calc(var(--s-5) * -1); margin-bottom: calc(var(--s-5) * -1); padding-block: var(--s-3) var(--s-4); border-top: 1px solid var(--sky-line); background: var(--sky-2); }
+}
 .arena-menu h2 { font-size: var(--t-6); line-height: 1.1; }
 .arena-menu-top .btn { white-space: nowrap; }
 .arena-menu-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); }

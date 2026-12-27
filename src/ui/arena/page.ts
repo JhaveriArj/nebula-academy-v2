@@ -430,7 +430,7 @@ export async function arenaPage(from: string | null = null): Promise<HTMLElement
     mount(dialog, title, body, el('div', { class: 'arena-buttons' }, ...buttons));
     if (!dialog.open) dialog.showModal();
     dialog.scrollTop = 0;
-    (buttons[0] ?? dialog.querySelector<HTMLElement>('.btn-go'))?.focus({ preventScroll: !buttons[0] });
+    (buttons[0] ?? dialog.querySelector<HTMLElement>('.btn-go'))?.focus({ preventScroll: true });
   }
   function openMenu(): void {
     menuOpen = true;
