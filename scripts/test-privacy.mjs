@@ -37,7 +37,7 @@ async function serve() {
 const site = process.env.SITE ?? await serve();
 const origin = new URL(site).origin;
 const lessons = JSON.parse(readFileSync('content/learn/course.json', 'utf8')).lessons.map((l) => l.id);
-const PAGES = ['', '#/learn', ...lessons.map((id) => `#/learn/${id}`), '#/drive', '#/drive/scored-run', '#/mentor', '#/mentor/club', '#/mentor/check', '#/mentor/watch', '#/about', '#/jobs', '#/join', '#/teams', '#/workshop', '#/booth', '#/privacy', '#/glossary', '#/what-i-can-do', '#/progress', '#/class/ABC234', '#/no-such-page'];
+const PAGES = ['', '#/learn', ...lessons.map((id) => `#/learn/${id}`), '#/drive', '#/drive/play', '#/drive/practice', '#/drive/garage', '#/drive/lab', '#/drive/scored-run', '#/mentor', '#/mentor/club', '#/mentor/check', '#/mentor/watch', '#/about', '#/jobs', '#/join', '#/teams', '#/workshop', '#/booth', '#/privacy', '#/glossary', '#/what-i-can-do', '#/progress', '#/class/ABC234', '#/no-such-page'];
 const MAY_SAVE = ['nebula.progress.v2', 'nebula.arena.v1'];
 const MAY_ASK = ['range', 'checkbox', 'radio', 'file']; // Nothing you can type into.
 
@@ -102,7 +102,7 @@ async function pages(list) {
     for (const hash of list) {
       try {
         await open(hash);
-        if (hash === '#/drive') await arenaUp(page);
+        if (hash.startsWith('#/drive') && hash !== '#/drive/scored-run') await arenaUp(page);
         if (hash === '#/learn/make-it-move') { await press(page, 'Run'); await page.waitForSelector('.told', { timeout: 60_000 }); }
         await look();
       } catch (e) { problems.add(`${hash || 'home'}: ${e.message.split('\n')[0]}`); }

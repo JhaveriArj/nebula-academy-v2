@@ -155,6 +155,8 @@ export class Referee {
       if (pin.count > PIN.seconds * (pin.fouls + 1)) { pin.fouls++; this.call('G421', 'major', p.who, p.n); }
     }
   }
+  /** Which robot this one is holding, while there is a count on it. */
+  pinned(n: number): number | null { return this.pins.find((p) => p.by === n && p.count > 0)?.on ?? null; }
   /** Seconds until this robot's next PIN foul, or null when it is not pinning anybody. */
   pinLeft(n: number): number | null {
     const mine = this.pins.filter((p) => p.by === n && p.count > 0 && p.away === 0).map((p) => PIN.seconds * (p.fouls + 1) - p.count);

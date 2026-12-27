@@ -16,7 +16,8 @@ import type { Arena } from './world';
    - Air drag of a smooth ball: https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/drag-of-a-sphere/
    - Motors, wheels and battery: drivetrain.ts. Robots: builds.ts.
    Guesses, all of them: bounce, grip and rolling of every surface, spin, how robots sit on their wheels, and how
-   the pick-up, launcher and arm work. The ball guesses are in biobuzz.json too, so one place changes them. */
+   the pick-up, launcher and arm work. The ball guesses are in biobuzz.json too, so one place changes them.
+   docs/PHYSICS_NUMBERS.md lists every number and its kind. */
 
 export const STEP_S = 0.005;
 const STEPS = 4;
@@ -504,7 +505,8 @@ export class Physics {
 
   private follow(b: Ball): void {
     b.awake = !b.body.isSleeping();
-    if (!b.awake) return;
+    // One that comes to rest outside the wall still has to be put back.
+    if (!b.awake && b.outS === 0) return;
     const was = b.p, before = b.v;
     const p = b.p = b.body.translation();
     const v = b.v = b.body.linvel();

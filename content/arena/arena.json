@@ -8,7 +8,7 @@
     {
       "id": "battle",
       "name": "Arcade",
-      "says": "Two robots, 90 seconds, best of three. Launch, ram and grab power-ups. Battle is for fun. These are not FTC rules."
+      "says": "Two robots, 90 seconds, best of three. Launch, ram and grab power-ups. Arcade is for fun. These are not FTC rules."
     },
     {
       "id": "battle2",
@@ -55,9 +55,9 @@
       "says": "Drive through 6 pairs of cones in order. Touching a cone adds 1 second.",
       "next": "Drive between the orange cones",
       "medals": {
-        "gold": 7.5,
-        "silver": 12,
-        "bronze": 28
+        "gold": 5.5,
+        "silver": 9,
+        "bronze": 25
       },
       "main": true
     },
@@ -163,12 +163,12 @@
     {
       "id": "moving",
       "name": "Shooting on the move",
-      "says": "Launch 2 balls in while the robot is sliding. Go slowly, or they miss.",
+      "says": "Launch 6 balls in while the robot is sliding. Go slowly, or they miss.",
       "next": "Hold {slow}, slide sideways, and hold {launch}",
       "medals": {
-        "gold": 4,
-        "silver": 10,
-        "bronze": 30
+        "gold": 14,
+        "silver": 25,
+        "bronze": 60
       },
       "main": true
     },
@@ -190,9 +190,9 @@
       "says": "Pick up 4 balls and launch them all. Do 3 trips as fast as you can.",
       "next": "Pick up 4 balls, then launch them all",
       "medals": {
-        "gold": 45,
-        "silver": 65,
-        "bronze": 120
+        "gold": 17,
+        "silver": 26,
+        "bronze": 60
       }
     },
     {
@@ -202,9 +202,9 @@
       "says": "Score from 3 tape squares, one after the other. Each is farther along the field.",
       "next": "Stop on the tape square, then hold {launch}",
       "medals": {
-        "gold": 14,
-        "silver": 22,
-        "bronze": 50
+        "gold": 9,
+        "silver": 15,
+        "bronze": 40
       }
     },
     {
@@ -847,13 +847,13 @@
   },
   "battle": {
     "title": "Battle",
-    "fun": "Battle is for fun. These are not FTC rules.",
+    "fun": "Arcade is for fun. These are not FTC rules.",
     "rules": [
       "Each ball that lands in your HIVE is {ball} points. A TIP is {tip}.",
       "A hard hit knocks a ball out. A very hard one stuns for {stun} seconds, and after that nobody can hurt that robot for {safe} seconds.",
       "A power-up comes to the middle every {every} seconds. If you are behind, yours lasts longer.",
       "In the last {last} seconds everything counts double.",
-      "Win two rounds to win the Battle."
+      "Win two rounds to win."
     ],
     "powers": [
       {

@@ -124,8 +124,9 @@ export function statsOf(b: Build): Stats {
   let v = 0, t = 0;
   while (v < Math.min(1, top * 0.95) && t < 3) { v += (Math.min(weight * grip, motors * (1 - v / freeRim(d))) / d.massKg) * 0.005; t += 0.005; }
   // From 1.32 m the opening is about 9 cm to each side, less half a ball. Chances are spread like a tent.
-  const off = 1.32 * Math.max(2 * b.spread.speed, b.spread.turn), room = 0.035, miss = Math.max(0, 1 - room / (off * 1.6));
-  return { speed: top, quick: t, push, accuracy: 1 - miss * miss, rate: b.barrels / b.feedS, width: b.pickHalf * 200, kg: d.massKg, arm: b.armS, tip: (Math.atan2(b.half * 0.8, b.weightUp) * 180) / Math.PI };
+  // The room, the 1 in 20 that bounces out and the loss from two barrels fit what the 8 robots scored in 48 played matches.
+  const off = 1.32 * Math.max(2 * b.spread.speed, b.spread.turn), room = 0.05, miss = Math.max(0, 1 - room / (off * 1.6));
+  return { speed: top, quick: t, push, accuracy: (1 - miss * miss) * (b.barrels > 1 ? 0.86 : 0.95), rate: b.barrels / b.feedS, width: b.pickHalf * 200, kg: d.massKg, arm: b.armS, tip: (Math.atan2(b.half * 0.8, b.weightUp) * 180) / Math.PI };
 }
 
 /** Reads a saved robot, or says it is not one. */

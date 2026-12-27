@@ -58,6 +58,8 @@ const STOPS: Partial<Record<RoundId, readonly Spot[]>> = {
   first: [{ x: -1.25, z: 0.95 }],
   spots: [{ x: -0.95, z: 1.2 }, { x: -0.3, z: 1.35 }, { x: 0.45, z: 1.3 }],
 };
+/** A place to launch from is on the side of the HIVE that is up, so it changes sides when the HIVE tips. */
+const stopAt = (a: Arena, id: RoundId, n: number): Spot | undefined => { const s = STOPS[id]?.[n]; return s && id === 'spots' ? { x: s.x, z: s.z * a.hives[a.me.who].way } : s; };
 /** The first drive: three balls in a line from the ring to where you launch, and how gently it drives. */
 const LINE: readonly (readonly [number, number])[] = [[-0.77, 1.185], [-0.65, 1.22], [-0.53, 1.255]];
 const GENTLE = { drive: 0.25, turn: 0.35 };
@@ -86,7 +88,7 @@ const SETUPS: Record<RoundId, Setup> = {
   plant: { bare: true, noFlowers: true, nectar: [[-0.95, 0.3], [-1.3, -0.3], [-0.95, -0.7]], preload: 0, start: { x: -0.95, z: 0.9, heading: 0 } },
   send: { bare: true, preload: 4, stock: true, start: { x: -0.95, z: 1.1, heading: 0 } },
   pin: { bare: true, preload: 0, start: { x: -0.95, z: 0.6, heading: Math.PI }, others: [{ who: 'blue', make: 'quick', start: { x: -0.95, z: INNER - 0.24, heading: 0 }, preload: 0, mind: shy }] },
-  moving: { bare: true, preload: 4, loose: [[-1.0, 0.7], [-0.7, 1.55], [0.4, 1.5], [0.9, 1.2], [1.0, 0.7], [0, 0.95]], start: { x: -1.3, z: 1.25, heading: 0 } },
+  moving: { bare: true, preload: 4, loose: [[-1.0, 0.7], [-0.7, 1.55], [0.4, 1.5], [0.9, 1.2], [1.0, 0.7], [0, 0.95], [-1.0, -0.7], [-0.7, -1.4], [0.4, -1.4], [0.9, -1.2], [1.0, -0.7], [0, -0.95]], start: { x: -1.3, z: 1.25, heading: 0 } },
   cycle: { loose: [...LOOSE, [-0.85, 1.05], [0.95, 1.4], [-1.4, 0.7], [1.45, 0.4], [0.05, -1.4]], preload: 0, start: { x: -0.95, z: 1.4, heading: 0 } },
   spots: { bare: true, preload: 4, loose: [[-1.25, 0.6], [-0.7, 1.6], [0.1, 1.6], [0.9, 1.5]], start: { x: -1.45, z: 1.4, heading: 0 } },
   defense: { loose: LOOSE, preload: 4, start: { x: -1.3, z: 0.6, heading: 0 } },
@@ -177,8 +179,9 @@ function official(picks: Picks, spec: Spec, spec2: Spec): Everything {
   const free = PLACES.filter((p) => p !== place), beside: Place = place === 'near' ? 'corner' : place === 'corner' ? 'near' : free[0]!;
   const roles = style === 'offense' ? ['own', 'own'] as const : style === 'defense' ? ['guard', 'own'] as const : (['own', seed % 2 ? 'guard' : 'own'] as const);
   const mind = (l: Level, n: number, role: Partner | 'guard') => makeRival(SKILLS[l], seed * 10 + n, role);
+  // Your partner is steady at every level, so a harder level is harder.
   const others: Entry[] = [];
-  if (size === 2) others.push(two === 'with' ? enter(spec2, side, beside) : crew ? enter(crew[0].spec, side, beside, mind(crew[0].level, 7, crew[0].role)) : enter(pick(2), side, beside, mind(level === 'easy' ? 'medium' : level, 7, partner)));
+  if (size === 2) others.push(two === 'with' ? enter(spec2, side, beside) : crew ? enter(crew[0].spec, side, beside, mind(crew[0].level, 7, crew[0].role)) : enter(pick(2), side, beside, mind(level === 'expert' ? 'hard' : 'medium', 7, partner)));
   if (size >= 1) others.push(two === 'against' ? enter(spec2, them, 'corner') : crew ? enter(crew[1].spec, them, 'corner', mind(crew[1].level, 1, crew[1].role)) : enter(pick(0), them, 'corner', mind(level, 1, roles[0])));
   if (size === 2) others.push(crew ? enter(crew[2].spec, them, 'near', mind(crew[2].level, 2, crew[2].role)) : enter(pick(1), them, 'near', mind(level, 2, roles[1])));
   // The second player is always robot 1, so their program has the same seat in every match.
@@ -262,7 +265,7 @@ export class Round {
       if (me.held.length >= 4) this.loaded = true;
       if (this.loaded && !me.held.length) { this.loaded = false; this.passed++; this.trips.push(this.clock); }
     }
-    if (id === 'spots' && mine.some((e) => e.kind === 'launch') && on(STOPS.spots![this.passed]!, STOP_R + 0.06)) this.from = this.passed;
+    if (id === 'spots' && mine.some((e) => e.kind === 'launch') && on(stopAt(a, id, this.passed)!, STOP_R + 0.06)) this.from = this.passed;
     if (id === 'spots' && this.from === this.passed && mine.some((e) => e.kind === 'in')) { this.passed++; this.from = -1; }
     const entering = a.balls.findIndex((b) => b.entering === me.who);
     if (entering >= 0) this.sentIn = entering;
@@ -315,12 +318,12 @@ export class Round {
     this.was = now;
   }
 
-  get of(): number { return { free: 0, battle: 0, battle2: 0, match: 0, full: 0, cup: 0, rush: 0, auto: 0, versus: 0, together: 0, first: 5, pickup: 4, gates: 6, slide: 5, rings: 4, lights: 5, tip: 1, shots: 3, flower: 4, plant: 2, send: 3, pin: 2, moving: 2, twice: 2, show: 0, cycle: 3, spots: 3, defense: 6, endgame: 0 }[this.id]; }
+  get of(): number { return { free: 0, battle: 0, battle2: 0, match: 0, full: 0, cup: 0, rush: 0, auto: 0, versus: 0, together: 0, first: 5, pickup: 4, gates: 6, slide: 5, rings: 4, lights: 5, tip: 1, shots: 3, flower: 4, plant: 2, send: 3, pin: 2, moving: 6, twice: 2, show: 0, cycle: 3, spots: 3, defense: 6, endgame: 0 }[this.id]; }
   progress(): Progress { return { done: Math.min(this.passed, this.of), of: this.of, over: this.over }; }
 
   /** What to draw on the floor for this round. */
   marks(a: Arena): Marks {
-    const n = this.passed, stop = STOPS[this.id]?.[n], me = a.me;
+    const n = this.passed, stop = stopAt(a, this.id, n), me = a.me;
     if (this.parking) {
       const zone = PARKING[me.who], x = (zone.x0 + zone.x1) / 2, reach = INNER - me.build.half;
       return { gates: [], post: null, ring: { x: Math.max(-reach, Math.min(reach, x)), z: (zone.z0 + zone.z1) / 2, on: touches(me.x, me.z, me.build.half, zone) } };

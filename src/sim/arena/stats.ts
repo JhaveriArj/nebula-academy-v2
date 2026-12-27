@@ -50,7 +50,7 @@ export type Lesson = 'stand' | 'stuck' | 'miss' | 'aim' | 'half' | 'slow' | 'flo
 /** The drill that helps with each. */
 export const PRACTISE: Record<Lesson, DrillId> = { stand: 'cycle', stuck: 'defense', miss: 'spots', aim: 'moving', half: 'pickup', slow: 'gates', flowers: 'endgame', fouls: 'pin', park: 'rings', tips: 'cycle', none: 'pickup' };
 export interface Facts { mine: { nectar: number; flower: number; park: number; tips: number }; /** Fouls your robot made. */ fouls: number; size: 0 | 1 | 2 }
-/** The one thing to practise next: the biggest loss first. */
+/** The one thing to practice next: the biggest loss first. */
 export function advise(s: MatchStats, f: Facts): Lesson {
   const shots = s.shots.filter((x) => x.in !== null), good = shots.length ? shots.filter((x) => x.in).length / shots.length : 0;
   if (!s.shots.length) return 'none';

@@ -33,9 +33,9 @@ export interface Skill {
   brisk: number;
 }
 export const SKILLS: Record<Level, Skill> = {
-  easy: { drive: 0.4, think: 1.8, shake: 0.2, load: 3, late: 4.5, park: 9, brisk: 0.9 },
+  easy: { drive: 0.37, think: 2, shake: 0.2, load: 3, late: 4.5, park: 9, brisk: 0.9 },
   medium: { drive: 0.6, think: 1, shake: 0.12, load: 3, late: 2.5, park: 10, brisk: 0.9 },
-  hard: { drive: 0.95, think: 0.12, shake: 0.03, load: 4, late: 0.3, park: 7, brisk: 1.1 },
+  hard: { drive: 0.82, think: 0.35, shake: 0.05, load: 4, late: 0.6, park: 8, brisk: 1 },
   expert: { drive: 1, think: 0.04, shake: 0.012, load: 4, late: 0.05, park: 5.5, brisk: 1.6 },
 };
 
@@ -64,7 +64,7 @@ const FIGHT: Record<Level, { every: number; far: number }> = { easy: { every: 16
 export function makeRival(skill: Skill, seed = 11, role: Partner | 'battle' | 'guard' = 'own'): (a: Arena, me: Robot) => Ask {
   const chance = chancer(1 + (seed * 7919) % 2147483646);
   let job: Job = 'shoot', target: Ball | null = null, since = 0, wait = -1, aimOff = 0, speedOff = 1;
-  let stuck = 0, backOff = 0, veer = 1, ease = { f: 0, r: 0, t: 0 }, launches = 0, spin = 1900, spunAt: Spot | null = null, flee = 0, opened = 0;
+  let stuck = 0, backOff = 0, veer = 1, /** Which way a tank robot was driving, and the way back out. */ push0 = 1, out1 = -1, stuckAt: Spot | null = null, ease = { f: 0, r: 0, t: 0 }, launches = 0, spin = 1900, spunAt: Spot | null = null, flee = 0, opened = 0;
   let from: Phase = 'driver';
   /** Balls it could not get, and FLOWERS it gave up on, and when to try them again. */
   const left = new Map<Ball | number, number>();
@@ -197,8 +197,8 @@ export function makeRival(skill: Skill, seed = 11, role: Partner | 'battle' | 'g
 
     /* ---- how to get there */
     // Pinning somebody is a foul. Back right away until the count is over.
-    const pin = ref.pinLeft(me.n), foe = others.filter((o) => o.who !== me.who).sort((p, q) => gap(p, me) - gap(q, me))[0];
-    if (pin !== null && pin < 2.4 && foe) flee = 3.2;
+    const pin = ref.pinLeft(me.n), held = ref.pinned(me.n) === null ? null : a.robots[ref.pinned(me.n)!]!;
+    if (pin !== null && pin < 2.7 && held) flee = 3.2;
     const via = around(me, goal, phase === 'auto' ? out : 0);
     let dx = via.x - me.x, dz = via.z - me.z;
     const far = Math.hypot(dx, dz) || 1, last = via === goal;
@@ -214,12 +214,12 @@ export function makeRival(skill: Skill, seed = 11, role: Partner | 'battle' | 'g
     }
     // Ramming a FLOWER is against the rules, so slow down near one.
     for (const f of FLOWERS) { const d = gap(f, me); if (d < 0.75 && ((f.x - me.x) * dx + (f.z - me.z) * dz) / d > 0.6) pace = Math.min(pace, 0.45); }
-    if (flee > 0 && foe) { flee -= dt; const d = gap(foe, me) || 1; dx = (me.x - foe.x) / d - me.x * 0.3; dz = (me.z - foe.z) / d - me.z * 0.3; pace = d < 1.25 ? Math.max(0.5, skill.drive) : 0; }
+    if (flee > 0 && held) { flee -= dt; [dx, dz] = clearWay(me, held, others); pace = gap(held, me) < 1.25 ? Math.max(0.7, skill.drive) : 0; }
     // Something is in the way. Back off a little and come at it from the side.
     stuck = pace > 0.1 && Math.hypot(me.vx, me.vz) < 0.05 && (far > 0.12 || flee > 0) ? stuck + dt : 0;
-    if (stuck > (job === 'rob' || job === 'plant' ? 1.6 : 0.7)) { stuck = 0; backOff = 0.6; veer = -veer; if (target) left.set(target, a.timeS + 15); if (mine.flower !== null && !opened) left.set(mine.flower, a.timeS + 6); target = null; mine.stand = null; if (!opened) mine.flower = null; }
+    if (stuck > (job === 'rob' || job === 'plant' ? 1.6 : 0.7)) { stuck = 0; backOff = 0.6; veer = -veer; out1 = stuckAt && gap(stuckAt, me) < 0.05 ? -out1 : push0 < 0 ? 1 : -1; stuckAt = { x: me.x, z: me.z }; if (target) left.set(target, a.timeS + 15); if (mine.flower !== null && !opened) left.set(mine.flower, a.timeS + 6); target = null; mine.stand = null; if (!opened) mine.flower = null; }
     if (backOff > 0) { backOff -= dt; [dx, dz] = [-dx + veer * dz, -dz - veer * dx]; pace = Math.max(0.35, skill.drive * 0.7); }
-    if (goal === me || (last && far < near && (job === 'shoot' || job === 'park' || job === 'guard'))) pace = 0;
+    if (flee <= 0 && (goal === me || (last && far < near && (job === 'shoot' || job === 'park' || job === 'guard')))) pace = 0;
     // Before it starts, and while it thinks about a new trip, it stands still.
     const idle = (wait > 0 && (job === 'collect' || (job === 'shoot' && me.launches === 0 && phase !== 'auto' && a.timeS < skill.late))) && flee <= 0;
     if (idle) pace = 0;
@@ -230,6 +230,10 @@ export function makeRival(skill: Skill, seed = 11, role: Partner | 'battle' | 'g
     const [fx, fz] = ahead(me.heading), k = pace / (Math.hypot(dx, dz) || 1);
     const push = { f: (dx * fx + dz * fz) * k, r: (-dx * fz + dz * fx) * k, t: Math.max(-0.55, Math.min(0.55, off * 1.1)) };
     if (me.build.drive.tank) Object.assign(push, tankPush(me, Math.atan2(-dx, -dz), pace, face !== null && last && far < 0.5 ? face : null, off, far, near));
+    if (me.build.drive.tank) { if (backOff > 0) Object.assign(push, { f: out1 * Math.max(0.4, skill.drive * 0.7), r: 0, t: veer * 0.3 });
+      // Away from a robot it is pinning: whichever end points away goes first, with no time spent turning round.
+      else if (flee > 0 && pace > 0) { const e = wrap(Math.atan2(-dx, -dz) - me.heading), s = Math.cos(e) >= 0 ? 1 : -1; Object.assign(push, { f: s * pace, r: 0, t: Math.max(-0.4, Math.min(0.4, wrap(s > 0 ? e : e + Math.PI) * 0.6)) }); }
+      else if (Math.abs(push.f) > 0.05) push0 = push.f; }
     // Hands do not jump from one push to the next.
     ease = { f: ease.f + (push.f - ease.f) * 0.22, r: ease.r + (push.r - ease.r) * 0.22, t: ease.t + (push.t - ease.t) * 0.5 };
     const { f, r, t } = ease;
@@ -255,6 +259,20 @@ function upTo(me: Robot, n: number): { goal: Spot; face: number; slow: number } 
   return { goal: step, face: spot.heading, slow: 1 };
 }
 
+/** The way that gets it farthest from a robot it is pinning, clear of the walls, the HIVE and everybody else. */
+function clearWay(me: Robot, from: Spot, others: readonly Robot[]): [x: number, z: number] {
+  let best: [number, number] = [0, 0], most = -Infinity;
+  for (let i = 0; i < 16; i++) {
+    const h = (i * Math.PI) / 8, [x, z] = ahead(h), to = { x: me.x + x * 0.75, z: me.z + z * 0.75 }, reach = INNER - me.build.half, over = Math.max(0, Math.abs(to.x) - reach) + Math.max(0, Math.abs(to.z) - reach);
+    let good = gap(to, from) - over * 2 - (Math.abs(to.x) < HIVE.foot.x + 0.25 && Math.abs(to.z) < HIVE.foot.halfZ + 0.25 ? 1.2 : 0);
+    for (const o of others) if (gap(to, o) < 0.5) good -= 0.5;
+    // A tank robot loses time when it has to turn first.
+    if (me.build.drive.tank) good -= 0.5 * (1 - Math.abs(Math.cos(wrap(h - me.heading))));
+    if (good > most) { most = good; best = [x, z]; }
+  }
+  return best;
+}
+
 const underFrame = (x: number, z: number) => Math.abs(x) < HIVE.foot.x + 0.12 && Math.abs(z) < HIVE.foot.halfZ + 0.05;
 
 /** A straight line to the goal, or the corner of the frame to go round first. `only` keeps it on one side of the field. */
@@ -268,6 +286,8 @@ function around(me: Robot, goal: Spot, only: number): Spot {
     }
     return false;
   };
+  // Pushed in between the feet of the HIVE: the two ends are open, so go out by the nearer one.
+  if (Math.abs(me.x) < HIVE.foot.x && Math.abs(me.z) < HIVE.foot.halfZ) return { x: 0, z: (Math.sign(me.z) || 1) * CORNER.z };
   if (!crosses(me.x, me.z, goal.x, goal.z)) return goal;
   let best = goal, least = Infinity;
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {

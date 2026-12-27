@@ -24,7 +24,7 @@ export const noCounts = (): Counts => ({ launched: 0, went: 0, misses: {}, metre
 /** A few numbers about the driving, one thing to work on, and the drill for it. */
 export function coach(c: Counts): { body: HTMLElement; drill: RoundWords } {
   const most = (Object.entries(c.misses) as [keyof typeof words.misses, number][]).sort((a, b) => b[1] - a[1])[0];
-  // One bounce out in ten is luck, and nothing to practise.
+  // One bounce out in ten is luck, and nothing to practice.
   const { says, drill } = words.coach[!c.launched ? 'none' : c.went / c.launched >= 0.8 || !most ? 'good' : most[0]];
   if (!isDrill(drill as RoundId)) throw new Error(drill);
   const facts: [string, string][] = [['Launched', String(c.launched)], ['Went in', c.launched ? `${c.went} (${Math.round((100 * c.went) / c.launched)}%)` : '0'], ['Drove', `${Math.round(c.metres)} m`], ['Top speed', `${c.top.toFixed(1)} m/s`]];

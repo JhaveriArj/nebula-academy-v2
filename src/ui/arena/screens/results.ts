@@ -15,7 +15,7 @@ import { button, saveFile } from '../parts';
 import type { Plan } from '../stage';
 import { startDrill } from './practice';
 
-/* After a match: the score line by line, ranking points, what your robot did, and one thing to practise. */
+/* After a match: the score line by line, ranking points, what your robot did, and one thing to practice. */
 
 const LINES: readonly { name: string; of: (p: Points) => number; auto?: true }[] = [
   { name: words.points.leave, of: (p) => p.auto.leave, auto: true }, { name: words.points.autoTip, of: (p) => p.auto.tips * season.points.auto.hiveTip, auto: true }, { name: words.points.autoPark, of: (p) => p.auto.park, auto: true },
@@ -72,7 +72,7 @@ export function matchResults(c: Ctx, on: { plan: Plan; back: () => void; again?:
       why.length ? el('p', { text: `Bonus ranking points. ${why.join('. ')}.` }) : null,
       on.tape ? null : el('p', { text: `${best ? 'Your best score in this browser.' : was ? `Your best score is ${was}.` : ''}${game.arena.referee.soft ? ` ${words.official.soft}` : ''}` }),
       el('div', { class: 'row' }, on.next ? button(on.next.text, on.next.go, true) : on.again ? button(on.tape ? 'Watch it again' : 'Play again', on.again, true) : null, button('Watch the replay', () => c.watch(game.past, 1)), button('Save this match', () => saveFile(`nebula-match-${s.red.total}-${s.blue.total}.json`, JSON.stringify(tape))), on.next ? null : button('Back to Play', on.back)),
-      on.tape ? null : el('section', { class: 'advice' }, el('h2', { text: 'Practise this next' }), el('p', { text: says }), on.next ? null : button(`Drill: ${drill.name}`, () => { c.go('practice'); startDrill(c, drill.id); })),
+      on.tape ? null : el('section', { class: 'advice' }, el('h2', { text: 'Practice this next' }), el('p', { text: says }), on.next ? null : button(`Drill: ${drill.name}`, () => { c.go('practice'); startDrill(c, drill.id); })),
       el('section', {}, el('h2', { text: 'Your robot' }),
         el('dl', { class: 'facts' }, fact('Trips', String(n.cycles.length)), fact('Average trip', n.cycles.length ? `${mean(n.cycles).toFixed(1)} s` : 'None'), fact('Quickest trip', n.cycles.length ? `${Math.min(...n.cycles).toFixed(1)} s` : 'None'), fact('Shots in', `${went} of ${shots.length}`), fact('Standing still', `${Math.round(n.still)} s`), fact('Pushing on things', `${Math.round(n.blocked)} s`), fact('Drove', `${Math.round(n.metres)} m`), fact('Top speed', `${n.top.toFixed(1)} m/s`)),
         el('figure', { class: 'heat' }, fieldMap('Where your robot spent its time, and where it launched from', { heat: n.heat, shots: n.shots }), el('figcaption', { text: 'Orange squares show where your robot spent its time. Dots are shots that went in. Crosses missed.' }))),

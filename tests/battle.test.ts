@@ -85,7 +85,7 @@ describe('Battle: points', () => {
     while (a.battle!.red.balls === 0 && a.timeS < 20) a.tick(wheels(0), still);
     expect(a.battle!.red.points).toBe(BATTLE.ball * BATTLE.megaTimes);
   });
-  it('says it is not the FTC game', () => { expect(words.battle.fun).toBe('Battle is for fun. These are not FTC rules.'); expect(words.modes.find((m) => m.id === 'battle')!.says).toContain(words.battle.fun); });
+  it('says it is not the FTC game', () => { expect(words.battle.fun).toBe('Arcade is for fun. These are not FTC rules.'); expect(words.modes.find((m) => m.id === 'battle')!.says).toContain(words.battle.fun); });
 });
 
 describe('Battle: the tip after a round', () => {

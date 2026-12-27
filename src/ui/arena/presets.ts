@@ -6,8 +6,8 @@ import type { Spec } from '../../sim/arena/builds';
 
 /* The programs you pick before a match. Each one is real Java: the same file you can open in the Code Lab. */
 
-export type AutoId = 'park' | 'one' | 'two' | 'collect' | 'none' | 'mine';
-export type DriveId = 'beginner' | 'standard' | 'pro' | 'field' | 'mine';
+export type AutoId = 'park' | 'one' | 'two' | 'collect' | 'none';
+export type DriveId = 'beginner' | 'standard' | 'pro' | 'field';
 export const AUTOS = words.autos as readonly { id: AutoId; name: string; says: string; plan: string[]; path: string[]; floor?: boolean }[];
 export const DRIVING = words.driving as unknown as readonly { id: DriveId; name: string; says: string; help: boolean; slide: boolean; set: Record<string, string> }[];
 

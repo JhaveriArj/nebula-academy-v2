@@ -52,7 +52,7 @@ export const newEvent = (seed: number): EventState => ({ v: 1, seed, stage: 'qua
 
 /** About how many points one robot of each kind makes in a match. Measured from matches the computer played here. */
 const MAKES_POINTS: Record<Level, { points: number; tips: number; auto: number }> = {
-  easy: { points: 22, tips: 0.7, auto: 5 }, medium: { points: 42, tips: 1.4, auto: 12 }, hard: { points: 88, tips: 3, auto: 28 }, expert: { points: 108, tips: 3.7, auto: 32 },
+  easy: { points: 52, tips: 1.7, auto: 17 }, medium: { points: 69, tips: 2.7, auto: 19 }, hard: { points: 84, tips: 3.5, auto: 25 }, expert: { points: 84, tips: 3.5, auto: 27 },
 };
 const strength = (id: string): (typeof MAKES_POINTS)[Level] => MAKES_POINTS[teamOf(id)?.crew.level ?? 'medium'];
 /** A match nobody drives. */
