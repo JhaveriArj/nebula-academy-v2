@@ -11,7 +11,8 @@ export interface Space {
   group: THREE.Group;
   /** Rocks and a ship, once they have loaded: a look for them, and their shapes. */
   fill(rocks: readonly THREE.BufferGeometry[], ship: THREE.BufferGeometry, shipAt: THREE.Matrix4, rock: THREE.ShaderMaterial, metal: THREE.ShaderMaterial): void;
-  tick(dt: number, time: number, eye: THREE.Vector3): void;
+  /** `ahead` is the way the camera looks. */
+  tick(dt: number, time: number, eye: THREE.Vector3, ahead: THREE.Vector3): void;
   calm(on: boolean): void;
   destroy(): void;
 }
@@ -31,8 +32,9 @@ function numbers(seed: number): () => number { let a = seed; return () => { a = 
 
 export async function makeSpace(renderer: THREE.WebGLRenderer, light: boolean): Promise<Space> {
   const big = !light && innerWidth >= 900 && renderer.capabilities.maxTextureSize >= 8192;
-  const [sky, planet] = await Promise.all([loadPicture(big ? 'space' : 'space-small'), loadPicture('planet', true, light ? 1024 : 0)]);
+  const [sky, planet] = await Promise.all([loadPicture('space-small'), loadPicture('planet', true, light ? 1024 : 0)]);
   sky.wrapS = THREE.RepeatWrapping;
+  let gone = false;
   for (const t of [sky, planet]) { t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; }
   const group = new THREE.Group(), uSky = { value: sky }, uGain = { value: GAIN };
 
@@ -124,6 +126,12 @@ export async function makeSpace(renderer: THREE.WebGLRenderer, light: boolean): 
   return {
     group,
     fill(shapes, body, bodyAt, rock, metal) {
+      // The sky opens with the smaller picture. The sharp one is the same picture at twice the size, and takes its place now.
+      if (big) loadPicture('space').then((t) => {
+        if (gone) { t.dispose(); return; }
+        t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4;
+        uSky.value.dispose(); uSky.value = t;
+      }).catch(() => undefined);
       const next = numbers(21), many = light ? 14 : 26;
       rocks = shapes.map((g) => {
         const list = Array.from({ length: many }, (_, i) => {
@@ -143,7 +151,7 @@ export async function makeSpace(renderer: THREE.WebGLRenderer, light: boolean): 
       group.add(ship);
     },
     calm(on) { calm = on; },
-    tick(dt, time, eye) {
+    tick(dt, time, eye, ahead) {
       ball.position.copy(eye);
       uDot.value = Math.max(1, renderer.getDrawingBufferSize(new THREE.Vector2()).y / 720);
       if (calm) { comet.visible = false; if (ship) ship.visible = false; act = null; return; }
@@ -153,9 +161,11 @@ export async function makeSpace(renderer: THREE.WebGLRenderer, light: boolean): 
         if (wait > 0) return;
         // By turns: a comet high in the sky, or a freighter going by.
         const what = turn++ % 2 && ship ? 'ship' : 'comet', left = turn % 4 < 2 ? 1 : -1;
+        // It crosses the part of the sky the player is looking at, low enough to be seen over the wall.
+        const flat = Math.atan2(ahead.x, -ahead.z), way = (deg: number, far: number, y: number) => new THREE.Vector3(Math.sin(flat + (deg * Math.PI) / 180) * far, y, -Math.cos(flat + (deg * Math.PI) / 180) * far);
         act = what === 'comet'
-          ? { what, t: 0, time: 15, from: new THREE.Vector3(-150 * left, 92, -190), to: new THREE.Vector3(120 * left, 46, -210) }
-          : { what, t: 0, time: 24, from: new THREE.Vector3(-120 * left, 26, -62), to: new THREE.Vector3(120 * left, 15, -74) };
+          ? { what, t: 0, time: 15, from: way(-46 * left, 215, 27), to: way(46 * left, 215, 11) }
+          : { what, t: 0, time: 26, from: way(-62 * left, 88, 13), to: way(62 * left, 96, 8) };
       }
       act.t += dt / act.time;
       const k = act.t, thing = act.what === 'comet' ? comet : ship!;
@@ -170,6 +180,6 @@ export async function makeSpace(renderer: THREE.WebGLRenderer, light: boolean): 
       } else { thing.lookAt(act.from); thing.rotateZ(Math.sin(k * 5) * 0.05); }
       if (k >= 1) { thing.visible = false; act = null; wait = 26 + (turn * 17) % 20; }
     },
-    destroy() { sky.dispose(); planet.dispose(); },
+    destroy() { gone = true; uSky.value.dispose(); planet.dispose(); },
   };
 }

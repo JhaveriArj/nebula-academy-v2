@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { prefersReducedMotion } from '../dom';
 import DATA from '../../../content/arena/station.json';
 import { model } from '../three/base';
@@ -27,7 +26,7 @@ export interface Station {
   /** A HIVE tipped. */
   pulse(who: Side): void;
   board(f: ScreenFacts): void;
-  tick(dt: number, time: number, eye: THREE.Vector3): void;
+  tick(dt: number, time: number, eye: THREE.Vector3, ahead: THREE.Vector3): void;
   /** Draws what the floor mirrors. Null turns it off. */
   mirror(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera | null, before: () => void, after: () => void): void;
   calm(on: boolean): void;
@@ -173,14 +172,36 @@ const fragmentShader = /* glsl */ `
         float soft = 0.8 + rough * 5.0; vec2 step = vec2(0.0026, 0.0054) * (0.5 + rough * 3.0);
         vec3 sum = textureLod(uMirror, m, soft).rgb * 0.28;
         sum += (textureLod(uMirror, m + step, soft).rgb + textureLod(uMirror, m - step, soft).rgb + textureLod(uMirror, m + vec2(step.x, -step.y), soft).rgb + textureLod(uMirror, m + vec2(-step.x, step.y), soft).rgb) * 0.18;
-        seen = min(sum, vec3(6.0)); shine *= 2.6; shine += 0.07;
-      }
+        seen = min(sum, vec3(2.4)); shine *= 2.6; shine += 0.07;
+      } else seen = min(seen, vec3(1.5)) * 0.5;
       #endif
       gl_FragColor = vec4(c + seen * shine * open, 1.0);
     }
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`;
+
+/** Shapes made alike, joined into one. It copies the stored numbers as they are, which is much quicker than reading each point. */
+function join(list: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  const out = new THREE.BufferGeometry(), all = list.reduce((n, g) => n + g.attributes.position!.count, 0);
+  for (const [name, first] of Object.entries(list[0]!.attributes)) {
+    const size = first.itemSize, to = first.array.constructor as new (n: number) => THREE.TypedArray, put = new to(all * size);
+    let n = 0;
+    for (const g of list) {
+      const a = g.attributes[name]!, from = a.array, mixed = a instanceof THREE.InterleavedBufferAttribute, step = mixed ? a.data.stride : size;
+      for (let i = 0, at = mixed ? a.offset : 0; i < a.count; i++, at += step) for (let k = 0; k < size; k++) put[n++] = from[at + k]!;
+    }
+    out.setAttribute(name, new THREE.BufferAttribute(put, size, first.normalized));
+  }
+  const index = new Uint32Array(list.reduce((n, g) => n + g.index!.count, 0));
+  let at = 0, start = 0;
+  for (const g of list) {
+    const from = g.index!.array;
+    for (let i = 0; i < from.length; i++) index[at++] = from[i]! + start;
+    start += g.attributes.position!.count;
+  }
+  return out.setIndex(new THREE.BufferAttribute(index, 1));
+}
 
 /** A model's parts, as one shape for each thing in it, with the number of its material in every point. */
 export function gather(root: THREE.Object3D): Map<string, { all: THREE.BufferGeometry; floor: THREE.BufferGeometry | null; at: THREE.Matrix4 }> {
@@ -196,7 +217,7 @@ export function gather(root: THREE.Object3D): Map<string, { all: THREE.BufferGeo
       (NAMES[id] === 'floor' ? floor : rest).push(g);
       (m.material as THREE.Material).dispose();
     }
-    const one = (list: THREE.BufferGeometry[]) => (list.length ? mergeGeometries(list) : null);
+    const one = (list: THREE.BufferGeometry[]) => (list.length ? join(list) : null);
     const bare = one(rest), below = one(floor);
     out.set(name, { all: (bare ?? below)!, floor: bare ? below : null, at: meshes[0]!.matrixWorld.clone() });
   }
@@ -217,14 +238,18 @@ async function loadAround(name: string, renderer: THREE.WebGLRenderer): Promise<
   c.width = image.width; c.height = image.height;
   const g = c.getContext('2d', { willReadFrequently: true })!;
   g.drawImage(image, 0, 0);
-  const from = g.getImageData(0, 0, c.width, c.height).data, to = new Uint16Array(from.length), curve = Array.from({ length: 256 }, (_, i) => THREE.DataUtils.toHalfFloat((i / 255) ** 4 * ENV_WHITE)), full = THREE.DataUtils.toHalfFloat(1);
-  for (let i = 0; i < from.length; i++) to[i] = i % 4 === 3 ? full : curve[from[i]!]!;
+  const from = g.getImageData(0, 0, c.width, c.height).data, to = new Uint16Array(from.length), pale = new Uint16Array(from.length), make = THREE.DataUtils.toHalfFloat, full = make(1);
+  const real = Float32Array.from({ length: 256 }, (_, i) => (i / 255) ** 4 * ENV_WHITE), curve = Uint16Array.from(real, (v) => make(v));
+  // The field is lit by nearly white light, as in a stadium, so its picture has most of the color taken out. Shine on the station keeps all of it.
+  for (let i = 0; i < from.length; i += 4) {
+    const r = real[from[i]!]!, h = real[from[i + 1]!]!, b = real[from[i + 2]!]!, grey = (r * 0.3 + h * 0.5 + b * 0.2) * (1 - COLOR);
+    to[i] = curve[from[i]!]!; to[i + 1] = curve[from[i + 1]!]!; to[i + 2] = curve[from[i + 2]!]!;
+    pale[i] = make(grey + r * COLOR); pale[i + 1] = make(grey + h * COLOR); pale[i + 2] = make(grey + b * COLOR);
+    to[i + 3] = pale[i + 3] = full;
+  }
   const sharp = new THREE.DataTexture(to, c.width, c.height, THREE.RGBAFormat, THREE.HalfFloatType, THREE.EquirectangularReflectionMapping, THREE.RepeatWrapping, THREE.ClampToEdgeWrapping, THREE.LinearFilter, THREE.LinearMipmapLinearFilter);
   sharp.generateMipmaps = true;
   sharp.needsUpdate = true;
-  // The field is lit by nearly white light, as in a stadium, so its picture has most of the color taken out. Shine on the station keeps all of it.
-  const pale = new Uint16Array(to), un = THREE.DataUtils.fromHalfFloat, make = THREE.DataUtils.toHalfFloat;
-  for (let i = 0; i < pale.length; i += 4) { const [r, h, b] = [un(to[i]!), un(to[i + 1]!), un(to[i + 2]!)], grey = r * 0.3 + h * 0.5 + b * 0.2; pale[i] = make(grey + (r - grey) * COLOR); pale[i + 1] = make(grey + (h - grey) * COLOR); pale[i + 2] = make(grey + (b - grey) * COLOR); }
   const soft = new THREE.DataTexture(pale, c.width, c.height, THREE.RGBAFormat, THREE.HalfFloatType, THREE.EquirectangularReflectionMapping, THREE.RepeatWrapping, THREE.ClampToEdgeWrapping, THREE.LinearFilter, THREE.LinearFilter);
   soft.needsUpdate = true;
   const maker = new THREE.PMREMGenerator(renderer), light = maker.fromEquirectangular(soft).texture;
@@ -374,7 +399,7 @@ export async function makeStation(renderer: THREE.WebGLRenderer, light: boolean)
       g.font = `600 ${H * 0.085}px ${face}`; if (s.clock) g.fillText(s.title, W / 2, H * 0.935);
       shown.needsUpdate = true;
     },
-    tick(dt, time, eye) {
+    tick(dt, time, eye, forward) {
       const quick = calm ? 1.2 : 3.5;
       rig = ease(rig, state.count ? (calm ? 0.85 : 0.42) : state.over ? 0.8 : 1, dt, state.count ? quick : 6);
       warm = ease(warm, state.late && !state.over ? 1 : 0, dt, 0.9);
@@ -383,8 +408,8 @@ export async function makeStation(renderer: THREE.WebGLRenderer, light: boolean)
       beat = Math.max(0, beat - dt / 2.1);
       sweep += dt / 1.5;
       const swing = calm || sweep > 1 ? 0 : Math.sin(sweep * Math.PI);
-      // Three soft beats in the color of the side whose HIVE tipped. With less motion it only turns that color and back.
-      const thump = beat <= 0 ? 0 : calm ? Math.sin(Math.min(1, beat) * Math.PI) * 0.6 : Math.min(1, beat * 2.2) * (0.35 + 0.65 * Math.sin((1 - beat) * Math.PI * 5.5) ** 2);
+      // Three soft beats in the color of the side whose HIVE tipped. None of it with less motion.
+      const thump = calm || beat <= 0 ? 0 : Math.min(1, beat * 2.2) * (0.35 + 0.65 * Math.sin((1 - beat) * Math.PI * 5.5) ** 2);
       const line = lights.uLine.value.copy(LINE).lerp(WARM, warm * 0.85);
       if (thump > 0) line.lerp(mix.copy(TEAM[beatWho]), Math.min(1, thump * 1.6)).multiplyScalar(1 + thump * 1.2);
       if (fill > 0.01) line.lerp(mix.copy(TEAM[state.winner ?? 'red']).multiplyScalar(1.5), fill);
@@ -399,7 +424,7 @@ export async function makeStation(renderer: THREE.WebGLRenderer, light: boolean)
       if (thump > 0 && !state.over) uFill.value.copy(beatWho === 'blue' ? paintBlue : paintRed).multiplyScalar(thump * 0.3);
       uWave.value = state.over ? wave : 1.4;
       level.rig = rig * (1 + swing * 0.12); level.warm = warm;
-      space.tick(dt, time, eye);
+      space.tick(dt, time, eye, forward);
     },
     mirror(gl, scene, camera, before, after) {
       uMirrorOn.value = 0;

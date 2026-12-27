@@ -14,17 +14,17 @@ Marks: `[ ]` not done, `[~]` partly, `[x]` done and seen working.
 
 ### The place
 - [x] Three stills made in Blender and compared (see "Which dome")
-- [ ] Every person and every gym part gone from code, files and pictures
-- [ ] Field on a round platform in a glass dome; nebula, stars, ringed planet, rocks
-- [ ] Alliance stations with empty desks, two live score screens, light rigs
-- [ ] Floor softly reflects the field and the sky
-- [ ] Nebula is the referee; camera drones stay out of the driver's view
-- [ ] Reacts: start, GO, HIVE TIP, last 60 seconds, winner. Something passes outside now and then
-- [ ] Reduced motion turns off sweeps, pulses and flying things
-- [ ] Driver camera closer and lower
-- [ ] Garage is a workshop bay in the same station
-- [ ] 60 fps on the owner's Mac, a lighter version, loads no slower than the gym did
-- [ ] Three rounds of "find the 10 weakest things and fix them"
+- [x] Every person and every gym part gone from code, files and pictures
+- [x] Field on a round platform in a glass dome; nebula, stars, ringed planet, rocks
+- [x] Alliance stations with empty desks, two live score screens, light rigs
+- [x] Floor softly reflects the field and the sky
+- [x] Nebula is the referee; camera drones stay out of the driver's view
+- [x] Reacts: start, GO, HIVE TIP, last 60 seconds, winner. Something passes outside now and then
+- [x] Reduced motion turns off sweeps, pulses and flying things
+- [x] Driver camera closer and lower
+- [x] Garage is a workshop bay in the same station
+- [x] 60 fps on the owner's Mac, a lighter version, loads no slower than the gym did
+- [x] Three rounds of "find the 10 weakest things and fix them"
 
 ### Four sections on one start screen
 - [x] PLAY, the biggest button. PRACTICE, GARAGE, CODE LAB
@@ -128,5 +128,6 @@ Three stills with the same light, field and cameras:
 
 ### Still weak
 - Nothing is measured on a real robot or a real field yet. `docs/PHYSICS_NUMBERS.md` marks every number as sourced or a guess.
-- Speed was measured on one Mac (about 60 pictures a second). No school Chromebook has run it.
+- Speed was measured on one Mac, with the screen's limit off: about 110 pictures a second at 1920x1080, 73 on a sharp 1440x900 screen, and 240 with the lighter picture at 1366x768. The gym drew faster (190 and 128). No school Chromebook has run it.
+- The station opens in about 0.92 seconds on that Mac. The gym took 0.98.
 

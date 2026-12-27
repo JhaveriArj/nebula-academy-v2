@@ -40,7 +40,7 @@ Named parts are separate objects whose origin is their pivot. Everything else is
 | `station.glb` | none. Four meshes: `deck`, `over`, `dome` and `outside`. Each point holds its baked light (`_light`: lamps, sky, planet) and glow (`_glow`: lines of light, team colors, small lamps), so code can turn each one up or down alone |
 | `fliers.glb` | `drone`, `fan` (spins on Y), `rock_0` to `rock_2`, `ship`. Loaded after the arena is ready |
 | `bay.glb` | none. The workshop the Garage shows. Loaded when the Garage opens |
-| `space.webp`, `planet.webp` | none. The nebula all the way round, and the ringed planet cut out for a card far outside the dome |
+| `space.webp`, `planet.webp` | none. The nebula all the way round (the page opens with `space-small.webp` and changes to `space.webp` a moment later), and the ringed planet cut out for a card far outside the dome |
 | `station-env.webp`, `bay-env.webp` | small pictures of everything round about, which light the robots and show in shiny metal |
 | `hull.webp`, `hull-bumps.webp` | worn plates: color in red, roughness in green, and the slopes of seams and scratches |
 | `field-plain.glb` | none |

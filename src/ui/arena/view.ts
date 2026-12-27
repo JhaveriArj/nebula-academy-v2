@@ -286,7 +286,7 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
   const mirror = () => { const one = split || away ? null : rigs[0].camera, was = seen.uFade.value; station.mirror(renderer, world, one, () => { seen.uFade.value = 0; }, () => { seen.uFade.value = was; }); };
   const painter = createPainter(renderer, world, camera, onGiveUp, { strength: 0.03, radius: 0.2, above: 1.6, lines: 300, dots: 4_200_000, light: true, film: true, depth: true, most: 16, shadowsLast: true, looks });
   let rigSize = { w: 1, h: 1 };
-  if (new URLSearchParams(location.search).has('watch')) Object.assign(globalThis, { nebulaView: { renderer, world, camera, painter, THREE } });
+  if (new URLSearchParams(location.search).has('watch')) Object.assign(globalThis, { nebulaView: { renderer, world, camera, painter, THREE, foul: (who: 'red' | 'blue') => guests?.foul(who) } });
 
   function aimCamera(rig: Rig, at: readonly At[], tip: number, dt: number): void {
     const { camera } = rig, me = at[rig.person] ?? at[0]!, { x, z, heading, speed } = me;
@@ -332,7 +332,7 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
       rig.eye.set(-1.45, 2.2, 6.2);
       rig.look.lerp(new THREE.Vector3(x * 0.28 + 0.45, 1.0, z * 0.2), ease(1.6));
       rig.fov = lerp(rig.fov, 41 * Math.min(1.5, narrow), ease(4));
-      rig.fade = 0.5;
+      rig.fade = 0.2;
     } else if (rig.name === 'garage') {
       // Close to the robot, turning slowly, with the robot to the right of the menu.
       // It swings to and fro on the open side, so no FLOWER comes in front.
@@ -520,7 +520,7 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
       kick *= Math.exp(-dt * 7);
       for (const r of split ? rigs : [rigs[0]]) aimCamera(r, at, extras.look, dt);
       const rig = rigs[0], [soft, focus] = FOCUS[rig.name] ?? [0, 4.4];
-      station.tick(dt, time, rig.camera.position);
+      station.tick(dt, time, rig.camera.position, rig.camera.getWorldDirection(p3c));
       // The workshop is the same station, one door along. Only the robot goes there.
       const shop = station.bay(rig.name === 'garage' ? me : null), inShop = shop !== null;
       if (inShop !== away) { away = inShop; field.scene.visible = !inShop; for (const { mesh } of balls.values()) mesh.visible = !inShop; blobs.visible = !inShop; world.environment = shop ?? station.light; }
