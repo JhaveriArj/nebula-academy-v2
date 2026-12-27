@@ -666,7 +666,7 @@
     {
       "id": "collect",
       "name": "You launch, I collect",
-      "says": "Your partner brings balls to your launching place and leaves the HIVE to you."
+      "says": "Your partner brings balls to your launching place. When you have enough, it launches too."
     },
     {
       "id": "flowers",

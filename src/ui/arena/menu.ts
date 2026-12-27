@@ -46,7 +46,7 @@ export function menuBody(on: { round: RoundId; which: Which; begin(id: RoundId):
   const more = MODES.filter((r) => !r.front), fixing = typeof on.which === 'number';
   return { play: [
     el('ul', { class: 'arena-rounds' }, ...MODES.filter((r) => r.front).map(row)),
-    fold('More ways to play', `Free drive, ${DRILL_WORDS.length} drills, the Cup, two players, saved matches, and code to fix.`, fixing || isDrill(on.round) || more.some((r) => r.id === on.round),
+    fold('More ways to play', `Free drive, ${DRILL_WORDS.length} drills, the Cup, two players, saved matches, and code to fix.`, fixing || isDrill(on.round) || more.some((r) => r.id === on.round && r.id !== 'free'),
       el('ul', { class: 'arena-rounds' }, ...more.map(row)),
       el('h3', { text: 'Drills' }), el('p', { text: `${DRILL_WORDS.length} short ones. Each is timed, and your best run comes back as a ghost to race.${gold ? ` Gold medals: ${gold} of ${DRILL_WORDS.length}.` : ''}` }),
       el('ul', { class: 'arena-rounds is-drills' }, ...DRILL_WORDS.map(row)),

@@ -85,13 +85,16 @@ export function makeRival(skill: Skill, seed = 11, role: Partner | 'battle' = 'o
     const roomy = (n: number) => { const top = inFlower(a, n).at(-1); return !top || top.p.y + top.radius < 0.45; };
     const toPlant = () => FLOWERS.map((_, n) => n).filter((n) => roomy(n) && flowerPoints(a, n).owner !== me.who && !mates.some((m) => m.flower === n) && (left.get(n) ?? 0) < a.timeS).sort((p, q) => gap(FLOWERS[p]!, me) - gap(FLOWERS[q]!, me))[0];
     const toRob = () => FLOWERS.map((_, n) => n).filter((n) => lowest(a, n)?.kind === 'pollen' && !mates.some((m) => m.flower === n) && (left.get(n) ?? 0) < a.timeS && (phase !== 'auto' || FLOWERS[n]!.x * out > 0) && !(late && flowerPoints(a, n).owner === me.who)).sort((p, q) => gap(FLOWERS[p]!, me) - gap(FLOWERS[q]!, me))[0];
+    // A collector brings balls to where you launch, and launches by itself in Auto, when you are full,
+    // or when some are waiting there.
+    const spot = { x: out * 0.32, z: hive.way * 1.32 }, brings = role === 'collect' && phase !== 'auto' && others.some((o) => o.who === me.who && a.has(o) < 3) && a.balls.filter((b) => b.at === 'free' && b.p.y < 0.12 && b.kind !== theirs && gap(b.p, spot) < 0.75).length < 2;
     const parkAt = phase === 'auto' ? 6.5 - skill.drive * 2 : skill.park;
     if (job === 'park' && phase === 'driver' && ref.left > skill.park + 1) to('collect');
     if (ref.left < parkAt && ref.rules !== 'open') to('park');
     else if (job === 'shoot' && holds === 0) { to(role === 'flowers' && toRob() !== undefined ? 'rob' : 'collect'); wait = Math.max(wait, skill.think); }
     else if (job === 'collect' || job === 'rob') {
       if (late && planter && nectar > 0 && toPlant() !== undefined) to('plant');
-      else if (holds >= (role === 'collect' ? 4 : skill.load) || (holds > 0 && since > 9)) to(role === 'collect' ? 'bring' : 'shoot');
+      else if (holds >= (brings ? 4 : skill.load) || (holds > 0 && since > 9)) to(brings ? 'bring' : 'shoot');
     } else if (job === 'plant' && opened === 0 && (nectar === 0 || !late || (mine.flower === null && toPlant() === undefined))) to(holds ? 'shoot' : 'collect');
     else if (job === 'bring' && holds === 0) to('collect');
 
@@ -186,7 +189,7 @@ export function makeRival(skill: Skill, seed = 11, role: Partner | 'battle' = 'o
     for (const f of FLOWERS) { const d = gap(f, me); if (d < 0.75 && ((f.x - me.x) * dx + (f.z - me.z) * dz) / d > 0.6) pace = Math.min(pace, 0.45); }
     if (flee > 0 && foe) { flee -= dt; const d = gap(foe, me) || 1; dx = (me.x - foe.x) / d - me.x * 0.3; dz = (me.z - foe.z) / d - me.z * 0.3; pace = d < 1.25 ? Math.max(0.5, skill.drive) : 0; }
     // Something is in the way. Back off a little and come at it from the side.
-    stuck = pace > 0.1 && Math.hypot(me.vx, me.vz) < 0.05 && far > 0.12 && flee <= 0 ? stuck + dt : 0;
+    stuck = pace > 0.1 && Math.hypot(me.vx, me.vz) < 0.05 && (far > 0.12 || flee > 0) ? stuck + dt : 0;
     if (stuck > (job === 'rob' || job === 'plant' ? 1.6 : 0.7)) { stuck = 0; backOff = 0.6; veer = -veer; if (target) left.set(target, a.timeS + 15); if (mine.flower !== null && !opened) left.set(mine.flower, a.timeS + 6); target = null; mine.stand = null; if (!opened) mine.flower = null; }
     if (backOff > 0) { backOff -= dt; [dx, dz] = [-dx + veer * dz, -dz - veer * dx]; pace = Math.max(0.35, skill.drive * 0.7); }
     if (goal === me || (last && far < near && (job === 'shoot' || job === 'park'))) pace = 0;

@@ -112,7 +112,7 @@ describe('Battle: the tip after a round', () => {
 /* 300 computer battles are run by hand before a change to TUNE. BATTLES=300 npx vitest run tests/battle.test.ts */
 describe('Battle: whole battles', () => {
   const many = Number(process.env.BATTLES ?? 3), from = Number(process.env.BATTLES_FROM ?? 1);
-  it(`${many} battles end, no ball is lost, and the same seed gives the same battle`, () => {
+  it(`${many} battles end, no ball is lost, and the same seed gives the same battle`, async () => {
     const pairs = MAKES.flatMap((p) => MAKES.filter((q) => q !== p).map((q) => [p, q] as const)), won: Record<Make, number> = { quick: 0, steady: 0, turret: 0 }, of = { ...won };
     const play = (s: number) => {
       const [make, make2] = pairs[s % pairs.length]!, a = new Arena(R, setupFor('battle', { make, make2, level: 'medium', seed: s })), r = new Round('battle');
@@ -123,6 +123,8 @@ describe('Battle: whole battles', () => {
       return out;
     };
     for (let s = from; s < from + many; s++) {
+      // A breath between battles, so the test runner does not think it has hung.
+      await new Promise((r) => setTimeout(r));
       const r = play(s);
       expect(r.clock).toBeCloseTo(BATTLE.lengthS, 0);
       expect(r.lost).toBe(0);

@@ -37,9 +37,9 @@ describe('the same start gives the same match', () => {
     expect(run(4)).toBe(one);
     expect(run(5)).not.toBe(one);
   });
-  it('a saved match plays again to the same result, after a trip through a file', () => {
+  it.each(['full', 'battle', 'battle2'] as RoundId[])('a saved match plays again to the same result, after a trip through a file: %s', (id) => {
     const g = newGame();
-    g.begin('full', { ...picks, partner: 'flowers' }, undefined, 12);
+    g.begin(id, { ...picks, partner: 'flowers' }, undefined, 12);
     drive(g, 65);
     const tape = readTape(JSON.parse(JSON.stringify(g.tape())))!, first = look(g);
     g.free();
@@ -72,7 +72,7 @@ describe('whole matches', () => {
   const still = [0, 1, 2, 3].map(() => ({ power: 0, coast: false, steady: true }));
   function play(seed: number): { wrong: string[]; print: string } {
     const level = (['easy', 'medium', 'hard'] as const)[seed % 3]!, skill = SKILLS[level], wrong: string[] = [];
-    const s = setupFor('full', { make: MAKES[seed % 3]!, make2: 'quick', level, seed, partner: (['own', 'collect', 'flowers'] as const)[(seed >> 1) % 3]! });
+    const s = setupFor('full', { make: MAKES[Math.floor(seed / 3) % 3]!, make2: 'quick', level, seed, partner: (['own', 'collect', 'flowers'] as const)[(seed >> 1) % 3]! });
     const a = new Arena(R, { ...s, seed, people: [...s.people ?? [], makePerson('red', skill, seed + 5000)] }), round = new Round('full');
     a.me.mind = makeRival(skill, seed * 10 + 9);
     const stuck = a.robots.map(() => 0);
@@ -104,9 +104,11 @@ describe('whole matches', () => {
     a.free();
     return { wrong, print };
   }
-  it(`${N} matches: no ball lost, no robot stuck, no impossible score, and the same twice`, () => {
+  it(`${N} matches: no ball lost, no robot stuck, no impossible score, and the same twice`, async () => {
     const wrong: string[] = [];
     for (let seed = FROM; seed < FROM + N; seed++) {
+      // A breath between matches, so the test runner does not think it has hung.
+      await new Promise((r) => setTimeout(r));
       const one = play(seed);
       wrong.push(...one.wrong);
       if (play(seed).print !== one.print) wrong.push(`match ${seed}: different the second time`);
