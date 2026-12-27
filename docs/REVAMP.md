@@ -128,6 +128,6 @@ Three stills with the same light, field and cameras:
 
 ### Still weak
 - Nothing is measured on a real robot or a real field yet. `docs/PHYSICS_NUMBERS.md` marks every number as sourced or a guess.
-- Speed was measured on one Mac, with the screen's limit off: about 110 pictures a second at 1920x1080, 73 on a sharp 1440x900 screen, and 240 with the lighter picture at 1366x768. The gym drew faster (190 and 128). No school Chromebook has run it.
+- Speed was measured on one Mac. At full detail on a sharp 1440x900 screen it held 60 pictures a second for 20 seconds with none late. With the screen's limit off it draws about 70 a second there and at 1920x1080, and 240 with the lighter picture at 1366x768. No school Chromebook has run it.
 - The station opens in about 0.92 seconds on that Mac. The gym took 0.98.
 

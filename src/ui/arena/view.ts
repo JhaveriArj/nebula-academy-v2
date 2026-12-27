@@ -113,8 +113,11 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
   field.scene.traverse((o) => {
     if (!(o instanceof THREE.Mesh)) return;
     const m = o.material as THREE.MeshPhysicalMaterial;
-    if (m.name === 'clear') { m.opacity = 0.06; m.envMapIntensity = 1; }
-    if (m.name === 'skin') { m.opacity = 0.15; m.envMapIntensity = 1.1; }
+    if (m.name !== 'clear' && m.name !== 'skin') return;
+    const seenThrough = m.name === 'clear' ? 0.06 : 0.15;
+    m.envMapIntensity = m.name === 'clear' ? 1 : 1.1;
+    // High detail mixes light before the camera curve, where the same number hides more. So it gets less there, and both look alike.
+    o.onBeforeRender = (r) => { m.opacity = seenThrough * (r.getRenderTarget() ? 0.4 : 1); };
   });
 
   const world = new THREE.Scene();
@@ -284,7 +287,7 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
   const looks = () => rigs.slice(0, split ? 2 : 1).map((r, i) => ({ camera: r.camera, x: split ? i / 2 : 0, w: split ? 0.5 : 1, before: () => { seen.uRobot.value.copy(r.robot); seen.uFade.value = r.fade; hidden.value = r.wide; } }));
   /** Draws the floor's mirror before the picture. What is see-through for the player is solid in there. */
   const mirror = () => { const one = split || away ? null : rigs[0].camera, was = seen.uFade.value; station.mirror(renderer, world, one, () => { seen.uFade.value = 0; }, () => { seen.uFade.value = was; }); };
-  const painter = createPainter(renderer, world, camera, onGiveUp, { strength: 0.03, radius: 0.2, above: 1.6, lines: 300, dots: 4_200_000, light: true, film: true, depth: true, most: 16, shadowsLast: true, looks });
+  const painter = createPainter(renderer, world, camera, onGiveUp, { strength: 0.03, radius: 0.2, above: 1.6, lines: 300, dots: 2_600_000, /* On a sharp screen a dot is too small for its steps to show. */ samples: devicePixelRatio >= 1.5 ? 2 : 4, light: true, film: true, depth: true, most: 16, shadowsLast: true, looks });
   let rigSize = { w: 1, h: 1 };
   if (new URLSearchParams(location.search).has('watch')) Object.assign(globalThis, { nebulaView: { renderer, world, camera, painter, THREE, foul: (who: 'red' | 'blue') => guests?.foul(who) } });
 

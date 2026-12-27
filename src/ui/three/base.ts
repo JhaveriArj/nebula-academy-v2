@@ -171,7 +171,7 @@ export interface Painter {
 
 /** One camera's part of the picture: from `x` to `x + w` of its width. */
 export interface Look { camera: THREE.Camera; x: number; w: number; before(): void }
-export interface PainterOptions { strength?: number; radius?: number; above?: number; lines?: number; dots?: number; light?: boolean; /** A trace of the noise and the darker corners of a real camera. */ film?: boolean; most?: number; shadowsLast?: boolean; depth?: boolean;
+export interface PainterOptions { strength?: number; radius?: number; above?: number; lines?: number; dots?: number; /** How many times each dot is looked at, for smooth edges. */ samples?: number; light?: boolean; /** A trace of the noise and the darker corners of a real camera. */ film?: boolean; most?: number; shadowsLast?: boolean; depth?: boolean;
   /** Which cameras to draw, side by side. */ looks?: () => readonly Look[] }
 
 /**
@@ -183,7 +183,7 @@ export interface PainterOptions { strength?: number; radius?: number; above?: nu
  * a few less dots, then pictures. A place with a lot to see keeps its shadows longest (`shadowsLast`), and a lesson its sharpness. The dots never go so low that the picture blurs. A quality the
  * person picked in Settings is kept.
  */
-export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, onGiveUp: () => void, { strength = 0.06, radius = 0.2, above = 1.6, lines = BLOOM_LINES, dots = MOST_DOTS, light = false, film = false, most = SMOOTH_MS, shadowsLast = false, depth = false, looks }: PainterOptions = {}): Painter {
+export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, onGiveUp: () => void, { strength = 0.06, radius = 0.2, above = 1.6, lines = BLOOM_LINES, dots = MOST_DOTS, samples = 4, light = false, film = false, most = SMOOTH_MS, shadowsLast = false, depth = false, looks }: PainterOptions = {}): Painter {
   const gl = renderer.getContext() as WebGL2RenderingContext;
   const chosen = posing() || getDetail() !== 'auto';
   const grain = { value: 0 };
@@ -193,7 +193,7 @@ export function createPainter(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
   if (!chosen && !saved.shadows) dropShadows();
   let composer: EffectComposer | null = null, far: SoftFar | null = null;
   if (currentLevel() === 'high') {
-    composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { samples: 4, ...(depth ? { depthTexture: new THREE.DepthTexture(1, 1) } : {}), ...(light ? { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat } : { type: THREE.HalfFloatType }) }));
+    composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { samples, ...(depth ? { depthTexture: new THREE.DepthTexture(1, 1) } : {}), ...(light ? { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat } : { type: THREE.HalfFloatType }) }));
     // Only things brighter than white glow, which is lamps and their reflections.
     composer.addPass(new RenderPass(scene, camera));
     if (depth) composer.addPass((far = new SoftFar(camera as THREE.PerspectiveCamera)));

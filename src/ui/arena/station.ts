@@ -339,12 +339,25 @@ export async function makeStation(renderer: THREE.WebGLRenderer, light: boolean)
   shown.anisotropy = 4;
   const screenLook = new THREE.MeshBasicMaterial({ map: shown, toneMapped: false });
   screenLook.color.setScalar(0.94);
+  /* The screens show the page's own red and blue. High detail puts the whole picture through the camera curve at the
+     end, which would make them pale, so there they are drawn as the color that the curve turns into the right one. */
+  const uCurved = { value: 0 };
+  screenLook.onBeforeCompile = (s) => {
+    s.uniforms.uCurved = uCurved;
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n#include <tonemapping_pars_fragment>\nuniform float uCurved;').replace('#include <opaque_fragment>', `#include <opaque_fragment>
+      if (uCurved > 0.5) {
+        vec3 want = gl_FragColor.rgb, give = want;
+        for (int i = 0; i < 10; i++) give = clamp(give * pow(want / max(CustomToneMapping(give), vec3(0.0005)), vec3(0.8)), vec3(0.0001), vec3(1.7));
+        gl_FragColor.rgb = give;
+      }`);
+  };
   for (const [x, y, z, turn, w, h] of D.screens as [number, number, number, number, number, number][]) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), screenLook), a = (turn * Math.PI) / 180, tip = (D.screenTip * Math.PI) / 180;
     const look = new THREE.Vector3(Math.cos(a) * Math.cos(tip), -Math.sin(tip), Math.sin(a) * Math.cos(tip));
     m.position.set(x, y, z).addScaledVector(look, -0.035);
     m.lookAt(look.add(m.position));
     m.updateMatrix(); m.matrixAutoUpdate = false;
+    m.onBeforeRender = (r) => { uCurved.value = r.getRenderTarget() ? 1 : 0; };
     dome.add(m);
   }
   const css = (n: string) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), face = css('--face') || 'sans-serif';
