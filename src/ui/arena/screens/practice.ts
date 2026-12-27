@@ -31,7 +31,7 @@ export function practice(c: Ctx): void {
   c.sheet('wide', 'Practice', top('Practice', { text: 'Back', go: () => c.go('hub') }),
     el('div', { class: 'practice' },
       el('section', { class: 'practice-side' },
-        el('div', { class: 'card is-main' }, el('h2', { text: 'Free drive' }), el('p', { text: byId('free').says }), toggle('Referee', 'Calls fouls while you practise.', () => !noFouls, (on) => { noFouls = !on; }), button('Start driving', () => startDrill(c, 'free'), true)),
+        el('div', { class: 'card is-main' }, el('h2', { text: 'Free drive' }), el('p', { text: byId('free').says }), toggle('Referee', 'Calls fouls while you practice.', () => !noFouls, (on) => { noFouls = !on; }), button('Start driving', () => startDrill(c, 'free'), true)),
         s.met ? null : el('div', { class: 'card' }, el('h2', { text: byId('first').name }), el('p', { text: byId('first').says }), button('Learn to drive', () => startDrill(c, 'first'))),
         el('div', { class: 'card' }, el('h2', { text: 'Today’s challenge' }), el('p', { text: `${daily.name} with ${words.robots.find((r) => r.id === today.make)!.name}. Everybody gets the same one today.` }), el('p', { text: done === undefined ? 'Not tried yet' : `Your best today: ${scoreWords(today.drill, done)}` }), button('Try it', () => startDrill(c, today.drill, true))),
         el('div', { class: 'card' }, el('h2', { text: 'Record an auto' }), el('p', { text: 'Drive for 30 seconds. Your driving becomes a Java program that you can open in the Code Lab.' }), button('Record', () => record(c))),

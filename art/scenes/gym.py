@@ -10,6 +10,7 @@ Shapes here and in content/arena/hall.json are the same numbers. No real school,
 Blender X is red to blue, -Y is the audience."""
 import json
 import os
+import random
 import subprocess
 import sys
 
@@ -275,6 +276,8 @@ for s in (-1, 1):
 # ---------------------------------------------------------------- bleachers and crowd
 wood = mat('seat', (0.30, 0.185, 0.085), 0.42)
 riser = mat('riser', (0.028, 0.042, 0.10), 0.5)
+CROWD = '--crowd' in sys.argv    # Draws the cut-outs of everybody else: public/3d/crowd.webp and content/arena/crowd.json.
+crowd = []                       # (who, kind, group)
 CREW = '--crew' in sys.argv      # Bakes the people by the field instead of taking the picture.
 folk = humans.cast()
 crowd_sit = [o for n, o in sorted(folk.items()) if n.startswith('sit_')]
@@ -311,8 +314,10 @@ for b in HALL['stands']:
                 c = place(R.choice(crowd_sit), x + R.uniform(-0.05, 0.05), y + s * 0.44, z + 0.10, (math.pi if s < 0 else 0) + R.uniform(-0.3, 0.3))
                 k = R.uniform(0.95, 1.06)
                 c.scale = (k * R.choice((-1, 1)), k, k)
-                if t and R.random() < 0.85:
+                mine = bool(t and R.random() < 0.85)
+                if mine:
                     humans.team(c, t)
+                crowd.append((c, 'sit', (s, t if mine else None)))
                 if R.random() < 0.16:
                     k = box(x + 0.2, y + s * 0.30, z + 0.215, x + 0.42, y + s * 0.48, z + 0.46, R.choice([riser, black, pad]), 0.05)
             x += R.uniform(0.46, 0.56)
@@ -358,6 +363,7 @@ for s in (-1, 1):
         c.scale.x = R.choice((-1, 1))
         if R.random() < 0.6:
             humans.team(c, (0.033, 0.062, 0.174) if k < 5 else (0.174, 0.030, 0.036) if k < 9 else (0.034, 0.034, 0.036))
+        crowd.append((c, 'stand', ('end', s)))
     cx, cy = s * (HX - 0.7), 3.2
     for z in (0.18, 0.80):
         box(cx - 0.42, cy - 0.32, FLOOR + z, cx + 0.42, cy + 0.32, FLOOR + z + 0.03, black)
@@ -371,8 +377,8 @@ S = HALL['screen']
 box(S['x'] - S['wide'] / 2 - 0.06, YF - 0.13, S['z'] - S['high'] / 2 - 0.06, S['x'] + S['wide'] / 2 + 0.06, YF - 0.05, S['z'] + S['high'] / 2 + 0.06, black)
 box(S['x'] - S['wide'] / 2, YF - 0.14, S['z'] - S['high'] / 2, S['x'] + S['wide'] / 2, YF - 0.13, S['z'] + S['high'] / 2, mat('proj', (0.5, 0.55, 0.62), 0.9, 0, 0.35))
 
-# People standing at the top of the stands, and bags. Nobody stands on the open floor: the site throws this picture
-# onto plain shapes, and somebody in the middle of the floor would be smeared along it.
+# People standing at the top of the stands. Nothing stands on the open floor: the site throws this picture onto plain
+# shapes, and a bag in the middle of the floor would be smeared along it.
 for b in HALL['stands']:
     s = 1 if b['front'] > 0 else -1
     top_y, top_z = b['front'] + s * (b['rows'] * b['deep'] + 0.35), FLOOR + 0.24 + (b['rows'] - 1) * b['rise']
@@ -384,14 +390,8 @@ for b in HALL['stands']:
             c.scale.x = R.choice((-1, 1))
             if R.random() < 0.4:
                 humans.team(c, R.choice([q[3] for q in TEAMS]))
+            crowd.append((c, 'stand', ('top', s)))
         x += R.uniform(0.48, 1.0)
-for _ in range(6):        # keeps the bags where they were
-    if (R.choice(stand), R.random()) and False:
-        pass
-for k in range(26):
-    x, y = R.uniform(-9, 9), R.choice((-5.15, 6.75)) + R.uniform(-0.1, 0.1)
-    box(x, y, FLOOR, x + R.uniform(0.25, 0.42), y + 0.22, FLOOR + R.uniform(0.18, 0.42), R.choice([black, riser, pad, frame]), 0.06)
-
 # The people by the field. They are models on the site, so the picture has only their shadows and reflections.
 crew = []
 for name, x, z, lx, lz in HALL['cast']:
@@ -425,6 +425,98 @@ for a in ((-1.83, -1.83, 1.83, -1.82), (-1.83, 1.82, 1.83, 1.83), (-1.83, -1.83,
     f.append(box(a[0], a[1], 0, a[2], a[3], 0.29, clear))
 for o in f:
     o.visible_camera = False
+
+# The crowd is not in the picture either: the site puts a cut-out of each person at their own seat.
+for c, kind, group in crowd:
+    c.visible_camera = False
+
+
+def draw_crowd():
+    cols, rows, cw, ch, up = 12, 8, 160, 208, 2
+    high = {'sit': 1.46, 'stand': 2.0}
+    groups = {}
+    for i, (c, kind, group) in enumerate(crowd):
+        groups.setdefault((kind, group), []).append(i)
+    total, room = len(crowd), cols * rows
+    share = {g: max(2, int(len(m) / total * (room - 2 * len(groups))) + 1) for g, m in groups.items()}
+    while sum(share.values()) > room:
+        share[max(share, key=share.get)] -= 1
+    while sum(share.values()) < room:
+        g = max(groups, key=lambda q: len(groups[q]) / share[q])
+        share[g] += 1
+    pick, cell_of, last = random.Random(5), {}, None
+    cells = []
+    for g, members in groups.items():
+        n = min(share[g], len(members))
+        chosen = [members[int((k + 0.5) * len(members) / n)] for k in range(n)]
+        base = len(cells)
+        cells += chosen
+        for i in members:
+            k = chosen.index(i) if i in chosen else pick.choice([q for q in range(n) if q != last] or [0])
+            cell_of[i], last = (base + k, 0 if i in chosen else pick.choice((0, 1))), k
+    bpy.context.view_layer.update()
+    seats = []
+    for i, (c, kind, group) in enumerate(crowd):
+        b = [c.matrix_world @ Vector(v) for v in c.bound_box]
+        lo = min(v.z for v in b)
+        x, y = c.matrix_world.translation.x, sum(v.y for v in b) / 8
+        seats.append([round(x, 2), round(-y, 2), round(lo - 0.02, 2), *cell_of[i], round(high[kind] * c.scale.y, 2)])
+    seats.sort(key=lambda q: -max(abs(q[1]) / 6, abs(q[0]) / 12))
+    note = 'Made by art/scenes/gym.py --crowd. Everybody who watches: x, z and the height of their feet in metres, which cut-out in public/3d/crowd.webp, if it is turned round, and how high the cut-out is.'
+    with open(path('content/arena/crowd.json'), 'w') as f:
+        f.write('{\n"note": ' + json.dumps(note) + f',\n"cols": {cols}, "rows": {rows}, "wide": {round(cw / ch, 4)},\n"seats": ' + json.dumps(seats, separators=(',', ':')) + '\n}\n')
+    print(len(seats), 'people', len(cells), 'cut-outs', flush=True)
+    if '--seats' in sys.argv:
+        return
+    for o in sc.objects:
+        o.visible_camera = False
+    sc.render.film_transparent = True
+    sc.render.use_persistent_data = True
+    sc.render.resolution_x, sc.render.resolution_y = cw * up, ch * up
+    sc.cycles.samples = 24 if DRAFT else 96
+    cam.type, cam.sensor_fit = 'PERSP', 'VERTICAL'
+    sheet = np.zeros((rows * ch, cols * cw, 4), np.float32)
+    shot = path('art/renders/crowd-cell.exr')
+    for k, i in enumerate(cells):
+        c, kind, group = crowd[i]
+        c.visible_camera = True
+        b = [c.matrix_world @ Vector(v) for v in c.bound_box]
+        h = high[kind] * c.scale.y
+        at = Vector((c.matrix_world.translation.x, sum(v.y for v in b) / 8, min(v.z for v in b) - 0.02 + h / 2))
+        co.location = (at.x * 0.45, 0, HALL['eye'])
+        away = at - co.location
+        co.rotation_euler = away.to_track_quat('-Z', 'Y').to_euler()
+        cam.angle_y = 2 * math.atan(h / 2 / away.length)
+        sc.render.filepath = shot
+        bpy.ops.render.render(write_still=True)
+        c.visible_camera = False
+        im = bpy.data.images.load(shot, check_existing=False)
+        a = np.empty(len(im.pixels), np.float32)
+        im.pixels.foreach_get(a)
+        bpy.data.images.remove(im)
+        a = a.reshape(ch, up, cw, up, 4).mean((1, 3))
+        solid = a[..., 3:] > 0.004
+        a[..., :3] = np.where(solid, a[..., :3] / np.maximum(a[..., 3:], 0.004), 0)
+        # The colour goes on a little past the edge, or a dark line shows round everybody.
+        full = a[..., 3] > 0.5
+        rgb = a[..., :3] * full[..., None]
+        for _ in range(14):
+            grown, weight = np.zeros_like(rgb), np.zeros(full.shape, np.float32)
+            for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+                grown += np.roll(rgb * full[..., None], (dy, dx), (0, 1))
+                weight += np.roll(full, (dy, dx), (0, 1))
+            new = ~full & (weight > 0)
+            rgb[new] = grown[new] / weight[new][:, None]
+            full = full | new
+        rgb[~full] = rgb[full].mean(0)
+        a[..., :3] = rgb
+        a[:2, :, 3] = a[-2:, :, 3] = 0
+        a[:, :2, 3] = a[:, -2:, 3] = 0
+        r, q = k // cols, k % cols
+        sheet[(rows - 1 - r) * ch:(rows - r) * ch, q * cw:(q + 1) * cw] = a
+        print('cut', k, flush=True)
+    out(sheet, 'crowd', 80, True)
+
 
 def bake_crew():
     """public/3d/crew.glb and crew.webp: light models of the people by the field, with the light of the hall
@@ -577,17 +669,20 @@ import numpy as np
 
 
 # The picture keeps linear light in a square root, so the site can light it and tone it like everything else.
-def out(a, name, q):
+def out(a, name, q, see_through=False):
     h, ww = a.shape[:2]
-    i = bpy.data.images.new(name, ww, h, alpha=False)
+    i = bpy.data.images.new(name, ww, h, alpha=see_through)
     i.colorspace_settings.name = 'Non-Color'
     b = np.ones((h, ww, 4), dtype=np.float32)
     b[..., :3] = np.sqrt(np.clip(a[..., :3] / HALL['white'], 0, 1))
+    if see_through:
+        b[..., 3] = np.clip(a[..., 3], 0, 1)
+        i.alpha_mode = 'CHANNEL_PACKED'
     i.pixels.foreach_set(b.ravel())
     p = path(f'art/renders/{name}.png')
     i.file_format, i.filepath_raw = 'PNG', p
     i.save()
-    subprocess.run(['cwebp', '-quiet', '-q', str(q), '-m', '6', '-sharp_yuv', p, '-o', path(f'public/3d/{name}.webp')], check=True)
+    subprocess.run(['cwebp', '-quiet', '-q', str(q), '-m', '6', '-sharp_yuv', *(['-exact'] if see_through else []), p, '-o', path(f'public/3d/{name}.webp')], check=True)
     print(name, ww, os.path.getsize(path(f'public/3d/{name}.webp')) // 1024, 'KB')
 
 
@@ -617,6 +712,9 @@ sc.render.resolution_x, sc.render.resolution_y = w, w // 2
 sc.render.image_settings.file_format = 'OPEN_EXR'
 sc.render.image_settings.color_depth = '16'
 raw = path('art/renders/gym.exr')
+if CROWD:
+    draw_crowd()
+    sys.exit()
 
 
 def pixels(f):
@@ -654,12 +752,14 @@ img.pixels.foreach_get(px)
 px = px.reshape(w // 2, w, 4)
 print('light: middle', np.percentile(px[..., :3], [5, 25, 50, 75, 95, 99.5]).round(3))
 # What shiny things reflect: small, with the lamps as bright as they are.
+# A patch leaves it alone: it holds the crowd, who are not in the picture.
 k = w // 512
 low = px.reshape(256, k, 512, k, 4).mean((1, 3))
 env = bpy.data.images.new('env', 512, 256, float_buffer=True, alpha=False)
 low[..., 3] = 1
 env.pixels.foreach_set(low.ravel())
 env.file_format, env.filepath_raw = 'HDR', path('public/3d/gym.hdr')
-env.save()
+if '--patch' not in sys.argv:
+    env.save()
 out(px, 'gym', 72)
 out(px.reshape(w // 4, 2, w // 2, 2, 4).mean((1, 3)), 'gym-small', 70)

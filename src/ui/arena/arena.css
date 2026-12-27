@@ -113,7 +113,7 @@ body[data-route='drive'] :is(.site-header, .site-footer) { display: none; }
 .sheet-foot { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: var(--s-2); padding: var(--s-3) 0 var(--s-4); border-top: 1px solid var(--sky-line); background: var(--sky); }
 .sheet-foot .btn-go { min-height: 54px; padding-inline: var(--s-6); font-size: var(--t-4); }
 .tabs { display: flex; flex-wrap: wrap; gap: 2px; margin-inline-start: auto; }
-.settings .tabs { margin: 0; }
+.arena-settings .tabs { margin: 0; }
 .tabs button { min-height: var(--tap); padding: 0 var(--s-4); border: 0; border-bottom: 3px solid transparent; background: none; color: var(--sky-ink-2); font: inherit; font-weight: 650; cursor: pointer; }
 .tabs button:is([aria-current], [aria-pressed='true']) { border-color: var(--flare); color: var(--sky-ink); }
 .tabs button:hover { color: var(--sky-ink); }
@@ -291,7 +291,7 @@ body[data-route='drive'] :is(.site-header, .site-footer) { display: none; }
 .arena-card::backdrop { background: color-mix(in srgb, var(--sky) 55%, transparent); }
 .arena-card > * + * { margin-top: var(--s-4); }
 .arena-card > h2 { font-size: var(--t-5); }
-.settings, .settings-body { display: grid; gap: var(--s-4); }
+.arena-settings, .settings-body { display: grid; gap: var(--s-4); }
 .keys { display: grid; grid-template-columns: 1fr 1fr; gap: 2px var(--s-5); margin: var(--s-2) 0 0; }
 .keys div { display: grid; grid-template-columns: 5.4rem 1fr; gap: var(--s-2); }
 .keys dt { font-weight: 700; }

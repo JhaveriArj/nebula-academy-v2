@@ -136,7 +136,7 @@ export function createLab(c: Ctx): Lab {
   }
   function showError(e: FriendlyError): void {
     code?.error(e.line);
-    tell(el('p', { class: 'lab-error', text: e.line ? `Line ${e.line}. ${e.headline}` : e.headline }), e.fix ? el('p', { text: e.fix }) : null, el('details', {}, el('summary', { text: 'Show the real error' }), el('pre', { text: e.raw })));
+    tell(el('p', { class: 'lab-error', text: e.line && !e.headline.startsWith('Line ') ? `Line ${e.line}. ${e.headline}` : e.headline }), e.fix ? el('p', { text: e.fix }) : null, el('details', {}, el('summary', { text: 'Show the real error' }), el('pre', { text: e.raw })));
   }
 
   /* ---------------------------------------------------------------- the robot */
@@ -168,6 +168,7 @@ export function createLab(c: Ctx): Lab {
     if (!running) { run(); if (!running) return; }
     editing = false;
     c.stage.step(c.stage.game.ready > 0 ? 160 : 1);
+    say('One step is one fiftieth of a second. The orange line is where your code is.');
     dress();
   }
   function dress(): void { stopButton.disabled = !running; resetButton.disabled = false; }

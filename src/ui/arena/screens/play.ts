@@ -97,7 +97,7 @@ function arcade(c: Ctx, head: HTMLElement): void {
   if (!FAST.includes(robotNow(true).make)) setRobot(STOCK.steady, true);
   const go = (two: boolean) => { bout = { red: 0, blue: 0, n: 1 }; fight(c, two); }, again = () => play(c);
   const picks = el('div', { class: 'pick-pair' }, robotPick('Your robot', false, again, FAST), robotPick('The other robot', true, again, FAST));
-  const sheet = c.sheet('side', 'Arcade', head, battleIntro(el('div', {}, picks, choice<Level>('The computer', words.levels as { id: Level; name: string }[], () => arenaSaved().level as Level, (level) => saveArena({ level })))),
+  const sheet = c.sheet('side', 'Arcade', head, battleIntro(el('div', { class: 'settings-body' }, picks, choice<Level>('The computer', words.levels as { id: Level; name: string }[], () => arenaSaved().level as Level, (level) => saveArena({ level })))),
     el('div', { class: 'sheet-foot' }, button('Play against the computer', () => go(false), true), button('Two players', () => go(true))));
   sheet.classList.add('has-foot');
 }

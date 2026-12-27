@@ -15,7 +15,7 @@ type Tab = 'view' | 'keys' | 'pad';
 let tab: Tab = 'view';
 
 export function settingsBody(stage: Stage): HTMLElement {
-  const box = el('div', { class: 'settings' }), body = el('div', { class: 'settings-body' });
+  const box = el('div', { class: 'arena-settings' }), body = el('div', { class: 'settings-body' });
   const set = (change: Parameters<typeof saveArena>[0]) => { saveArena(change); stage.settings(); };
   const tabs = () => el('div', { class: 'tabs', role: 'group', 'aria-label': 'Settings' }, ...([['view', 'Picture and sound'], ['keys', 'Keyboard'], ['pad', 'Controller']] as const).map(([id, name]) => el('button', { type: 'button', text: name, 'aria-pressed': String(tab === id), onclick: () => { tab = id; paint(); box.querySelector<HTMLElement>(`[aria-pressed='true']`)?.focus(); } })));
   let stop = () => { /* Nothing is waiting. */ };

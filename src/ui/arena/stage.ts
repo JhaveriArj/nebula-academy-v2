@@ -327,7 +327,7 @@ export async function createStage(on: {
     if (r.id === 'first') return fill(r.waiting && !r.over ? words.letGo[kind === 'keys' ? 'keys' : 'sticks'] : words.steps[r.passed] ?? '');
     const official = arena.referee.rules === 'official', next = words.next as Record<string, string>, drill = words.drills.find((d) => d.id === r.id);
     if (r.id === 'pin') return next[r.pinStep]!;
-    if (r.id === 'send') return fill(next[me.held.length < 4 && arena.referee.unlocked(me.who) && !arena.referee.sent.red ? 'send' : arena.referee.sent.red ? 'nectar' : todo]!);
+    if (r.id === 'send') return fill(next[arena.referee.sent.red && me.held.length >= 4 ? 'full' : me.held.length < 4 && arena.referee.unlocked(me.who) && !arena.referee.sent.red ? 'send' : arena.referee.sent.red ? 'parcel' : todo]!);
     if (r.id === 'plant' || (r.id === 'endgame' && official && ['nectar', 'toFlower', 'lift', 'forward', 'drop', 'send'].includes(todo))) return fill(next[todo === 'collect' ? 'nectar' : todo]!);
     // Out of balls, or on the wrong side: that comes before what the drill is about.
     if (['cycle', 'spots', 'moving', 'defense', 'twice'].includes(r.id) && (todo === 'side' || todo === 'collect')) return fill(next[todo]!);

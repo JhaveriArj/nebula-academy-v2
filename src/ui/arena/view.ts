@@ -269,7 +269,7 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
   let split = false, kick = 0, spin = 0;
   /** The free camera: how far round, how high, how far away, and what it looks at. */
   const loose = { round: 0.7, high: 0.42, far: 3.4 };
-  const looks = () => rigs.slice(0, split ? 2 : 1).map((r, i) => ({ camera: r.camera, x: split ? i / 2 : 0, w: split ? 0.5 : 1, before: () => { seen.uRobot.value.copy(r.robot); seen.uFade.value = r.fade; hidden.value = r.wide; } }));
+  const looks = () => rigs.slice(0, split ? 2 : 1).map((r, i) => ({ camera: r.camera, x: split ? i / 2 : 0, w: split ? 0.5 : 1, before: () => { const own = places[r.person]; if (hall) hall.clear(r.camera.position, own && r.name !== 'show' ? own : undefined); seen.uRobot.value.copy(r.robot); seen.uFade.value = r.fade; hidden.value = r.wide; } }));
   const painter = createPainter(renderer, world, camera, onGiveUp, { strength: 0.03, radius: 0.2, above: 1.6, lines: 300, dots: 4_200_000, light: true, film: true, depth: true, most: 16, shadowsLast: true, looks });
   let rigSize = { w: 1, h: 1 };
   if (new URLSearchParams(location.search).has('watch')) Object.assign(globalThis, { nebulaView: { renderer, world, camera, painter, THREE } });
@@ -503,7 +503,6 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
       battle.show(b, at, bodies, time, calm);
       kick *= Math.exp(-dt * 7);
       for (const r of split ? rigs : [rigs[0]]) aimCamera(r, at, extras.look, dt);
-      hall.clear(camera.position);
       hall.tick(calm ? 0 : time);
       // The lens is set on the field, so the stands behind it are a little soft.
       const rig = rigs[0], [soft, focus] = FOCUS[rig.name] ?? [0.0026, 4.4];
@@ -530,7 +529,7 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
     above(n, person = 0) {
       const p = places[n], cam = rigs[person].camera;
       if (!p) return null;
-      p3.set(p.x, 0.56, p.z);
+      p3.set(p.x, 0.42, p.z);
       const far = p3.distanceTo(cam.position);
       p3.project(cam);
       return p3.z > 1 || Math.abs(p3.x) > 1.02 || Math.abs(p3.y) > 1.02 ? null : { x: (split ? person / 2 : 0) + ((p3.x + 1) / 2) * (split ? 0.5 : 1), y: (1 - p3.y) / 2, far };

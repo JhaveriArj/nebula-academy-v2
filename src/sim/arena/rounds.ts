@@ -322,6 +322,11 @@ export class Round {
   progress(): Progress { return { done: Math.min(this.passed, this.of), of: this.of, over: this.over }; }
 
   /** What to draw on the floor for this round. */
+  /** Where the NECTAR is that was sent in, until it is picked up. */
+  private parcel(a: Arena): Spot | null {
+    const b = this.sentIn === null ? null : a.balls[this.sentIn]!;
+    return b?.at === 'free' && !this.over ? { x: b.p.x, z: b.p.z } : null;
+  }
   marks(a: Arena): Marks {
     const n = this.passed, stop = stopAt(a, this.id, n), me = a.me;
     if (this.parking) {
@@ -331,7 +336,7 @@ export class Round {
     return {
       gates: (GATES[this.id] ?? []).map((g, i) => ({ ...g, state: i < n ? 'done' : i === n ? 'next' : 'later' })),
       ring: stop ? { ...stop, on: Math.hypot(stop.x - a.me.x, stop.z - a.me.z) < (this.id === 'first' ? FIRST_R : STOP_R) } : null,
-      post: this.id === 'first' && n === 1 ? { x: LINE[1]![0], z: LINE[1]![1] } : this.id === 'lights' ? FACES[n] ?? null : this.id === 'flower' && a.me.held.length < 4 ? nearFlower(a) : this.id === 'plant' ? (plantAt(a) ?? null) : null,
+      post: this.id === 'send' ? this.parcel(a) : this.id === 'first' && n === 1 ? { x: LINE[1]![0], z: LINE[1]![1] } : this.id === 'lights' ? FACES[n] ?? null : this.id === 'flower' && a.me.held.length < 4 ? nearFlower(a) : this.id === 'plant' ? (plantAt(a) ?? null) : null,
     };
   }
 }

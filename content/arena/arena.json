@@ -382,6 +382,8 @@
     "park": "Park for 5 points. Drive to the raised side",
     "parked": "Parked. Stay here",
     "nectar": "Pick up the red NECTAR",
+    "parcel": "Pick up the NECTAR by the tall cone",
+    "full": "4 balls is the most you can hold. Press {let} to let one go",
     "toFlower": "Take the NECTAR to a FLOWER",
     "lift": "Hold {arm} to lift the arm",
     "forward": "Keep holding {arm}. Drive straight into the FLOWER",

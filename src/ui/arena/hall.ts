@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+import CROWD from '../../../content/arena/crowd.json';
 import HALL from '../../../content/arena/hall.json';
 import { model } from '../three/base';
 import { loadPicture } from '../three/materials';
@@ -7,8 +8,8 @@ import { loadPicture } from '../three/materials';
 /* The school gym round the field. art/scenes/gym.py draws it once, as one picture of everything seen from the
    middle of the field at eye level, with real light. Here that picture is thrown back onto plain shapes: the
    floor, the walls, the roof and the slopes of the stands. So near things pass in front of far ones as the
-   camera moves, and it costs next to nothing to draw. People beside the field are models. Metres, with z toward
-   the audience. */
+   camera moves, and it costs next to nothing to draw. Everybody who watches is a cut-out at their own seat that
+   turns to the camera, and people beside the field are models. Metres, with z toward the audience. */
 
 export interface ScreenFacts { red: number; blue: number; clock: string; title: string; note: string }
 export interface Hall {
@@ -19,8 +20,8 @@ export interface Hall {
   cheer(amount: number): void;
   board(f: ScreenFacts): void;
   tick(seconds: number): void;
-  /** Hides anybody this close to the camera, so nobody stands in front of your eyes. */
-  clear(eye: THREE.Vector3): void;
+  /** Hides anybody this close to the camera, or between it and the robot, so nobody stands in front of your eyes. */
+  clear(eye: THREE.Vector3, robot?: { x: number; z: number }): void;
 }
 
 const { floor: FLOOR, halfWidth: W, near: NEAR, far: FAR, roof: ROOF, eye: EYE, white: WHITE, stands, screen, cast } = HALL;
@@ -30,13 +31,11 @@ const GAIN = 0.78;
 const FACES = 1.25;
 
 const vertexShader = /* glsl */ `
-  varying vec3 vAt; varying float vSit;
-  attribute float sit;
-  void main() { vec4 w = modelMatrix * vec4(position, 1.0); vAt = w.xyz; vSit = sit; gl_Position = projectionMatrix * viewMatrix * w; }`;
+  varying vec3 vAt;
+  void main() { vec4 w = modelMatrix * vec4(position, 1.0); vAt = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
 const fragmentShader = /* glsl */ `
-  uniform sampler2D uHall; uniform float uTime, uCheer, uGain; uniform vec3 uGone[${cast.length}];
-  varying vec3 vAt; varying float vSit;
-  float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
+  uniform sampler2D uHall; uniform float uGain; uniform vec3 uGone[${cast.length}];
+  varying vec3 vAt;
   vec3 seen(vec3 at) {
     vec3 d = normalize(at - vec3(0.0, ${EYE.toFixed(3)}, 0.0));
     float u = atan(d.x, -d.z) / 6.2831853 + 0.5;
@@ -46,13 +45,6 @@ const fragmentShader = /* glsl */ `
   }
   void main() {
     vec3 at = vAt;
-    if (vSit > 0.5) {
-      // Each seat moves a little by itself, and a lot more when something happens.
-      vec2 seat = floor(vec2(at.x / 0.52, at.y / 0.27));
-      float r = hash(seat), beat = sin(uTime * (5.0 + r * 4.0) + r * 40.0), idle = sin(uTime * (0.4 + r * 0.5) + r * 60.0);
-      at.x += idle * 0.012 + beat * 0.012 * uCheer;
-      at.y -= abs(beat) * 0.075 * uCheer * step(0.25, r);
-    }
     vec3 c = seen(at);
     // Where somebody is hidden from a camera that is too near, the marks of their shoes go too: the boards beside them are drawn there.
     float gone = 0.0, away = 0.0;
@@ -65,20 +57,19 @@ const fragmentShader = /* glsl */ `
   }`;
 
 /** A flat sheet through four corners, in small squares so nothing bends. */
-function sheet(corners: readonly [number, number, number][], nu: number, nv: number, sit = false): THREE.BufferGeometry {
+function sheet(corners: readonly [number, number, number][], nu: number, nv: number): THREE.BufferGeometry {
   const [a, b, c, d] = corners.map((p) => new THREE.Vector3(...p)) as [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3];
   const at: number[] = [], index: number[] = [], p = new THREE.Vector3(), q = new THREE.Vector3();
   for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { p.lerpVectors(a, b, i / nu); q.lerpVectors(d, c, i / nu); p.lerp(q, j / nv); at.push(p.x, p.y, p.z); }
   for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const k = j * (nu + 1) + i; index.push(k, k + 1, k + nu + 2, k, k + nu + 2, k + nu + 1); }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
-  g.setAttribute('sit', new THREE.Float32BufferAttribute(new Array(at.length / 3).fill(sit ? 1 : 0), 1));
   g.setIndex(index);
   return g;
 }
 
 export async function makeHall(renderer: THREE.WebGLRenderer, big: boolean): Promise<Hall> {
-  const [picture, sky, crew, skin] = await Promise.all([loadPicture(big ? 'gym' : 'gym-small'), new HDRLoader().loadAsync(`${import.meta.env.BASE_URL}3d/gym.hdr`), model('crew'), loadPicture('crew', false)]);
+  const [picture, sky, crew, skin, cuts] = await Promise.all([loadPicture(big ? 'gym' : 'gym-small'), new HDRLoader().loadAsync(`${import.meta.env.BASE_URL}3d/gym.hdr`), model('crew'), loadPicture('crew', false), loadPicture('crowd')]);
   picture.colorSpace = THREE.NoColorSpace;
   picture.wrapS = THREE.RepeatWrapping;
   picture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
@@ -89,7 +80,7 @@ export async function makeHall(renderer: THREE.WebGLRenderer, big: boolean): Pro
 
   const group = new THREE.Group();
   const time = { value: 0 }, cheer = { value: 0 }, gone = { value: cast.map(([, x, z]) => new THREE.Vector3(x as number, z as number, 0)) };
-  const paint = new THREE.ShaderMaterial({ uniforms: { uHall: { value: picture }, uTime: time, uCheer: cheer, uGain: { value: GAIN }, uGone: gone }, vertexShader, fragmentShader, side: THREE.DoubleSide });
+  const paint = new THREE.ShaderMaterial({ uniforms: { uHall: { value: picture }, uGain: { value: GAIN }, uGone: gone }, vertexShader, fragmentShader, side: THREE.DoubleSide });
   const put = (g: THREE.BufferGeometry) => { const m = new THREE.Mesh(g, paint); m.matrixAutoUpdate = false; group.add(m); };
   const zN = -NEAR, zF = -FAR;
   put(sheet([[-W, FLOOR, zN], [W, FLOOR, zN], [W, FLOOR, zF], [-W, FLOOR, zF]], 8, 8));
@@ -98,21 +89,74 @@ export async function makeHall(renderer: THREE.WebGLRenderer, big: boolean): Pro
   put(sheet([[W, FLOOR, zN], [-W, FLOOR, zN], [-W, ROOF, zN], [W, ROOF, zN]], 4, 2));
   for (const s of [-1, 1]) put(sheet([[s * W, FLOOR, -s * zN], [s * W, FLOOR, -s * zF], [s * W, ROOF, -s * zF], [s * W, ROOF, -s * zN]].map((p) => p as [number, number, number]), 4, 2));
   for (const s of stands) {
-    const out = Math.sign(s.front), z0 = -s.front, back = s.rows * s.deep;
-    // Steps, as in the real thing: each row of people is upright, up to the tops of their heads, and the next row is behind it.
-    const row = (z: number, y0: number, y1: number) => put(sheet([[s.x0, y0, z], [s.x1, y0, z], [s.x1, y1, z], [s.x0, y1, z]], 24, 2, true));
-    let y = FLOOR, z = z0 - out * 0.1;
+    // The steps as they are built: a board for the feet, a front, a bench, and the next row.
+    const out = Math.sign(s.front), line: [number, number][] = [[0, FLOOR]];
     for (let i = 0; i < s.rows; i++) {
-      const head = FLOOR + 1.24 + i * s.rise, next = i === s.rows - 1 ? z0 - out * (back + 0.35) : z0 - out * ((i + 1) * s.deep + 0.32);
-      row(z, y, head);
-      put(sheet([[s.x0, head, z], [s.x1, head, z], [s.x1, head, next], [s.x0, head, next]], 24, 1, true));
-      y = head; z = next;
+      const d = i * s.deep, y = FLOOR + 0.24 + i * s.rise;
+      line.push([d, y - 0.01], [d + 0.3, y - 0.01], [d + 0.3, y + 0.215], [d + s.deep, y + 0.215]);
     }
-    // Those who stand at the top.
-    row(z, y, FLOOR + 2.15 + (s.rows - 1) * s.rise);
+    const back = s.rows * s.deep, top = FLOOR + 0.24 + (s.rows - 1) * s.rise;
+    line.push([back, top], [back + 0.8, top]);
+    for (const x of [s.x0, s.x1]) for (let i = 0; i < s.rows; i++) { const z0 = -s.front - out * i * s.deep, y = FLOOR + 0.24 + i * s.rise; put(sheet([[x, FLOOR, z0], [x, FLOOR, z0 - out * s.deep], [x, y, z0 - out * s.deep], [x, y, z0]], 2, 2)); }
+    for (let i = 1; i < line.length; i++) {
+      const [d0, y0] = line[i - 1]!, [d1, y1] = line[i]!, z = (d: number) => -s.front - out * d;
+      put(sheet([[s.x0, y0, z(d0)], [s.x1, y0, z(d0)], [s.x1, y1, z(d1)], [s.x0, y1, z(d1)]], 12, 1));
+    }
   }
   // The black curtains at both ends, with the teams who wait in front of them.
   for (const side of [-1, 1]) { const x = side * (W - 2.1); put(sheet([[x, FLOOR, 4.3], [x, FLOOR, -1.7], [x, FLOOR + 2.44, -1.7], [x, FLOOR + 2.44, 4.3]], 6, 2)); }
+
+  /* Everybody who watches, in one drawing. */
+  cuts.colorSpace = THREE.NoColorSpace;
+  cuts.anisotropy = 4;
+  const card = new THREE.InstancedBufferGeometry();
+  card.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3));
+  card.setIndex([0, 1, 2, 0, 2, 3]);
+  const seat = new THREE.InstancedBufferAttribute(new Float32Array(CROWD.seats.length * 4), 4), cut = new THREE.InstancedBufferAttribute(new Float32Array(CROWD.seats.length * 4), 4);
+  card.setAttribute('seat', seat);
+  card.setAttribute('cut', cut);
+  const seats = CROWD.seats.map(([x, z, y, cell, turned, high], i) => ({ far: 0, x: x!, z: z!, seat: [x!, y!, z!, high!], cut: [cell! % CROWD.cols, CROWD.rows - 1 - Math.floor(cell! / CROWD.cols), turned!, (i * 0.618) % 1] }));
+  const from = new THREE.Vector3(1e9, 0, 0);
+  /** The furthest are drawn first, so nearer ones cover them with a soft edge. */
+  const seatThem = (eye: THREE.Vector3) => {
+    if (from.distanceToSquared(eye) < 0.1) return;
+    from.copy(eye);
+    for (const s of seats) s.far = (s.x - eye.x) ** 2 + (s.z - eye.z) ** 2;
+    seats.sort((a, b) => b.far - a.far);
+    seats.forEach((s, i) => { seat.array.set(s.seat, i * 4); cut.array.set(s.cut, i * 4); });
+    seat.needsUpdate = cut.needsUpdate = true;
+  };
+  card.instanceCount = CROWD.seats.length;
+  const watchers = new THREE.Mesh(card, new THREE.ShaderMaterial({
+    transparent: true, uniforms: { uCuts: { value: cuts }, uTime: time, uCheer: cheer, uGain: { value: GAIN * 1.2 } },
+    vertexShader: /* glsl */ `
+      attribute vec4 seat, cut; uniform float uTime, uCheer; varying vec2 vUv;
+      void main() {
+        // Each one moves a little by themselves, and a lot more when something happens.
+        float r = cut.w, idle = sin(uTime * (0.4 + r * 0.5) + r * 60.0), beat = abs(sin(uTime * (4.0 + r * 3.0) + r * 40.0));
+        vec2 away = normalize(cameraPosition.xz - seat.xz);
+        float across = position.x * seat.w * ${CROWD.wide} + position.y * position.y * idle * 0.02;
+        float up = position.y * seat.w * (1.0 + idle * 0.003) + beat * 0.11 * uCheer * step(0.3, r) * position.y;
+        vec3 at = vec3(seat.x + away.y * across, seat.y + up, seat.z - away.x * across);
+        vUv = (cut.xy + vec2(cut.z > 0.5 ? 0.5 - position.x : 0.5 + position.x, position.y)) / vec2(${CROWD.cols}.0, ${CROWD.rows}.0);
+        gl_Position = projectionMatrix * viewMatrix * vec4(at, 1.0);
+        // A flat cut-out has no knees, so its feet would sink into the step in front. It counts as a little nearer than it is.
+        vec4 nearer = projectionMatrix * viewMatrix * vec4(at + normalize(cameraPosition - at) * 0.42, 1.0);
+        gl_Position.z = nearer.z / nearer.w * gl_Position.w;
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform sampler2D uCuts; uniform float uGain; varying vec2 vUv;
+      void main() {
+        vec4 c = texture2D(uCuts, vUv);
+        if (c.a < 0.04) discard;
+        gl_FragColor = vec4(c.rgb * c.rgb * ${WHITE.toFixed(1)} * uGain, smoothstep(0.1, 0.75, c.a));
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  }));
+  watchers.frustumCulled = false;
+  watchers.renderOrder = -1;
+  group.add(watchers);
 
   /* The screen on the far wall shows the real score. */
   const c = document.createElement('canvas');
@@ -174,6 +218,14 @@ export async function makeHall(renderer: THREE.WebGLRenderer, big: boolean): Pro
       cheer.value = loud;
       for (const p of people) { p.root.rotation.z = Math.sin(s * 0.7 + p.bob) * 0.004; p.root.rotation.x = Math.sin(s * 0.45 + p.bob * 2) * 0.005; }
     },
-    clear(eye) { people.forEach((p, i) => { p.root.visible = eye.y < 4 && Math.hypot(p.at.x - eye.x, p.at.z - eye.z) > 2.45; gone.value[i]!.z = p.root.visible ? 0 : 1; }); },
+    clear(eye, robot) {
+      seatThem(eye);
+      people.forEach((p, i) => {
+        const dx = p.at.x - eye.x, dz = p.at.z - eye.z, rx = robot ? robot.x - eye.x : 0, rz = robot ? robot.z - eye.z : 0, far = rx * rx + rz * rz;
+        const k = far ? (dx * rx + dz * rz) / far : -1, inTheWay = k > 0 && k < 1 && Math.hypot(dx - rx * k, dz - rz * k) < 0.55;
+        p.root.visible = eye.y < 4 && Math.hypot(dx, dz) > 2.45 && !inTheWay;
+        gone.value[i]!.z = p.root.visible ? 0 : 1;
+      });
+    },
   };
 }

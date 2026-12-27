@@ -32,7 +32,7 @@ export function garage(c: Ctx): void {
     const key = JSON.stringify(spec);
     if (key === shown) return;
     shown = key;
-    c.stage.begin({ mode: 'garage', id: 'free', picks: { make: spec.make, make2: 'quick', level: 'easy', spec }, change: { start: { x: -1.05, z: 0.75, heading: 0.5 }, loose: [], preload: 0 }, drive: '', help: false, slide: false, seed: 1 });
+    c.stage.begin({ mode: 'garage', id: 'free', picks: { make: spec.make, make2: 'quick', level: 'easy', spec }, change: { start: { x: -1.15, z: 1.22, heading: 0.5 }, loose: [], preload: 0 }, drive: '', help: false, slide: false, seed: 1 });
   }
   function paint(): void {
     const spec = robotNow(), stock = STOCK[spec.make], now = statsOf(buildOf(spec)), was = statsOf(buildOf(stock)), w = robotWords(spec.make), changed = (Object.keys(stock) as (keyof Spec)[]).some((k) => spec[k] !== stock[k]), s = arenaSaved();
