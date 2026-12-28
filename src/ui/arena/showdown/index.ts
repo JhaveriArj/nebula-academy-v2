@@ -44,7 +44,7 @@ export function showdown(c: Ctx, net: PartyNet | null = null): void {
   const chairs: Record<Side, Chair | null> = { red: null, blue: null };
   let at: 'join' | 'play' | 'done' = 'join', game = new Showdown({ feel: kept.feel, red: kept.fighter.red, blue: kept.fighter.blue, seed: 1 }), late: Showdown | null = null, past: Past | null = null, behind: [Hands, Hands][] = [];
   let frames = new Frames(), old = new Frames(), a: Shown = frames.shown(game, TICK), b = a, cast = castOf(kept.fighter.red, kept.fighter.blue), acc = 0, pace = 1, freeze = 0, slowFor = 0, paused = false, gone = false, count: number | null = null, teach = 0, spin = 0, wasBack = 0, thudAt = -99;
-  let brains: Partial<Record<Side, Brain>> = {}, soonAt = 9, praised = 0, held = '';
+  let brains: Partial<Record<Side, Brain>> = {}, soonAt = 9, praised = 0, ended = 0, held = '';
   const cantSay: Record<Side, { text: string; left: number }> = { red: { text: '', left: 0 }, blue: { text: '', left: 0 } }, ringWas = { red: false, blue: false };
   const color = { red: `var(${lit('red')})`, blue: `var(${lit('blue')})`, gold: 'var(--showdown-gold)', white: 'var(--sky-ink)' }, white = new THREE.Color(1, 1, 1);
   const calm = () => arenaSaved().calm || matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -226,7 +226,7 @@ export function showdown(c: Ctx, net: PartyNet | null = null): void {
   }
 
   function finish(w: Side): void {
-    at = 'done'; hud.clear(); look.use(game, 'win'); look.own('shared'); sound.play('match'); sound.music('win');
+    at = 'done'; ended = performance.now(); hud.clear(); look.use(game, 'win'); look.own('shared'); sound.play('match'); sound.music('win');
     kept.streak = kept.streak?.side === w ? { side: w, n: kept.streak.n + 1 } : { side: w, n: 1 };
     Object.assign(game.bots[w], { x: -0.9, z: 1.05, vx: 0, vz: 0, spin: 0 }); Object.assign(game.bots[other(w)], { x: 1.5, z: -1.4, vx: 0, vz: 0, spin: 0 });
     past = null; a = b = frames.shown(game, TICK); view.cut(); hud.show('none');
@@ -261,7 +261,9 @@ export function showdown(c: Ctx, net: PartyNet | null = null): void {
   /* ---------------------------------------------------------------- every picture */
   function menus(): void {
     // Holding a button from the match does not press Rematch: only a new press counts.
-    for (const { move } of hands.pressed()) if (hud.move(move)) sound.play(move === 'go' ? 'ok' : 'move');
+    // And nothing counts for a moment after the end, so a player still hammering LAUNCH does not choose for everybody.
+    const early = at === 'done' && performance.now() - ended < 1500;
+    for (const { move } of hands.pressed()) if (!early && hud.move(move)) sound.play(move === 'go' ? 'ok' : 'move');
   }
   function frame(now: number, ms: number): void {
     hands.poll();

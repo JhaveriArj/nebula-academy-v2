@@ -246,9 +246,10 @@ export class GuestEnd implements End {
       const far = Math.hypot(was.x - me.x, was.z - me.z);
       this.moved.push(far); if (this.moved.length > 600) this.moved.shift();
       // The picture stays where it was, and what is left of the mistake melts away.
-      this.off = far > 0.9 || !live ? { x: 0, z: 0, heading: 0 } : { x: x - me.x, z: z - me.z, heading: wrap(heading - me.heading) };
+      this.off = !live ? { x: 0, z: 0, heading: 0 } : { x: x - me.x, z: z - me.z, heading: wrap(heading - me.heading) };
     }
-    const melt = Math.exp(-TICK / 0.09);
+    // Quickly, but never more than 3.5 cm in one step. A hit that I hear of late can be a meter off, and must not look like a jump.
+    const melt = Math.max(Math.exp(-TICK / 0.09), 1 - 0.035 / Math.max(0.035, Math.hypot(this.off.x, this.off.z)));
     this.off = { x: this.off.x * melt, z: this.off.z * melt, heading: this.off.heading * melt };
     if (live) Object.assign(game.bots.blue, { x: me.x + this.off.x, z: me.z + this.off.z, vx: me.vx, vz: me.vz, heading: wrap(me.heading + this.off.heading), aim: me.aim, energy: me.energy, dash: me.dash, wind: me.wind });
     if (game.phase !== 'play') said = null;
@@ -266,7 +267,8 @@ export class GuestEnd implements End {
     solid(b, FIELD.robot, feel.wall * (b.dash > 0 ? 1 : 0.4));
     b.was = { launch: h.launch, boost: h.boost, power: h.power };
     const o = m.bots.red, dx = b.x - o.x, dz = b.z - o.z, d = Math.hypot(dx, dz) || 1, need = FIELD.robot * 2;
-    if (d < need && b.dash <= 0) { b.x += (dx / d) * (need - d) * 0.5; b.z += (dz / d) * (need - d) * 0.5; }
+    // Their robot is shown late and can land on mine, so this pushes a little at a time.
+    if (d < need && b.dash <= 0) { const by = Math.min(0.025, (need - d) * 0.5); b.x += (dx / d) * by; b.z += (dz / d) * by; }
     return said;
   }
   frame(): void { /* It speaks in every second step. */ }

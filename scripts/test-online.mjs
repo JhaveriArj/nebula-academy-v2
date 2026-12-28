@@ -136,7 +136,8 @@ async function play(ms, all) {
   if (Math.max(...mine) > 8 || Math.max(...theirs) > 12) problems.push(`${ms} ms: a robot jumped ${Math.max(...mine, ...theirs).toFixed(1)} cm`);
   if (sent.some(([, , t]) => t.some((m) => /class |import |void /.test(m)))) problems.push('some Java was sent');
   // A rematch, and then one leaves.
-  await Promise.all(all.map((p) => press(p.page, 'Rematch')));
+  // (The keys pressed by chance may have chosen it already.)
+  await Promise.all(all.map((p) => press(p.page, 'Rematch').catch((e) => p.page.evaluate(() => globalThis.nebulaOnline.session.play.n === 2).then((again) => { if (!again) throw e; }))));
   await Promise.all(all.map((p) => p.page.waitForFunction(() => globalThis.nebulaOnline.session.playing && globalThis.nebulaOnline.session.play.n === 2, { timeout: 15_000 }))).catch(() => problems.push(`${ms} ms: the rematch did not start`));
   await wait(5000);
   // The friend's connection breaks in the middle of it. Both wait, it comes back by itself, and the match goes on.
