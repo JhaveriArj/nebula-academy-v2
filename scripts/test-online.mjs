@@ -4,28 +4,29 @@
    no robot may jump. Run `npm install` in server/ once, then `npm run test:online`. No account is needed.
 
    node scripts/test-online.mjs 100          one delay, in milliseconds each way
+   node scripts/test-online.mjs live         one match through the real server, as the real site
    node scripts/test-online.mjs 50 full      the whole match. Without it the clock jumps ahead, to leave 30 seconds.
    node scripts/test-online.mjs 50 match     the real 2:30 match in place of the 90 seconds of Arcade */
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import puppeteer from 'puppeteer-core';
 import { build, preview } from 'vite';
 
 const chrome = process.env.CHROME ?? ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium'].find(existsSync);
-const words = process.argv.slice(2), delays = words.filter((w) => /^\d+$/.test(w)).map(Number), kind = words.includes('match') ? 'match' : 'arcade', full = words.includes('full'), film = process.env.FILM;
-if (!delays.length) delays.push(50, 100, 200);
+const words = process.argv.slice(2), delays = words.filter((w) => /^\d+$/.test(w)).map(Number), kind = words.includes('match') ? 'match' : 'arcade', full = words.includes('full'), live = words.includes('live'), film = process.env.FILM;
+if (!delays.length) delays.push(...(live ? [0] : [50, 100, 200]));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), port = 20_000 + Math.floor(Math.random() * 9000), sitePort = port + 10_000;
-process.env.VITE_ONLINE = `ws://localhost:${port}`;
+if (live) process.env.NEBULA_BASE = '/'; else process.env.VITE_ONLINE = `ws://localhost:${port}`;
 const outDir = mkdtempSync(join(tmpdir(), 'nebula-online-'));
 await build({ logLevel: 'error', build: { outDir, emptyOutDir: true } });
-const web = await preview({ logLevel: 'error', build: { outDir }, preview: { port: sitePort, strictPort: true } }), site = web.resolvedUrls.local[0];
-const server = spawn('npx', ['wrangler', 'dev', '--local', '--port', String(port), '--inspector-port', String(port + 20_000), '--persist-to', join(outDir, 'server'), '--var', `SITES:${new URL(site).origin}`], { cwd: 'server', stdio: ['ignore', 'pipe', 'pipe'], detached: true });
+const web = await preview({ logLevel: 'error', build: { outDir }, preview: { port: sitePort, strictPort: true } }), local = web.resolvedUrls.local[0], site = live ? 'https://www.nebula-academy.app/' : local;
+const server = live ? null : spawn('npx', ['wrangler', 'dev', '--local', '--port', String(port), '--inspector-port', String(port + 20_000), '--persist-to', join(outDir, 'server'), '--var', `SITES:${new URL(site).origin}`], { cwd: 'server', stdio: ['ignore', 'pipe', 'pipe'], detached: true });
 let log = '';
-await new Promise((ok, no) => { const hear = (d) => { log += d; if (/Ready on/.test(log)) ok(); }; server.stdout.on('data', hear); server.stderr.on('data', hear); server.on('exit', () => no(new Error(log))); setTimeout(() => no(new Error(`The server did not start.\n${log}`)), 40_000).unref(); });
+if (server) await new Promise((ok, no) => { const hear = (d) => { log += d; if (/Ready on/.test(log)) ok(); }; server.stdout.on('data', hear); server.stderr.on('data', hear); server.on('exit', () => no(new Error(log))); setTimeout(() => no(new Error(`The server did not start.\n${log}`)), 40_000).unref(); });
 
-const problems = [];
+const problems = [], policy = JSON.parse(readFileSync('vercel.json', 'utf8')).headers[0].headers.find((h) => h.key === 'Content-Security-Policy').value;
 async function open(list, name, { ms, lost }, x) {
   const browser = await puppeteer.launch({ handleSIGTERM: true, executablePath: chrome, headless: true, args: ['--use-angle=metal', '--enable-gpu', '--mute-audio', '--window-size=960,600'] });
   const [page] = await browser.pages();
@@ -48,6 +49,15 @@ async function open(list, name, { ms, lost }, x) {
     };
   }, ms, lost);
   list.push({ browser, page, name });
+  if (live) {
+    // Every file comes from this folder's build, with the headers of vercel.json. Only the match itself goes out.
+    await page.setRequestInterception(true);
+    page.on('request', async (q) => {
+      if (!q.url().startsWith(site)) { if (/^(data|blob):/.test(q.url())) void q.continue(); else { problems.push(`${name} asked for ${q.url()}`); void q.abort(); } return; }
+      const a = await fetch(local + q.url().slice(site.length).split('#')[0]);
+      void q.respond({ status: a.status, headers: { 'content-type': a.headers.get('content-type') ?? '', 'content-security-policy': policy }, body: Buffer.from(await a.arrayBuffer()) });
+    });
+  }
   await page.goto(`${site}?watch${x}`);
   await page.waitForSelector('.arena.is-ready', { timeout: 60_000 });
   return list.at(-1);
@@ -86,7 +96,7 @@ async function match(ms) {
   for (const p of all) await p.browser.close();
 }
 async function play(ms, all) {
-  const net = { ms, lost: 0.02 }, host = await open(all, 'host', net, '#/drive/play');
+  const net = { ms, lost: live ? 0 : 0.02 }, host = await open(all, 'host', net, '#/drive/play');
   await press(host.page, 'Online friend'); await press(host.page, 'Make a code');
   await host.page.waitForSelector('.code-places.is-big', { timeout: 10_000 });
   const code = await host.page.$eval('.code-places', (o) => o.textContent), guest = await open(all, 'guest', net, `#/drive/join-${code}`);
@@ -114,7 +124,7 @@ async function play(ms, all) {
   /* How much further a robot moved in one picture than its own speed takes it: that is what a jump is. */
   const extra = (i) => seen.slice(1).flatMap((s, n) => { const o = seen[n]; return s.length < 8 || o.length < 8 || s[0] > 60 ? [] : [Math.max(0, Math.hypot(s[i] - o[i], s[i + 1] - o[i + 1]) - (Math.max(s[i + 2], o[i + 2]) * s[0]) / 1000) * 100]; });
   const mine = extra(1), theirs = extra(4), sent = await Promise.all(all.map((p) => p.page.evaluate(() => [globalThis.sentAll, globalThis.mostSent, globalThis.sentText])));
-  const line = { delay: `${ms} ms each way, 2% lost`, quality, fps: fps.map((f) => Math.round(f)), 'your robot, extra cm': [0.99, 0.999, 1].map((q) => +at(mine, q).toFixed(1)), 'friend, extra cm': [0.99, 0.999, 1].map((q) => +at(theirs, q).toFixed(1)), host: a.score, guest: b.score, wins: [a.wins, b.wins], biggest: sent.map((s) => s[1]) };
+  const line = { delay: live ? 'the real server' : `${ms} ms each way, 2% lost`, quality, fps: fps.map((f) => Math.round(f)), 'your robot, extra cm': [0.99, 0.999, 1].map((q) => +at(mine, q).toFixed(1)), 'friend, extra cm': [0.99, 0.999, 1].map((q) => +at(theirs, q).toFixed(1)), host: a.score, guest: b.score, wins: [a.wins, b.wins], biggest: sent.map((s) => s[1]) };
   console.log(JSON.stringify(line)); if (process.env.SHOW) console.log(a.shown, '\n', b.shown);
   if (a.score.join() !== b.score.join()) problems.push(`${ms} ms: the scores differ, ${a.score} and ${b.score}`);
   if (a.wins.join() !== b.wins.join()) problems.push(`${ms} ms: they do not agree who won`);
@@ -157,7 +167,7 @@ async function limits() {
     for (let i = problems.length; i--;) if (/^limits: (WebSocket connection|Failed to load)/.test(problems[i])) problems.splice(i, 1);
   } finally { await browser.close(); }
 }
-try { for (const ms of delays) await match(ms); await limits(); } catch (e) { problems.push(e.stack); } finally { try { process.kill(-server.pid, 'SIGINT'); await wait(1500); } catch { /* It has stopped by itself. */ } await web.close(); }
+try { for (const ms of delays) await match(ms); if (!live) await limits(); } catch (e) { problems.push(e.stack); } finally { if (server) try { process.kill(-server.pid, 'SIGINT'); await wait(1500); } catch { /* It has stopped by itself. */ } await web.close(); }
 for (const p of [...new Set(problems)]) console.error(`  ✗ ${p}`);
 console.log(problems.length ? 'test:online failed' : 'test:online ok');
 process.exit(problems.length ? 1 : 0);

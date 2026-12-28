@@ -1,6 +1,6 @@
 # Privacy
 
-*Last updated: 27 December 2026*
+*Last updated: 28 December 2026*
 
 ## The short version
 
@@ -40,8 +40,6 @@ The booth page also saves a copy of the site's own files, so it works without Wi
 You can save your progress as a file, copy your code or save an arena video. These go to your own device, and we never receive them. The site does not use your camera or microphone. Arena videos show only the game.
 
 ## Playing with an online friend
-
-*This part is not open yet. This is how it will work.*
 
 Every other part of this site talks to nobody. In the arena, **Online friend** lets two people who know each other play one match from two computers. Nothing connects until you press **Make a code** or **Join**.
 

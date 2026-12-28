@@ -1,7 +1,7 @@
 # Online friend: how two computers play one match
 
 Two people who know each other play 1v1 from two computers. One makes a 6-character code, the other puts it in. There
-are no accounts, names, chat, voice, lists or strangers. **It is off** while `src/net/server.json` has no address: the
+are no accounts, names, chat, voice, lists or strangers. **It is on** since December 28, 2026. With no address in `src/net/server.json` it is off: the
 button is hidden, and a link with a code in it says that online matches are not open.
 
 ## Who does what
@@ -58,6 +58,9 @@ lost. To play by hand:
    `vercel.json`. In `content/privacy.md` take out "This part is not open yet. This is how it will work."
    `tests/online-off.test.ts` fails until all three agree.
 4. `npm run check`, publish, and play one match from two different homes.
+
+After a change in `server/`, run `npx wrangler deploy` there again. `npm run test:online -- live` plays one match through the
+real server, with the build in this folder shown as if it were the real site.
 
 **Turning it off:** empty the address again, or delete the Worker in the Cloudflare dashboard. The site then says that
 the server did not answer, and everything else works.
