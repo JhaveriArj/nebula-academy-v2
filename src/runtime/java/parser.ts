@@ -407,7 +407,7 @@ class Parser {
       // parseTypeDecl re-reads annotations and modifiers and tolerates finding none,
       // which is exactly the state we are in having just consumed them.
       const nested = this.parseTypeDecl();
-      if (nested) owner.nested.push(nested);
+      if (nested) { nested.modifiers.unshift(...modifiers); nested.annotations.unshift(...annotations); owner.nested.push(nested); }
       return;
     }
 
@@ -963,6 +963,8 @@ class Parser {
       this.parseTypeRef();
       if (!this.isOp(')')) {
         this.restore(mark);
+        // `(a < b + 1)` was tried as a type here, and what went wrong with that is no mistake in the program.
+        this.diagnostics.length = before;
         return false;
       }
       this.next(); // ')'

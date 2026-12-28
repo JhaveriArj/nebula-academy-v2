@@ -1,0 +1,376 @@
+## change | right | two seconds
+@start
+- sleep(1000);
++         sleep(2000);
+
+## change | right | a longer time that still fits
+@start
+- sleep(1000);
++         sleep(2350);
+
+## change | right | an underscore in the number
+@start
+- sleep(1000);
++         sleep(2_200);
+
+## change | right | two times a second
+@start
+- sleep(1000);
++         sleep(2 * 1000);
+
+## change | right | a name for the time
+@start
+- sleep(1000);
++         int time = 2100;
++         sleep(time);
+
+## change | right | odd spacing and a note
+@start
+- sleep(1000);
++     sleep ( 2050 ) ;   // two seconds and a bit
+
+## change | right | a second sleep line
+@start
+- sleep(1000);
++         sleep(1000);
++         sleep(1000);
+
+## change | right | full power for the same second
+@start
+- leftDrive.setPower(0.5);
++         leftDrive.setPower(1);
+- rightDrive.setPower(0.5);
++         rightDrive.setPower(1);
+
+## change | right | a long with an L
+@start
+- sleep(1000);
++         sleep(2100L);
+
+## change | right | the time is right and one stop line changed
+@start
+- sleep(1000);
++         sleep(2100);
+- leftDrive.setPower(0);
++         leftDrive.setPower(1);
+
+## change | mistake | changed nothing
+says: The code is the same as before
+@start
+
+## change | mistake | only a note was added
+says: The code is the same as before
+@start
+- sleep(1000);
++         sleep(1000); // make this longer
+
+## change | mistake | a little more time
+says: Make the number in sleep a lot bigger
+@start
+- sleep(1000);
++         sleep(1200);
+
+## change | mistake | typed next to the old number
+says: You told it to wait for 10,002 seconds
+@start
+- sleep(1000);
++         sleep(10002000);
+
+## change | mistake | five seconds
+says: The wheels ran for too long
+@start
+- sleep(1000);
++         sleep(5000);
+
+## change | mistake | two for two seconds
+says: The wheels did not run for long enough
+@start
+- sleep(1000);
++         sleep(2);
+
+## change | mistake | changed the left power
+says: Give both sides the same power
+@start
+- leftDrive.setPower(0.5);
++         leftDrive.setPower(1);
+
+## change | mistake | lost the semicolon
+says: needs a semicolon at the end
+@start
+- sleep(1000);
++         sleep(2000)
+
+## change | mistake | lost the bracket
+says: has an opening ( that never closes
+@start
+- sleep(1000);
++         sleep(2000;
+
+## change | mistake | a comma in the number
+says: was given 2 things to work with
+@start
+- sleep(1000);
++         sleep(2,000);
+
+## change | mistake | changed a stop line
+says: Make the number in sleep a lot bigger
+@start
+- leftDrive.setPower(0);
++         leftDrive.setPower(1);
+
+## change | mistake | a decimal time
+says: A wait is a whole number of milliseconds
+@start
+- sleep(1000);
++         sleep(2000.5);
+
+## build | right | the plain way
+@start
+- leftDrive.setPower(0);
++         leftDrive.setPower(0.5);
+- rightDrive.setPower(0);
++         rightDrive.setPower(0.5);
+- sleep(1000);
++         sleep(2000);
+
+## build | right | slow and long
+@start
+- leftDrive.setPower(0);
++         leftDrive.setPower(0.3);
+- rightDrive.setPower(0);
++         rightDrive.setPower(0.3);
+- sleep(1000);
++         sleep(3500);
+
+## build | right | full power for the same second
+@start
+- leftDrive.setPower(0);
++         leftDrive.setPower(1.0);
+- rightDrive.setPower(0);
++         rightDrive.setPower(1.0);
+
+## build | right | names for both numbers
+
+        double power = 0.4;
+        int time = 2600;
+        leftDrive.setPower(power);
+        rightDrive.setPower(power);
+        sleep(time);
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | right | right side first and no notes
+
+        rightDrive.setPower(.5);
+        leftDrive.setPower(.5);
+        sleep(2100);
+        rightDrive.setPower(0.0);
+        leftDrive.setPower(0.0);
+    }
+}
+
+## build | right | a method of its own
+
+        drive(0.5, 2000);
+        drive(0, 0);
+    }
+
+    private void drive(double power, long ms) {
+        leftDrive(power);
+        sleep(ms);
+    }
+
+    private void leftDrive(double power) {
+        hardwareMap.get(DcMotor.class, "leftDrive").setPower(power);
+        hardwareMap.get(DcMotor.class, "rightDrive").setPower(power);
+    }
+}
+
+## build | right | in two parts with a rest
+
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(1000);
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+        sleep(500);
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(1000);
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | right | a loop over a timer
+
+        double start = getRuntime();
+        while (opModeIsActive() && getRuntime() - start < 2.1) {
+            leftDrive.setPower(0.5);
+            rightDrive.setPower(0.5);
+        }
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | right | speeds up in steps
+
+        for (double p = 0.1; p <= 0.5; p += 0.1) {
+            leftDrive.setPower(p);
+            rightDrive.setPower(p);
+            sleep(200);
+        }
+        sleep(1500);
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | right | tells the driver and brakes
+
+        leftDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        rightDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        telemetry.addData("Status", "Driving");
+        telemetry.update();
+
+        leftDrive.setPower(0.6);
+        rightDrive.setPower(0.6);
+        sleep(1750);
+
+        // Stop the wheels
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | mistake | changed nothing
+says: Neither side ever got a power
+@start
+
+## build | mistake | only the time
+says: The robot stood still
+@start
+- sleep(1000);
++         sleep(2000);
+
+## build | mistake | only the left side
+says: Give both sides the same power
+@start
+- leftDrive.setPower(0);
++         leftDrive.setPower(0.5);
+- sleep(1000);
++         sleep(2000);
+
+## build | mistake | left the time at one second
+says: The wheels did not run for long enough
+@start
+- leftDrive.setPower(0);
++         leftDrive.setPower(0.5);
+- rightDrive.setPower(0);
++         rightDrive.setPower(0.5);
+
+## build | mistake | the time in seconds
+says: It takes 1000 of them to make one second
+@start
+- leftDrive.setPower(0);
++         leftDrive.setPower(0.5);
+- rightDrive.setPower(0);
++         rightDrive.setPower(0.5);
+- sleep(1000);
++         sleep(2);
+
+## build | mistake | power as a percent
+says: It drove 206 cm.
+@start
+- leftDrive.setPower(0);
++         leftDrive.setPower(50);
+- rightDrive.setPower(0);
++         rightDrive.setPower(50);
+- sleep(1000);
++         sleep(2000);
+
+## build | mistake | both minus
+says: Take out the minus signs
+@start
+- leftDrive.setPower(0);
++         leftDrive.setPower(-0.5);
+- rightDrive.setPower(0);
++         rightDrive.setPower(-0.5);
+- sleep(1000);
++         sleep(2000);
+
+## build | mistake | power in the stop lines too
+says: End with both powers set to 0
+@start
+- leftDrive.setPower(0);
++         leftDrive.setPower(0.5);
+- rightDrive.setPower(0);
++         rightDrive.setPower(0.5);
+- sleep(1000);
++         sleep(2000);
+- leftDrive.setPower(0);
++         leftDrive.setPower(0.5);
+- rightDrive.setPower(0);
++         rightDrive.setPower(0.5);
+
+## build | mistake | power only in the stop lines
+says: The robot stood still.
+@start
+- // Stop the wheels
+- leftDrive.setPower(0);
++         leftDrive.setPower(0.5);
+- rightDrive.setPower(0);
++         rightDrive.setPower(0.5);
+
+## build | mistake | twice the left side
+says: Give both sides the same power
+@start
+- leftDrive.setPower(0);
++         leftDrive.setPower(0.5);
+- rightDrive.setPower(0);
++         leftDrive.setPower(0.5);
+- sleep(1000);
++         sleep(2000);
+
+## build | mistake | a comma for the point
+says: was given 2 things to work with
+@start
+- leftDrive.setPower(0);
++         leftDrive.setPower(0,5);
+- rightDrive.setPower(0);
++         rightDrive.setPower(0,5);
+- sleep(1000);
++         sleep(2000);
+
+## build | mistake | lost a semicolon
+says: needs a semicolon at the end
+@start
+- leftDrive.setPower(0);
++         leftDrive.setPower(0.5)
+- rightDrive.setPower(0);
++         rightDrive.setPower(0.5);
+- sleep(1000);
++         sleep(2000);
+
+## build | mistake | capital S in sleep
+says: Did you mean sleep?
+@start
+- leftDrive.setPower(0);
++         leftDrive.setPower(0.5);
+- rightDrive.setPower(0);
++         rightDrive.setPower(0.5);
+- sleep(1000);
++         Sleep(2000);
+
+## build | mistake | deleted a brace at the end
+says: never gets its closing }
+
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(2000);
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+}

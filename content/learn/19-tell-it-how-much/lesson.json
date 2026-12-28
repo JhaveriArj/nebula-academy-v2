@@ -82,17 +82,6 @@
   ],
   "help": [
    {
-    "id": "error",
-    "when": {
-     "error": {
-      "has": "."
-     }
-    },
-    "say": "Java stopped at line {errorLine}, so the robot never started.",
-    "why": "A name or a bracket on that line is not right.",
-    "attempt": "Compare it with a line that works."
-   },
-   {
     "id": "same",
     "when": {
      "unchanged": true
@@ -102,42 +91,75 @@
     "attempt": "Change the number in the second driveFor."
    },
    {
+    "id": "turn-long",
+    "when": {
+     "turnedDeg": {
+      "gt": 110
+     }
+    },
+    "say": "It turned {turnedDeg} degrees. It needs about 90.",
+    "why": "The turn changed, and it was right before.",
+    "attempt": "Press Start again, and change only the second driveFor."
+   },
+   {
+    "id": "turn-short",
+    "when": {
+     "turnedDeg": {
+      "lt": 70
+     }
+    },
+    "say": "It turned {turnedDeg} degrees. It needs about 90.",
+    "why": "The turn changed, and it was right before.",
+    "attempt": "Press Start again, and change only the second driveFor."
+   },
+   {
     "id": "first",
     "when": {
      "forwardCm": {
       "gt": 75
      }
     },
-    "say": "It went {forwardCm} cm up and missed the box.",
-    "why": "That is the first drive, and it was right.",
-    "attempt": "Put the first one back to 1000, and change the second."
+    "say": "It went {forwardCm} cm up and stopped {missCm} cm from the box.",
+    "why": "The box is 50 cm up. That is the first drive, and it was right.",
+    "attempt": "Press Start again, and change only the second driveFor."
    },
    {
     "id": "short",
     "when": {
-     "sidewaysCm": {
-      "gt": -80
+     "leftCm": {
+      "gt": 0
      }
     },
-    "say": "The second drive was still too short.",
+    "say": "The second drive was {leftCm} cm too short.",
     "why": "It needs about twice the time of the first.",
     "attempt": "Try 2000."
    },
    {
     "id": "long",
     "when": {
-     "error": ""
+     "rightCm": {
+      "gt": 0
+     }
     },
-    "say": "The second drive went past the box.",
-    "why": "That time is too long.",
+    "say": "The second drive was {rightCm} cm too long.",
+    "why": "It needs about twice the time of the first.",
     "attempt": "Try 2000."
+   },
+   {
+    "id": "other",
+    "when": {},
+    "say": "It stopped {missCm} cm from the box.",
+    "why": "Only the second drive was wrong before.",
+    "attempt": "Press Start again, and change only the second driveFor."
    }
   ],
   "hints": [
-   "Leave the method alone. Change the call.",
-   "The second drive should be twice as long as the first."
+   "Leave the method alone. The number in the call is what changes.",
+   "Look at the second driveFor call, after turnLeft();",
+   "Change it to driveFor(2000); The first drive is 1000 for 50 cm, so 100 cm takes twice as long."
   ],
-  "done": "Two calls, two distances, one method."
+  "done": "Two calls, two distances, one method.",
+  "look": "driveFor(1000)"
  },
  "build": {
   "title": "Get an answer back",
@@ -152,56 +174,17 @@
     "missed": "It ended outside the box."
    },
    {
-    "label": "The time comes from timeFor",
+    "label": "A method works out the time",
     "when": {
-     "code": {
-      "has": "driveFor\\s*\\(\\s*timeFor"
+     "waitMethod": {
+      "has": "."
      }
     },
-    "missed": "The time is still a number you typed."
+    "missed": "The time is still a number you typed.",
+    "idea": "You typed the times yourself. A method that works them out lets you ask in centimeters."
    }
   ],
   "help": [
-   {
-    "id": "no-return",
-    "when": {
-     "error": {
-      "has": "."
-     },
-     "code": {
-      "has": "int\\s+timeFor\\s*\\([^)]*\\)\\s*\\{[^}]*\\}",
-      "lacks": "return"
-     }
-    },
-    "say": "Java stopped at line {errorLine}.",
-    "why": "The method says it will give back a number, and it never does.",
-    "attempt": "Inside it, write: return distance * 1000 / 50;"
-   },
-   {
-    "id": "no-method",
-    "when": {
-     "error": {
-      "has": "cant\\.resolve"
-     },
-     "code": {
-      "lacks": "int\\s+timeFor"
-     }
-    },
-    "say": "Java stopped at line {errorLine}. It does not know {errorName}.",
-    "why": "That line calls a method nobody has written, or the two names do not match.",
-    "attempt": "Below the other methods, write: int timeFor(int distance) { }"
-   },
-   {
-    "id": "error",
-    "when": {
-     "error": {
-      "has": "."
-     }
-    },
-    "say": "Java stopped at line {errorLine}, so the robot never started.",
-    "why": "The method has this shape: int timeFor(int distance) { return ...; }.",
-    "attempt": "Compare the brackets with the ones in driveFor."
-   },
    {
     "id": "same",
     "when": {
@@ -212,13 +195,15 @@
     "attempt": "Write timeFor first. Then use it: driveFor(timeFor(100));"
    },
    {
-    "id": "typed",
+    "id": "no-call",
     "when": {
-     "inZone": true
+     "newWaiting": {
+      "has": "."
+     }
     },
-    "say": "It reached the box, but nobody asked timeFor for the time.",
-    "why": "The numbers are still typed by hand.",
-    "attempt": "Use driveFor(timeFor(100)); for the second drive."
+    "say": "{newWaiting} is written, and no line calls it.",
+    "why": "A method runs only when a line calls it by name.",
+    "attempt": "Use it for both drives: driveFor(timeFor(100)); for the second one."
    },
    {
     "id": "blink",
@@ -227,24 +212,33 @@
       "lt": 12
      }
     },
-    "say": "It hardly moved.",
-    "why": "The answer from timeFor is much too small. sleep counts in milliseconds.",
+    "say": "It ended {movedCm} cm from its start.",
+    "why": "The drives were over at once, or never started. sleep counts in milliseconds, so a small answer is a tiny wait.",
+    "attempt": "Each drive needs its time: driveFor(timeFor(50)); The sum in timeFor is distance * 1000 / 50."
+   },
+   {
+    "id": "no-divide",
+    "when": {
+     "waitSeconds": {
+      "gt": 0
+     }
+    },
+    "say": "You told it to wait for {waitSeconds} seconds.",
+    "why": "The answer from the sum is far too big.",
     "attempt": "The sum is distance * 1000 / 50."
    },
    {
     "id": "off",
-    "when": {
-     "error": ""
-    },
-    "say": "It ended {sidewaysCm} cm to the side and missed the box. Below zero means left.",
-    "why": "A distance is wrong, or the sum is.",
+    "when": {},
+    "say": "It went {forwardCm} cm up the field and stopped {missCm} cm from the box.",
+    "why": "The box is 50 cm up and 100 cm across.",
     "attempt": "Ask for 50 cm, then 100 cm. The sum is distance * 1000 / 50."
    }
   ],
   "hints": [
-   "int in front of the name means it gives back a whole number.",
-   "At half power the robot covers 50 cm each second: return distance * 1000 / 50;",
-   "Use the answer in the call: driveFor(timeFor(100));"
+   "It is the sum from lesson 6, inside a method. return hands the answer back.",
+   "Write the method where the TODO is. It starts with int, because it gives back a whole number.",
+   "int timeFor(int distance) { return distance * 1000 / 50; } The robot covers 50 cm each second. Then use the answer: driveFor(timeFor(100));"
   ],
   "done": "You ask for centimeters now, and the methods work out the rest.",
   "small": {
@@ -254,17 +248,6 @@
    "done": "Hand it a distance, get back a time. Now write the whole method yourself.",
    "help": [
     {
-     "id": "error",
-     "when": {
-      "error": {
-       "has": "."
-      }
-     },
-     "say": "Java stopped at line {errorLine}, so the robot never started.",
-     "why": "The method has this shape: int timeFor(int distance) { return ...; }.",
-     "attempt": "Compare the brackets with the ones in driveFor."
-    },
-    {
      "id": "same",
      "when": {
       "unchanged": true
@@ -272,33 +255,14 @@
      "say": "Both drives were the same length.",
      "why": "The code is the same as before.",
      "attempt": "Change 1000 to: distance * 1000 / 50"
-    },
-    {
-     "id": "blink",
-     "when": {
-      "movedCm": {
-       "lt": 12
-      }
-     },
-     "say": "It hardly moved.",
-     "why": "The answer from timeFor is much too small. sleep counts in milliseconds.",
-     "attempt": "The sum is distance * 1000 / 50."
-    },
-    {
-     "id": "off",
-     "when": {
-      "error": ""
-     },
-     "say": "It ended {sidewaysCm} cm to the side and missed the box. Below zero means left.",
-     "why": "A distance is wrong, or the sum is.",
-     "attempt": "Ask for 50 cm, then 100 cm. The sum is distance * 1000 / 50."
     }
    ]
   },
   "worked": {
    "code": "worked.java",
    "says": "This program turns by degrees. One method works out the time and returns it, and the other uses it."
-  }
+  },
+  "look": "// TODO"
  },
  "end": {
   "learned": "You just learned to hand a method a number and get an answer back.",
@@ -322,11 +286,12 @@
      {
       "label": "driveFor takes a time and a power",
       "when": {
-       "code": {
-        "has": "driveFor\\s*\\(\\s*int\\s+\\w+\\s*,\\s*double\\s+\\w+\\s*\\)"
+       "mostInputs": {
+        "gt": 1
        }
       },
-      "missed": "driveFor still takes one number."
+      "missed": "driveFor still takes one number.",
+      "idea": "driveFor still takes one number. With a second one for power, each call can choose how gentle it is."
      },
      {
       "label": "The last drive is gentle",
@@ -339,17 +304,6 @@
      }
     ],
     "help": [
-     {
-      "id": "error",
-      "when": {
-       "error": {
-        "has": "."
-       }
-      },
-      "say": "Java stopped at line {errorLine}, so the robot never started.",
-      "why": "The call and the method do not match, or a comma is missing.",
-      "attempt": "The method is void driveFor(int time, double power) and a call is driveFor(1000, 0.5);"
-     },
      {
       "id": "same",
       "when": {
@@ -366,16 +320,14 @@
         "lt": 5.5
        }
       },
-      "say": "The last drive was too fast.",
-      "why": "It had more than 0.3 power.",
+      "say": "It was over in {seconds} seconds, and that is too fast for the last drive.",
+      "why": "At 0.3 power or less, the last drive takes longer.",
       "attempt": "Use a power of 0.25 and twice the time."
      },
      {
       "id": "missed",
-      "when": {
-       "error": ""
-      },
-      "say": "It missed the box.",
+      "when": {},
+      "say": "It stopped {missCm} cm from the box.",
       "why": "Half the power needs twice the time.",
       "attempt": "Try driveFor(4000, 0.25);"
      }

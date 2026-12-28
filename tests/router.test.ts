@@ -19,6 +19,6 @@ describe('old addresses', () => {
     expect(parseHash(now).name).not.toBe('notfound');
   });
   it('leaves today\'s addresses alone', () => {
-    for (const hash of ['', '#/', '#/learn', `#/learn/${ids[0]}`, '#/drive', '#/drive/scored-run', '#/mentor', '#/mentor/club', '#/progress', '#/class/ABC234']) expect(currentHash(hash)).toBeNull();
+    for (const hash of ['', '#/', '#/learn', `#/learn/${ids[0]}`, '#/drive', '#/drive/scored-run', '#/mentor', '#/mentor/club', '#/progress']) expect(currentHash(hash)).toBeNull();
   });
 });

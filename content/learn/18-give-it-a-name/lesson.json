@@ -79,31 +79,6 @@
   ],
   "help": [
    {
-    "id": "no-method",
-    "when": {
-     "error": {
-      "has": "cant\\.resolve"
-     },
-     "code": {
-      "lacks": "void\\s+turnLeft"
-     }
-    },
-    "say": "Java stopped at line {errorLine}. It does not know {errorName}.",
-    "why": "That line calls a method nobody has written, or the two names do not match.",
-    "attempt": "Under the other methods, write void turnLeft() { }."
-   },
-   {
-    "id": "error",
-    "when": {
-     "error": {
-      "has": "."
-     }
-    },
-    "say": "Java stopped at line {errorLine}, so the robot never started.",
-    "why": "The new line is not finished.",
-    "attempt": "Write turnLeft(); with the brackets and the ;"
-   },
-   {
     "id": "same",
     "when": {
      "unchanged": true
@@ -116,22 +91,43 @@
     "id": "order",
     "when": {
      "turnedDeg": {
-      "gt": 60
+      "gt": 60,
+      "lt": 120
      },
      "sidewaysCm": {
       "gt": -20
      }
     },
-    "say": "It turned, but not between the two drives.",
+    "say": "It turned, and then it did not drive to the left.",
     "why": "Methods run in the order you call them.",
-    "attempt": "Call driveForward, then turnLeft, then driveForward."
+    "attempt": "Call driveForward, then the turn, then driveForward."
+   },
+   {
+    "id": "twice",
+    "when": {
+     "turnedDeg": {
+      "gt": 119
+     }
+    },
+    "say": "It ended {turnedDeg} degrees from the way it started.",
+    "why": "One quarter turn is 90 degrees.",
+    "attempt": "Call turnLeft(); one time, between the two drives."
+   },
+   {
+    "id": "short-turn",
+    "when": {},
+    "say": "It stopped {missCm} cm from the box, {turnedDeg} degrees from the way it started.",
+    "why": "A quarter turn is 90 degrees.",
+    "attempt": "Press Start again, and add only turnLeft(); between the two drives."
    }
   ],
   "hints": [
-   "To call a method, write its name, then ( ) and a ;",
-   "The line is: turnLeft();"
+   "The method is already written. It is waiting for somebody to call it.",
+   "Look at the two driveForward(); lines near the top. The new line goes between them.",
+   "Write turnLeft(); there. A name, then ( ) and a ; runs every line inside that method."
   ],
-  "done": "One short line, and it turned. Three lines ran."
+  "done": "One short line, and it turned. Three lines ran.",
+  "look": "driveForward();"
  },
  "build": {
   "title": "Write a method",
@@ -146,68 +142,17 @@
     "missed": "It ended outside the box."
    },
    {
-    "label": "There is a method for the turn",
+    "label": "The turn is a method with its own name",
     "when": {
-     "code": {
-      "has": "void\\s+(?!runOpMode|driveForward|stopDriving)\\w+\\s*\\("
+     "newRan": {
+      "has": "."
      }
     },
-    "missed": "The turn has no name of its own."
+    "missed": "The turn has no name of its own.",
+    "idea": "The turn is written out in the middle. In a method, three lines get one name, and you can use it again."
    }
   ],
   "help": [
-   {
-    "id": "no-call",
-    "when": {
-     "error": "",
-     "code": {
-      "has": "void\\s+turnLeft",
-      "lacks": "\\n\\s*turnLeft\\s*\\(\\s*\\)\\s*;"
-     }
-    },
-    "say": "It never turned.",
-    "why": "The method is written, and nobody calls it.",
-    "attempt": "Write turnLeft(); between the two drives."
-   },
-   {
-    "id": "no-method",
-    "when": {
-     "error": {
-      "has": "cant\\.resolve"
-     },
-     "code": {
-      "lacks": "void\\s+turnLeft"
-     }
-    },
-    "say": "Java stopped at line {errorLine}. It does not know {errorName}.",
-    "why": "That line calls a method nobody has written, or the two names do not match.",
-    "attempt": "Under the other methods, write void turnLeft() { }."
-   },
-   {
-    "id": "inside",
-    "when": {
-     "error": {
-      "has": "."
-     },
-     "code": {
-      "has": "runOpMode\\(\\)\\s*\\{(?:[^{}]|\\{[^{}]*\\})*void"
-     }
-    },
-    "say": "Java stopped at line {errorLine}.",
-    "why": "A method cannot be written inside another method.",
-    "attempt": "Put void turnLeft() { } below the } that ends runOpMode."
-   },
-   {
-    "id": "error",
-    "when": {
-     "error": {
-      "has": "."
-     }
-    },
-    "say": "Java stopped at line {errorLine}, so the robot never started.",
-    "why": "A method has this shape: void name() { lines }.",
-    "attempt": "Compare yours with driveForward, bracket by bracket."
-   },
    {
     "id": "same",
     "when": {
@@ -218,45 +163,72 @@
     "attempt": "Write a method called turnLeft, then call it between the two drives."
    },
    {
-    "id": "right",
+    "id": "no-call",
     "when": {
-     "turnedLeft": false,
-     "turnedDeg": {
-      "gt": 30
+     "newWaiting": {
+      "has": "."
      }
     },
+    "say": "{newWaiting} is written, and no line calls it.",
+    "why": "A method runs only when a line calls it by name.",
+    "attempt": "Write its name with (); between the two drives."
+   },
+   {
+    "id": "no-turn",
+    "when": {
+     "firstTurn": "none"
+    },
+    "say": "It never turned.",
+    "why": "The two drives went the same way.",
+    "attempt": "Turn left between the two drives."
+   },
+   {
+    "id": "right",
+    "when": {
+     "firstTurn": "right"
+    },
     "say": "It turned right.",
-    "why": "The side with the minus is the side it turns toward.",
+    "why": "A robot turns toward the side with the minus.",
     "attempt": "Put the minus on the left wheels."
    },
    {
     "id": "order",
     "when": {
      "turnedDeg": {
-      "gt": 60
+      "gt": 60,
+      "lt": 120
      },
      "sidewaysCm": {
       "gt": -20
      }
     },
-    "say": "It turned, but not between the two drives.",
+    "say": "It turned, and then it did not drive to the left.",
     "why": "Methods run in the order you call them.",
-    "attempt": "Call driveForward, then turnLeft, then driveForward."
+    "attempt": "Call driveForward, then the turn, then driveForward."
+   },
+   {
+    "id": "twice",
+    "when": {
+     "turnedDeg": {
+      "gt": 119
+     }
+    },
+    "say": "It ended {turnedDeg} degrees from the way it started.",
+    "why": "One quarter turn is 90 degrees.",
+    "attempt": "Turn one time, between the two drives, with a sleep of 1250."
    },
    {
     "id": "short-turn",
-    "when": {
-     "error": ""
-    },
-    "say": "It turned {turnedDeg} degrees and missed the box.",
-    "why": "A quarter turn is 90.",
-    "attempt": "Use a power of 0.3 and a sleep of 1250."
+    "when": {},
+    "say": "It stopped {missCm} cm from the box, {turnedDeg} degrees from the way it started.",
+    "why": "A quarter turn is 90 degrees.",
+    "attempt": "In your turn: -0.3 on the left, 0.3 on the right, then sleep(1250);"
    }
   ],
   "hints": [
-   "A method starts with void and its name: void turnLeft() {",
-   "Inside: left wheels -0.3, right wheels 0.3, then sleep(1250);",
-   "Do not forget the call: turnLeft();"
+   "driveForward shows the shape of a method: void, a name, ( ), then lines inside { }.",
+   "Write the new method where the TODO is, below runOpMode. Then call it at the other TODO, between the two drives.",
+   "void turnLeft() { leftDrive.setPower(-0.3); rightDrive.setPower(0.3); sleep(1250); } The call is turnLeft(); and any name works, if both match."
   ],
   "done": "Now the top of the program reads like a plan: drive, turn, drive, stop.",
   "small": {
@@ -266,17 +238,6 @@
    "done": "Now the name has a job. Write the whole method in your own code.",
    "help": [
     {
-     "id": "error",
-     "when": {
-      "error": {
-       "has": "."
-      }
-     },
-     "say": "Java stopped at line {errorLine}, so the robot never started.",
-     "why": "A name or a bracket on that line is not right.",
-     "attempt": "Compare it with a line that works."
-    },
-    {
      "id": "same",
      "when": {
       "unchanged": true
@@ -284,48 +245,23 @@
      "say": "It drove straight. The turn has no lines yet.",
      "why": "The code is the same as before.",
      "attempt": "Left wheels -0.3, right wheels 0.3, then sleep(1250);"
-    },
+    }
+   ],
+   "goals": [
     {
-     "id": "right",
+     "label": "It stops in the orange box",
      "when": {
-      "turnedLeft": false,
-      "turnedDeg": {
-       "gt": 30
-      }
+      "inZone": true
      },
-     "say": "It turned right.",
-     "why": "The side with the minus is the side it turns toward.",
-     "attempt": "Put the minus on the left wheels."
-    },
-    {
-     "id": "order",
-     "when": {
-      "turnedDeg": {
-       "gt": 60
-      },
-      "sidewaysCm": {
-       "gt": -20
-      }
-     },
-     "say": "It turned, but not between the two drives.",
-     "why": "Methods run in the order you call them.",
-     "attempt": "Call driveForward, then turnLeft, then driveForward."
-    },
-    {
-     "id": "short-turn",
-     "when": {
-      "error": ""
-     },
-     "say": "It turned {turnedDeg} degrees and missed the box.",
-     "why": "A quarter turn is 90.",
-     "attempt": "Use a power of 0.3 and a sleep of 1250."
+     "missed": "It ended outside the box."
     }
    ]
   },
   "worked": {
    "code": "worked.java",
    "says": "This program has a method called backUp. It is written once, below, and called once, at the top."
-  }
+  },
+  "look": "// TODO: write"
  },
  "end": {
   "learned": "You just learned to give a group of lines a name.",
@@ -343,7 +279,7 @@
       "label": "It ends where it started",
       "when": {
        "movedCm": {
-        "lt": 14
+        "lt": 25
        }
       },
       "missed": "It ended {movedCm} cm from its start."
@@ -363,17 +299,6 @@
     ],
     "help": [
      {
-      "id": "error",
-      "when": {
-       "error": {
-        "has": "."
-       }
-      },
-      "say": "Java stopped at line {errorLine}, so the robot never started.",
-      "why": "A name or a bracket on that line is not right.",
-      "attempt": "Compare it with a line that works."
-     },
-     {
       "id": "same",
       "when": {
        "unchanged": true
@@ -384,9 +309,7 @@
      },
      {
       "id": "count",
-      "when": {
-       "error": ""
-      },
+      "when": {},
       "say": "It ended {movedCm} cm from its start.",
       "why": "A square has four sides.",
       "attempt": "Call driveSide() four times."

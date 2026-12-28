@@ -1,0 +1,565 @@
+## change | right | the minus moved over
+@start
+- leftDrive.setPower(0.3);
++         leftDrive.setPower(-0.3);
+- rightDrive.setPower(-0.3);
++         rightDrive.setPower(0.3);
+
+## change | right | other spelling of the same numbers
+@start
+- leftDrive.setPower(0.3);
++         leftDrive.setPower( -.3 );
+- rightDrive.setPower(-0.3);
++         rightDrive.setPower( .30 );
+
+## change | right | swapped the names instead
+@start
+- leftDrive.setPower(0.3);
++         rightDrive.setPower(0.3);
+- rightDrive.setPower(-0.3);
++         leftDrive.setPower(-0.3);
+
+## change | right | a name for the turning power
+@start
+- leftDrive.setPower(0.3);
++         double turn = 0.3;
++         leftDrive.setPower(-turn);
+- rightDrive.setPower(-0.3);
++         rightDrive.setPower(turn);
+
+## change | right | a plus sign and a note
+@start
+- leftDrive.setPower(0.3);
++         leftDrive.setPower(-0.3); // back
+- rightDrive.setPower(-0.3);
++         rightDrive.setPower(+0.3); // forward
+
+## change | right | a tiny bit longer turn
+@start
+- leftDrive.setPower(0.3);
++         leftDrive.setPower(-0.3);
+- rightDrive.setPower(-0.3);
++         rightDrive.setPower(0.3);
+- sleep(1250);
++         sleep(1300);
+
+## change | right | a slower and longer turn
+@start
+- leftDrive.setPower(0.3);
++         leftDrive.setPower(-0.2);
+- rightDrive.setPower(-0.3);
++         rightDrive.setPower(0.2);
+- sleep(1250);
++         sleep(1875);
+
+## change | right | with a stop before the turn
+@start
+- leftDrive.setPower(0.3);
++         leftDrive.setPower(0);
++         rightDrive.setPower(0);
++         sleep(300);
++         leftDrive.setPower(-0.3);
+- rightDrive.setPower(-0.3);
++         rightDrive.setPower(0.3);
+
+## change | right | three quarter turns to the right
+@start
+- sleep(1250);
++         sleep(1250);
++         sleep(1250);
++         sleep(1250);
+
+## change | mistake | changed nothing
+says: The code is the same as before
+@start
+
+## change | mistake | a minus on both sides
+says: Put a minus on the left wheels only
+@start
+- leftDrive.setPower(0.3);
++         leftDrive.setPower(-0.3);
+
+## change | mistake | took the minus out
+says: one side needs a minus and the other does not
+@start
+- rightDrive.setPower(-0.3);
++         rightDrive.setPower(0.3);
+
+## change | mistake | minus in the first drive
+says: move only the minus
+@start
+- leftDrive.setPower(0.5);
++         leftDrive.setPower(-0.5);
+- rightDrive.setPower(-0.3);
++         rightDrive.setPower(0.3);
+
+## change | right | backs in after the right turn
+@start
+- // Drive a short way.
++         // Drive a short way.
+- leftDrive.setPower(0.5);
++         leftDrive.setPower(-0.5);
+- rightDrive.setPower(0.5);
++         rightDrive.setPower(-0.5);
+
+## change | mistake | only changed the time
+says: To turn left, put the minus on the left wheels
+@start
+- sleep(1250);
++         sleep(2500);
+
+## change | mistake | left, but half a turn
+says: The times in this code were right
+@start
+- leftDrive.setPower(0.3);
++         leftDrive.setPower(-0.3);
+- rightDrive.setPower(-0.3);
++         rightDrive.setPower(0.3);
+- sleep(1250);
++         sleep(2500);
+
+## change | right | a small turn that still gets in
+@start
+- leftDrive.setPower(0.3);
++         leftDrive.setPower(-0.3);
+- rightDrive.setPower(-0.3);
++         rightDrive.setPower(0.3);
+- sleep(1250);
++         sleep(500);
+
+## change | mistake | the long drive cut short
+says: The times in this code were right
+@start
+- sleep(4600);
++         sleep(2600);
+- leftDrive.setPower(0.3);
++         leftDrive.setPower(-0.3);
+- rightDrive.setPower(-0.3);
++         rightDrive.setPower(0.3);
+
+## change | mistake | minus after the number
+says: A minus goes in front of the number or the name, such as -0.3.
+@start
+- leftDrive.setPower(0.3);
++         leftDrive.setPower(0.3-);
+- rightDrive.setPower(-0.3);
++         rightDrive.setPower(0.3);
+
+## change | mistake | minus on the name
+says: Put it in front of the number, inside the ( ): setPower(-0.3)
+@start
+- leftDrive.setPower(0.3);
++         -leftDrive.setPower(0.3);
+- rightDrive.setPower(-0.3);
++         rightDrive.setPower(0.3);
+
+## change | mistake | lost a semicolon
+says: needs a semicolon at the end
+@start
+- leftDrive.setPower(0.3);
++         leftDrive.setPower(-0.3)
+- rightDrive.setPower(-0.3);
++         rightDrive.setPower(0.3);
+
+## build | right | the plain order
+@solution
+
+## build | right | no notes at all
+
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(4600);
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+        sleep(1250);
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(900);
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | right | a stop after every group
+
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(4600);
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+        sleep(500);
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+        sleep(1250);
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+        sleep(500);
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(900);
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | right | one method for every move
+
+        move(0.5, 0.5, 4600);
+        move(-0.3, 0.3, 1250);
+        move(0.5, 0.5, 900);
+        move(0, 0, 0);
+    }
+
+    void move(double left, double right, int time) {
+        hardwareMap.get(DcMotor.class, "leftDrive").setPower(left);
+        hardwareMap.get(DcMotor.class, "rightDrive").setPower(right);
+        sleep(time);
+    }
+}
+
+## build | right | names for the times
+
+        int longWay = 4600;
+        int turnTime = 1250;
+        int shortWay = 900;
+
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(longWay);
+
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+        sleep(turnTime);
+
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(shortWay);
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | right | full power up the field
+@solution
+- leftDrive.setPower(0.5);
++         leftDrive.setPower(1);
+- rightDrive.setPower(0.5);
++         rightDrive.setPower(1);
+- sleep(4600);
++         sleep(2350);
+
+## build | right | the long way in two parts
+@solution
+- sleep(4600);
++         sleep(2300);
++         leftDrive.setPower(0.5);
++         rightDrive.setPower(0.5);
++         sleep(2300);
+
+## build | right | a longer short way
+@solution
+- sleep(900);
++         sleep(1100);
+
+## build | right | in reverse, turning right
+
+        // Back into the zone
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(4600);
+        leftDrive.setPower(0.3);
+        rightDrive.setPower(-0.3);
+        sleep(1250);
+        leftDrive.setPower(-0.5);
+        rightDrive.setPower(-0.5);
+        sleep(900);
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | right | a loop with a timer for the long way
+
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        resetRuntime();
+        while (opModeIsActive() && getRuntime() < 4.6) {
+            telemetry.addData("Time", getRuntime());
+            telemetry.update();
+        }
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+        sleep(1250);
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(900);
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | mistake | changed nothing
+says: The robot does the groups in the order you see them
+@start
+
+## build | mistake | swapped the two drives only
+says: Put the long drive first, then the turn
+
+        // Turn left.
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+        sleep(1250);
+
+        // Drive a long way.
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(4600);
+
+        // Drive a short way.
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(900);
+
+        // Stop.
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | mistake | short, turn, long
+says: The drive before the turn decides
+
+        // Drive a short way.
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(900);
+
+        // Turn left.
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+        sleep(1250);
+
+        // Drive a long way.
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(4600);
+
+        // Stop.
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | mistake | the turn last
+says: Put the short drive after the turn
+
+        // Drive a long way.
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(4600);
+
+        // Drive a short way.
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(900);
+
+        // Turn left.
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+        sleep(1250);
+
+        // Stop.
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | mistake | the stop first
+says: End with the "Stop" group
+
+        // Stop.
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+
+        // Drive a long way.
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(4600);
+
+        // Turn left.
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+        sleep(1250);
+
+        // Drive a short way.
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(900);
+    }
+}
+
+## build | mistake | the turn got lost
+says: Put the whole "Turn left" group, with its sleep, between the two drives.
+
+        // Drive a long way.
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(4600);
+
+        // Drive a short way.
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(900);
+
+        // Stop.
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | mistake | the short drive got lost
+says: Put the short drive after the turn
+
+        // Drive a long way.
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(4600);
+
+        // Turn left.
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+        sleep(1250);
+
+        // Stop.
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | mistake | the turn pasted twice
+says: Put the long drive first, then the turn
+
+        // Turn left.
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+        sleep(1250);
+
+        // Drive a long way.
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(4600);
+
+        // Turn left.
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+        sleep(1250);
+
+        // Drive a short way.
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(900);
+
+        // Stop.
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | mistake | the turn sleep left behind
+says: Put the whole "Turn left" group, with its sleep, between the two drives.
+
+        sleep(1250);
+
+        // Drive a long way.
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(4600);
+
+        // Turn left.
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+
+        // Drive a short way.
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(900);
+
+        // Stop.
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | mistake | only the notes moved
+says: It turned at the wall, before it drove anywhere.
+
+        // Drive a long way.
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+        sleep(1250);
+
+        // Turn left.
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(900);
+
+        // Drive a short way.
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(4600);
+
+        // Stop.
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | mistake | turns right
+says: A robot turns toward the side with the minus
+@solution
+- leftDrive.setPower(-0.3);
++         leftDrive.setPower(0.3);
+- rightDrive.setPower(0.3);
++         rightDrive.setPower(-0.3);
+
+## build | mistake | a brace in the middle
+says: Look above it for a } that closes too early.
+
+        // Drive a long way.
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(4600);
+
+        // Turn left.
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+        sleep(1250);
+    }
+
+        // Drive a short way.
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(900);
+
+        // Stop.
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+}
+
+## build | mistake | cut one brace too many
+says: never gets its closing }
+@solution
+- }
+
+## build | mistake | lost a line end while cutting
+says: needs a semicolon at the end
+@solution
+- sleep(4600);
++         sleep(4600)
+
+## build | mistake | cut the start of a word
+says: Did you mean leftDrive?
+@solution
+- leftDrive.setPower(0.5);
++         eftDrive.setPower(0.5);

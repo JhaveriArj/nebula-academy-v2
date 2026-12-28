@@ -10,6 +10,9 @@ from forge import *
 import time
 
 
+TINTED = {'paint', 'trim', 'sign'}     # these keep their own name, so the website can colour them
+
+
 def solid(name):
     return name not in GLASS and name not in GLOW
 
@@ -197,6 +200,6 @@ def export(name, objs, compress=True):
                               export_cameras=False, export_lights=False, export_extras=False)
     out = path('public/3d', name + '.glb')
     groups = path('art/renders', 'groups.json')
-    json.dump({k: v[4].replace('turned', 'brushed') + ('-coat' if v[3] else '') for k, v in LOOK.items()}, open(groups, 'w'))
+    json.dump({k: v[4].replace('turned', 'brushed') + ('-coat' if v[3] else '') + (f'-{k}' if k in TINTED else '') for k, v in LOOK.items()}, open(groups, 'w'))
     subprocess.run(['node', path('scripts/pack-glb.mjs'), raw, out, groups], check=True, cwd=ROOT)
     print(f'GLB {name}: {os.path.getsize(out) // 1024} KB, {tri_count(objs)} triangles')

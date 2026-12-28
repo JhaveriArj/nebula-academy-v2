@@ -31,17 +31,6 @@ For FTC teams. It is free, there is nothing to install, and nobody needs an acco
 
 After that, a new programmer makes one small change, tests it with the wheels off the ground, and has somebody check it. They will still need help. The other lessons, and the project at the end of each part, fill the gaps.
 
-<!-- if classes -->
-## Class codes, if you want them
-
-A class code lets a mentor see which lessons each nickname has passed. You can do everything here without one.
-
-1. A mentor opens the [mentor page](#/mentor) and makes a class. That needs the mentor password for this site, from the person who runs it.
-2. Students type the code on their [Progress page](#/progress) with a made-up name.
-3. The class page shows each nickname, the lessons they have done and the next one. Lesson 4 is not counted there yet.
-
-<!-- end -->
-
 ## Make it fit your team
 
 The practice robot here uses generic part names, such as `leftDrive`, `intake` and `pollenServo`. Yours will be different. Print a list of your own names and keep it beside the computer.

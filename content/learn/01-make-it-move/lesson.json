@@ -84,6 +84,9 @@
    {
     "label": "It drives straight",
     "when": {
+     "movedCm": {
+      "gt": 5
+     },
      "turnedDeg": {
       "lt": 8
      }
@@ -92,17 +95,6 @@
    }
   ],
   "help": [
-   {
-    "id": "error",
-    "when": {
-     "error": {
-      "has": "."
-     }
-    },
-    "say": "Java stopped at line {errorLine}, so the robot never started.",
-    "why": "Something besides the number changed.",
-    "attempt": "Press Start again, then change only the number."
-   },
    {
     "id": "same",
     "when": {
@@ -115,45 +107,44 @@
    {
     "id": "one-wheel",
     "when": {
-     "error": "",
      "turnedDeg": {
-      "gt": 8
+      "gt": 7
      }
     },
     "say": "It turned {turnedDeg} degrees instead of driving straight.",
-    "why": "The left wheels got power {leftPower} and the right wheels got {rightPower}. The faster side drives around the slower side.",
+    "why": "The left wheels started with power {leftPower}, and the right wheels with {rightPower}. The side that does more drives around the other.",
     "attempt": "Give both sides the same power."
    },
    {
     "id": "far",
     "when": {
-     "error": "",
-     "forwardCm": {
-      "gt": 123
+     "pastCm": {
+      "gt": 0
      }
     },
-    "say": "It drove {forwardCm} cm and went past the box.",
+    "say": "It drove {forwardCm} cm. That is {pastCm} cm too far.",
     "why": "The wheels ran for too long.",
-    "attempt": "Use a smaller number in sleep."
+    "attempt": "Make the number in sleep {nudge} smaller."
    },
    {
     "id": "short",
     "when": {
-     "error": "",
-     "forwardCm": {
-      "lt": 91
+     "shortCm": {
+      "gt": 0
      }
     },
-    "say": "It drove {forwardCm} cm and stopped before the box.",
+    "say": "It drove {forwardCm} cm. That is {shortCm} cm short of the box.",
     "why": "The wheels did not run for long enough.",
-    "attempt": "Use a bigger number in sleep."
+    "attempt": "Make the number in sleep {nudge} bigger."
    }
   ],
   "hints": [
-   "The number to change is the time, inside sleep.",
-   "One second took it halfway. Try twice as long."
+   "The time decides how far it goes. Which number is a time?",
+   "That is the number inside sleep. It is 1000 now, and that is one second.",
+   "Change 1000 to 2100. Twice the time takes it about twice as far."
   ],
-  "done": "It drove {forwardCm} cm and stopped in the box. More time means more distance."
+  "done": "It drove {forwardCm} cm and stopped in the box. More time means more distance.",
+  "look": "sleep("
  },
  "build": {
   "title": "Write your own move",
@@ -170,6 +161,9 @@
    {
     "label": "It drives straight",
     "when": {
+     "movedCm": {
+      "gt": 5
+     },
      "turnedDeg": {
       "lt": 8
      }
@@ -186,91 +180,114 @@
   ],
   "help": [
    {
-    "id": "error",
+    "id": "late-power",
     "when": {
-     "error": {
-      "has": "."
+     "movedCm": {
+      "lt": 3
+     },
+     "motorsOff": false
+    },
+    "say": "The robot stood still.",
+    "why": "The wheels got their power on the last lines, and the code ended right there.",
+    "attempt": "Put the powers above sleep, and end with both at 0."
+   },
+   {
+    "id": "still",
+    "when": {
+     "movedCm": 0,
+     "leftPower": 0,
+     "rightPower": 0
+    },
+    "say": "The robot stood still.",
+    "why": "Neither side ever got a power above or below 0.",
+    "attempt": "Give both sides a power, like 0.5."
+   },
+   {
+    "id": "percent",
+    "when": {
+     "askedPower": {
+      "gt": 1
      }
     },
-    "say": "Java stopped at line {errorLine}, so the robot never started.",
-    "why": "One of the lines is missing a piece.",
-    "attempt": "Press Start again, then change only the numbers."
+    "say": "It drove {forwardCm} cm. You asked for power {askedPower}.",
+    "why": "1 is already full power. A motor cannot do more than that.",
+    "attempt": "Use a number between 0 and 1, like 0.5."
    },
    {
     "id": "one-wheel",
     "when": {
-     "error": "",
      "turnedDeg": {
-      "gt": 8
+      "gt": 7
      }
     },
     "say": "It turned {turnedDeg} degrees instead of driving straight.",
-    "why": "The left wheels got power {leftPower} and the right wheels got {rightPower}. The faster side drives around the slower side.",
+    "why": "The left wheels started with power {leftPower}, and the right wheels with {rightPower}. The side that does more drives around the other.",
     "attempt": "Give both sides the same power."
    },
    {
     "id": "backward",
     "when": {
-     "error": "",
      "leftPower": {
+      "lt": 0
+     },
+     "rightPower": {
       "lt": 0
      }
     },
-    "say": "It pushed against the wall behind it.",
-    "why": "A power below zero runs the wheels backward.",
+    "say": "It did not go forward.",
+    "why": "Both powers are below zero, and that runs the wheels backward.",
     "attempt": "Take out the minus signs."
-   },
-   {
-    "id": "still",
-    "when": {
-     "error": "",
-     "leftPower": 0,
-     "rightPower": 0
-    },
-    "say": "The robot stood still.",
-    "why": "Both powers are 0, so nothing turns the wheels.",
-    "attempt": "Give both sides a power, like 0.5."
    },
    {
     "id": "seconds",
     "when": {
-     "error": "",
-     "seconds": {
-      "lt": 0.2
+     "waitMs": {
+      "lt": 200
+     },
+     "movedCm": {
+      "lt": 30
      }
     },
     "say": "It moved {forwardCm} cm.",
-    "why": "The number in sleep is a tiny piece of time. 1000 of them make one second.",
+    "why": "The longest sleep in your code is {waitMs} milliseconds. It takes 1000 of them to make one second.",
     "attempt": "Try 2000."
+   },
+   {
+    "id": "on",
+    "when": {
+     "motorsOff": false
+    },
+    "say": "The wheels still had power when the code ended.",
+    "why": "A motor keeps the last power it was given.",
+    "attempt": "End with both powers set to 0."
    },
    {
     "id": "far",
     "when": {
-     "error": "",
-     "forwardCm": {
-      "gt": 123
+     "pastCm": {
+      "gt": 0
      }
     },
-    "say": "It drove {forwardCm} cm and went past the box.",
+    "say": "It drove {forwardCm} cm. That is {pastCm} cm too far.",
     "why": "The wheels ran for too long.",
-    "attempt": "Use a smaller number in sleep."
+    "attempt": "Make the number in sleep {nudge} smaller."
    },
    {
     "id": "short",
     "when": {
-     "error": "",
-     "forwardCm": {
-      "lt": 91
+     "shortCm": {
+      "gt": 0
      }
     },
-    "say": "It drove {forwardCm} cm and stopped before the box.",
+    "say": "It drove {forwardCm} cm. That is {shortCm} cm short of the box.",
     "why": "The wheels did not run for long enough.",
-    "attempt": "Use a bigger number in sleep."
+    "attempt": "Make the number in sleep {nudge} bigger."
    }
   ],
   "hints": [
-   "Each side needs a power between 0 and 1. Use the same number twice.",
-   "Half power is 0.5. At that power, two seconds reaches the box."
+   "The wheels need power before they can go anywhere. Both sides need the same amount.",
+   "Start with the first setPower line. Its 0 means no power. The next line is the same for the right side.",
+   "Put 0.5 in both setPower lines and 2000 in sleep. Half power for two seconds reaches the box."
   ],
   "done": "It drove {forwardCm} cm and stopped in the box. You chose every number.",
   "small": {
@@ -282,7 +299,8 @@
   "worked": {
    "code": "worked.java",
    "says": "This robot drives in a curve, because its two powers are different. See how each side gets a power, then a time, then 0."
-  }
+  },
+  "look": "leftDrive.setPower("
  },
  "end": {
   "learned": "You just learned to set the power and the time of a move.",
@@ -318,6 +336,9 @@
      {
       "label": "It drives straight",
       "when": {
+       "movedCm": {
+        "gt": 5
+       },
        "turnedDeg": {
         "lt": 8
        }
@@ -327,26 +348,14 @@
     ],
     "help": [
      {
-      "id": "error",
-      "when": {
-       "error": {
-        "has": "."
-       }
-      },
-      "say": "Java stopped at line {errorLine}, so the robot never started.",
-      "why": "Something besides the numbers changed.",
-      "attempt": "Press Start again, then change only the numbers."
-     },
-     {
       "id": "one-wheel",
       "when": {
-       "error": "",
        "turnedDeg": {
-        "gt": 8
+        "gt": 7
        }
       },
       "say": "It turned {turnedDeg} degrees instead of driving straight.",
-      "why": "The left wheels got power {leftPower} and the right wheels got {rightPower}. The faster side drives around the slower side.",
+      "why": "The left wheels started with power {leftPower}, and the right wheels with {rightPower}. The side that does more drives around the other.",
       "attempt": "Give both sides the same power."
      },
      {
@@ -363,25 +372,24 @@
      {
       "id": "far",
       "when": {
-       "error": "",
-       "forwardCm": {
-        "gt": 123
+       "pastCm": {
+        "gt": 0
        }
       },
-      "say": "It drove {forwardCm} cm and went past the box.",
+      "say": "It drove {forwardCm} cm. That is {pastCm} cm too far.",
       "why": "The wheels ran for too long.",
-      "attempt": "Use a smaller number in sleep."
+      "attempt": "Make the number in sleep {nudge} smaller."
      },
      {
       "id": "short",
       "when": {
-       "forwardCm": {
-        "lt": 91
+       "shortCm": {
+        "gt": 0
        }
       },
-      "say": "It drove {forwardCm} cm and stopped before the box.",
+      "say": "It drove {forwardCm} cm. That is {shortCm} cm short of the box.",
       "why": "Less power means it covers less floor in the same time.",
-      "attempt": "Give it more time in sleep."
+      "attempt": "Make the number in sleep {nudge} bigger."
      }
     ],
     "hints": [

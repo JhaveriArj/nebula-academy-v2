@@ -24,7 +24,7 @@ on a real robot.
 |---|---|
 | two motors | `leftDrive`, `rightDrive`, `armMotor`, `clawServo`, `distanceSensor`, `colorSensor`, `imu` |
 | four motors (mecanum) | `frontLeft`, `frontRight`, `backLeft`, `backRight`, `armMotor`, `clawServo`, `distanceSensor`, `colorSensor`, `imu` |
-| arena (`#/drive`) | the club robot, `pinpoint` for its position, and `turretServo` on the robot with a turning launcher |
+| arena (`#/drive`) | the club robot, `pinpoint` for its position, `armMotor` and `clawServo` for FLOWERS, and `turretServo` on the robot with a turning launcher |
 
 All names: `leftDrive`, `rightDrive`, `frontLeft`, `frontRight`, `backLeft`, `backRight`, `armMotor`, `clawServo`, `distanceSensor`, `colorSensor`, `imu`.
 
@@ -248,9 +248,23 @@ Driver Station controller state. left_stick_y is negative when pushed forward.
 
 Looks a device up by the name in the robot configuration.
 
+| Field | Type |
+|---|---|
+| `dcMotor` | `HardwareMap.DeviceMapping` |
+| `servo` | `HardwareMap.DeviceMapping` |
+| `crservo` | `HardwareMap.DeviceMapping` |
+
 | Method | Returns | |
 |---|---|---|
 | `get(Class, String)` | `Object` |  |
+
+### HardwareMap.DeviceMapping <sub>class</sub>
+
+One kind of part, looked up by its name. Older programs use it: hardwareMap.dcMotor.get("leftDrive").
+
+| Method | Returns | |
+|---|---|---|
+| `get(String)` | `Object` |  |
 
 ### IMU <sub>interface</sub>
 

@@ -1,6 +1,7 @@
 import { formatDiagnostic, type Diagnostic, type JavaThrow } from './java/diagnostics';
 import type { MissingImport } from './java/imports';
 import { findBraceProblem } from './java/braces';
+import { readLine, readName } from './lineSense';
 import type { RunStopReason } from './java/interpreter';
 
 /* Turns a compiler diagnostic or a Java exception into something a nine-year-old can act
@@ -62,6 +63,9 @@ export function translateDiagnostic(d: Diagnostic, source: string): FriendlyErro
       };
     }
   }
+
+  const seen = BRACE_SYMPTOMS.has(d.code) || d.code === 'illegal.char' || d.code === 'unsupported.feature' ? readLine(d, source) : null;
+  if (seen) return { ...base, ...seen };
 
   switch (d.code) {
     case 'expected': {
@@ -141,6 +145,8 @@ export function translateDiagnostic(d: Diagnostic, source: string): FriendlyErro
     case 'cant.resolve.method': {
       const what = d.detail?.[0] ?? '';
       const symbol = d.symbol ?? 'that name';
+      const known = readName(d, source);
+      if (known) return { ...base, ...known };
       const suggestion = suggest(symbol, source);
       const isMethod = /method/.test(what);
       const isClass = /class/.test(what);
@@ -149,14 +155,21 @@ export function translateDiagnostic(d: Diagnostic, source: string): FriendlyErro
         ...base,
         headline: `The robot does not know ${noun} ${symbol} on line ${at}.`,
         fix: suggestion
-          ? `Did you mean ${suggestion}? Java notices capital letters, so setPower and setpower are different names.`
-          : isMethod
+          ? `Did you mean ${suggestion}? ${suggestion.toLowerCase() === symbol.toLowerCase() ? 'Java notices capital letters, so setPower and setpower are different names.' : 'The spelling has to match, letter by letter.'}`
+          : isMethod && lonely(symbol, source)
+            ? new RegExp(`^\\s*${symbol}\\s*\\(\\s*\\)\\s*;`, 'm').test(source)
+              ? `Nobody has written ${symbol} yet. Below the } that ends runOpMode, add: void ${symbol}() { } with its lines inside.`
+              : `Nobody has written ${symbol} yet. Write that method below the } that ends runOpMode. If it gives back a number, it starts with int or double.`
+            : isMethod
             ? 'Check the spelling. Then compare the line with one that works, because each robot part only knows certain commands.'
             : `Make sure ${symbol} is created above this line, and that it is spelled the same in both places.`,
       };
     }
 
     case 'incompatible.types': {
+      const line = source.split('\n')[at - 1] ?? '', tiny = /\bsleep\s*\(\s*(\d*\.\d+)\s*\)/.exec(line);
+      if (tiny && Number(tiny[1]) < 20) return { ...base, headline: `Line ${at} asks sleep to wait ${tiny[1]}.`, fix: `sleep counts in milliseconds. One second is 1000, so ${tiny[1]} seconds is ${Math.round(Number(tiny[1]) * 1000)}.` };
+      if (d.expected === 'String' && /\.\s*addData\s*\(/.test(line)) return { ...base, headline: `addData on line ${at} starts with a number.`, fix: 'A word comes first, in quotation marks, then a comma, then the number: addData("Wall", distance)' };
       const found = friendlyType(d.found ?? '');
       const expected = friendlyType(d.expected ?? '');
       return {
@@ -170,13 +183,17 @@ export function translateDiagnostic(d: Diagnostic, source: string): FriendlyErro
       const name = d.symbol ?? 'that method';
       const found = /found:\s+(\d+)/.exec(d.detail?.join('\n') ?? '')?.[1];
       const required = /required:\s+(.*)/.exec(d.detail?.join('\n') ?? '')?.[1];
+      const line = source.split('\n')[at - 1] ?? '';
+      const split = /\b(\d+),\s*(\d+)\b/.exec(line);
       return {
         ...base,
-        headline: `${name} on line ${at} was given ${found ?? 'the wrong number of'} things to work with.`,
+        headline: `${name} on line ${at} was given ${found ?? 'the wrong number of'} ${found === '1' ? 'thing' : 'things'} to work with.`,
+        ...(split && Number(found) > 1 && !/addData/.test(name) ? { fix: `A comma splits a number in two. Write ${split[1]}${split[2]} for a whole number, or ${split[1]}.${split[2]} with a point.` } : name === 'addData' ? { fix: 'It needs a word, a comma and a value: addData("Wall", distance)' } : {
         fix:
           required && required !== 'no arguments'
-            ? `${name} needs exactly these, in this order: ${required}.`
-            : `${name} does not take anything in its brackets.`,
+            ? /^(?:DistanceUnit|AngleUnit)$/.test(required) ? `Say which unit you want: ${name}(${required}.${required === 'AngleUnit' ? 'DEGREES' : 'CM'})` : `${name} needs ${required.split(',').map(friendlyType).join(', then ')}.`
+            : `${name} does not take anything in its ( ).`,
+        }),
       };
     }
 
@@ -190,16 +207,29 @@ export function translateDiagnostic(d: Diagnostic, source: string): FriendlyErro
     case 'missing.ret.stmt':
       return {
         ...base,
-        headline: 'A method promises to give an answer back but never does.',
+        headline: `The method that ends on line ${at} promises to give an answer back, and one way through it does not.`,
         fix: 'Any method that is not void has to finish with a return. Check that every path through it ends in one, including inside if and else.',
       };
 
     case 'already.defined':
       return {
         ...base,
-        headline: `${d.symbol ?? 'That name'} is already taken on line ${at}.`,
-        fix: 'Two things in the same place cannot share a name. Pick a different one, or remove the second type word if you meant to change the first.',
+        headline: `Line ${at} makes ${d.symbol ?? 'that name'} a second time.`,
+        fix: /method/.test(d.message) ? 'Two methods cannot share a name. Take one out, or give it another name.'
+          : new RegExp(`\\b(int|double|long|float|boolean|String)\\s+${d.symbol}\\s*=`).test(source.split('\n')[at - 1] ?? '') ? `To give ${d.symbol} something new, take out the word ${new RegExp(`\\b([A-Za-z]\\w*)\\s+${d.symbol}\\s*=`).exec(source.split('\n')[at - 1] ?? '')![1]}. Or pick another name.` : 'Each one needs its own name. Change the name on this line, or take the line out.',
       };
+
+    case 'operator.cant.be.applied': {
+      const types = (d.found ?? '').split(','), line = source.split('\n')[at - 1] ?? '';
+      const odd = types.find((t) => !['int', 'double', 'long', 'float', 'char', '?'].includes(t)) ?? '';
+      const name = new RegExp(`\\b${odd}\\s+(\\w+)`).exec(source)?.[1] ?? '';
+      if (types.length === 1 && odd === 'void') return { ...base, headline: `The minus on line ${at} is in front of a command.`, fix: 'Put it in front of the number, inside the ( ): setPower(-0.3)' };
+      if (odd === 'void') return { ...base, headline: `The ${d.symbol} on line ${at} is outside the ( ).`, fix: `A command gives nothing back to add up. Put the ${d.symbol} and what comes after it inside the ( ).` };
+      if (odd === 'String') return { ...base, headline: `Line ${at} has text in quotation marks where a number belongs.`, fix: 'A name in quotation marks is only a word. Take the quotation marks off.' };
+      if (odd === 'boolean') return { ...base, headline: `Line ${at} mixes a yes or no with a number.`, fix: 'Ask one thing at a time, and join two questions with &&, such as: distance > 20 && distance < 60' };
+      const part = name && line.includes(name) ? name : `This ${odd}`;
+      return { ...base, headline: `${part} on line ${at} is a part, not a number.`, fix: odd === 'DistanceSensor' ? `Ask it for its number: ${part}.getDistance(DistanceUnit.CM)` : `Ask it for its number with a dot, such as ${part}.${/Motor/.test(odd) ? 'getCurrentPosition()' : 'and a command that starts with get'}` };
+    }
 
     case 'unsupported.feature':
       // These messages are already written for a kid, in the parser.
@@ -304,6 +334,12 @@ export function translateThrow(t: JavaThrow, source: string): FriendlyError {
           : 'Check the spelling, including capital letters.',
       };
 
+    case 'IllegalAccessError': {
+      const line = source.split('\n')[at - 1] ?? '', name = /Gamepad\.(\w+)/.exec(t.message ?? '')?.[1];
+      if (!name) return { ...base, headline: `The robot got confused on line ${at}.`, fix: t.message ?? null };
+      return { ...base, headline: `Line ${at} tries to change ${name}. Only the driver's hands can do that.`, fix: /--|\+\+/.test(line) ? 'Two minuses together count a number down. Take both off, or keep only one.' : `One = sets a value. To ask about ${name}, leave the = out: if (gamepad1.${name})` };
+    }
+
     case 'InstantiationException':
       return {
         ...base,
@@ -324,10 +360,12 @@ export function translateThrow(t: JavaThrow, source: string): FriendlyError {
  *  prints for the same mistake. */
 export function translateMissingImport(missing: MissingImport, source: string): FriendlyError {
   const className = javaFileName(source).replace(/\.java$/, '');
+  const small = `${missing.name[0]!.toLowerCase()}${missing.name.slice(1)}`;
+  const slip = ['telemetry', 'hardwareMap'].includes(small) && new RegExp(`\\b${missing.name}\\s*\\.`).test(source.split('\n')[missing.line - 1] ?? '');
   return {
     kind: 'compile',
     headline: `The robot does not know a kind of thing called ${missing.name} on line ${missing.line}.`,
-    fix: `Add this line near the top, with the other import lines: import ${missing.fqn}; Android Studio needs it, so Builder asks for it too.`,
+    fix: slip ? `Write ${small} with a small ${small[0]}.` : `Add this line near the top, with the other import lines: import ${missing.fqn}; Android Studio needs it too.`,
     line: missing.line,
     column: null,
     raw: `${className}.java:${missing.line}: error: cannot find symbol\n  symbol:   class ${missing.name}\n  location: class ${className}`,
@@ -377,8 +415,11 @@ function friendlyType(t: string): string {
 }
 
 function fixForTypes(found: string, expected: string): string {
-  if (found === 'String' && (expected === 'int' || expected === 'double')) {
-    return 'Take the quote marks off, or use Integer.parseInt(...) if the text really is a number.';
+  if (found === 'String' && ['int', 'double', 'long', 'float'].includes(expected)) {
+    return 'Words in quotation marks are text. Take the quotation marks off.';
+  }
+  if ((found === 'double' || found === 'float') && expected === 'long') {
+    return 'A wait is a whole number of milliseconds. Take off the part after the point, make its name with int, or write (long) in front of it.';
   }
   if ((found === 'double' || found === 'float') && expected === 'int') {
     return `Numbers with a decimal point do not fit in an int. Either change int to double, or write (int) in front to cut the decimal part off.`;
@@ -395,10 +436,15 @@ function fixForTypes(found: string, expected: string): string {
   return `Change the type on the left to match, or change the value on the right.`;
 }
 
+/** What a robot program can always use, even when this one does not have it yet. */
+const ROBOT_WORDS = ['sleep', 'waitForStart', 'opModeIsActive', 'getRuntime', 'setPower', 'setPosition', 'setVelocity', 'getVelocity', 'getCurrentPosition', 'getDistance', 'getRobotYawPitchRollAngles', 'getYaw', 'telemetry', 'addData', 'addLine', 'update', 'hardwareMap', 'gamepad1'];
+
 /** Closest identifier in the kid's own source, for "did you mean". */
 function suggest(symbol: string, source: string): string | null {
   if (!symbol || symbol.length < 3) return null;
-  const names = new Set(source.match(/[A-Za-z_$][A-Za-z0-9_$]*/g) ?? []);
+  // A word in a note or in quotation marks is not a name.
+  const code = source.replace(/"(?:\\.|[^"\\\n])*"|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, ' ');
+  const names = new Set([...ROBOT_WORDS, ...(code.match(/[A-Za-z_$][A-Za-z0-9_$]*/g) ?? [])]);
   names.delete(symbol);
   let best: string | null = null;
   let bestScore = Infinity;
@@ -431,5 +477,8 @@ function editDistance(a: string, b: string): number {
   }
   return prev[b.length]!;
 }
+
+/** Called on its own, with no robot part in front, so it is a method of the learner's. */
+const lonely = (name: string, source: string) => new RegExp(`(^|[^.\\w$])${name.replace(/\W/g, '\\$&')}\\s*\\(`).test(source);
 
 const lastWord = (s: string) => s.match(/[A-Za-z_$][A-Za-z0-9_$]*$/)?.[0] ?? '';

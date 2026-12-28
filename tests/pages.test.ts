@@ -1,7 +1,8 @@
+import server from '../src/net/server.json';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { createGame } from '../src/ui/arena/game';
+import { createGame } from '../src/sim/arena/game';
 import { loadPhysics } from '../src/sim/arena/world';
 import { emptyGamepad } from '../src/sim/simulation';
 import boothStart from '../content/booth/start.json';
@@ -110,8 +111,7 @@ describe('the security policy', () => {
     const inline = [...readFileSync('index.html', 'utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1]!).digest('base64')}'`);
     expect(policy).toContain(`script-src 'self' 'wasm-unsafe-eval' ${inline.join(' ')};`);
     expect(policy).toMatch(/^default-src 'self';/);
-    // Class codes would need their server added here as well as in vite.config.ts.
-    expect(policy).toContain("connect-src 'self';");
+    expect(policy).toContain(`connect-src 'self'${server.address ? ` ${server.address}` : ''};`);
     expect(policy).not.toMatch(/https?:|\*/);
   });
 });

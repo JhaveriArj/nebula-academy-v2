@@ -161,7 +161,7 @@ def fenders(p):
             p.screw((s * 158, y, 89.5), Z, 3.0)
 
 
-def towers(p):
+def towers(p, paint='flare', eye=True):
     out = [(-62, 78), (118, 78), (134, 118), (130, 226), (143, 262), (143, 316), (120, 344), (50, 352), (8, 346), (-26, 322), (-40, 268)]
     r = [6, 8, 14, 22, 16, 16, 14, 20, 12, 18, 30]
     fy, fz = FLY
@@ -176,7 +176,7 @@ def towers(p):
         a = math.radians(-62 + k * 40)
         holes.append(circle(fy + 27 * math.cos(a), fz + 27 * math.sin(a), 7, seg(16)))
     for s in (-1, 1):
-        p.plate(soften(out, r), holes, 5, 'flare', side(s * TOWER), 0.7)
+        p.plate(soften(out, r), holes, 5, paint, side(s * TOWER), 0.7)
         p.bearing((s * (TOWER + 2.5), fy, fz), X * s, 11, 4, 5)
         for y in (-50, 52):       # feet onto the cross beams
             p.box((s * (TOWER + 17), y + (0 if y < 0 else 14), 78), (30, 30, 3), 'alu_mach', 0.6)
@@ -196,7 +196,7 @@ def towers(p):
             p.screw((s * (TOWER + 2.5), y, z), X * s)
     # back stays down to the rear beam
     for s in (-1, 1):
-        a, b = Vector((s * 75, -26, 296)), Vector((s * 104, -192, 84))
+        a, b = Vector((s * (TOWER + 9), -26, 296)), Vector((s * 104, -192, 84))
         p.tube([a, b], 5, 'ano_black', seg(14))
         for q, d in ((a, 1), (b, -1)):
             p.lathe(q, X * s, [(9, -4), (9, 4)], 'alu_mach', seg(18))
@@ -211,7 +211,8 @@ def towers(p):
         p.screw((s * (TOWER + 4), -12, 358), Z)
     p.box((0, -24, 351), (118, 5, 7), 'black', 0.8)
     p.box((0, -26.7, 351), (112, 1.2, 4), 'led_flare', 0)
-    camera(p, (0, -8, 373))
+    if eye:
+        camera(p, (0, -8, 373))
 
 
 def camera(p, c):
@@ -259,36 +260,36 @@ def ball_path(p):
     # clear side walls that keep the ball on the ramp, in front of the towers
     for s in (-1, 1):
         wall = [(126, 126), (192, 60), (202, 62), (203, 80), (170, 134), (138, 172)]
-        p.plate(soften(wall, [3, 6, 8, 8, 6, 4]), [], 3, 'clear', side(s * 63), 0)
+        p.plate(soften(wall, [3, 6, 8, 8, 6, 4]), [], 3, 'clear', side(s * (TOWER - 3)), 0)
         lp = soften(wall, [3, 6, 8, 8, 6, 4])
         for a, b in zip(lp, lp[1:] + lp[:1]):
-            q = [Vector((s * 63 + e, *v)) for e, v in ((-1.55, a), (-1.55, b), (1.55, b), (1.55, a))]
+            q = [Vector((s * (TOWER - 3) + e, *v)) for e, v in ((-1.55, a), (-1.55, b), (1.55, b), (1.55, a))]
             p.quad(q[::-1], 'edge')
         for y, z in ((136, 128), (196, 66)):
-            p.screw((s * 64.5, y, z), X * s, 3)
+            p.screw((s * (TOWER - 1.5), y, z), X * s, 3)
 
 
-def launcher_drive(p):
+def launcher_drive(p, can=74, sides=(-1, 1)):
     """One motor, belt and pair of pulleys on each side, so each flywheel has its own."""
     fy, fz = FLY
     my, mz = 14, 150
-    p.cyl((-96, fy, fz), (96, fy, fz), 3.9, 'steel', 6)
+    p.cyl((-TOWER - 30, fy, fz), (TOWER + 30, fy, fz), 3.9, 'steel', 6)
     ends = []
-    for s in (-1, 1):
-        x = s * 80
+    for s in sides:
+        x = s * (TOWER + 14)
         p.pulley((x, fy, fz), X * s, 17)
         p.pulley((x, my, mz), X * s, 21)
         p.belt((x, my, mz), 21, (x, fy, fz), 17, X * s)
-        p.lathe((s * 86, fy, fz), X * s, [(9, 0), (9, 6), (8.4, 6.8), (4, 6.8)], 'alu_mach', seg(20))
+        p.lathe((s * (TOWER + 20), fy, fz), X * s, [(9, 0), (9, 6), (8.4, 6.8), (4, 6.8)], 'alu_mach', seg(20))
         # motor plate held off the tower by four posts
         p.plate(soften([(-34, -30), (30, -30), (34, -10), (34, 26), (-30, 30)], 8), [circle(0, 0, 13, seg(20)), circle(-24, 14, 5, seg(12)), circle(24, -16, 5, seg(12))],
-                4, 'ano_black', frame((s * 95, my, mz), Y, Z))
+                4, 'ano_black', frame((s * (TOWER + 29), my, mz), Y, Z))
         for dy, dz in ((-25, -21), (25, -4), (-22, 22), (26, 18)):
             y, z = my + dy, mz + dz
             if z < 122 or y > 0:
-                p.standoff((s * (TOWER + 2.5), y, z), (s * 93, y, z), 3.8)
-                p.screw((s * 97, y, z), X * s, 3)
-        ends.append(gearmotor(p, (s * 97, my, mz), X * s, 74, 14))
+                p.standoff((s * (TOWER + 2.5), y, z), (s * (TOWER + 27), y, z), 3.8)
+                p.screw((s * (TOWER + 31), y, z), X * s, 3)
+        ends.append(gearmotor(p, (s * (TOWER + 31), my, mz), X * s, can, 14))
     return ends
 
 

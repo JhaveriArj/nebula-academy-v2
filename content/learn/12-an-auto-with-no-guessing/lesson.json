@@ -100,17 +100,6 @@
   ],
   "help": [
    {
-    "id": "error",
-    "when": {
-     "error": {
-      "has": "."
-     }
-    },
-    "say": "Java stopped at line {errorLine}, so the robot never started.",
-    "why": "Something besides the number changed.",
-    "attempt": "Press Start again, then change only the number."
-   },
-   {
     "id": "same",
     "when": {
      "unchanged": true
@@ -120,20 +109,81 @@
     "attempt": "Change the 60 in the last loop."
    },
    {
+    "id": "semicolon",
+    "when": {
+     "emptyLoop": {
+      "gt": 0
+     }
+    },
+    "say": "There is a ; right after while ( ) on line {emptyLoop}.",
+    "why": "That makes a loop with nothing in it. The robot waits there until the answer changes.",
+    "attempt": "Take out that ; and put a { there."
+   },
+   {
+    "id": "flipped",
+    "when": {
+     "loopSkipped": {
+      "gt": 0
+     }
+    },
+    "say": "The loop on line {loopSkipped} never ran.",
+    "why": "The answer to its question was no the first time.",
+    "attempt": "Press Start again, and change only the 60 in the last loop. Try 15."
+   },
+   {
+    "id": "too-far-up",
+    "when": {
+     "forwardCm": {
+      "gt": 250
+     },
+     "turnedDeg": {
+      "gt": 60
+     }
+    },
+    "say": "It went {forwardCm} cm up the field, too far for the zone.",
+    "why": "The first loop ends in the wrong place.",
+    "attempt": "Put its 95 back, and change only the 60."
+   },
+   {
+    "id": "small-turn",
+    "when": {
+     "turnedDeg": {
+      "lt": 61
+     }
+    },
+    "say": "It turned only {turnedDeg} degrees.",
+    "why": "The turning loop ended too soon.",
+    "attempt": "Put the 88 back, and change only the 60."
+   },
+   {
     "id": "early",
+    "when": {
+     "parked": false,
+     "wallAheadCm": {
+      "gt": 15
+     }
+    },
+    "say": "It stopped {wallAheadCm} cm from the wall, {missCm} cm outside the zone.",
+    "why": "The last loop ended too soon.",
+    "attempt": "The robot has to get closer. Try 15."
+   },
+   {
+    "id": "other",
     "when": {
      "parked": false
     },
-    "say": "It stopped {wallAheadCm} cm from the wall, outside the zone.",
-    "why": "The last loop ended too soon.",
-    "attempt": "The robot has to get closer. Try 15."
+    "say": "It stopped {missCm} cm outside the zone.",
+    "why": "One of the loops ends in the wrong place.",
+    "attempt": "Press Start again, and change only the 60 in the last loop."
    }
   ],
   "hints": [
-   "Leave the first two loops alone.",
-   "Try 15."
+   "The robot stops too far from the wall. Which loop decides that?",
+   "It is the last loop. The number at its end is 60.",
+   "Put 15 there. It keeps driving until the wall is 15 cm away, and that is inside the zone."
   ],
-  "done": "It parked with both batteries. No line in this code looks at the clock."
+  "done": "It parked with both batteries. No line in this code looks at the clock.",
+  "look": "> 60"
  },
  "build": {
   "title": "Write the last two loops",
@@ -171,31 +221,19 @@
      "motorsOff": true
     },
     "missed": "A motor was still on when the code ended."
+   },
+   {
+    "label": "A sensor ends every move",
+    "when": {
+     "waitMs": {
+      "lt": 500
+     }
+    },
+    "missed": "A sleep ends one of the moves.",
+    "idea": "A sleep of {waitMs} milliseconds ends one of the moves. A sensor can end it at the right place with any battery."
    }
   ],
   "help": [
-   {
-    "id": "semicolon",
-    "when": {
-     "code": {
-      "has": "while\\s*\\((?:[^()]|\\([^()]*\\))*\\)\\s*;"
-     }
-    },
-    "say": "It stopped doing anything until the time ran out.",
-    "why": "There is a ; right after while ( ). That makes a loop with nothing in it.",
-    "attempt": "Take out that ; and put a { there."
-   },
-   {
-    "id": "error",
-    "when": {
-     "error": {
-      "has": "."
-     }
-    },
-    "say": "Java stopped at line {errorLine}, so the robot never started.",
-    "why": "One of the new loops is missing a piece.",
-    "attempt": "Compare it with the first loop, bracket by bracket."
-   },
    {
     "id": "same",
     "when": {
@@ -206,41 +244,46 @@
     "attempt": "Write the turning loop first, then run it."
    },
    {
-    "id": "never-reads",
+    "id": "semicolon",
     "when": {
-     "code": {
-      "lacks": "yaw\\s*=\\s*imu"
+     "emptyLoop": {
+      "gt": 0
      }
     },
-    "say": "It turned and turned until the time ran out.",
-    "why": "yaw never got a new number, so the loop never ended.",
-    "attempt": "Inside the turning loop, set yaw from the IMU."
+    "say": "There is a ; right after while ( ) on line {emptyLoop}.",
+    "why": "That makes a loop with nothing in it. The robot waits there until the answer changes.",
+    "attempt": "Take out that ; and put a { there."
    },
    {
     "id": "right",
     "when": {
-     "turnedLeft": false,
-     "turnedDeg": {
-      "gt": 30
-     }
+     "firstTurn": "right"
     },
     "say": "It turned right, away from the zone.",
-    "why": "The side with the minus is the side it turns toward.",
+    "why": "A robot turns toward the side with the minus.",
     "attempt": "Put the minus on the left wheels."
    },
    {
-    "id": "no-drive",
+    "id": "never-reads",
     "when": {
-     "sidewaysCm": {
-      "gt": -25
-     },
-     "turnedDeg": {
-      "gt": 60
+     "stuckName": {
+      "has": "."
      }
     },
-    "say": "It turned and then stopped, outside the zone.",
-    "why": "Nothing drove it forward after the turn, or that drive ended too soon.",
-    "attempt": "Add a loop that drives until the wall is less than 15 cm away."
+    "say": "It went on until the time ran out. {stuckName} never changed.",
+    "why": "Nothing inside the loop gave {stuckName} a new number.",
+    "attempt": "Inside the turning loop, set yaw from the IMU."
+   },
+   {
+    "id": "flipped",
+    "when": {
+     "loopSkipped": {
+      "gt": 0
+     }
+    },
+    "say": "The loop on line {loopSkipped} never ran.",
+    "why": "The answer to its question was no the first time.",
+    "attempt": "Keep turning while yaw is less than 88. Keep driving while the distance is more than 15."
    },
    {
     "id": "no-turn",
@@ -249,24 +292,44 @@
       "lt": 61
      }
     },
-    "say": "It never faced the zone.",
-    "why": "The turning loop is missing, or it ended too soon.",
+    "say": "It ended {turnedDeg} degrees from the way it started. It needs about 90.",
+    "why": "The zone is on the left, so it has to turn before the last drive.",
     "attempt": "Turn left while yaw is less than 88."
+   },
+   {
+    "id": "no-drive",
+    "when": {
+     "sidewaysCm": {
+      "gt": -25
+     }
+    },
+    "say": "It turned, and then went only a short way. It is {missCm} cm from the zone.",
+    "why": "Nothing drove it forward after the turn, or that drive ended too soon.",
+    "attempt": "Add a loop that drives until the wall is less than 15 cm away."
+   },
+   {
+    "id": "on",
+    "when": {
+     "motorsOff": false
+    },
+    "say": "The wheels still had power when the code ended.",
+    "why": "A motor keeps the last power it was given.",
+    "attempt": "End with both powers set to 0."
    },
    {
     "id": "other",
     "when": {
      "parked": false
     },
-    "say": "It missed the zone with {trialName}.",
-    "why": "One of the three loops ends in the wrong place.",
-    "attempt": "Step through it in slow motion to see which one."
+    "say": "It stopped {missCm} cm from the zone with {trialName}.",
+    "why": "One of the loops is in the wrong place, or ends in the wrong place.",
+    "attempt": "Press Slow motion to see which loop ends too soon or too late."
    }
   ],
   "hints": [
-   "Turn left while yaw is less than 88, and read yaw inside that loop.",
-   "The last loop looks like the first one. Only the number is different.",
-   "For the turn, start with: while (opModeIsActive() && yaw < 88) {"
+   "You wrote both of these loops before: the turn in lesson 10, and the drive to a wall in lesson 9.",
+   "At the TODO lines, write the turning loop first and run it. Then copy the first loop for the last drive.",
+   "The turn: while (opModeIsActive() && yaw < 88) { with yaw read inside. The last drive is the first loop with 15 where it says 95."
   ],
   "done": "It parked with both batteries. Every move ends when a sensor says so.",
   "small": {
@@ -276,17 +339,6 @@
    "done": "Three loops, three sensor readings. Now write the last two yourself.",
    "help": [
     {
-     "id": "error",
-     "when": {
-      "error": {
-       "has": "."
-      }
-     },
-     "say": "Java stopped at line {errorLine}, so the robot never started.",
-     "why": "One of the new loops is missing a piece.",
-     "attempt": "Compare it with the first loop, bracket by bracket."
-    },
-    {
      "id": "same",
      "when": {
       "unchanged": true
@@ -294,47 +346,14 @@
      "say": "The last loop ended before it began.",
      "why": "The code is the same as before.",
      "attempt": "Change the 200 in the last loop."
-    },
-    {
-     "id": "no-drive",
-     "when": {
-      "sidewaysCm": {
-       "gt": -25
-      },
-      "turnedDeg": {
-       "gt": 60
-      }
-     },
-     "say": "It turned and then stopped, outside the zone.",
-     "why": "Nothing drove it forward after the turn, or that drive ended too soon.",
-     "attempt": "Add a loop that drives until the wall is less than 15 cm away."
-    },
-    {
-     "id": "no-turn",
-     "when": {
-      "turnedDeg": {
-       "lt": 61
-      }
-     },
-     "say": "It never faced the zone.",
-     "why": "The turning loop is missing, or it ended too soon.",
-     "attempt": "Turn left while yaw is less than 88."
-    },
-    {
-     "id": "other",
-     "when": {
-      "parked": false
-     },
-     "say": "It missed the zone with {trialName}.",
-     "why": "One of the three loops ends in the wrong place.",
-     "attempt": "Step through it in slow motion to see which one."
     }
    ]
   },
   "worked": {
    "code": "worked.java",
    "says": "This robot drives until the wall is 120 cm away, then turns right. Turning right makes yaw go down, so it asks if yaw is more than -45."
-  }
+  },
+  "look": "// TODO: turn"
  },
  "end": {
   "learned": "You just learned to build an auto that asks at every step.",
@@ -383,28 +402,6 @@
     ],
     "help": [
      {
-      "id": "semicolon",
-      "when": {
-       "code": {
-        "has": "while\\s*\\((?:[^()]|\\([^()]*\\))*\\)\\s*;"
-       }
-      },
-      "say": "It stopped doing anything until the time ran out.",
-      "why": "There is a ; right after while ( ). That makes a loop with nothing in it.",
-      "attempt": "Take out that ; and put a { there."
-     },
-     {
-      "id": "error",
-      "when": {
-       "error": {
-        "has": "."
-       }
-      },
-      "say": "Java stopped at line {errorLine}, so the robot never started.",
-      "why": "The new loop is missing a piece.",
-      "attempt": "Compare it with the turning loop above."
-     },
-     {
       "id": "same",
       "when": {
        "unchanged": true
@@ -414,15 +411,15 @@
       "attempt": "Add one more turning loop before the stop lines."
      },
      {
-      "id": "same-way",
+      "id": "semicolon",
       "when": {
-       "turnedDeg": {
-        "gt": 70
+       "emptyLoop": {
+        "gt": 0
        }
       },
-      "say": "It still faces the side wall.",
-      "why": "The question was already answered no, or it turned the wrong way.",
-      "attempt": "Turning right makes yaw go down. Keep going while yaw is more than 0."
+      "say": "There is a ; right after while ( ) on line {emptyLoop}.",
+      "why": "That makes a loop with nothing in it. The robot waits there until the answer changes.",
+      "attempt": "Take out that ; and put a { there."
      },
      {
       "id": "part-way",
@@ -432,8 +429,26 @@
        }
       },
       "say": "It faces {turnedDeg} degrees away from up the field.",
-      "why": "The loop ended in the wrong place.",
-      "attempt": "Keep turning while yaw is more than 0."
+      "why": "The last turn did not bring yaw back to 0.",
+      "attempt": "Turn right while yaw is more than 0, and read yaw inside that loop."
+     },
+     {
+      "id": "on",
+      "when": {
+       "motorsOff": false
+      },
+      "say": "The wheels still had power when the code ended.",
+      "why": "A motor keeps the last power it was given.",
+      "attempt": "End with both powers set to 0."
+     },
+     {
+      "id": "other",
+      "when": {
+       "parked": false
+      },
+      "say": "It ended {missCm} cm from the zone.",
+      "why": "The first three loops parked it before.",
+      "attempt": "Press Start again, and add only one loop."
      }
     ],
     "hints": [

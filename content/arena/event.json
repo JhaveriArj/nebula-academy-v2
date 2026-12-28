@@ -1,0 +1,22 @@
+{
+  "note": "Invented teams. None of them is a real team. `skill` is how well the computer drives them, and `job` is what they like to do.",
+  "name": "Nebula Invitational",
+  "you": "Your team",
+  "teams": [
+    { "id": "t1", "name": "Copper Foxes", "make": "round", "skill": "expert", "job": "own" },
+    { "id": "t2", "name": "Lantern Works", "make": "turret", "skill": "hard", "job": "own" },
+    { "id": "t3", "name": "Tin Orchard", "make": "dual", "skill": "hard", "job": "own" },
+    { "id": "t4", "name": "Paper Rockets", "make": "quick", "skill": "hard", "job": "collect" },
+    { "id": "t5", "name": "Low Tide", "make": "flower", "skill": "medium", "job": "flowers" },
+    { "id": "t6", "name": "Granite Street", "make": "steady", "skill": "medium", "job": "guard" },
+    { "id": "t7", "name": "Quiet Thunder", "make": "tank", "skill": "medium", "job": "own" },
+    { "id": "t8", "name": "Wrong Way Up", "make": "dual", "skill": "medium", "job": "own" },
+    { "id": "t9", "name": "Maple Circuit", "make": "round", "skill": "easy", "job": "flowers" },
+    { "id": "t10", "name": "Second Breakfast", "make": "starter", "skill": "easy", "job": "own" },
+    { "id": "t11", "name": "Loose Screws", "make": "quick", "skill": "easy", "job": "collect" }
+  ],
+  "simple": [
+    "You play your own matches. The scores of the others are worked out from how strong each team is, and are not played on a field.",
+    "Every team says yes when an ALLIANCE picks it."
+  ]
+}

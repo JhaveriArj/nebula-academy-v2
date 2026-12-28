@@ -1,0 +1,355 @@
+## change | right | ninety with a decimal
+@start
+- while (opModeIsActive() && yaw < 45) {
++         while (opModeIsActive() && yaw < 90.0) {
+## change | right | a little less, because it rolls
+@start
+- while (opModeIsActive() && yaw < 45) {
++         while (opModeIsActive() && yaw < 86) {
+## change | right | up to and with 90
+@start
+- while (opModeIsActive() && yaw < 45) {
++         while (opModeIsActive() && yaw <= 90) {
+## change | right | half of 180
+@start
+- while (opModeIsActive() && yaw < 45) {
++         while (opModeIsActive() && yaw < 180 / 2) {
+## change | right | two times 45
+@start
+- while (opModeIsActive() && yaw < 45) {
++         while (opModeIsActive() && yaw < 45 * 2) {
+## change | right | a name for the angle
+@start
+- while (opModeIsActive() && yaw < 45) {
++         int target = 90;
++         while (opModeIsActive() && yaw < target) {
+## change | right | the question turned around
+@start
+- while (opModeIsActive() && yaw < 45) {
++         while (opModeIsActive() && 90 > yaw) {
+## change | right | no spaces and a note
+@start
+- while (opModeIsActive() && yaw < 45) {
++     while(opModeIsActive()&&yaw<88){ // 90 is left, it was 45
+## change | right | reads yaw first, then sets the motors
+@start
+- while (opModeIsActive() && yaw < 45) {
++         while (opModeIsActive() && yaw < 90) {
++             yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
+- yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
+## change | mistake | changed nothing
+says: Find the while line and change the 45
+@start
+## change | mistake | a half turn
+says: It went around and around, 686 degrees in all.
+@start
+- while (opModeIsActive() && yaw < 45) {
++         while (opModeIsActive() && yaw < 180) {
+## change | mistake | only a bit bigger
+says: Use a bigger number in the question
+@start
+- while (opModeIsActive() && yaw < 45) {
++         while (opModeIsActive() && yaw < 60) {
+## change | mistake | one zero is missing
+says: Use a bigger number in the question
+@start
+- while (opModeIsActive() && yaw < 45) {
++         while (opModeIsActive() && yaw < 9) {
+## change | mistake | changed the sign to more than
+says: Keep turning while yaw is less than 90.
+@start
+- while (opModeIsActive() && yaw < 45) {
++         while (opModeIsActive() && yaw > 90) {
+## change | mistake | a minus in front of 90
+says: Keep turning while yaw is less than 90.
+@start
+- while (opModeIsActive() && yaw < 45) {
++         while (opModeIsActive() && yaw < -90) {
+## change | mistake | turned the motors around too
+says: Give the left motor the minus
+@start
+- while (opModeIsActive() && yaw < 45) {
++         while (opModeIsActive() && yaw < 90) {
+- leftDrive.setPower(-0.3);
++             leftDrive.setPower(0.3);
+- rightDrive.setPower(0.3);
++             rightDrive.setPower(-0.3);
+## change | mistake | changed the power to 90
+says: Use a bigger number in the question
+@start
+- leftDrive.setPower(-0.3);
++             leftDrive.setPower(-90);
+- rightDrive.setPower(0.3);
++             rightDrive.setPower(90);
+## change | mistake | one = in the question
+says: To compare two numbers, use ==
+@start
+- while (opModeIsActive() && yaw < 45) {
++         while (opModeIsActive() && yaw = 90) {
+## change | mistake | two = in the question
+says: Keep turning while yaw is less than 90.
+@start
+- while (opModeIsActive() && yaw < 45) {
++         while (opModeIsActive() && yaw == 90) {
+## change | mistake | lost the closing bracket
+says: has an opening ( that never closes
+@start
+- while (opModeIsActive() && yaw < 45) {
++         while (opModeIsActive() && yaw < 90 {
+## change | mistake | a degree sign
+says: Take out the °.
+@start
+- while (opModeIsActive() && yaw < 45) {
++         while (opModeIsActive() && yaw < 90°) {
+## change | mistake | a semicolon after the question
+says: There is a ; right after while ( ) on line 27.
+@start
+- while (opModeIsActive() && yaw < 45) {
++         while (opModeIsActive() && yaw < 90); {
+## build | right | reads yaw at the top of the loop
+        imu.resetYaw();
+
+        while (opModeIsActive() && yaw < 90) {
+            yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
+            leftDrive.setPower(-0.3);
+            rightDrive.setPower(0.3);
+        }
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+## build | right | asks the IMU in the question
+        imu.resetYaw();
+
+        while (opModeIsActive() && imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES) < 90) {
+            leftDrive.setPower(-0.3);
+            rightDrive.setPower(0.3);
+        }
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+## build | right | motors on first, only looking in the loop
+        imu.resetYaw();
+
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+        while (opModeIsActive() && yaw < 88) {
+            yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
+        }
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+## build | right | helper methods
+        imu.resetYaw();
+
+        while (opModeIsActive() && heading() < 88) {
+            turnLeft(leftDrive, rightDrive, 0.25);
+        }
+        turnLeft(leftDrive, rightDrive, 0);
+    }
+
+    private double heading() {
+        IMU gyro = hardwareMap.get(IMU.class, "imu");
+        return gyro.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
+    }
+
+    private void turnLeft(DcMotor left, DcMotor right, double power) {
+        left.setPower(-power);
+        right.setPower(power);
+    }
+}
+## build | right | break when it faces left
+        imu.resetYaw();
+
+        while (opModeIsActive()) {
+            yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
+            if (yaw >= 87) {
+                break;
+            }
+            leftDrive.setPower(-0.3);
+            rightDrive.setPower(0.3);
+        }
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+## build | right | fast, then slow near the end
+        imu.resetYaw();
+
+        while (opModeIsActive() && yaw < 90) {
+            double power;
+            if (yaw < 60) {
+                power = 0.4;
+            } else {
+                power = 0.15;
+            }
+            leftDrive.setPower(-power);
+            rightDrive.setPower(power);
+            yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
+        }
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+## build | right | counts down what is left to turn
+        imu.resetYaw();
+
+        double left = 90;
+        while (opModeIsActive() && left > 2) {
+            leftDrive.setPower(-0.2);
+            rightDrive.setPower(0.2);
+            left = 90 - imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
+            telemetry.addData("Degrees left", left);
+            telemetry.update();
+        }
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+## build | right | only the right wheels push
+        imu.resetYaw();
+
+        while (opModeIsActive() && yaw < 90)
+        {
+            rightDrive.setPower(0.3);
+            yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
+        }
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+## build | right | a constant and a do while
+        imu.resetYaw();
+
+        final int TARGET = 90; // a quarter turn
+        do {
+            leftDrive.setPower(-0.3);
+            rightDrive.setPower(0.3);
+            yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
+        } while (opModeIsActive() && yaw < TARGET);
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+## build | right | in radians
+        imu.resetYaw();
+
+        while (opModeIsActive() && yaw < Math.PI / 2) {
+            leftDrive.setPower(-0.3);
+            rightDrive.setPower(0.3);
+            yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS);
+        }
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+## build | mistake | changed nothing
+says: The code only watches the clock
+@start
+## build | mistake | a longer sleep
+says: The code only watches the clock
+@start
+- sleep(1300);
++         sleep(1900);
+## build | mistake | never reads yaw in the loop
+says: yaw never changed
+@solution
+- yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
+## build | mistake | reads yaw after the loop
+says: Nothing inside the loop gave yaw a new number
+@solution
+- yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
+- }
++         }
++         yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
+## build | mistake | if in place of while
+says: Write while where you wrote if
+@solution
+- while (opModeIsActive() && yaw < 90) {
++         if (opModeIsActive() && yaw < 90) {
+## build | mistake | turns right
+says: Give the left motor the minus
+@solution
+- leftDrive.setPower(-0.3);
++             leftDrive.setPower(0.3);
+- rightDrive.setPower(0.3);
++             rightDrive.setPower(-0.3);
+## build | mistake | both sides forward
+says: It drove forward and turned only 0 degrees.
+@solution
+- leftDrive.setPower(-0.3);
++             leftDrive.setPower(0.3);
+## build | mistake | more than in place of less than
+says: That is the < sign
+@solution
+- while (opModeIsActive() && yaw < 90) {
++         while (opModeIsActive() && yaw > 90) {
+## build | mistake | a semicolon after the question
+says: There is a ; right after while ( )
+@solution
+- while (opModeIsActive() && yaw < 90) {
++         while (opModeIsActive() && yaw < 90); {
+## build | mistake | kept sleep inside the loop
+says: With a full battery, it did not do the job.
+@solution
+- yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
++             sleep(1300);
++             yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
+## build | mistake | far too much power
+says: keep the power low
+@solution
+- leftDrive.setPower(-0.3);
++             leftDrive.setPower(-1);
+- rightDrive.setPower(0.3);
++             rightDrive.setPower(1);
+## build | mistake | made a second yaw in the loop
+says: To give yaw something new, take out the word double.
+@solution
+- yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
++             double yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
+## build | mistake | forgot the brackets after getYaw
+says: getYaw is a command, so it needs ( ) after it.
+@solution
+- yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
++             yaw = imu.getRobotYawPitchRollAngles().getYaw;
+## build | mistake | a missing semicolon after the reading
+says: needs a semicolon at the end
+@solution
+- yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
++             yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES)
+## build | mistake | one bracket short in the reading
+says: has an opening ( that never closes
+@solution
+- yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
++             yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES;
+## build | mistake | getyaw in small letters
+says: Did you mean getYaw?
+@solution
+- yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
++             yaw = imu.getRobotYawPitchRollAngles().getyaw(AngleUnit.DEGREES);
+## build | mistake | forgot && in the question
+says: Look right before it.
+@solution
+- while (opModeIsActive() && yaw < 90) {
++         while (opModeIsActive() yaw < 90) {
+## build | mistake | turns until 45
+says: Use a bigger number in the question
+@solution
+- while (opModeIsActive() && yaw < 90) {
++         while (opModeIsActive() && yaw < 45) {
+## build | mistake | minus 90 because left has the minus
+says: Ask if yaw is less than 90
+@solution
+- while (opModeIsActive() && yaw < 90) {
++         while (opModeIsActive() && yaw > -90) {

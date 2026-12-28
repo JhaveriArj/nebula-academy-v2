@@ -1,7 +1,7 @@
 import check from '../../../content/learn/check.json';
 import { course, learnHref, lessonFor } from '../../learn/course';
 import type { CourseLesson } from '../../learn/types';
-import { learnPassed, learnStep, nextLearn } from '../../progress/store';
+import { learnPassed, learnSkipped, learnStep, nextLearn } from '../../progress/store';
 import { mixed } from '../../club/order';
 import { el, mount } from '../dom';
 
@@ -10,11 +10,11 @@ import { el, mount } from '../dom';
 export function coursePage(): HTMLElement {
   const next = nextLearn();
   const done = course.lessons.filter((l) => learnPassed(l.id)).length;
-  const go = next ? el('a', { class: 'btn btn-go', href: learnHref(next.id), text: next.begun ? `Carry on: ${lessonFor(next.id)!.title}` : 'Start lesson 1' }) : el('a', { class: 'btn btn-go', href: '#/jobs', text: 'See the team jobs' });
+  const go = next ? el('a', { class: 'btn btn-go', href: learnHref(next.id), text: next.begun ? `Carry on: ${lessonFor(next.id)!.title}` : `Start lesson ${lessonFor(next.id)!.n}` }) : el('a', { class: 'btn btn-go', href: '#/jobs', text: 'See the team jobs' });
 
   const row = (l: CourseLesson): HTMLElement => {
     const passed = learnPassed(l.id);
-    const state = passed ? 'Done' : l.id === next?.id ? (next.begun ? 'Next' : 'Start here') : learnStep(l.id) > 0 ? 'Started' : l.project ? 'Project' : '';
+    const state = passed ? 'Done' : l.id === next?.id ? (next.begun ? 'Next' : 'Start here') : learnSkipped(l.id).includes('build') ? 'Skipped' : learnStep(l.id) > 0 ? 'Started' : l.project ? 'Project' : '';
     return el('li', {}, el('a', { class: `course-row${passed ? ' is-passed' : l.id === next?.id ? ' is-next' : ''}`, href: learnHref(l.id) },
       el('b', { text: passed ? '✓' : String(l.n), 'aria-hidden': 'true' }),
       el('span', {}, el('strong', { text: l.title }), el('small', { text: `${l.can}.` })),

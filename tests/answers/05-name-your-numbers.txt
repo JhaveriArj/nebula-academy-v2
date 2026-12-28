@@ -1,0 +1,419 @@
+## change | right | the hint's number
+@start
+- int driveTime = 700;
++         int driveTime = 1700;
+
+## change | right | two seconds with an underscore
+@start
+- int driveTime = 700;
++         int driveTime = 2_000;
+
+## change | right | a sum
+@start
+- int driveTime = 700;
++         int driveTime = 700 + 1100;
+
+## change | right | spacing and a note
+@start
+- int driveTime = 700;
++     int driveTime=1900 ; // was 700
+
+## change | right | more power instead of more time
+@start
+- double drivePower = 0.5;
++         double drivePower = 1;
+- int driveTime = 700;
++         int driveTime = 900;
+
+## change | right | a long
+@start
+- int driveTime = 700;
++         long driveTime = 1750;
+
+## change | right | set again on the next line
+@start
+- int driveTime = 700;
++         int driveTime = 700;
++         driveTime = 2200;
+
+## change | right | milliseconds from seconds
+@start
+- int driveTime = 700;
++         double seconds = 1.8;
++         int driveTime = (int) (seconds * 1000);
+
+## change | right | both sleep lines typed
+@start
+- sleep(driveTime);
++         sleep(1800);
+- sleep(driveTime);
++         sleep(1800);
+
+## change | right | a multiple of the name
+@start
+- sleep(driveTime);
++         sleep(driveTime * 3);
+- sleep(driveTime);
++         sleep(driveTime * 3);
+
+## change | mistake | changed nothing
+says: Change the 700 on the int line
+@start
+
+## change | mistake | not enough more
+says: It needs more time to get past 80
+@start
+- int driveTime = 700;
++         int driveTime = 1200;
+
+## change | mistake | only more power
+says: Put a bigger number in driveTime
+@start
+- double drivePower = 0.5;
++         double drivePower = 0.8;
+
+## change | mistake | one sleep line only
+says: did not cover the same floor
+@start
+- sleep(driveTime);
++         sleep(1700);
+
+## change | mistake | the way back only
+says: It needs more time to get past 80
+@start
+- sleep(driveTime);
++         sleep(driveTime);
+- sleep(driveTime);
++         sleep(1700);
+
+## change | mistake | one point seven
+says: expects a whole number (int)
+@start
+- int driveTime = 700;
++         int driveTime = 1.7;
+
+## change | mistake | a comma in the number
+says: Write 1700, with no comma.
+@start
+- int driveTime = 700;
++         int driveTime = 1,700;
+
+## change | mistake | the name typed with a space
+says: A name is one word.
+@start
+- int driveTime = 700;
++         int drive Time = 1700;
+
+## change | mistake | the name in small letters
+says: Did you mean
+@start
+- int driveTime = 700;
++         int drivetime = 1700;
+
+## change | mistake | the name in quotes
+says: Words in quotation marks are text.
+@start
+- int driveTime = 700;
++         int driveTime = "1700";
+
+## change | mistake | made the name twice
+says: To give driveTime something new, take out the word int.
+@start
+- int driveTime = 700;
++         int driveTime = 700;
++         int driveTime = 1700;
+
+## change | mistake | far too long
+says: You told it to wait for 70 seconds
+@start
+- int driveTime = 700;
++         int driveTime = 70000;
+
+## change | mistake | power five
+says: It needs more time to get past 80
+@start
+- double drivePower = 0.5;
++         double drivePower = 5;
+
+## build | right | the plain way
+@start
+- // TODO: make a name for the time
++         int parkTime = 2000;
+- sleep(1200);
++         sleep(parkTime);
+
+## build | right | another name
+@start
+- // TODO: make a name for the time
++         int t = 2100;
+- sleep(1200);
++         sleep(t);
+
+## build | right | a long
+@start
+- // TODO: make a name for the time
++         long howLong = 1900L;
+- sleep(1200);
++         sleep(howLong);
+
+## build | right | a constant at the top of runOpMode
+@start
+- // TODO: make a name for the time
++         final int PARK_TIME_MS = 2_000;
+- sleep(1200);
++         sleep(PARK_TIME_MS);
+
+## build | right | a constant in the class
+
+        double drivePower = 0.5;
+        leftDrive.setPower(drivePower);
+        rightDrive.setPower(drivePower);
+        sleep(PARK_TIME);
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+
+    static final int PARK_TIME = 2000;
+}
+
+## build | right | made first and set later
+@start
+- // TODO: make a name for the time
++         int parkTime;
++         parkTime = 2000;
+- sleep(1200);
++         sleep(parkTime);
+
+## build | right | seconds turned into milliseconds
+@start
+- // TODO: make a name for the time
++         double seconds = 2.0;
+- sleep(1200);
++         sleep((long) (seconds * 1000));
+
+## build | right | the name right above sleep
+@start
+- // TODO: make a name for the time
+- sleep(1200);
++         int waitTime = 2050;
++         sleep(waitTime);
+
+## build | right | a method that takes the time
+
+        int parkTime = 2000;
+        park(leftDrive, rightDrive, parkTime);
+    }
+
+    void park(DcMotor left, DcMotor right, int time) {
+        left.setPower(0.5);
+        right.setPower(0.5);
+        sleep(time);
+        left.setPower(0);
+        right.setPower(0);
+    }
+}
+
+## build | right | more power and less time
+@start
+- double drivePower = 0.5;
++         double drivePower = 0.7;
+- // TODO: make a name for the time
++         int parkTime = 1450;
+- sleep(1200);
++         sleep(parkTime);
+
+## build | right | shows the time to the driver
+@start
+- // TODO: make a name for the time
++         int parkTime = 2000; // change this one
++         telemetry.addData("parkTime", parkTime);
++         telemetry.update();
+- sleep(1200);
++         sleep(parkTime);
+
+## build | right | a timer loop with a name
+@start
+- // TODO: make a name for the time
++         double parkSeconds = 2.0;
++         resetRuntime();
+- sleep(1200);
++         while (opModeIsActive() && getRuntime() < parkSeconds) {
++             idle();
++         }
+
+## build | own way | a bigger number typed into sleep
+says: sleep still has a bare number in it.
+@start
+- sleep(1200);
++         sleep(2000);
+
+## build | own way | a name that sleep does not use
+says: sleep still has a bare number in it.
+@start
+- // TODO: make a name for the time
++         int parkTime = 2000;
+- sleep(1200);
++         sleep(2000);
+
+## build | mistake | changed nothing
+says: The time is typed right into sleep
+@start
+
+## build | mistake | named the old number
+says: A tired battery covers less floor in the same time
+@start
+- // TODO: make a name for the time
++         int parkTime = 1200;
+- sleep(1200);
++         sleep(parkTime);
+
+## build | mistake | made the name, left sleep alone
+says: It drove 52 cm with a tired battery.
+@start
+- // TODO: make a name for the time
++         int parkTime = 2000;
+
+## build | mistake | no int in front
+says: A new name needs its type in front the first time: int parkTime = 2000;
+@start
+- // TODO: make a name for the time
++         parkTime = 2000;
+- sleep(1200);
++         sleep(parkTime);
+
+## build | mistake | a double for the time
+says: A wait is a whole number of milliseconds.
+@start
+- // TODO: make a name for the time
++         double parkTime = 2000;
+- sleep(1200);
++         sleep(parkTime);
+
+## build | mistake | the name below the line that uses it
+says: parkTime is made on line 21, which is too late.
+@start
+- // TODO: make a name for the time
+- sleep(1200);
++         sleep(parkTime);
++         int parkTime = 2000;
+
+## build | mistake | a capital in one place
+says: Did you mean parkTime?
+@start
+- // TODO: make a name for the time
++         int parkTime = 2000;
+- sleep(1200);
++         sleep(ParkTime);
+
+## build | mistake | the name in quotes
+says: Words in quotation marks are text.
+@start
+- // TODO: make a name for the time
++         int parkTime = 2000;
+- sleep(1200);
++         sleep("parkTime");
+
+## build | mistake | the time in seconds
+says: Start with 2000 for the time
+@start
+- // TODO: make a name for the time
++         int parkTime = 2;
+- sleep(1200);
++         sleep(parkTime);
+
+## build | mistake | much too long
+says: It drove until the wall stopped it, with a full battery.
+@start
+- // TODO: make a name for the time
++         int parkTime = 4000;
+- sleep(1200);
++         sleep(parkTime);
+
+## build | mistake | shorter than before
+says: The wheels did not run for long enough
+@start
+- // TODO: make a name for the time
++         int parkTime = 700;
+- sleep(1200);
++         sleep(parkTime);
+
+## build | mistake | named drivePower again
+says: To give drivePower something new, take out the word int.
+@start
+- // TODO: make a name for the time
++         int drivePower = 2000;
+- sleep(1200);
++         sleep(drivePower);
+
+## build | mistake | the time given to a motor
+says: Use drivePower for both sides
+@start
+- // TODO: make a name for the time
++         int parkTime = 2000;
+- rightDrive.setPower(drivePower);
++         rightDrive.setPower(parkTime);
+- sleep(1200);
++         sleep(parkTime);
+
+## build | mistake | power set to zero
+says: drivePower came out as 0
+@start
+- double drivePower = 0.5;
++         double drivePower = 0;
+- // TODO: make a name for the time
++         int parkTime = 2000;
+- sleep(1200);
++         sleep(parkTime);
+
+## build | mistake | no semicolon after the name
+says: needs a semicolon at the end
+@start
+- // TODO: make a name for the time
++         int parkTime = 2000
+- sleep(1200);
++         sleep(parkTime);
+
+## build | mistake | wrote it in the note
+says: is created above this line
+@start
+- // TODO: make a name for the time
++         // TODO: int parkTime = 2000;
+- sleep(1200);
++         sleep(parkTime);
+
+## build | mistake | a space in the name
+says: A name is one word.
+@start
+- // TODO: make a name for the time
++         int park time = 2000;
+- sleep(1200);
++         sleep(park time);
+
+## build | mistake | int inside sleep
+says: int is only for making a name.
+@start
+- // TODO: make a name for the time
+- sleep(1200);
++         sleep(int parkTime = 2000);
+
+## build | right | asked for: a time in seconds, times 1000 inside sleep
+@solution
+- int parkTime = 2000;
++         int parkTime = 2;
+- sleep(parkTime);
++         sleep(parkTime * 1000);
+
+## build | right | asked for: (long) in front of a double
+@solution
+- int parkTime = 2000;
++         double parkTime = 2000;
+- sleep(parkTime);
++         sleep((long) parkTime);
+
+## build | right | asked for: a named time inside a longer sum
+@solution
+- int parkTime = 2000;
++         int most = 1500;
+- sleep(parkTime);
++         sleep(most + 500);

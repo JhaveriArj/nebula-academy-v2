@@ -81,17 +81,6 @@
   ],
   "help": [
    {
-    "id": "error",
-    "when": {
-     "error": {
-      "has": "."
-     }
-    },
-    "say": "Java stopped at line {errorLine}, so the robot never started.",
-    "why": "A name in quotation marks is not on the robot's list.",
-    "attempt": "The two names are \"leftDrive\" and \"rightDrive\"."
-   },
-   {
     "id": "same",
     "when": {
      "unchanged": true
@@ -103,8 +92,8 @@
    {
     "id": "half",
     "when": {
-     "turnedDeg": {
-      "lt": 61
+     "connects": {
+      "has": "^(\\w+) \\1$"
      }
     },
     "say": "It turned only {turnedDeg} degrees.",
@@ -112,20 +101,31 @@
     "attempt": "leftDrive gets \"leftDrive\", and rightDrive gets \"rightDrive\"."
    },
    {
-    "id": "wrong",
+    "id": "powers",
     "when": {
-     "error": ""
+     "connects": {
+      "has": "^leftDrive rightDrive$"
+     }
     },
-    "say": "It still turned right.",
-    "why": "The names are still crossed.",
-    "attempt": "leftDrive gets \"leftDrive\", and rightDrive gets \"rightDrive\"."
+    "say": "It ended {turnedDeg} degrees from where it started, and not to the left.",
+    "why": "The names match now. The powers are not what they were.",
+    "attempt": "Match the names, and keep the powers at -0.3 for leftDrive and 0.3 for rightDrive. Press Start again if you changed them."
+   },
+   {
+    "id": "wrong",
+    "when": {},
+    "say": "It ended {turnedDeg} degrees from where it started, and not to the left.",
+    "why": "Each name in the code should point at the motor with the same name.",
+    "attempt": "Match the names, and keep the powers at -0.3 for leftDrive and 0.3 for rightDrive. Press Start again if you changed them."
    }
   ],
   "hints": [
-   "Look at the ends of the first two lines.",
-   "DcMotor leftDrive goes with \"leftDrive\"."
+   "The powers are right, so the wrong motors must be getting them.",
+   "Look at the ends of the first two lines. The words in quotation marks are crossed.",
+   "DcMotor leftDrive goes with \"leftDrive\", and rightDrive with \"rightDrive\". The words in quotation marks pick the real motor."
   ],
-  "done": "Now each name runs its own motor."
+  "done": "Now each name runs its own motor.",
+  "look": "leftDrive = "
  },
  "build": {
   "title": "Connect a motor",
@@ -147,45 +147,6 @@
   ],
   "help": [
    {
-    "id": "no-part",
-    "when": {
-     "errorName": {
-      "has": "rightDrive"
-     },
-     "code": {
-      "lacks": "DcMotor\\s+rightDrive"
-     }
-    },
-    "say": "Java stopped at line {errorLine}. It does not know rightDrive.",
-    "why": "The name is used before it is connected to a motor.",
-    "attempt": "Above waitForStart, write a line like the leftDrive one, for rightDrive."
-   },
-   {
-    "id": "name",
-    "when": {
-     "error": {
-      "has": "."
-     },
-     "code": {
-      "has": "DcMotor\\s+rightDrive\\s*=\\s*hardwareMap\\.get\\(\\s*DcMotor\\.class\\s*,\\s*\"(?!rightDrive\")"
-     }
-    },
-    "say": "Java stopped at line {errorLine}. The robot has no part with that name.",
-    "why": "The words in quotation marks have to match the robot letter for letter.",
-    "attempt": "Write \"rightDrive\", with a capital D."
-   },
-   {
-    "id": "error",
-    "when": {
-     "error": {
-      "has": "."
-     }
-    },
-    "say": "Java stopped at line {errorLine}, so the robot never started.",
-    "why": "The new line does not match the shape of the leftDrive one.",
-    "attempt": "Copy the leftDrive line, then change the name in both places."
-   },
-   {
     "id": "same",
     "when": {
      "unchanged": true
@@ -197,8 +158,8 @@
    {
     "id": "twice",
     "when": {
-     "code": {
-      "has": "rightDrive\\s*=\\s*hardwareMap\\.get\\(\\s*DcMotor\\.class\\s*,\\s*\"leftDrive\""
+     "connects": {
+      "has": "leftDrive leftDrive"
      }
     },
     "say": "The right wheels never moved.",
@@ -210,24 +171,33 @@
     "when": {
      "rightPower": 0
     },
-    "say": "The right motor is connected, and nobody gave it any power.",
-    "why": "The second job is still to do.",
+    "say": "The right wheels never got any power.",
+    "why": "Connecting a motor does not start it.",
     "attempt": "Under the leftDrive power line, write rightDrive.setPower(0.5);"
    },
    {
     "id": "other",
     "when": {
-     "error": ""
+     "turnedDeg": {
+      "gt": 7
+     }
     },
     "say": "It went {forwardCm} cm and turned {turnedDeg} degrees.",
-    "why": "The two sides did not get the same power.",
+    "why": "The left wheels started with power {leftPower}, and the right wheels with {rightPower}. The side that does more drives around the other.",
     "attempt": "Give rightDrive a power of 0.5."
+   },
+   {
+    "id": "short",
+    "when": {},
+    "say": "It went {forwardCm} cm.",
+    "why": "It needs to go more than 60.",
+    "attempt": "Leave the powers at 0.5 and the sleep at 2000."
    }
   ],
   "hints": [
-   "Copy the leftDrive line, and change the name in two places.",
-   "The line is: DcMotor rightDrive = hardwareMap.get(DcMotor.class, \"rightDrive\");",
-   "Then, after waitForStart: rightDrive.setPower(0.5);"
+   "The code can only talk to a motor it has connected, and only one is connected.",
+   "Copy the leftDrive line to the first TODO, and change the name in two places. Then do the same with the power line.",
+   "DcMotor rightDrive = hardwareMap.get(DcMotor.class, \"rightDrive\"); Then, after waitForStart: rightDrive.setPower(0.5); Equal powers drive it straight."
   ],
   "done": "You wrote the whole program this time, set-up included. It works the same way in a real project.",
   "small": {
@@ -244,53 +214,14 @@
      "say": "Java stopped, because the robot has no motor2.",
      "why": "The code is the same as before.",
      "attempt": "Change \"motor2\" to \"rightDrive\"."
-    },
-    {
-     "id": "error",
-     "when": {
-      "error": {
-       "has": "."
-      }
-     },
-     "say": "Java stopped at line {errorLine}, so the robot never started.",
-     "why": "That name is not on the robot's list either.",
-     "attempt": "It is \"rightDrive\", with a capital D."
-    },
-    {
-     "id": "twice",
-     "when": {
-      "code": {
-       "has": "rightDrive\\s*=\\s*hardwareMap\\.get\\(\\s*DcMotor\\.class\\s*,\\s*\"leftDrive\""
-      }
-     },
-     "say": "The right wheels never moved.",
-     "why": "Both names are connected to the left motor.",
-     "attempt": "In the new line, the words in quotation marks should be \"rightDrive\"."
-    },
-    {
-     "id": "no-power",
-     "when": {
-      "rightPower": 0
-     },
-     "say": "The right motor is connected, and nobody gave it any power.",
-     "why": "The second job is still to do.",
-     "attempt": "Under the leftDrive power line, write rightDrive.setPower(0.5);"
-    },
-    {
-     "id": "other",
-     "when": {
-      "error": ""
-     },
-     "say": "It went {forwardCm} cm and turned {turnedDeg} degrees.",
-     "why": "The two sides did not get the same power.",
-     "attempt": "Give rightDrive a power of 0.5."
     }
    ]
   },
   "worked": {
    "code": "worked.java",
    "says": "This program connects a different part: the distance sensor. The shape is the same, with a new kind of part and a new name."
-  }
+  },
+  "look": "DcMotor leftDrive"
  },
  "end": {
   "learned": "You just learned to connect your code to the parts of a robot.",
@@ -331,17 +262,6 @@
     ],
     "help": [
      {
-      "id": "error",
-      "when": {
-       "error": {
-        "has": "."
-       }
-      },
-      "say": "Java stopped at line {errorLine}, so the robot never started.",
-      "why": "A name or a bracket on that line is not right.",
-      "attempt": "Compare it with a line that works."
-     },
-     {
       "id": "same",
       "when": {
        "unchanged": true
@@ -358,16 +278,14 @@
        }
       },
       "say": "It drove backward.",
-      "why": "Now both sides are reversed.",
+      "why": "Both sides ran backward.",
       "attempt": "Neither motor on this robot needs REVERSE."
      },
      {
       "id": "other",
-      "when": {
-       "error": ""
-      },
+      "when": {},
       "say": "It went {forwardCm} cm and turned {turnedDeg} degrees.",
-      "why": "One side is still reversed.",
+      "why": "The two sides did not push the same way.",
       "attempt": "Change REVERSE to FORWARD, or take the line out."
      }
     ],

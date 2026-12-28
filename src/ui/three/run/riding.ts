@@ -237,8 +237,8 @@ export function makeRide(actor: Actor, air: Air) {
     shape.turn -= 0.2; shape.twist -= 0.1;
     const press = watch.since('press', s > 5.218), hush = watch.since('hush', s > landed[3]! - 0.02), tip = watch.since('tip', s > BEATS.tip + 0.045);
     if (press < 0) {
-      /* A whole crowd. For us? */
-      const seen = watch.since('crowd', true);
+      /* All of this. For us? */
+      const seen = watch.since('arena', true);
       p.face = seen < 1 ? LOOKS.wow : LOOKS.joy; p.look = seen < 0.8 ? at(1.7, 1.4, -1.2) : seen < 1.5 ? at(-0.4, 1.6, -2) : at(0.5, 1.5, -1.4);
       if (seen > 1.5 && seen < 3.2) over();
       return;

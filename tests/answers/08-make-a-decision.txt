@@ -1,0 +1,819 @@
+## change | right | sixty
+@start
+- if (distance < 20) {
++         if (distance < 60) {
+
+## change | right | fifty point five
+@start
+- if (distance < 20) {
++         if (distance < 50.5) {
+
+## change | right | at most
+@start
+- if (distance < 20) {
++         if (distance <= 80) {
+
+## change | right | the other way around
+@start
+- if (distance < 20) {
++         if (60 > distance) {
+
+## change | right | a name for the limit
+@start
+- if (distance < 20) {
++         double limit = 60;
++         if (distance < limit) {
+
+## change | right | a sum
+@start
+- if (distance < 20) {
++         if (distance < 20 * 3) {
+
+## change | right | a hundred with odd spacing
+@start
+- if (distance < 20) {
++         if(distance<100){   // much sooner
+
+## change | right | takes some off the distance
+@start
+- if (distance < 20) {
++         if (distance - 40 < 20) {
+
+## change | right | a name for the answer
+@start
+- if (distance < 20) {
++         boolean close = distance < 60;
++         if (close == true) {
+
+## change | mistake | changed nothing
+says: The code is the same as before
+@start
+
+## change | mistake | a smaller number
+says: Ask if the distance is less than 60
+@start
+- if (distance < 20) {
++         if (distance < 10) {
+
+## change | mistake | thirty
+says: The answer has to be yes at 43
+@start
+- if (distance < 20) {
++         if (distance < 30) {
+
+## change | right | forty three, right at the edge
+@start
+- if (distance < 20) {
++         if (distance < 43) {
+
+## change | mistake | far too big
+says: Turn only when the distance is less than 60
+@start
+- if (distance < 20) {
++         if (distance < 1000) {
+
+## change | mistake | the sign flipped
+says: Turn only when the distance is less than 60
+@start
+- if (distance < 20) {
++         if (distance > 20) {
+
+## change | mistake | the sign flipped and sixty
+says: Ask if the distance is less than 60
+@start
+- if (distance < 20) {
++         if (distance > 60) {
+
+## change | mistake | one equals sign
+says: To compare two numbers
+@start
+- if (distance < 20) {
++         if (distance = 60) {
+
+## change | mistake | two equals signs
+says: Ask if the distance is less than 60
+@start
+- if (distance < 20) {
++         if (distance == 43) {
+
+## change | mistake | equals sign first
+says: Java writes it <= or >=, with the = last.
+@start
+- if (distance < 20) {
++         if (distance =< 60) {
+
+## change | mistake | changed the time
+says: Ask if the distance is less than 60, and put a minus on the left wheels in the turn.
+@start
+- sleep(1250);
++         sleep(500);
+
+## change | mistake | lost a bracket
+says: has an opening ( that never closes
+@start
+- if (distance < 20) {
++         if (distance < 60 {
+
+## change | mistake | the unit typed too
+says: Take out cm.
+@start
+- if (distance < 20) {
++         if (distance < 60cm) {
+
+## change | mistake | a ; after the question
+says: Take out that ; so the { } and the else on line 26 belong to the if.
+@start
+- if (distance < 20) {
++         if (distance < 60); {
+
+## change | mistake | changed the turn power
+says: The answer has to be yes at 43
+@start
+- leftDrive.setPower(-0.3);
++             leftDrive.setPower(-0.6);
+- rightDrive.setPower(0.3);
++             rightDrive.setPower(0.6);
+
+## build | right | the plain way
+        double distance = distanceSensor.getDistance(DistanceUnit.CM);
+
+        if (distance < 60) {
+            leftDrive.setPower(-0.3);
+            rightDrive.setPower(0.3);
+        } else {
+            leftDrive.setPower(0.5);
+            rightDrive.setPower(0.5);
+        }
+        sleep(1250);
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | right | drive first, turn in the else
+        double distance = distanceSensor.getDistance(DistanceUnit.CM);
+
+        if (distance >= 60) {
+            leftDrive.setPower(0.5);
+            rightDrive.setPower(0.5);
+        } else {
+            leftDrive.setPower(-0.3);
+            rightDrive.setPower(0.3);
+        }
+        sleep(1250);
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | right | a sleep in each half
+        double distance = distanceSensor.getDistance(DistanceUnit.CM);
+
+        if (distance < 60) {
+            leftDrive.setPower(-0.3);
+            rightDrive.setPower(0.3);
+            sleep(1250);
+        } else {
+            leftDrive.setPower(0.5);
+            rightDrive.setPower(0.5);
+            sleep(1250);
+        }
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | right | braces on their own lines
+        double distance = distanceSensor.getDistance(DistanceUnit.CM);
+
+        if (distance < 60)
+        {
+            leftDrive.setPower(-0.3);
+            rightDrive.setPower(0.3);
+        }
+        else
+        {
+            leftDrive.setPower(0.5);
+            rightDrive.setPower(0.5);
+        }
+        sleep(1250);
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | right | else if with the opposite
+        double distance = distanceSensor.getDistance(DistanceUnit.CM);
+
+        if (distance < 60) {
+            leftDrive.setPower(-0.3);
+            rightDrive.setPower(0.3);
+        } else if (distance >= 60) {
+            leftDrive.setPower(0.5);
+            rightDrive.setPower(0.5);
+        }
+        sleep(1250);
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | right | two ifs
+        double distance = distanceSensor.getDistance(DistanceUnit.CM);
+
+        if (distance < 60) {
+            leftDrive.setPower(-0.3);
+            rightDrive.setPower(0.3);
+        }
+        if (distance >= 60) {
+            leftDrive.setPower(0.5);
+            rightDrive.setPower(0.5);
+        }
+        sleep(1250);
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | right | asks the sensor inside the if
+        if (distanceSensor.getDistance(DistanceUnit.CM) < 60) {
+            leftDrive.setPower(-0.3);
+            rightDrive.setPower(0.3);
+        } else {
+            leftDrive.setPower(0.5);
+            rightDrive.setPower(0.5);
+        }
+        sleep(1250);
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | right | names and a constant
+        double distance = distanceSensor.getDistance(DistanceUnit.CM);
+
+        final double TOO_CLOSE = 60.0;
+        boolean wallIsClose = distance < TOO_CLOSE;
+
+        if (wallIsClose) {
+            leftDrive.setPower(-0.3);
+            rightDrive.setPower(0.3);
+        } else {
+            leftDrive.setPower(0.5);
+            rightDrive.setPower(0.5);
+        }
+        sleep(1250);
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | right | measures in inches
+        double inches = distanceSensor.getDistance(DistanceUnit.INCH);
+
+        if (inches < 24) {
+            leftDrive.setPower(-0.3);
+            rightDrive.setPower(0.3);
+        } else {
+            leftDrive.setPower(0.5);
+            rightDrive.setPower(0.5);
+        }
+        sleep(1250);
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | right | picks the powers first
+        double distance = distanceSensor.getDistance(DistanceUnit.CM);
+
+        double left = 0.5;
+        double right = 0.5;
+        if (distance < 60) {
+            left = -0.3;
+            right = 0.3;
+        }
+        leftDrive.setPower(left);
+        rightDrive.setPower(right);
+        sleep(1250);
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | right | drives first and changes its mind
+        double distance = distanceSensor.getDistance(DistanceUnit.CM);
+
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        if (distance < 60) {
+            leftDrive.setPower(-0.3);
+            rightDrive.setPower(0.3);
+        }
+        sleep(1250);
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | right | question marks
+        double distance = distanceSensor.getDistance(DistanceUnit.CM);
+
+        leftDrive.setPower(distance < 60 ? -0.3 : 0.5);
+        rightDrive.setPower(distance < 60 ? 0.3 : 0.5);
+        sleep(1250);
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | right | a method for each choice
+        double distance = distanceSensor.getDistance(DistanceUnit.CM);
+
+        if (distance < 60) {
+            go(leftDrive, rightDrive, -0.3, 0.3);
+        } else {
+            go(leftDrive, rightDrive, 0.5, 0.5);
+        }
+    }
+
+    private void go(DcMotor left, DcMotor right, double l, double r) {
+        left.setPower(l);
+        right.setPower(r);
+        sleep(1250);
+        left.setPower(0);
+        right.setPower(0);
+    }
+}
+
+## build | right | tells the driver what it saw
+        double distance = distanceSensor.getDistance(DistanceUnit.CM);
+
+        telemetry.addData("Wall", distance);
+        telemetry.update();
+        if (distance < 60) {
+            leftDrive.setPower(-0.3);
+            rightDrive.setPower(0.3);
+        } else {
+            leftDrive.setPower(0.5);
+            rightDrive.setPower(0.5);
+        }
+        sleep(1250);
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | right | stops early after the turn
+        double distance = distanceSensor.getDistance(DistanceUnit.CM);
+
+        if (distance < 60) {
+            leftDrive.setPower(-0.3);
+            rightDrive.setPower(0.3);
+            sleep(1250);
+            leftDrive.setPower(0);
+            rightDrive.setPower(0);
+            return;
+        }
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(1250);
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | mistake | changed nothing
+says: The code reads the distance and never asks
+@start
+
+## build | mistake | no else, the drive lines stay below
+says: It drove into the wall.
+        double distance = distanceSensor.getDistance(DistanceUnit.CM);
+
+        if (distance < 60) {
+            leftDrive.setPower(-0.3);
+            rightDrive.setPower(0.3);
+        }
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(1250);
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | mistake | an if with nothing for far away
+says: Put the two driving lines inside else
+        double distance = distanceSensor.getDistance(DistanceUnit.CM);
+
+        if (distance < 60) {
+            leftDrive.setPower(-0.3);
+            rightDrive.setPower(0.3);
+        }
+        sleep(1250);
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | mistake | the sign flipped
+says: It drove into the wall.
+        double distance = distanceSensor.getDistance(DistanceUnit.CM);
+
+        if (distance > 60) {
+            leftDrive.setPower(-0.3);
+            rightDrive.setPower(0.3);
+        } else {
+            leftDrive.setPower(0.5);
+            rightDrive.setPower(0.5);
+        }
+        sleep(1250);
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | mistake | a ; after the question and no else
+says: Take out that ;
+        double distance = distanceSensor.getDistance(DistanceUnit.CM);
+
+        if (distance < 60);
+        {
+            leftDrive.setPower(-0.3);
+            rightDrive.setPower(0.3);
+        }
+        sleep(1250);
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | mistake | a ; after the question with an else
+says: Take out that ; so the { } and the else on line 25 belong to the if.
+        double distance = distanceSensor.getDistance(DistanceUnit.CM);
+
+        if (distance < 60); {
+            leftDrive.setPower(-0.3);
+            rightDrive.setPower(0.3);
+        } else {
+            leftDrive.setPower(0.5);
+            rightDrive.setPower(0.5);
+        }
+        sleep(1250);
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | mistake | one equals sign
+says: To compare two numbers
+        double distance = distanceSensor.getDistance(DistanceUnit.CM);
+
+        if (distance = 60) {
+            leftDrive.setPower(-0.3);
+            rightDrive.setPower(0.3);
+        } else {
+            leftDrive.setPower(0.5);
+            rightDrive.setPower(0.5);
+        }
+        sleep(1250);
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | mistake | no braces
+says: Put one pair of { } around all the lines of the if, and nothing between that } and the else.
+        double distance = distanceSensor.getDistance(DistanceUnit.CM);
+
+        if (distance < 60)
+            leftDrive.setPower(-0.3);
+            rightDrive.setPower(0.3);
+        else
+            leftDrive.setPower(0.5);
+            rightDrive.setPower(0.5);
+        sleep(1250);
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | mistake | no brackets around the question
+says: is missing a (
+        double distance = distanceSensor.getDistance(DistanceUnit.CM);
+
+        if distance < 60 {
+            leftDrive.setPower(-0.3);
+            rightDrive.setPower(0.3);
+        } else {
+            leftDrive.setPower(0.5);
+            rightDrive.setPower(0.5);
+        }
+        sleep(1250);
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | mistake | capital If
+says: Java writes if in small letters.
+        double distance = distanceSensor.getDistance(DistanceUnit.CM);
+
+        If (distance < 60) {
+            leftDrive.setPower(-0.3);
+            rightDrive.setPower(0.3);
+        } else {
+            leftDrive.setPower(0.5);
+            rightDrive.setPower(0.5);
+        }
+        sleep(1250);
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | mistake | a question on the else
+says: An else has no question.
+        double distance = distanceSensor.getDistance(DistanceUnit.CM);
+
+        if (distance < 60) {
+            leftDrive.setPower(-0.3);
+            rightDrive.setPower(0.3);
+        } else (distance > 60) {
+            leftDrive.setPower(0.5);
+            rightDrive.setPower(0.5);
+        }
+        sleep(1250);
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | mistake | the word then
+says: Java has no word then.
+        double distance = distanceSensor.getDistance(DistanceUnit.CM);
+
+        if (distance < 60) then {
+            leftDrive.setPower(-0.3);
+            rightDrive.setPower(0.3);
+        } else {
+            leftDrive.setPower(0.5);
+            rightDrive.setPower(0.5);
+        }
+        sleep(1250);
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | mistake | turns whatever it sees
+says: Nothing in the code asks about distance yet
+        double distance = distanceSensor.getDistance(DistanceUnit.CM);
+
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+        sleep(1250);
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | mistake | the same lines in both halves
+says: It drove into the wall.
+        double distance = distanceSensor.getDistance(DistanceUnit.CM);
+
+        if (distance < 60) {
+            leftDrive.setPower(0.5);
+            rightDrive.setPower(0.5);
+        } else {
+            leftDrive.setPower(0.5);
+            rightDrive.setPower(0.5);
+        }
+        sleep(1250);
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | mistake | twenty like before
+says: It drove into the wall.
+        double distance = distanceSensor.getDistance(DistanceUnit.CM);
+
+        if (distance < 20) {
+            leftDrive.setPower(-0.3);
+            rightDrive.setPower(0.3);
+        } else {
+            leftDrive.setPower(0.5);
+            rightDrive.setPower(0.5);
+        }
+        sleep(1250);
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | mistake | six hundred
+says: Turn only when the distance is less than 60
+        double distance = distanceSensor.getDistance(DistanceUnit.CM);
+
+        if (distance < 600) {
+            leftDrive.setPower(-0.3);
+            rightDrive.setPower(0.3);
+        } else {
+            leftDrive.setPower(0.5);
+            rightDrive.setPower(0.5);
+        }
+        sleep(1250);
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | mistake | sleep only in the else
+says: Give the turn 1250
+        double distance = distanceSensor.getDistance(DistanceUnit.CM);
+
+        if (distance < 60) {
+            leftDrive.setPower(-0.3);
+            rightDrive.setPower(0.3);
+        } else {
+            leftDrive.setPower(0.5);
+            rightDrive.setPower(0.5);
+            sleep(1250);
+        }
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | mistake | no sleep at all
+says: Give the turn 1250
+        double distance = distanceSensor.getDistance(DistanceUnit.CM);
+
+        if (distance < 60) {
+            leftDrive.setPower(-0.3);
+            rightDrive.setPower(0.3);
+        } else {
+            leftDrive.setPower(0.5);
+            rightDrive.setPower(0.5);
+        }
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | mistake | turn sleep in seconds
+says: Give the turn 1250
+        double distance = distanceSensor.getDistance(DistanceUnit.CM);
+
+        if (distance < 60) {
+            leftDrive.setPower(-0.3);
+            rightDrive.setPower(0.3);
+            sleep(1);
+        } else {
+            leftDrive.setPower(0.5);
+            rightDrive.setPower(0.5);
+            sleep(1250);
+        }
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | right | turns to the right instead
+        double distance = distanceSensor.getDistance(DistanceUnit.CM);
+
+        if (distance < 60) {
+            leftDrive.setPower(0.3);
+            rightDrive.setPower(-0.3);
+        } else {
+            leftDrive.setPower(0.5);
+            rightDrive.setPower(0.5);
+        }
+        sleep(1250);
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | mistake | no minus in the turn
+says: Ask if the distance is less than 60, and put a minus on the left wheels in the turn.
+        double distance = distanceSensor.getDistance(DistanceUnit.CM);
+
+        if (distance < 60) {
+            leftDrive.setPower(0.3);
+            rightDrive.setPower(0.3);
+        } else {
+            leftDrive.setPower(0.5);
+            rightDrive.setPower(0.5);
+        }
+        sleep(1250);
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | mistake | forgot the last brace of the else
+says: never gets its closing }
+        double distance = distanceSensor.getDistance(DistanceUnit.CM);
+
+        if (distance < 60) {
+            leftDrive.setPower(-0.3);
+            rightDrive.setPower(0.3);
+        } else {
+            leftDrive.setPower(0.5);
+            rightDrive.setPower(0.5);
+        
+        sleep(1250);
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | mistake | the distance in quotes
+says: A name in quotation marks is only a word.
+        double distance = distanceSensor.getDistance(DistanceUnit.CM);
+
+        if ("distance" < 60) {
+            leftDrive.setPower(-0.3);
+            rightDrive.setPower(0.3);
+        } else {
+            leftDrive.setPower(0.5);
+            rightDrive.setPower(0.5);
+        }
+        sleep(1250);
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | mistake | asks again and again without an end
+says: never finishes, so the robot is still waiting
+        double distance = distanceSensor.getDistance(DistanceUnit.CM);
+
+        while (distance > 60) {
+            leftDrive.setPower(0.5);
+            rightDrive.setPower(0.5);
+        }
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+        sleep(1250);
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | mistake | stops inside the else only
+says: Give the turn 1250
+        double distance = distanceSensor.getDistance(DistanceUnit.CM);
+
+        if (distance < 60) {
+            leftDrive.setPower(-0.3);
+            rightDrive.setPower(0.3);
+        } else {
+            leftDrive.setPower(0.5);
+            rightDrive.setPower(0.5);
+            sleep(1250);
+            leftDrive.setPower(0);
+            rightDrive.setPower(0);
+        }
+    }
+}

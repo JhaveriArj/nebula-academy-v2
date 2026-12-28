@@ -4,15 +4,20 @@ import { lessonFor, movedTo } from '../learn/course';
    thing that reliably deep-links. See docs/ARCHITECTURE.md. */
 
 export interface Route {
-  name: 'home' | 'match' | 'drive' | 'mentor' | 'about' | 'progress' | 'class' | 'jobs' | 'join' | 'teams' | 'workshop' | 'booth' | 'privacy' | 'glossary' | 'can-do' | 'learn' | 'notfound';
-  /** A lesson, a class code, or the name of a mentor sheet. */
+  name: 'home' | 'match' | 'drive' | 'mentor' | 'about' | 'progress' | 'jobs' | 'join' | 'teams' | 'workshop' | 'booth' | 'privacy' | 'glossary' | 'can-do' | 'learn' | 'notfound';
+  /** A lesson, or the name of a mentor sheet. */
   param: string | null;
 }
+
+/** The arena's own sections. Any other word after #/drive/ is a lesson. */
+const ARENA_PLACES = ['play', 'practice', 'garage', 'lab'];
 
 export function parseHash(hash: string): Route {
   const path = hash.replace(/^#\/?/, '').replace(/\/+$/, '');
   if (!path) return { name: 'home', param: null };
   const [head, tail] = path.split('/');
+  // A link that a friend sent to one match. The code is not checked here, and nothing is sent anywhere until a button is pressed.
+  if (head === 'drive' && /^join-[A-Za-z0-9]{6}$/.test(tail ?? '')) return { name: 'drive', param: tail! };
   switch (head) {
     // Addresses from before the one course. currentHash gives the new ones.
     case 'club':
@@ -22,7 +27,7 @@ export function parseHash(hash: string): Route {
       return { name: 'learn', param: null };
     case 'play':
     case 'drive':
-      return tail === undefined ? { name: 'drive', param: null } : tail === 'scored-run' ? { name: 'match', param: null } : lessonFor(tail) ? { name: 'drive', param: tail } : { name: 'notfound', param: null };
+      return tail === undefined ? { name: 'drive', param: null } : tail === 'scored-run' ? { name: 'match', param: null } : ARENA_PLACES.includes(tail) || lessonFor(tail) ? { name: 'drive', param: tail } : { name: 'notfound', param: null };
     case 'run':
       return { name: 'home', param: null };
     case 'match':
@@ -48,8 +53,6 @@ export function parseHash(hash: string): Route {
       return { name: 'glossary', param: null };
     case 'progress':
       return { name: 'progress', param: null };
-    case 'class':
-      return tail ? { name: 'class', param: tail.toUpperCase() } : { name: 'mentor', param: null };
     default:
       return { name: 'notfound', param: null };
   }

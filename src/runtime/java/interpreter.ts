@@ -82,6 +82,8 @@ interface ClassInfo {
   staticsReady: boolean;
   enumValues: Map<string, JValue>;
   enumOrder: string[];
+  /** The class this one is written inside, when it is not static. Its methods and names can be used here. */
+  outer: string | null;
 }
 
 /* ------------------------------------------------------------------ public */
@@ -107,6 +109,8 @@ export interface RunOptions {
   onStatement?: (line: number, vars: () => VarView[]) => void;
   /** The answer each time an if or a loop asks its question. */
   onAnswer?: (line: number, yes: boolean) => void;
+  /** How long each sleep was asked to be. */
+  onWait?: (ms: number) => void;
   /** Cooperative cancellation, e.g. the kid pressed Stop. */
   shouldStop?: () => boolean;
   /** Math.random() is seeded from this so a lesson can never be flaky. */
@@ -319,7 +323,7 @@ class Interpreter implements MockContext {
     for (const t of unit.types) this.registerType(t);
   }
 
-  private registerType(t: A.TypeDecl): void {
+  private registerType(t: A.TypeDecl, outer: string | null = null): void {
     this.classes.set(t.name, {
       name: t.name,
       decl: t,
@@ -328,8 +332,9 @@ class Interpreter implements MockContext {
       staticsReady: false,
       enumValues: new Map(),
       enumOrder: t.enumConstants.map((c) => c.name),
+      outer,
     });
-    for (const n of t.nested) this.registerType(n);
+    for (const n of t.nested) this.registerType(n, n.kind === 'class' && !n.modifiers.includes('static') ? t.name : null);
   }
 
   /* ------------------------------------------------------------- MockContext */
@@ -339,6 +344,7 @@ class Interpreter implements MockContext {
   }
 
   private *wait(ms: number): Generator<void, void, void> {
+    this.options.onWait?.(ms);
     const tooLong = ms > this.limits.maxWaitMs;
     const ticks = Math.max(1, Math.round((tooLong ? LONG_WAIT_SHOWN_MS : ms) / TICK_MS));
     for (let i = 0; i < ticks; i++) { this.tick(); yield; }
@@ -887,6 +893,7 @@ class Interpreter implements MockContext {
   private newUserObject(cls: ClassInfo, args: JValue[]): JValue {
     const obj: JObject = { className: cls.name, fields: new Map() };
     const value: JValue = { k: 'obj', ref: obj };
+    this.rememberOuter(obj, cls);
     this.initFields(obj, cls);
     const ctor = pickOverload(
       cls.decl.constructors.map((c) => ({ params: c.params.map((p) => typeKey(p.type)), varargs: false, decl: c })),
@@ -901,6 +908,22 @@ class Interpreter implements MockContext {
       );
     }
     return value;
+  }
+
+  /** The object each part's object was made in, as Java keeps it. */
+  private outers = new Map<JObject, JObject>();
+
+  private rememberOuter(obj: JObject, cls: ClassInfo): void {
+    if (!cls.outer) return;
+    let from = this.frames[this.frames.length - 1]?.thisObj ?? undefined;
+    while (from && !this.isInstance({ k: 'obj', ref: from }, cls.outer)) from = this.outers.get(from);
+    if (from) this.outers.set(obj, from);
+  }
+
+  /** The same place, seen from the class around it. */
+  private outside(frame: Frame): Frame | null {
+    const obj = frame.thisObj ? this.outers.get(frame.thisObj) : undefined, cls = obj && this.classes.get(obj.className);
+    return obj && cls ? { ...frame, env: new Env(null), thisObj: obj, cls } : null;
   }
 
   /** Field defaults and initializers, superclass first, as Java does. */
@@ -1522,6 +1545,8 @@ class Interpreter implements MockContext {
           type: () => this.fieldType(owner.name, expr.name),
         };
       }
+      const around = this.outside(frame);
+      if (around) return this.lvalue(expr, around, around.env);
       this.fail('NoSuchFieldError', `cannot find a variable called ${expr.name}`);
     }
 
@@ -1648,6 +1673,8 @@ class Interpreter implements MockContext {
       return owner.statics.get(expr.name) ?? JNULL;
     }
 
+    const around = this.outside(frame);
+    if (around) return this.readName(expr, around, around.env);
     this.fail('NoSuchFieldError', `cannot find a variable called ${expr.name}`);
   }
 
@@ -1746,8 +1773,8 @@ class Interpreter implements MockContext {
     if (!expr.target) {
       if (expr.name === 'this' || expr.name === 'super') return JVOID;
 
-      if (frame.cls) {
-        const cands = this.userMethodCandidates(frame.cls, expr.name).filter((c) => c.decl.body);
+      for (let at: Frame | null = frame; at; at = this.outside(at)) {
+        const cands = at.cls ? this.userMethodCandidates(at.cls, expr.name).filter((c) => c.decl.body) : [];
         const chosen = pickOverload(
           cands.map((c) => ({
             params: c.decl.params.map((p) => typeKey(p.type)),
@@ -1757,13 +1784,12 @@ class Interpreter implements MockContext {
           args,
         );
         if (chosen) {
-          const self: JValue = frame.thisObj ? { k: 'obj', ref: frame.thisObj } : JNULL;
+          const self: JValue = at.thisObj ? { k: 'obj', ref: at.thisObj } : JNULL;
           return this.invokeDeclared(self, chosen.decl.cls, chosen.decl.decl, args, expr.name);
         }
+        const inherited = this.inheritedNativeMethod(at.cls, expr.name, args);
+        if (inherited) return this.callNative(inherited, at.thisObj, args);
       }
-
-      const inherited = this.inheritedNativeMethod(frame.cls, expr.name, args);
-      if (inherited) return this.callNative(inherited, frame.thisObj, args);
 
       this.fail('NoSuchMethodError', `cannot find a method called ${expr.name}`);
     }

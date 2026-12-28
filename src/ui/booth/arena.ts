@@ -3,11 +3,12 @@ import words from '../../../content/arena/arena.json';
 import places from '../../../content/booth/start.json';
 import { arenaKeys, arenaSaved } from '../../progress/arenaStore';
 import { launchSpot, whatNext, type RoundId } from '../../sim/arena/rounds';
-import { INNER, LAUNCHER, loadPhysics, type ArenaEvent } from '../../sim/arena/world';
+import { loadPhysics, type ArenaEvent } from '../../sim/arena/world';
 import { emptyGamepad } from '../../sim/simulation';
-import { FRESH } from '../arena/codePanel';
+import auto from '../../../content/arena/presets/auto.java?raw';
+import driver from '../../../content/arena/driver.java?raw';
 import { controlRows, namesFor } from '../arena/controls';
-import { createGame } from '../arena/game';
+import { createGame } from '../../sim/arena/game';
 import { createHands } from '../arena/hands';
 import { jobsOf } from '../arena/reads';
 import { createSound } from '../arena/sound';
@@ -46,7 +47,7 @@ export async function boothArena(onGiveUp: () => void): Promise<BoothArena> {
   let mode: 'rest' | 'demo' | 'drive' = 'rest';
   let tipped: (() => void) | null = null;
   let raf = 0, last = 0, sayUntil = 0, howKind = '', shown = '';
-  const jobs = jobsOf(FRESH.code);
+  const jobs = jobsOf(driver);
   const sound = createSound(true, arenaSaved().volume);
   const hands = createHands({ listening: () => mode === 'drive', keys: arenaKeys });
   main.append(hands.touch);
@@ -63,14 +64,14 @@ export async function boothArena(onGiveUp: () => void): Promise<BoothArena> {
   function happened(e: ArenaEvent): void {
     view.happened(e);
     if (mode !== 'drive') return;
-    sound.happened(e);
+    sound.happened(e, 1.6);
     if (e.kind === 'in') { tell('In the HIVE', 'good'); hands.rumble(0.35, 110); }
     else if (e.kind === 'miss' && e.why) tell(`${words.misses[e.why]}. ${words.missFix[e.why]}`, 'bad');
     else if (e.kind === 'tip' && e.who === 'red') { hands.rumble(1, 420); const f = tipped; tipped = null; f?.(); }
   }
   function begin(id: RoundId): void {
-    if (id === 'full') game.setAuto(FRESH.auto);
-    game.run(FRESH.code);
+    if (id === 'full') game.setAuto(auto);
+    game.run(driver);
     game.careful(true);
     game.begin(id, PICKS, id === 'free' ? { start: places.arena } : undefined);
     view.cut();
@@ -89,21 +90,15 @@ export async function boothArena(onGiveUp: () => void): Promise<BoothArena> {
     if (!driving && game.arena.timeS > DEMO_S) { begin('full'); return; }
     const { arena } = game, me = arena.me, todo = whatNext(arena), spot = launchSpot(arena);
     const ring = driving && todo !== 'collect' && todo !== 'tipping' ? { ...spot, on: Math.hypot(me.x - spot.x, me.z - spot.z) < 0.35 } : null;
-    const ball = driving && todo === 'collect' ? arena.balls.filter((o) => o.at === 'free' && o.kind !== 'nectarBlue' && o.p.y < 0.12 && Math.max(Math.abs(o.p.x), Math.abs(o.p.z)) < INNER - 0.16)
-      .sort((p, q) => Math.hypot(p.p.x - me.x, p.p.z - me.z) - Math.hypot(q.p.x - me.x, q.p.z - me.z))[0] : null;
-    const arrow = ball ? { x: ball.p.x, z: ball.p.z } : null;
-    view.show(a, b, k, {
-      aim: driving && me.held.length && todo !== 'tipping' ? arena.aim(me, me.flywheel * LAUNCHER.metresPerTick) : null,
-      spot: ring, gates: [], arrow, toward: ring ?? arrow, post: null, ghost: null, two: false, names: [],
-      look: driving && (todo === 'launch' || todo === 'tipping') ? (pad.right_trigger > 0.2 ? 1 : 0.6) : 0,
-    });
+    const path = driving && me.held.length && todo !== 'tipping' ? arena.aim(me) : null;
+    view.show(a, b, k, { aim: [path?.goes ? path.points : null], spot: ring, gates: [], post: null, ghost: null, split: false, aiming: [driving && (me.held.length > 0 || pad.right_trigger > 0.2)] });
     const s = arena.score(), board = `${s.red.total}|${s.blue.total}`;
-    if (board !== shown) { shown = board; view.place.board({ red: s.red.total, blue: s.blue.total, clock: '★', title: 'Nebula Academy', note: 'Tip the HIVE' }); }
-    sound.follow(b.robots[0]!, Math.hypot(me.vx, me.vz), !driving);
+    if (board !== shown) { shown = board; view.board({ red: s.red.total, blue: s.blue.total, clock: '★', title: 'Nebula Academy', note: 'Tip the HIVE' }); }
+    sound.follow([{ robot: b.robots[0]!, speed: Math.hypot(me.vx, me.vz), far: 1.6, side: 0 }], !driving);
     if (!driving) return;
     const kind = hands.kind(), names = namesFor(kind, jobs);
     const far = todo === 'launch' && Math.hypot(me.x - spot.x, me.z - spot.z) > 0.5;
-    const text = (far ? 'Drive into the green ring' : me.holding && pad.right_trigger > 0.2 ? words.holds[todo as 'side'] ?? words.next[todo] : words.next[todo]).replace('{launch}', names.launch).replace('{turn}', names.turn);
+    const text = (far ? words.next.side : words.next[todo]).replace('{launch}', names.launch).replace('{turn}', names.turn);
     if (next.textContent !== text) next.textContent = text;
     pips.forEach((pip, i) => pip.classList.toggle('is-on', i < me.held.length));
     place();

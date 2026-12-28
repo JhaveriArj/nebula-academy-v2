@@ -1,13 +1,14 @@
 # Privacy
 
-*Last updated: 26 December 2026*
+*Last updated: 28 December 2026*
 
 ## The short version
 
 - You do not need an account. We never ask for your name, email, age or school.
 - Your lessons, code and scores stay in your own browser.
 - There are no ads, no trackers and no cookies.
-- You cannot post anything or talk to anyone on this site.
+- You cannot post anything or write to anyone on this site.
+- One part, a match with an online friend, sends your moves through a small server. Nothing is sent until you press a button there. It is explained below.
 - The companies that host the site can see basic connection details, as they do for every website.
 
 ## Who runs this site
@@ -38,6 +39,26 @@ The booth page also saves a copy of the site's own files, so it works without Wi
 
 You can save your progress as a file, copy your code or save an arena video. These go to your own device, and we never receive them. The site does not use your camera or microphone. Arena videos show only the game.
 
+## Playing with an online friend
+
+Every other part of this site talks to nobody. In the arena, **Online friend** lets two people who know each other play one match from two computers. Nothing connects until you press **Make a code** or **Join**.
+
+**What your browser sends while you play:**
+
+- the robot you chose and how it is built, the presets you chose, and whether you pressed Ready
+- which match you picked, its score, and how many each of you won
+- the buttons and sticks you press, and where the robots and balls are
+- one of four pictures, if you press one: a thumbs up, a star, a surprised face or a smile
+- small test messages that measure how quick the connection is
+
+There are no names, no words, no voice and no list of players. The Java you wrote is never sent.
+
+**Who gets it.** It goes to a small program of ours that runs at **Cloudflare**, and that program passes it to your friend. Your friend never sees your IP address, and you never see theirs. Cloudflare sees it, as every website host does. Our program uses it for about a minute, to stop anyone from trying many codes, and does not keep it. Read [Cloudflare's privacy policy](https://www.cloudflare.com/privacypolicy/).
+
+**How long it stays.** Nothing about a match is saved. A code lets in one friend, one time, and stops working after 10 minutes. The room closes when one of you leaves, when a dropped connection does not come back in 15 seconds, or when nobody plays for 10 minutes. No room lasts longer than 40 minutes.
+
+Only send your code to someone you know. If you are under 13, ask an adult first.
+
 ## What the hosting companies see
 
 The site is hosted by **Vercel**. An older address, on github.io, is hosted by **GitHub**. When your browser asks for a page, these companies receive technical details such as your IP address, the files you asked for, the time, and the type of browser. An IP address can show a rough location, such as a city. They use this to deliver the site and keep it safe.
@@ -50,40 +71,7 @@ Some pages link to other websites, such as FIRST, GitHub and other robot simulat
 
 ## Children
 
-This site is made for beginners, and some of them may be under 13. That is why it works without accounts, names, messages or public profiles. If we ever learn that we have received a child's personal information, we will delete it.
-
-<!-- if no classes -->
-## Class codes
-
-Class codes are turned off. An earlier version of the site let a mentor make a class, and a student could join with a nickname. This version does not offer classes and never contacts the class server.
-
-If you joined a class before, your nickname and the lessons you passed may still be on that server, which is run by a company called Supabase in the United States. Contact us and we will delete them.
-<!-- end -->
-<!-- if classes -->
-## The one exception: class codes
-
-A mentor can make a class and give out a class code. If a child joins a class, the site sends
-three things to our class server, which is run by a company called Supabase in the United
-States:
-
-- the class code;
-- a nickname the child types (we ask for a first name or a made-up name, never a full name);
-- which lessons they pass, and when.
-
-Their code, their real name and everything else stay on the computer. The mentor can see the
-nicknames and passed lessons in their class. A child can leave the class at any time, and that
-deletes their nickname and passes from the server. A mentor can delete the whole class, which
-deletes everything in it.
-
-If nobody uses a class code, nothing is sent to the class server at all.
-
-Before using class codes with children under 13, please check with your school or team about
-asking parents first.
-
-"Clear everything" also removes the class from the browser, but not from the class server. Leave the
-class first. A mentor should delete a class first, because the key that deletes it is only in their
-browser.
-<!-- end -->
+This site is made for beginners, and some of them may be under 13. That is why it works without accounts, names, written messages or public profiles. If we ever learn that we have received a child's personal information, we will delete it.
 
 ## How to delete everything
 

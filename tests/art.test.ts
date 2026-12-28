@@ -12,7 +12,7 @@ describe('3D models and their pictures', () => {
   it('keeps the home page and the arena under 4 MB of models each', () => {
     const sum = (...names: string[]) => names.reduce((all, n) => all + size(`3d/${n}`), 0);
     expect(sum('mascot.glb', 'robot-hero.glb')).toBeLessThanOrEqual(4 * 1024 * 1024);
-    expect(sum('field-biobuzz.glb', 'robot-club.glb', 'balls.glb')).toBeLessThanOrEqual(4 * 1024 * 1024);
+    expect(sum('field-biobuzz.glb', 'robot-arena.glb', 'balls.glb', 'station.glb', 'fliers.glb')).toBeLessThanOrEqual(4 * 1024 * 1024);
   });
 
   it('has every picture the pages fall back to', () => {

@@ -1,4 +1,4 @@
-// gets: same-way
+// gets: part-way
 package org.firstinspires.ftc.teamcode;
 
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;

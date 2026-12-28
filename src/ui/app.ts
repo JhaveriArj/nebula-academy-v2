@@ -1,9 +1,8 @@
+import { bring, tryAgain } from '../fresh';
 import { el, mount } from './dom';
 import { applyLook, createHeader } from './header';
 import { siteFooter } from './footer';
-import { classPage } from './pages/classPage';
-import { classesEnabled } from '../classes/api';
-import { refreshMembership, syncPasses } from '../classes/membership';
+import { dropOldKeys } from '../progress/clear';
 import { prefersReducedMotion } from './dom';
 import { parseHash, startRouter, type Route } from './router';
 import { homePage } from './pages/home';
@@ -37,6 +36,9 @@ export function startApp(root: HTMLElement): void {
   let onList = false;
 
   function render(route: Route): void {
+    // The arena moves between its own sections without loading its 3D again.
+    const open = outlet.firstElementChild;
+    if (route.name === 'drive' && lastRoute === 'drive' && open?.classList.contains('arena') && !open.dispatchEvent(new CustomEvent('nebula:route', { cancelable: true, detail: route.param }))) return;
     renderTicket++;
     // On the very first page, focus stays at the top of the document, so the first Tab reaches
     // the skip link and the header. Later routes move focus to the new page (WCAG 2.4.3).
@@ -59,18 +61,18 @@ export function startApp(root: HTMLElement): void {
         }
         const ticket = ++renderTicket;
         mount(outlet, el('p', { class: 'loading', role: 'status', text: route.name === 'learn' ? 'Opening the lesson' : route.name === 'drive' ? 'Opening the arena' : 'Opening the field' }));
-        void (route.name === 'learn' ? import('./learn/lessonPage').then((m) => m.learnLessonPage(route.param!))
-          : route.name === 'drive' ? import('./arena/page').then((m) => m.arenaPage(route.param))
-          : import('./club/match').then((m) => m.matchPage())
+        void (route.name === 'learn' ? bring(() => import('./learn/lessonPage').then((m) => m.learnLessonPage(route.param!)))
+          : route.name === 'drive' ? bring(() => import('./arena/page')).then((m) => m.arenaPage(route.param))
+          : bring(() => import('./club/match')).then((m) => m.matchPage())
         ).then((page) => {
           if (ticket !== renderTicket) { page.dispatchEvent(new CustomEvent('nebula:leave')); return; }
           mount(outlet, page);
-          page.addEventListener('nebula:passed', () => { header.refresh(); void syncPasses(); });
+          page.addEventListener('nebula:passed', () => header.refresh());
           if (!firstPage) outlet.focus({ preventScroll: true });
         }).catch(() => {
           if (ticket !== renderTicket) return;
           mount(outlet, plainPage('This page did not load', 'The connection may have dropped for a moment. Your progress is safe in this browser.',
-            el('button', { type: 'button', class: 'btn btn-go', text: 'Try again', onclick: () => render(parseHash(location.hash)) })));
+            el('button', { type: 'button', class: 'btn btn-go', text: 'Try again', onclick: () => void tryAgain(() => render(parseHash(location.hash))) })));
         });
         break;
       }
@@ -92,7 +94,7 @@ export function startApp(root: HTMLElement): void {
         mount(outlet, docPage({ files: ['privacy.md'] }));
         break;
       case 'progress':
-        mount(outlet, progressPage(() => { header.refresh(); void syncPasses(); }));
+        mount(outlet, progressPage(() => header.refresh()));
         break;
       case 'teams':
         mount(outlet, docPage({ files: ['pages/teams.md'], print: true }));
@@ -109,8 +111,8 @@ export function startApp(root: HTMLElement): void {
       case 'booth': {
         const ticket = ++renderTicket;
         mount(outlet, el('p', { class: 'loading', role: 'status', text: 'Getting the robot ready' }));
-        void import('./booth/booth').then((m) => { if (ticket === renderTicket) mount(outlet, m.boothPage()); }).catch(() => {
-          if (ticket === renderTicket) mount(outlet, plainPage('This page did not load', 'The connection may have dropped for a moment.', el('button', { type: 'button', class: 'btn btn-go', text: 'Try again', onclick: () => render(parseHash(location.hash)) })));
+        void bring(() => import('./booth/booth')).then((m) => { if (ticket === renderTicket) mount(outlet, m.boothPage()); }).catch(() => {
+          if (ticket === renderTicket) mount(outlet, plainPage('This page did not load', 'The connection may have dropped for a moment.', el('button', { type: 'button', class: 'btn btn-go', text: 'Try again', onclick: () => void tryAgain(() => render(parseHash(location.hash))) })));
         });
         break;
       }
@@ -120,9 +122,7 @@ export function startApp(root: HTMLElement): void {
       case 'glossary':
         mount(outlet, glossaryPage());
         break;
-      case 'class':
       case 'notfound':
-        if (route.name === 'class' && classesEnabled()) { mount(outlet, classPage(route.param ?? '')); break; }
         mount(outlet, plainPage('Page not found', 'Nothing lives at this address. The link may have a typo in it, or the page may have moved.', el('a', { class: 'btn btn-go', href: '#/', text: 'Go to the home page' })));
         break;
       default:
@@ -152,8 +152,7 @@ export function startApp(root: HTMLElement): void {
   const idle = (globalThis as { requestIdleCallback?: (cb: () => void) => void }).requestIdleCallback
     ?? ((cb: () => void) => setTimeout(cb, 1500));
   idle(() => void import('./learn/lessonPage').catch(() => undefined));
-  // A kid in a class: send any passes made while offline, and notice if they were removed.
-  idle(() => { void refreshMembership().then(() => syncPasses()).catch(() => undefined); });
+  dropOldKeys();
 }
 
 function plainPage(title: string, text: string, action: HTMLElement): HTMLElement {
@@ -178,7 +177,6 @@ function titleFor(route: Route): string {
     case 'can-do': return `What I can do · ${base}`;
     case 'notfound': return `Page not found · ${base}`;
     case 'progress': return `Your progress · ${base}`;
-    case 'class': return `Class ${route.param ?? ''} · ${base}`;
     default: return `${base}: learn the code that runs a real robot`;
   }
 }

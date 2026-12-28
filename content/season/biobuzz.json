@@ -2,18 +2,40 @@
   "name": "BIOBUZZ",
   "season": "2026-2027",
   "source": "https://ftc-resources.firstinspires.org/ftc/game/manual",
-  "manualVersion": "TU14",
-  "checkedOn": "2026-12-22",
+  "manualVersion": "TU15",
+  "checkedOn": "2026-12-26",
   "note": "Names and numbers come from sections 8 to 10 of the official manual. Everything under 'simplified' is our own choice for the practice simulator, not a rule of the game.",
-  "match": { "autoSeconds": 30, "gapSeconds": 8, "driverSeconds": 120, "flowerOpensAtSecondsLeft": 60, "robotsPerAlliance": 2 },
+  "match": { "autoSeconds": 30, "gapSeconds": 8, "driverSeconds": 120, "flowerOpensAtSecondsLeft": 60, "robotsPerAlliance": 2, "section": "9.9 and 10.4" },
   "pieces": {
-    "pollen": { "count": 40, "diameterCm": 7.1, "perRobotAtStart": 4 },
-    "nectar": { "countPerAlliance": 8, "diameterCm": 9.1, "startInCell": 3, "startInAllianceArea": 5 },
-    "maxHeldByRobot": 4
+    "pollen": { "count": 40, "diameterCm": 7.1, "weightLb": 0.055, "perRobotAtStart": 4 },
+    "nectar": { "countPerAlliance": 8, "diameterCm": 9.1, "weightLb": 0.091, "startInCell": 3, "startInAllianceArea": 5 },
+    "maxHeldByRobot": 4,
+    "weightSource": "AndyMark product pages, am-5851 and am-5852",
+    "feel": {
+      "guess": true,
+      "why": "Nobody publishes these. docs/BALL_TEST.md says how to film a real POLLEN and work them out.",
+      "bounceOnTile": 0.4, "bounceOnBall": 0.45, "grip": 0.6, "rollSlowPerSecond": 0.12, "spinSlowPerSecond": 2.2, "airDrag": 0.47, "spinLift": 0.25
+    }
   },
   "points": {
+    "section": "10.5.5, Table 10-2",
     "auto": { "leave": 3, "park": 5, "hiveTip": 20 },
     "driver": { "park": 5, "hiveTip": 20, "leftInRaisedCell": 2, "lowestNectarInFlower": 5, "pieceInOwnedFlower": 2, "pieceInGarden": 1 }
+  },
+  "ranking": {
+    "section": "10.5.5, Table 10-3",
+    "note": "These are the numbers for regional and other events. The FIRST Championship numbers are not out yet.",
+    "win": 3, "tie": 1,
+    "swarm": { "points": 1, "leaveAndPark": 16 },
+    "pollinator1": { "points": 1, "tips": 4 },
+    "pollinator2": { "points": 1, "tips": 7 }
+  },
+  "fouls": {
+    "section": "10.6 and 11.4",
+    "minor": 5, "major": 20,
+    "pin": { "seconds": 3, "apartCm": 61, "endsAfterSeconds": 3 },
+    "nectarPerTip": 1, "allNectarAtSecondsLeft": 60,
+    "robotLimitIn": { "wide": 18, "long": 24, "tall": 29, "section": "R105" }
   },
   "aprilTags": { "redFar": [30, 31, 32, 33], "redAudience": [34, 35, 36, 37], "blueAudience": [38, 39, 40, 41], "blueFar": [42, 43, 44, 45] },
   "field": {
@@ -36,7 +58,11 @@
       { "id": "blueSide", "x": 355.68, "y": 242.28 },
       { "id": "far", "x": 123.48, "y": 355.68 }
     ],
-    "flower": { "topHeightCm": 54.6, "topOpeningCm": 10.15, "retrievalHeightCm": 9.0, "radiusCm": 6.1 },
+    "flower": {
+      "section": "9.7", "topHeightCm": 54.6, "topOpeningCm": 10.15, "retrievalHeightCm": 9.0, "radiusCm": 6.1,
+      "backstopTallCm": 3.15, "lowerRing": { "topCm": 0.9, "holeCm": 7.66 }, "middleRing": { "bottomCm": 9.92, "topCm": 13.35, "holeCm": 8.56 }, "topRing": { "bottomCm": 51.45, "topCm": 54.37 },
+      "pipes": { "fromMiddleCm": 6.22, "diameterCm": 2.66 }, "sizeCm": { "wide": 15.1, "deep": 12.4 }
+    },
     "hive": {
       "centreX": 182.88, "centreY": 182.88,
       "frameWidthCm": 125.65, "frameDepthCm": 98.95,
@@ -53,14 +79,16 @@
     "section": "12.3",
     "checkedOn": "2026-12-23",
     "rows": [
-      { "nectar": 3, "pollen": 3, "tips": true },
-      { "nectar": 3, "pollen": 2, "tips": false },
-      { "nectar": 0, "pollen": 8, "tips": true },
-      { "nectar": 0, "pollen": 7, "tips": false }
+      { "nectar": 3, "pollen": 2, "last": "tossed", "tips": false },
+      { "nectar": 3, "pollen": 3, "last": "gentle", "tips": true },
+      { "nectar": 3, "pollen": 3, "last": "tossed", "tips": true },
+      { "nectar": 0, "pollen": 7, "last": "tossed", "tips": false },
+      { "nectar": 0, "pollen": 8, "last": "gentle", "tips": true },
+      { "nectar": 0, "pollen": 8, "last": "tossed", "tips": true }
     ]
   },
   "simplified": {
     "tipWeight": { "pollen": 1, "nectar": 1.8, "tipsAt": 8 },
-    "why": "A HIVE tips by weight. Section 12.3 of the official Event Field Setup Guide gives four test amounts, listed under hiveTest. The three weights here are our own estimate, picked to match all four. The official guide does not give weights."
+    "why": "A HIVE tips by weight. Section 12.3 of the official Event Field Setup Guide gives six tests, listed under hiveTest. The three weights here are our own estimate, picked to match all six. The official guide does not give weights."
   }
 }

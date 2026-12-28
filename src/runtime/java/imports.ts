@@ -19,6 +19,8 @@ function codeOnly(source: string): string {
     .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
     .replace(/\/\/.*$/gm, (m) => ' '.repeat(m.length))
     .replace(/"(?:[^"\\\n]|\\.)*"/g, (m) => `"${' '.repeat(Math.max(0, m.length - 2))}"`)
+    // A name written with its whole package needs no import.
+    .replace(/\b(?:com|org)(?:\.[a-z]\w*)+\.[A-Z]\w*/g, (m) => ' '.repeat(m.length))
     .replace(/^[ \t]*(?:package|import)\b.*$/gm, (m) => ' '.repeat(m.length));
 }
 

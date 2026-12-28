@@ -9,7 +9,7 @@ import { explainLine } from '../src/club/lines';
 import { mixed } from '../src/club/order';
 import { judge, runClub } from '../src/club/run';
 import type { Activity, Question, Trial } from '../src/club/types';
-import type { Course, LearnLesson, Reason, Task } from '../src/learn/types';
+import type { Course, LearnLesson, Task } from '../src/learn/types';
 import { HARD_WORDS, JAVA_IDEAS, ROBOT_PARTS, shown } from './helpers/ideas';
 
 /* The course, held to what docs/ADDING_A_LESSON.md promises. */
@@ -24,7 +24,7 @@ const lessons = ready.map((stop) => ({ stop, lesson: JSON.parse(read(stop.dir, '
 function sentences(v: unknown, at = ''): [string, string][] {
   if (typeof v === 'string') return [[at, v]];
   if (!v || typeof v !== 'object') return [];
-  return Object.entries(v).flatMap(([k, x]) => (['code', 'when', 'match', 'id', 'trial', 'scene', 'trials', 'idea'].includes(k) ? [] : sentences(x, `${at}/${k}`)));
+  return Object.entries(v).flatMap(([k, x]) => (['code', 'when', 'match', 'id', 'trial', 'scene', 'trials', 'look'].includes(k) ? [] : sentences(x, `${at}/${k}`)));
 }
 const words = (t: string) => t.replace(/\[\[([^\]|]+)(?:\|[^\]]+)?\]\]/g, '$1').split(/\s+/).filter(Boolean).length;
 const has = (text: string, word: string) => new RegExp(`(?<![\\w])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w])`, /[A-Z]/.test(word) ? '' : 'i').test(text);
@@ -54,12 +54,14 @@ for (const { stop, lesson, files } of lessons) {
     it.each(Object.keys(tasks))('the %s starter does not pass yet, and is told why', (name) => {
       const v = run(tasks[name]!, read(stop.dir, tasks[name]!.code));
       expect(v.passed).toBe(false);
-      expect(tasks[name]!.help.map((h) => h.id)).toContain(v.help?.id);
+      expect(v.works).toBe(false);
+      // A Java error is explained by the translator, everything else by the lesson.
+      expect(['error', ...tasks[name]!.help.map((h) => h.id)]).toContain(v.help?.id);
     });
 
     const wrong = files.filter((f) => f.startsWith('wrong-'));
     it('has at least three wrong answers to Build, with different reasons', () => {
-      const ids = wrong.filter((f) => taskOf(f) === lesson.build).map((f) => run(lesson.build, read(stop.dir, f)).help?.id);
+      const ids = wrong.filter((f) => taskOf(f) === lesson.build).map((f) => run(lesson.build, read(stop.dir, f)).help).map((h) => (h?.id === 'error' ? h.say.replace(/\d+/g, '') : h?.id));
       expect(new Set(ids).size).toBeGreaterThanOrEqual(3);
     });
     /* The first line of a wrong answer names the reason it must get: // gets: no-minus */
@@ -68,9 +70,23 @@ for (const { stop, lesson, files } of lessons) {
       const v = run(taskOf(f), source);
       expect(v.passed).toBe(false);
       expect(v.help?.id).toBe(/^\/\/ gets: (\S+)/.exec(source)?.[1]);
-      const h = taskOf(f).help.find((x: Reason) => x.id === v.help!.id)!;
-      expect(h.why.length).toBeGreaterThan(10);
-      expect(`${v.help!.say} ${v.help!.attempt}`).not.toMatch(/[{](?!trialName)\w+[}]/);
+      if (v.run.error) expect(v.help!.say).toContain(v.run.error.headline); else expect(v.help!.why!.length).toBeGreaterThan(10);
+      expect(v.right.length).toBeGreaterThan(10);
+      expect(v.goals.some((g) => !g.met)).toBe(true);
+      expect(`${v.right} ${v.help!.say} ${v.help!.why} ${v.help!.attempt}`).not.toMatch(/[{]\w+[}]/);
+    });
+    const works = files.filter((f) => f.startsWith('works-'));
+    if (works.length) it.each(works)('%s does the job another way, so it counts', (f) => {
+      const v = run(taskOf(f), read(stop.dir, f));
+      expect(v).toMatchObject({ works: true, passed: false, help: null });
+      expect(v.idea!.length).toBeGreaterThan(20);
+    });
+    it('has a line for hint 2 to point at, and an answer explained at the end', () => {
+      for (const [name, t] of Object.entries(tasks)) {
+        if (name === 'small' && !lesson.build.small.hints || name.startsWith('practice')) continue;
+        expect(t.look, name).toBeDefined();
+        if (t.look) expect(read(stop.dir, t.code).replace(/\s+/g, ''), `${name}: ${t.look}`).toContain(t.look.replace(/\s+/g, ''));
+      }
     });
 
     it('explains a loop that never ends', () => {
@@ -91,7 +107,7 @@ for (const { stop, lesson, files } of lessons) {
       const taught = new Set(before.flatMap((l) => l.teaches.java));
       const parts = new Set(before.flatMap((l) => l.teaches.parts));
       const setUp = taught.has('hardware-map');
-      for (const f of files.filter((x) => x.endsWith('.java') && !x.startsWith('wrong'))) {
+      for (const f of files.filter((x) => x.endsWith('.java') && !/^(wrong|works)-/.test(x))) {
         const code = shown(read(stop.dir, f), setUp).split('\n').filter((l) => !(lesson.notYet ?? []).some((n) => explainLine(l, [n]) !== null)).join('\n');
         const uses = Object.entries(JAVA_IDEAS).filter(([id, re]) => re.test(code) && !(id === 'call' && f.startsWith('broken'))).map(([id]) => id);
         expect(uses.filter((id) => !taught.has(id)), `${f} uses these before they are taught`).toEqual([]);
@@ -104,7 +120,7 @@ for (const { stop, lesson, files } of lessons) {
     });
 
     it('teaches what the course says it does', () => {
-      const all = files.filter((x) => x.endsWith('.java') && !x.startsWith('wrong')).map((f) => read(stop.dir, f)).join('\n');
+      const all = files.filter((x) => x.endsWith('.java') && !/^(wrong|works)-/.test(x)).map((f) => read(stop.dir, f)).join('\n');
       for (const id of stop.teaches.java) expect(JAVA_IDEAS[id]!.test(all), id).toBe(true);
       for (const p of stop.teaches.parts) expect(has(all, p) || has(JSON.stringify(lesson), p), p).toBe(true);
     });
@@ -142,14 +158,14 @@ for (const { stop, lesson, files } of lessons) {
     });
 
     it('explains every line a learner can see', () => {
-      for (const f of files.filter((x) => x.endsWith('.java') && !x.startsWith('wrong') && !x.startsWith('solution-'))) {
+      for (const f of files.filter((x) => x.endsWith('.java') && !/^(wrong|works|solution)-/.test(x))) {
         for (const line of read(stop.dir, f).split('\n')) if (line.trim()) expect(explainLine(line, lesson.lines, sharedLines), `${f}: ${line}`).not.toBeNull();
       }
     });
 
-    it('uses the club robot, and has three hints or fewer for each task', () => {
+    it('uses the club robot, and has three hints for each task', () => {
       expect(scene.robot === 'club' || scene.look === 'club').toBe(true);
-      for (const t of [lesson.change, lesson.build]) { expect(t.hints.length).toBeGreaterThanOrEqual(2); expect(t.hints.length).toBeLessThanOrEqual(3); }
+      for (const t of [lesson.change, lesson.build]) { expect(t.hints).toHaveLength(3); }
       expect(files).toContain(lesson.build.worked.code);
     });
 
@@ -186,14 +202,9 @@ describe('the course', () => {
   it('sends every old lesson, and every answer of the check, to a lesson that exists', () => {
     const ids = course.lessons.map((l) => l.id);
     for (const to of Object.values(moved)) expect(ids).toContain(to);
-    for (const l of course.lessons) for (const old of [...l.was.flat(), ...(l.sendAs ? [l.sendAs] : [])]) expect(Object.keys(moved)).toContain(old);
+    for (const l of course.lessons) for (const old of l.was.flat()) expect(Object.keys(moved)).toContain(old);
     for (const q of checkJson.questions) { expect(ids).toContain(q.lesson); expect(q.options.filter((o) => 'correct' in o)).toHaveLength(1); }
     expect(ids).toContain(checkJson.allRight.lesson);
-  });
-  it('sends each lesson to a class under a name of its own, one the database takes', () => {
-    const names = course.lessons.flatMap((l) => l.sendAs ?? []);
-    expect(new Set(names).size).toBe(names.length);
-    for (const n of names) expect(n).toMatch(/^t[0-5]-[a-z0-9-]{1,60}$/);
   });
   it('puts the right answer in every place, not mostly in one', () => {
     if (ready.length < 12) return;

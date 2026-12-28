@@ -1,5 +1,4 @@
 import { loadContentFile } from '../../content/loader';
-import { classesEnabled } from '../../classes/api';
 import site from '../../../content/site.json';
 import { el, mount } from '../dom';
 import { renderMarkdown } from '../markdown';
@@ -23,9 +22,6 @@ const contact = (): string => site.contactEmail
   ? `Email [${site.contactEmail}](mailto:${site.contactEmail}). Children should ask an adult to do this.`
   : `Open an issue on [our GitHub page](${site.issues}). Issues are public, so do not include names or private details. Children should ask an adult to do this.`;
 
-/** Words between `<!-- if classes -->` or `<!-- if no classes -->` and `<!-- end -->` show only when that is so. */
-const forClasses = (text: string): string => text.replace(/<!-- if (no )?classes -->\n?([\s\S]*?)<!-- end -->\n?/g, (_m, no: string | undefined, inside: string) => (classesEnabled() === !no ? inside : ''));
-
 export function docPage(options: DocOptions): HTMLElement {
   const page = el('div', { class: 'doc-page' });
   const print = (sheet?: HTMLElement) => {
@@ -47,7 +43,7 @@ export function docPage(options: DocOptions): HTMLElement {
     const sheet = sheets[i]!;
     loadContentFile(file)
       .then((text) => {
-        const filled = forClasses(text).replace('<!-- contact -->', contact);
+        const filled = text.replace('<!-- contact -->', contact);
         mount(sheet, kit ? el('button', { type: 'button', class: 'btn doc-print no-print', text: 'Print this sheet', onclick: () => print(sheet) }) : null,
           renderMarkdown(filled, { headingOffset: kit ? 1 : 0 }));
       })

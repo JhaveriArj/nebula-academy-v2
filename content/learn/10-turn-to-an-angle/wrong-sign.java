@@ -1,4 +1,4 @@
-// gets: sign
+// gets: flipped
 package org.firstinspires.ftc.teamcode;
 
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;

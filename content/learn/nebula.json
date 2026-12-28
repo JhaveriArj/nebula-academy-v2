@@ -11,5 +11,5 @@
   "wall": { "pose": "confused", "says": "The robot met a wall." },
   "still": { "pose": "think", "says": "The robot waited, but no line told it to move." },
   "again": { "pose": "think", "says": "The robot did what the code said. Now change one thing." },
-  "stuck": { "pose": "point", "says": "Press Hint. It is there to be used." }
+  "stuck": { "pose": "point", "says": "There is more help below." }
 }

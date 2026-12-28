@@ -1,0 +1,389 @@
+## change | right | the same time back
+@start
+- sleep(500);
++         sleep(1000);
+
+## change | right | a little under
+@start
+- sleep(500);
++         sleep(950);
+
+## change | right | a sum
+@start
+- sleep(500);
++         sleep(500 + 500);
+
+## change | right | half the way out instead
+@start
+- sleep(1000);
++         sleep(500);
+
+## change | right | an underscore and a note
+@start
+- sleep(500);
++         sleep( 1_000 ); // same as the way out
+
+## change | right | full power on the way back
+@start
+- leftDrive.setPower(-0.5);
++         leftDrive.setPower(-1);
+- rightDrive.setPower(-0.5);
++         rightDrive.setPower(-1);
+
+## change | right | a name for both times
+@start
+- sleep(1000);
++         int t = 900;
++         sleep(t);
+- sleep(500);
++         sleep(t);
+
+## change | right | a second wait after the first
+@start
+- sleep(500);
++         sleep(500);
++         sleep(500);
+
+## change | right | both longer
+@start
+- sleep(1000);
++         sleep(1500);
+- sleep(500);
++         sleep(1500);
+
+## change | mistake | changed nothing
+says: The code is the same as before
+@start
+
+## change | mistake | hardly drives at all
+says: It only got 2 cm ahead of its start.
+@start
+- sleep(1000);
++         sleep(1);
+- sleep(500);
++         sleep(1);
+
+## change | mistake | changed the rest
+says: It went out farther than it came back
+@start
+- sleep(1500);
++         sleep(3000);
+
+## change | mistake | backs up too long
+says: It ended behind its start
+@start
+- sleep(500);
++         sleep(2000);
+
+## change | mistake | a longer way out
+says: It went out farther than it came back
+@start
+- sleep(1000);
++         sleep(1500);
+
+## change | mistake | one zero too few
+says: Back up for the same time as it drove forward
+@start
+- sleep(500);
++         sleep(100);
+
+## change | mistake | one power on the way back
+says: It turned 32 degrees.
+@start
+- leftDrive.setPower(-0.5);
++         leftDrive.setPower(-1);
+
+## change | mistake | one minus taken out
+says: It turned 121 degrees.
+@start
+- rightDrive.setPower(-0.5);
++         rightDrive.setPower(0.5);
+- sleep(500);
++         sleep(1000);
+
+## change | mistake | lost a bracket
+says: has an opening ( that never closes
+@start
+- sleep(500);
++         sleep(1000;
+
+## change | mistake | the word seconds in it
+says: Take out ms.
+@start
+- sleep(500);
++         sleep(1000ms);
+
+## change | mistake | a colon at the end
+says: needs a semicolon at the end
+@start
+- sleep(500);
++         sleep(1000):
+
+## change | mistake | ten times too long
+says: It ended behind its start
+@start
+- sleep(500);
++         sleep(10000);
+
+## build | right | the plain way
+@start
+- // TODO: write three lines here
++         leftDrive.setPower(-0.5);
++         rightDrive.setPower(-0.5);
++         sleep(1000);
+- // TODO: write two lines here
++         leftDrive.setPower(0);
++         rightDrive.setPower(0);
+
+## build | right | right side first
+@start
+- // TODO: write three lines here
++         rightDrive.setPower(-.5);
++         leftDrive.setPower(-.5);
++         sleep(1100);
+- // TODO: write two lines here
++         rightDrive.setPower(0.0);
++         leftDrive.setPower(0.0);
+
+## build | right | slower and longer
+@start
+- // TODO: write three lines here
++         leftDrive.setPower(-0.25);
++         rightDrive.setPower(-0.25);
++         sleep(2000);
+- // TODO: write two lines here
++         leftDrive.setPower(0);
++         rightDrive.setPower(0);
+
+## build | right | full power for half the time
+@start
+- // TODO: write three lines here
++         leftDrive.setPower(-1);
++         rightDrive.setPower(-1);
++         sleep(500);
+- // TODO: write two lines here
++         leftDrive.setPower(0);
++         rightDrive.setPower(0);
+
+## build | right | names for the numbers
+
+        double power = 0.5;
+        int second = 1000;
+        leftDrive.setPower(power);
+        rightDrive.setPower(power);
+        sleep(2 * second);
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+        sleep(second);
+        leftDrive.setPower(-power);
+        rightDrive.setPower(-power);
+        sleep(second);
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | right | a method with two inputs
+
+        drive(0.5, 2000);
+        drive(0, 1000);
+        drive(-0.5, 1000);
+        drive(0, 0);
+    }
+
+    void drive(double power, int ms) {
+        DcMotor left = hardwareMap.get(DcMotor.class, "leftDrive");
+        DcMotor right = hardwareMap.get(DcMotor.class, "rightDrive");
+        left.setPower(power);
+        right.setPower(power);
+        sleep(ms);
+    }
+}
+
+## build | right | everything on few lines
+@start
+- // TODO: write three lines here
++ leftDrive.setPower(-0.5); rightDrive.setPower(-0.5); sleep(1000);
+- // TODO: write two lines here
++ leftDrive.setPower(0); rightDrive.setPower(0);
+
+## build | right | reversed motors
+@start
+- // TODO: write three lines here
++         leftDrive.setDirection(DcMotor.Direction.REVERSE);
++         rightDrive.setDirection(DcMotor.Direction.REVERSE);
++         leftDrive.setPower(0.5);
++         rightDrive.setPower(0.5);
++         sleep(1000);
+- // TODO: write two lines here
++         leftDrive.setPower(0);
++         rightDrive.setPower(0);
+
+## build | right | a rest after the stop
+@start
+- // TODO: write three lines here
++         leftDrive.setPower(-0.5);
++         rightDrive.setPower(-0.5);
++         sleep(900);
+- // TODO: write two lines here
++         leftDrive.setPower(0);
++         rightDrive.setPower(0);
++         sleep(1000);
++         telemetry.addLine("Done");
++         telemetry.update();
+
+## build | mistake | changed nothing
+says: Your two groups are empty
+@start
+
+## build | mistake | forgot the minus signs
+says: Backing up needs a power below zero
+@start
+- // TODO: write three lines here
++         leftDrive.setPower(0.5);
++         rightDrive.setPower(0.5);
++         sleep(1000);
+- // TODO: write two lines here
++         leftDrive.setPower(0);
++         rightDrive.setPower(0);
+
+## build | mistake | one minus only
+says: Give both sides the same power in every step
+@start
+- // TODO: write three lines here
++         leftDrive.setPower(-0.5);
++         rightDrive.setPower(0.5);
++         sleep(1000);
+- // TODO: write two lines here
++         leftDrive.setPower(0);
++         rightDrive.setPower(0);
+
+## build | mistake | no sleep in step 3
+says: a sleep that gives it time to move
+@start
+- // TODO: write three lines here
++         leftDrive.setPower(-0.5);
++         rightDrive.setPower(-0.5);
+- // TODO: write two lines here
++         leftDrive.setPower(0);
++         rightDrive.setPower(0);
+
+## build | mistake | step 4 left empty
+says: Under step 4, set both powers to 0
+@start
+- // TODO: write three lines here
++         leftDrive.setPower(-0.5);
++         rightDrive.setPower(-0.5);
++         sleep(1000);
+
+## build | mistake | only the stop lines
+says: It ended 103 cm ahead.
+@start
+- // TODO: write two lines here
++         leftDrive.setPower(0);
++         rightDrive.setPower(0);
+
+## build | mistake | all the way home
+says: It backed up for too long
+@start
+- // TODO: write three lines here
++         leftDrive.setPower(-0.5);
++         rightDrive.setPower(-0.5);
++         sleep(2000);
+- // TODO: write two lines here
++         leftDrive.setPower(0);
++         rightDrive.setPower(0);
+
+## build | mistake | sleep of one
+says: It ended 101 cm ahead.
+@start
+- // TODO: write three lines here
++         leftDrive.setPower(-0.5);
++         rightDrive.setPower(-0.5);
++         sleep(1);
+- // TODO: write two lines here
++         leftDrive.setPower(0);
++         rightDrive.setPower(0);
+
+## build | mistake | sleep before the powers
+says: It ended 103 cm ahead.
+@start
+- // TODO: write three lines here
++         sleep(1000);
++         leftDrive.setPower(-0.5);
++         rightDrive.setPower(-0.5);
+- // TODO: write two lines here
++         leftDrive.setPower(0);
++         rightDrive.setPower(0);
+
+## build | mistake | stopped one side only
+says: A motor keeps the last power it was given
+@start
+- // TODO: write three lines here
++         leftDrive.setPower(-0.5);
++         rightDrive.setPower(-0.5);
++         sleep(1000);
+- // TODO: write two lines here
++         leftDrive.setPower(0);
++         leftDrive.setPower(0);
+
+## build | mistake | changed step 1 in place
+says: It got only 0 cm ahead of its start.
+@start
+- leftDrive.setPower(0.5);
++         leftDrive.setPower(-0.5);
+- rightDrive.setPower(0.5);
++         rightDrive.setPower(-0.5);
+- // TODO: write two lines here
++         leftDrive.setPower(0);
++         rightDrive.setPower(0);
+
+## build | mistake | wrong capital letters
+says: Did you mean setPower?
+@start
+- // TODO: write three lines here
++         leftDrive.setpower(-0.5);
++         rightDrive.setpower(-0.5);
++         sleep(1000);
+- // TODO: write two lines here
++         leftDrive.setpower(0);
++         rightDrive.setpower(0);
+
+## build | mistake | no semicolons
+says: needs a semicolon at the end
+@start
+- // TODO: write three lines here
++         leftDrive.setPower(-0.5)
++         rightDrive.setPower(-0.5)
++         sleep(1000)
+- // TODO: write two lines here
++         leftDrive.setPower(0)
++         rightDrive.setPower(0)
+
+## build | mistake | code below the last brace
+says: Look above it for a } that closes too early.
+
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(2000);
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+        sleep(1000);
+    }
+}
+        leftDrive.setPower(-0.5);
+        rightDrive.setPower(-0.5);
+        sleep(1000);
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+
+## build | mistake | minus outside the bracket
+says: The ( goes right after setPower, and the minus goes inside: setPower(-0.5)
+@start
+- // TODO: write three lines here
++         leftDrive.setPower-(0.5);
++         rightDrive.setPower-(0.5);
++         sleep(1000);
+- // TODO: write two lines here
++         leftDrive.setPower(0);
++         rightDrive.setPower(0);

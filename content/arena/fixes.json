@@ -95,16 +95,6 @@
       ],
       "help": [
         {
-          "id": "error",
-          "when": {
-            "error": {
-              "has": "."
-            }
-          },
-          "say": "Java stopped at line {errorLine}, so the robot never started.",
-          "attempt": "Look closely at that line and the one above it."
-        },
-        {
           "id": "unchanged",
           "when": {
             "unchanged": true
@@ -252,16 +242,6 @@
       ],
       "help": [
         {
-          "id": "error",
-          "when": {
-            "error": {
-              "has": "."
-            }
-          },
-          "say": "Java stopped at line {errorLine}, so the robot never started.",
-          "attempt": "Look closely at that line and the one above it."
-        },
-        {
           "id": "unchanged",
           "when": {
             "unchanged": true
@@ -277,7 +257,7 @@
               "lt": 56
             }
           },
-          "say": "It is slow all the time now, even with no bumper held.",
+          "say": "With no bumper held it went only {forwardCm} cm. It should be fast then.",
           "attempt": "Set the slow number inside if (gamepad1.left_bumper) { }."
         },
         {
@@ -288,8 +268,8 @@
               "lt": 56
             }
           },
-          "say": "The bumper was let go, and the robot stayed slow. Nothing set driveSpeed back.",
-          "attempt": "Add an else that sets driveSpeed back to 1."
+          "say": "The bumper was held and let go, and the robot went only {forwardCm} cm. It did not get fast again.",
+          "attempt": "In an else, set driveSpeed back to 1."
         }
       ],
       "hints": [
@@ -377,16 +357,6 @@
       ],
       "help": [
         {
-          "id": "error",
-          "when": {
-            "error": {
-              "has": "."
-            }
-          },
-          "say": "Java stopped at line {errorLine}, so the robot never started.",
-          "attempt": "Look closely at that line and the one above it."
-        },
-        {
           "id": "unchanged",
           "when": {
             "unchanged": true
@@ -405,11 +375,12 @@
         {
           "id": "sleep",
           "when": {
-            "code": {
-              "has": "sleep"
+            "sleeps": true,
+            "shotsShort": {
+              "gt": 0
             }
           },
-          "say": "The code waits a set time, but the wheels do not always need the same time. The slowest ball left at {slowestShot}.",
+          "say": "The code waits a set time, and the slowest ball still left at {slowestShot}. The wheels do not always need the same time.",
           "attempt": "Ask the wheels how fast they are: flywheelPollen.getVelocity() > 1900."
         },
         {
@@ -500,16 +471,6 @@
       ],
       "help": [
         {
-          "id": "error",
-          "when": {
-            "error": {
-              "has": "."
-            }
-          },
-          "say": "Java stopped at line {errorLine}, so the robot never started.",
-          "attempt": "Look closely at that line and the one above it."
-        },
-        {
           "id": "unchanged",
           "when": {
             "unchanged": true
@@ -534,7 +495,7 @@
               "gt": 299
             }
           },
-          "say": "A works, but the wheels spin all the time. That drains the battery.",
+          "say": "Holding A works. But with no button held, the wheels got up to {topSpeed}. That drains the battery.",
           "attempt": "Set the wheel speed inside an if that asks about gamepad1.a, with an else that sets it to 0."
         }
       ],
@@ -660,16 +621,6 @@
       ],
       "help": [
         {
-          "id": "error",
-          "when": {
-            "error": {
-              "has": "."
-            }
-          },
-          "say": "Java stopped at line {errorLine}, so the robot never started.",
-          "attempt": "Look closely at that line and the one above it."
-        },
-        {
           "id": "unchanged",
           "when": {
             "unchanged": true
@@ -688,8 +639,8 @@
               "lt": 5
             }
           },
-          "say": "The code reads the right stick, but no wheel uses the number.",
-          "attempt": "Add slide to frontLeft and backRight. Take it away from backLeft and frontRight."
+          "say": "The right stick was pushed, and the robot stayed still.",
+          "attempt": "Read the stick into slide. Then add slide to frontLeft and backRight, and take it away from backLeft and frontRight."
         },
         {
           "id": "spins",

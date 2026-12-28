@@ -1,0 +1,316 @@
+## change | right | the right word
+@solution
+## change | right | the two lines swapped
+@start
+- left.setPower(leftPower);
+- right.setPower(leftPower);
++             right.setPower(rightPower);
++             left.setPower(leftPower);
+## change | right | with this and a note
+@start
+- right.setPower(leftPower);
++             this.right.setPower( rightPower );   // was leftPower
+## change | right | shorter names for the powers
+@start
+- void go(double leftPower, double rightPower) {
++         void go(double l, double r) {
+- left.setPower(leftPower);
++             left.setPower(l);
+- right.setPower(leftPower);
++             right.setPower(r);
+## change | right | both on one line
+@start
+- left.setPower(leftPower);
+- right.setPower(leftPower);
++             left.setPower(leftPower); right.setPower(rightPower);
+## change | right | a name in between
+@start
+- right.setPower(leftPower);
++             double power = rightPower;
++             right.setPower(power);
+## change | right | stop uses go
+@start
+- right.setPower(leftPower);
++             right.setPower(rightPower);
+- left.setPower(0);
+- right.setPower(0);
++             go(0, 0);
+## change | right | never more than full power
+@start
+- left.setPower(leftPower);
+- right.setPower(leftPower);
++             left.setPower(Math.min(1, leftPower));
++             right.setPower(Math.min(1, rightPower));
+## change | right | the inputs turned around and the calls too
+@start
+- wheels.go(-0.3, 0.3);
++         wheels.go(0.3, -0.3);
+- void go(double leftPower, double rightPower) {
++         void go(double rightPower, double leftPower) {
+- right.setPower(leftPower);
++             right.setPower(rightPower);
+## change | mistake | nothing changed
+says: Inside go, the right motor should get rightPower.
+@start
+## change | mistake | the word changed on the left line
+says: It turned right.
+@start
+- left.setPower(leftPower);
++             left.setPower(rightPower);
+## change | mistake | both lines get rightPower
+says: from the box
+@start
+- left.setPower(leftPower);
+- right.setPower(leftPower);
++             left.setPower(rightPower);
++             right.setPower(rightPower);
+## change | mistake | right in place of rightPower
+says: but was given a DcMotor
+@start
+- right.setPower(leftPower);
++             right.setPower(right);
+## change | mistake | small p in rightPower
+says: Did you mean rightPower?
+@start
+- right.setPower(leftPower);
++             right.setPower(rightpower);
+## change | mistake | the left motor twice
+says: left gets leftPower, and right gets rightPower.
+@start
+- right.setPower(leftPower);
++             left.setPower(rightPower);
+## change | mistake | a minus on leftPower
+says: left gets leftPower, and right gets rightPower.
+@start
+- right.setPower(leftPower);
++             right.setPower(-leftPower);
+## change | mistake | the word in quotes
+says: Words in quotation marks are text.
+@start
+- right.setPower(leftPower);
++             right.setPower("rightPower");
+## change | mistake | the turn numbers changed at the top
+says: The moves at the top were right before.
+@start
+- wheels.go(-0.3, 0.3);
++         wheels.go(0.3, 0.3);
+## change | mistake | no semicolon
+says: needs a semicolon at the end
+@start
+- right.setPower(leftPower);
++             right.setPower(rightPower)
+## change | mistake | both words changed around
+says: It turned right.
+@start
+- left.setPower(leftPower);
+- right.setPower(leftPower);
++             right.setPower(leftPower);
++             left.setPower(rightPower);
+## build | right | stop sets both to 0
+@solution
+## build | right | another name for the method
+@start
+- // TODO: ask the wheels to stop
++         wheels.halt();
+- // TODO: write void stop() { } here
++         public void halt()
++         {
++             right.setPower(0.0);
++             left.setPower(0.0);
++         }
+## build | right | stop asks go
+@start
+- // TODO: ask the wheels to stop
++         wheels.stop();
+- // TODO: write void stop() { } here
++         void stop() {
++             go(0, 0); // no power on either side
++         }
+## build | right | brakes on first
+@start
+- // TODO: ask the wheels to stop
++         wheels.stop();
+- // TODO: write void stop() { } here
++         void stop() {
++             left.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
++             right.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
++             left.setPower(0);
++             right.setPower(0);
++         }
+## build | right | written above go
+@start
+- // TODO: ask the wheels to stop
++         wheels.stop ( ) ;
+- DcMotor right;
++         DcMotor right;
++ 
++         void stop() { left.setPower(0); right.setPower(0); }
+- // TODO: write void stop() { } here
+## build | right | stops after every move
+@start
+- sleep(1000);
++         sleep(1000);
++         wheels.stop();
+- sleep(1250);
++         sleep(1250);
++         wheels.stop();
+- // TODO: ask the wheels to stop
++         wheels.stop();
+- // TODO: write void stop() { } here
++         void stop() {
++             this.left.setPower(0);
++             this.right.setPower(0);
++         }
+## build | right | a loop over both motors
+@start
+- // TODO: ask the wheels to stop
++         wheels.stop();
+- // TODO: write void stop() { } here
++         void stop() {
++             DcMotor[] both = {left, right};
++             for (DcMotor motor : both) {
++                 motor.setPower(0);
++             }
++         }
+## build | right | stop is told how long to rest
+@start
+- // TODO: ask the wheels to stop
++         wheels.stop(300);
+- // TODO: write void stop() { } here
++         void stop(int rest) {
++             left.setPower(0);
++             right.setPower(0);
++             sleep(rest);
++         }
+## build | right | one method for a whole move
+@start
+- wheels.go(0.5, 0.5);
+- sleep(1000);
+- wheels.go(-0.3, 0.3);
+- sleep(1250);
+- wheels.go(0.5, 0.5);
+- sleep(1000);
++         wheels.move(0.5, 0.5, 1000);
++         wheels.move(-0.3, 0.3, 1250);
++         wheels.move(0.5, 0.5, 1000);
+- // TODO: write void stop() { } here
++         void move(double leftPower, double rightPower, int time) {
++             go(leftPower, rightPower);
++             sleep(time);
++             go(0, 0);
++         }
+## build | own way | go with two zeros
+says: It stopped without a new method in Wheels.
+@start
+- // TODO: ask the wheels to stop
++         wheels.go(0, 0);
+## build | own way | the two motors set to 0 from outside
+says: It stopped without a new method in Wheels.
+@start
+- // TODO: ask the wheels to stop
++         wheels.left.setPower(0);
++         wheels.right.setPower(0);
+## build | mistake | nothing changed
+says: Nothing in the program stops the wheels.
+@start
+## build | mistake | written and never called
+says: nothing asks for it
+@solution
+- wheels.stop();
+## build | mistake | no part name in front of the dot
+says: stop is written, and nothing asks for it.
+@solution
+- wheels.stop();
++         stop();
+## build | mistake | only the left motor
+says: Both motors have to be set to 0.
+@solution
+- right.setPower(0);
+## build | mistake | the left motor twice
+says: Both motors have to be set to 0.
+@solution
+- right.setPower(0);
++             left.setPower(0);
+## build | mistake | an empty stop
+says: Both motors have to be set to 0.
+@solution
+- left.setPower(0);
+- right.setPower(0);
+## build | mistake | called and never written
+says: Write stop inside the { } of class Wheels.
+@start
+- // TODO: ask the wheels to stop
++         wheels.stop();
+## build | mistake | the class name in place of the part
+says: Did you mean wheels?
+@solution
+- wheels.stop();
++         Wheels.stop();
+## build | mistake | the method is outside the class
+says: stop is written, but not inside class Wheels.
+@start
+- // TODO: ask the wheels to stop
++         wheels.stop();
+- class Wheels {
++     void stop() {
++         left.setPower(0);
++         right.setPower(0);
++     }
++ 
++     class Wheels {
+## build | mistake | stop comes before the last wait
+says: It stopped 50 cm from the box.
+@solution
+- wheels.go(0.5, 0.5);
+- wheels.go(0.5, 0.5);
+- sleep(1000);
+- wheels.stop();
++         wheels.go(0.5, 0.5);
++         wheels.stop();
++         sleep(1000);
+## build | mistake | no brackets in the call
+says: stop is a command, so it needs ( ) after it.
+@solution
+- wheels.stop();
++         wheels.stop;
+## build | mistake | a capital S
+says: Did you mean stop?
+@solution
+- wheels.stop();
++         wheels.Stop();
+## build | mistake | an equals sign for the power
+says: setPower is a command.
+@solution
+- left.setPower(0);
++             left.setPower = 0;
+## build | mistake | stop goes the other way
+says: Both motors have to be set to 0.
+@solution
+- left.setPower(0);
++             left.setPower(-0.5);
+- right.setPower(0);
++             right.setPower(-0.5);
+## build | mistake | the names from the old lessons
+says: does not know anything called leftDrive
+@solution
+- left.setPower(0);
++             leftDrive.setPower(0);
+- right.setPower(0);
++             rightDrive.setPower(0);
+## build | mistake | stop is inside go
+says: Close the first method with a } before it.
+@start
+- // TODO: ask the wheels to stop
++         wheels.stop();
+- right.setPower(rightPower);
++             right.setPower(rightPower);
++             void stop() {
++                 left.setPower(0);
++                 right.setPower(0);
++             }
+## build | mistake | stop called right after the turn starts
+says: It stopped 51 cm from the box.
+@solution
+- wheels.go(-0.3, 0.3);
++         wheels.go(-0.3, 0.3);
++         wheels.stop();

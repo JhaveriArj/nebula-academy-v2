@@ -142,7 +142,7 @@ describe('a loaded file cannot do harm', () => {
   it('drops dates, steps and names it does not recognise', async () => {
     const { normalise } = await fresh();
     const file = normalise({ appearance: 'purple', learn: { passed: { 'make-it-move': '<img src=x>', nope: at(1) }, steps: { 'make-it-move': 99, 'turn-and-stop': 2 }, drafts: { 'make-it-move/other': 'x', 'make-it-move/build': 'y' }, lastOpened: 5 } });
-    expect(file.learn).toEqual({ passed: {}, steps: { 'turn-and-stop': 2 }, drafts: { 'make-it-move/build': 'y' }, lastOpened: null });
+    expect(file.learn).toEqual({ passed: {}, steps: { 'turn-and-stop': 2 }, drafts: { 'make-it-move/build': 'y' }, skipped: {}, lastOpened: null });
     expect(file.appearance).toBe('auto');
   });
 });
@@ -151,4 +151,31 @@ it('offers a review question only after three days away', async () => {
   const { openedAfterBreak } = await fresh();
   const now = (day: number) => new Date(at(day));
   expect([now(1), now(3), now(6), now(6)].map(openedAfterBreak)).toEqual([false, false, true, false]);
+});
+
+describe('class codes, which the site used to have', () => {
+  it('drops their two old keys and nothing else', async () => {
+    put('v1', V1); put('v2', V2);
+    disk.set('nebula-class-v1', '{"nickname":"Sam"}'); disk.set('nebula-mentor-classes-v1', '[]'); disk.set('nebula.arena.v1', '{}'); disk.set('other-site', 'x');
+    const before = [disk.get('nebula.progress.v1'), disk.get('nebula.progress.v2')];
+    (await import('../src/progress/clear')).dropOldKeys();
+    expect([...disk.keys()].sort()).toEqual(['nebula.arena.v1', 'nebula.progress.v1', 'nebula.progress.v2', 'other-site']);
+    expect([disk.get('nebula.progress.v1'), disk.get('nebula.progress.v2')]).toEqual(before);
+  });
+});
+
+describe('a save made by the live site of 26 December 2026', () => {
+  it('loads with every lesson, step, draft and setting, from the browser and from a file', async () => {
+    const live = (await import('./helpers/live-save.json')).default;
+    put('v2', live);
+    const store = await fresh();
+    const same = () => { const now = store.load(); for (const k of ['learn', 'lessons', 'drafts', 'bigType', 'appearance'] as const) expect(now[k], k).toEqual(k === 'learn' ? { ...live.learn, skipped: {} } : (live as unknown as Record<string, unknown>)[k]); };
+    same();
+    expect(store.learnPassedIds()).toEqual(Object.keys(live.learn.passed));
+    const file = store.exportJson();
+    store.forgetProgress(); disk.clear();
+    expect(store.learnPassedIds()).toEqual([]);
+    expect(store.importJson(file).ok).toBe(true);
+    same();
+  });
 });

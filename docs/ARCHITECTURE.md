@@ -175,7 +175,6 @@ src/
   learn/            the course's order, old names, and loading a lesson
   ui/               router, components, pages, theme
   progress/         localStorage + export/import
-  classes/          optional mentor class codes over Supabase REST (docs/CLASSES.md)
 ftc-stubs/          generated real .java stubs, for the CI javac gate only
 public/art/         all SVG art + exported Blender renders + README
 art/                Blender scene scripts, .blend files, raw renders (docs/ART_PIPELINE.md)
@@ -249,13 +248,22 @@ runtime bundle is first-party apart from CodeMirror and Three.js: interpreter, s
 
 `content/learn/` holds the lessons and `src/club/` runs them. One run works like this:
 
-1. `client.ts` sends the code to a worker, which stops it if it never ends.
+1. `client.ts` sends the code to a worker, which stops it if it never ends. One worker waits ready, so a run starts at
+   once. If it does not answer, it is tried once more, and then the code runs on the page itself.
 2. `run.ts` compiles it with the Java interpreter and runs it against
    the simulator, recording the field 25 times a second and every line that ran, with the motor
    powers and named values at that moment. The same code always gives the same recording.
-3. `facts.ts` measures the run (how far, which way, where it ended, balls scored) and the code.
-   A lesson's goals are checks on those facts, so printing the right words passes nothing.
+3. `facts.ts` measures the run (how far, which way, where it ended, balls scored), and `ideas.ts` reads the parsed
+   program and the lines that ran: was a name used for the time, was the learner's method called. Only the robot
+   decides whether a job is done. A job done without the lesson's idea works too, and gets the idea in one line.
 4. If a goal is missed, the first entry in the lesson's `help` list whose `when` matches is shown.
+
+A tab can stay open while a new version of the site goes up. The files it asks for next are then gone. `src/fresh.ts`
+sees that the site has a new version, saves the learner's place in the history entry, loads the page once, and carries
+on in the same step. It never does this twice for one version. `npm run test:steady` does it with two real builds.
+
+`src/runtime/errorTranslator.ts` puts Java's messages in plain words. `lineSense.ts` looks at the line itself for the
+slips beginners make most: a unit after a number, a comma in a number, a missing dot, a name with no quotation marks.
 
 The page plays that recording back (`src/ui/club/playback.ts`), which is why slow motion can step
 backward: nothing is run again. `src/ui/club/stage.ts` shows a flat field at once and swaps in the
@@ -263,7 +271,7 @@ backward: nothing is run again. `src/ui/club/stage.ts` shows a flat field at onc
 
 The BIOBUZZ field, its scoring and the launcher are in `src/sim/biobuzz.ts`. Sizes and points come from
 `content/season/biobuzz.json`. A HIVE tips by weight. Our weights are an estimate that
-matches the four test amounts in the Event Field Setup Guide, section 12.3 (`hiveTest` in that file).
+matches all six test amounts in the Event Field Setup Guide, section 12.3 (`hiveTest` in that file).
 
 ## Older lessons, addresses and saved work
 
@@ -273,25 +281,14 @@ The site used to have 42 lessons in tiers, and then ten more beside them. The on
   `src/ui/router.ts` swaps an old address for the new one.
 - `was` in `course.json` lists what counts as each new lesson. `carry` in `src/progress/store.ts` fills
   in those passes each time a save is read. The old records are kept as they were.
-- A class still gets old names (docs/CLASSES.md).
-
-## Mentor class codes (optional backend)
-
-Off for launch: `classCodes` in `content/site.json` hides it everywhere.
-
-The one network feature. Classes, nicknames and passes live in a Supabase Postgres project
-(`supabase/migrations/0001_classes.sql`); the browser reaches it with plain `fetch` to the
-REST endpoint for database functions, so there is no Supabase SDK and no new dependency. The
-tables are closed to the public key and every function checks a mentor key or a kid token.
-Unset `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` and the feature does not render. Passes
-are queued locally and sent after a lesson passes, after a progress import, and once the
-browser is idle on start-up. Details, data list and setup: docs/CLASSES.md.
 
 ## Drive
 
 `#/drive` (`src/ui/arena/`) is the arena: real physics (`src/sim/arena/`), drawn by `view.ts`, with the
 player's own Java driving the robot. The program runs on the page, not in a worker, so a key is on the
-field in the next frame or two. `openDriving` in the interpreter pauses after each trip round a loop, and
+field in the next frame or two. We tried a worker (26 December 2026, an M-series Mac, an official match). On the page a key took 6 to 35 ms to
+turn the robot, and physics plus Java took 1.5 ms of each frame, or 4 ms with the processor slowed 4 times. Both ran at 60 frames
+a second. In a worker a key took 16 to 34 ms, so it stays on the page. `openDriving` in the interpreter pauses after each trip round a loop, and
 a loop that never ends is stopped after a quarter of a second.
 
 The programs to fix are in `content/arena/fix/`. Each one is a lesson activity, so `src/club/run.ts` judges
@@ -304,18 +301,36 @@ In the last 10 seconds of a match, `Round.parking` puts the green ring on the LO
 
 What is where in the arena:
 
+- `src/ui/arena/frame.ts` works out where the Driver station and Behind the robot cameras stand. While you hold a ball or
+  launch, it moves back, up and wider only as far as it takes to get the raised HIVE and your robot between the score bar and
+  the ball counter. It draws nothing, so `tests/arena-camera.test.ts` can ask it about 40 places on every screen size, and
+  `npm run test:browser` asks the same of the real page. `view.ts` moves the camera there on a soft spring.
 - `src/sim/arena/world.ts` holds any number of robots. A robot is driven by Java through a `Plant` (`seat(n)`
   for a second player) or by a `Mind`, a function that looks at the field and says what the wheels do.
   A blue robot's program measures the field from the blue wall, so the same Java works on both sides.
 - `builds.ts` is the three robots, `rival.ts` the computer's drivers and the three levels, and `rounds.ts` every
   mode and drill.
-- `src/ui/arena/game.ts` steps it all, runs the 30 second auto and the 8 second gap, and keeps the last
-  12 seconds: the picture, the sticks, each motor's power and the line that last set it. `look.ts` shows them
+- `physics.ts` is the field, balls and robots. `rules.ts` is the referee, `score.ts` the points, and `story.ts` notes when
+  each point came. None of them draws or needs a browser, and none uses `Math.random`: one step is always 1/50 second,
+  and the same seed and the same keys give the same match.
+- `battle.ts` is Battle, our own rules on the same engine: points, hits, power-ups, and `TUNE`, the small changes that keep
+  the three robots even. It runs only when a round asks for it, so an official match never sees it. After changing it, run
+  `BATTLES=300 npx vitest run tests/battle.test.ts`: each robot must win 45 to 55 percent. `ui/arena/battleView.ts` draws
+  it and `battleCard.ts` holds its words.
+- `src/sim/arena/game.ts` steps it all, runs the 30 second auto and the 8 second gap, and keeps the whole match:
+  the picture, the sticks, each motor's power and the line that last set it. `look.ts` shows them
   ("Why did it do that?") and plays them back. A saved video is made in the browser and sent nowhere.
 - Easy, medium and hard are numbers in `SKILLS`. After changing them, play at least 50 matches per level by script.
 
 Keys, programs, robot, level, ghosts, fixed programs and best scores are in `nebula.arena.v1` in this browser. They are not in the
 progress file.
+
+### 1v1 and online
+
+`screens/duel.ts` is the big choice at the top of Play: Computer, Same computer, Online friend. A best of three is
+counted there. `screens/online.ts` and `src/net/` load only when Online friend is pressed. The stage takes a
+`plan.net` with a few hooks, and shows either its own game or a mirror of one that another browser runs. See
+[ONLINE.md](ONLINE.md). `server/` is a separate package with its own `node_modules`, so the site does not carry it.
 
 ## Keeping 3D fast
 

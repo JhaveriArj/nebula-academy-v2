@@ -65,7 +65,7 @@ linter). The nexu-io/open-design copy was not needed.
 ### security-audit (Cloudflare, official)
 - **What:** source-first security review: guidance mode by default, a six-phase audit with
   machine-checked findings only when asked. Has a client-side and a deployment guide.
-- **Why:** to review the client code, the Supabase class-code path and the security headers for a
+- **Why:** to review the client code, and the security headers for a
   static, child-directed site with no backend of our own.
 - **Command:** `DISABLE_TELEMETRY=1 DO_NOT_TRACK=1 npx -y skills@1.8.1 add cloudflare/security-audit-skill --skill security-audit --agent claude-code -y`
 

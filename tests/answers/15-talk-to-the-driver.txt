@@ -1,0 +1,299 @@
+## change | right | another word on the screen
+@start
+- telemetry.addData("Wall", 0);
++             telemetry.addData("Distance to the wall", distance);
+## change | right | asks the sensor right there
+@start
+- double distance = distanceSensor.getDistance(DistanceUnit.CM);
+- telemetry.addData("Wall", 0);
++             telemetry.addData("Wall", distanceSensor.getDistance(DistanceUnit.CM));
+## change | right | whole centimeters
+@start
+- telemetry.addData("Wall", 0);
++             telemetry.addData("Wall", (int) distance);
+## change | right | one decimal and the unit
+@start
+- telemetry.addData("Wall", 0);
++             telemetry.addData("Wall", "%.1f cm", distance);
+## change | right | joins cm to the number
+@start
+- telemetry.addData("Wall", 0);
++             telemetry.addData("Wall", distance + " cm");
+## change | right | addLine with one long text
+@start
+- telemetry.addData("Wall", 0);
++             telemetry.addLine("Wall: " + distance);
+## change | right | another name for the distance
+@start
+- double distance = distanceSensor.getDistance(DistanceUnit.CM);
++             double wall = distanceSensor.getDistance(DistanceUnit.CM);
+- telemetry.addData("Wall", 0);
++             telemetry.addData("Wall", wall);
+## change | right | rounded, with odd spacing
+@start
+- telemetry.addData("Wall", 0);
++             telemetry.addData( "Wall" ,Math.round(distance) ) ; // cm
+## change | right | in inches
+@start
+- telemetry.addData("Wall", 0);
++             telemetry.addData("Wall", distance / 2.54);
+## change | mistake | changed nothing
+says: Change the 0 after the comma to distance
+@start
+## change | mistake | quotation marks around distance
+says: Take the quotation marks off distance
+@start
+- telemetry.addData("Wall", 0);
++             telemetry.addData("Wall", "distance");
+## change | mistake | typed a number
+says: The screen showed the same thing the whole time.
+@start
+- telemetry.addData("Wall", 0);
++             telemetry.addData("Wall", 30);
+## change | mistake | changed the word before the comma
+says: The screen showed the same thing the whole time.
+@start
+- telemetry.addData("Wall", 0);
++             telemetry.addData("distance", 0);
+## change | mistake | distance before the comma
+says: A word comes first, in quotation marks, then a comma, then the number: addData("Wall", distance)
+@start
+- telemetry.addData("Wall", 0);
++             telemetry.addData(distance, 0);
+## change | mistake | Distance with a capital
+says: Did you mean distance?
+@start
+- telemetry.addData("Wall", 0);
++             telemetry.addData("Wall", Distance);
+## change | mistake | the sensor itself
+says: The screen showed the same thing the whole time.
+@start
+- telemetry.addData("Wall", 0);
++             telemetry.addData("Wall", distanceSensor);
+## change | mistake | took the comma out
+says: Things inside the ( ) have a comma between them.
+@start
+- telemetry.addData("Wall", 0);
++             telemetry.addData("Wall" distance);
+## change | mistake | one quotation mark is missing
+says: missing its closing quote mark
+@start
+- telemetry.addData("Wall", 0);
++             telemetry.addData("Wall, distance);
+## change | mistake | took update out
+says: no update ran
+@start
+- telemetry.addData("Wall", 0);
+- telemetry.update();
++             telemetry.addData("Wall", distance);
+## change | mistake | shows the stick
+says: The second thing in addData should be distance
+@start
+- telemetry.addData("Wall", 0);
++             telemetry.addData("Wall", gamepad1.left_stick_y);
+## change | mistake | all in one pair of quotation marks
+says: It needs a word, a comma and a value: addData("Wall", distance)
+@start
+- telemetry.addData("Wall", 0);
++             telemetry.addData("Wall, distance");
+## build | right | another word
+@start
+- // TODO: show the distance on the driver's screen
++             telemetry.addData("Distance", distance);
++             telemetry.update();
+## build | right | addLine and a sum of words
+@start
+- // TODO: show the distance on the driver's screen
++             telemetry.addLine("The wall is " + distance + " cm away");
++             telemetry.update();
+## build | right | format with one decimal
+@start
+- // TODO: show the distance on the driver's screen
++             telemetry.addData("Wall (cm)", "%.1f", distance);
++             telemetry.update();
+## build | right | String.format
+@start
+- // TODO: show the distance on the driver's screen
++             String text = String.format("%.0f", distance);
++             telemetry.addData("Wall", text);
++             telemetry.update();
+## build | right | the sticks on the screen too
+@start
+- // TODO: show the distance on the driver's screen
++             telemetry.addData("Left stick", gamepad1.left_stick_y);
++             telemetry.addData("Right stick", gamepad1.right_stick_y);
++             telemetry.addData("Wall", distance);
++             telemetry.update();
+## build | right | measures and shows first, drives last
+
+        while (opModeIsActive()) {
+            double cm = distanceSensor.getDistance(DistanceUnit.CM);
+            telemetry.addData("Wall", cm);
+            telemetry.update();
+
+            leftDrive.setPower(-gamepad1.left_stick_y);
+            rightDrive.setPower(-gamepad1.right_stick_y);
+        }
+    }
+}
+## build | right | a method for the screen
+
+        while (opModeIsActive()) {
+            leftDrive.setPower(-gamepad1.left_stick_y);
+            rightDrive.setPower(-gamepad1.right_stick_y);
+            show(distanceSensor.getDistance(DistanceUnit.CM));
+        }
+    }
+
+    private void show(double distance) {
+        telemetry.addData("Wall", distance);
+        telemetry.update();
+    }
+}
+## build | right | a warning when the wall is close
+
+        while (opModeIsActive()) {
+            leftDrive.setPower(-gamepad1.left_stick_y);
+            rightDrive.setPower(-gamepad1.right_stick_y);
+            double distance = distanceSensor.getDistance(DistanceUnit.CM);
+            telemetry.addData("Wall", distance);
+            if (distance < 40) {
+                telemetry.addLine("Slow down");
+            }
+            telemetry.update();
+        }
+    }
+}
+## build | right | update above addData, both in the loop
+@start
+- // TODO: show the distance on the driver's screen
++             telemetry.update();
++             telemetry.addData("Wall", distance);
+## build | right | whole inches
+@start
+- // TODO: show the distance on the driver's screen
++             int inches = (int) distanceSensor.getDistance(DistanceUnit.INCH);
++             telemetry.addData("Wall", inches + " in");
++             telemetry.update();
+## build | mistake | changed nothing
+says: measures the distance and tells nobody
+@start
+## build | mistake | forgot update
+says: no update ran
+@start
+- // TODO: show the distance on the driver's screen
++             telemetry.addData("Wall", distance);
+## build | mistake | only update
+says: There was nothing ready when update ran
+@start
+- // TODO: show the distance on the driver's screen
++             telemetry.update();
+## build | mistake | quotation marks around distance
+says: Take the quotation marks off distance
+@start
+- // TODO: show the distance on the driver's screen
++             telemetry.addData("Wall", "distance");
++             telemetry.update();
+## build | mistake | only a word and no number
+says: The screen showed the same thing the whole time.
+@start
+- // TODO: show the distance on the driver's screen
++             telemetry.addLine("Wall");
++             telemetry.update();
+## build | mistake | both lines below the loop
+says: The screen showed the same thing the whole time.
+@start
+- // TODO: show the distance on the driver's screen
+- }
++         }
++         telemetry.addData("Wall", distanceSensor.getDistance(DistanceUnit.CM));
++         telemetry.update();
+## build | mistake | both lines above the loop
+says: The screen showed the same thing the whole time.
+@start
+- while (opModeIsActive()) {
++         telemetry.addData("Wall", distanceSensor.getDistance(DistanceUnit.CM));
++         telemetry.update();
++         while (opModeIsActive()) {
+- // TODO: show the distance on the driver's screen
+## build | mistake | measured one time, above the loop
+says: The screen showed the same thing the whole time.
+@start
+- while (opModeIsActive()) {
++         double distance = distanceSensor.getDistance(DistanceUnit.CM);
++         while (opModeIsActive()) {
+- double distance = distanceSensor.getDistance(DistanceUnit.CM);
+- // TODO: show the distance on the driver's screen
++             telemetry.addData("Wall", distance);
++             telemetry.update();
+## build | mistake | addData in the loop and update below it
+says: The screen showed the same thing the whole time.
+@start
+- // TODO: show the distance on the driver's screen
++             telemetry.addData("Wall", distance);
+- }
++         }
++         telemetry.update();
+## build | mistake | distance is used below the loop where it has no meaning
+says: distance only lives inside the { } where line 24 made it.
+@start
+- // TODO: show the distance on the driver's screen
+- }
++         }
++         telemetry.addData("Wall", distance);
++         telemetry.update();
+## build | mistake | no word, only the number
+says: It needs a word, a comma and a value: addData("Wall", distance)
+@start
+- // TODO: show the distance on the driver's screen
++             telemetry.addData(distance);
++             telemetry.update();
+## build | mistake | a plus in place of the comma
+says: It needs a word, a comma and a value: addData("Wall", distance)
+@start
+- // TODO: show the distance on the driver's screen
++             telemetry.addData("Wall" + distance);
++             telemetry.update();
+## build | mistake | println from another Java lesson
+says: There was nothing ready when update ran
+@start
+- // TODO: show the distance on the driver's screen
++             System.out.println(distance);
++             telemetry.update();
+## build | mistake | adddata in small letters
+says: Did you mean addData?
+@start
+- // TODO: show the distance on the driver's screen
++             telemetry.adddata("Wall", distance);
++             telemetry.update();
+## build | mistake | Telemetry with a capital
+says: Write telemetry with a small t.
+@start
+- // TODO: show the distance on the driver's screen
++             Telemetry.addData("Wall", distance);
++             telemetry.update();
+## build | mistake | no brackets after update
+says: update is a command, so it needs ( ) after it.
+@start
+- // TODO: show the distance on the driver's screen
++             telemetry.addData("Wall", distance);
++             telemetry.update;
+## build | mistake | no semicolon after addData
+says: needs a semicolon at the end
+@start
+- // TODO: show the distance on the driver's screen
++             telemetry.addData("Wall", distance)
++             telemetry.update();
+## build | mistake | no quotation marks around Wall
+says: Words for the screen go inside quotation marks: "Wall"
+@start
+- // TODO: show the distance on the driver's screen
++             telemetry.addData(Wall, distance);
++             telemetry.update();
+## build | mistake | waits a long time between two updates
+says: The screen did not keep up with the robot.
+@start
+- // TODO: show the distance on the driver's screen
++             telemetry.addData("Wall", distance);
++             telemetry.update();
++             sleep(5000);

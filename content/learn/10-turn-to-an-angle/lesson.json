@@ -96,17 +96,6 @@
   ],
   "help": [
    {
-    "id": "error",
-    "when": {
-     "error": {
-      "has": "."
-     }
-    },
-    "say": "Java stopped at line {errorLine}, so the robot never started.",
-    "why": "Something besides the number changed.",
-    "attempt": "Press Start again, then change only the 45."
-   },
-   {
     "id": "same",
     "when": {
      "unchanged": true
@@ -116,15 +105,46 @@
     "attempt": "Find the while line and change the 45."
    },
    {
-    "id": "less",
+    "id": "semicolon",
     "when": {
-     "turnedDeg": {
-      "lt": 80
+     "emptyLoop": {
+      "gt": 0
      }
     },
-    "say": "It turned {turnedDeg} degrees and stopped short of facing left.",
-    "why": "Your number is where the loop ends, and it is less than 90.",
-    "attempt": "Use a bigger number."
+    "say": "There is a ; right after while ( ) on line {emptyLoop}.",
+    "why": "That makes a loop with nothing in it. The robot waits there until the answer changes.",
+    "attempt": "Take out that ; and put a { there."
+   },
+   {
+    "id": "flipped",
+    "when": {
+     "loopSkipped": {
+      "gt": 0
+     }
+    },
+    "say": "The loop on line {loopSkipped} never ran.",
+    "why": "The answer to its question was no the first time.",
+    "attempt": "Keep turning while yaw is less than 90. That is the < sign."
+   },
+   {
+    "id": "right",
+    "when": {
+     "firstTurn": "right"
+    },
+    "say": "It turned right. It should turn left.",
+    "why": "A robot turns toward the side with the minus.",
+    "attempt": "Give the left motor the minus."
+   },
+   {
+    "id": "around",
+    "when": {
+     "spunDeg": {
+      "gt": 200
+     }
+    },
+    "say": "It went around and around, {spunDeg} degrees in all.",
+    "why": "yaw never gets to the number in your question.",
+    "attempt": "Use 90. That is a quarter turn."
    },
    {
     "id": "far",
@@ -133,16 +153,29 @@
       "gt": 100
      }
     },
-    "say": "It turned {turnedDeg} degrees and went past facing left.",
-    "why": "Your number is where the loop ends, and it is more than 90.",
-    "attempt": "Use a smaller number."
+    "say": "It turned {turnedDeg} degrees. The target is 90.",
+    "why": "It kept turning for too long.",
+    "attempt": "Ask if yaw is less than 90, and keep the power low."
+   },
+   {
+    "id": "less",
+    "when": {
+     "turnedDeg": {
+      "lt": 80
+     }
+    },
+    "say": "It turned {turnedDeg} degrees. The target is 90.",
+    "why": "It stopped turning too soon.",
+    "attempt": "Use a bigger number in the question. 90 is a quarter turn."
    }
   ],
   "hints": [
-   "The number to change is at the end of the while line.",
-   "A quarter turn is 90 degrees."
+   "The loop stops when yaw reaches the number.",
+   "The number to change is at the end of the while line. It is 45 now.",
+   "Put 90 there. A quarter turn is 90 degrees, and that is facing left."
   ],
-  "done": "It stopped at {turnedDeg}. It rolls on a little after the motors turn off, so it ends a little past your number."
+  "done": "It stopped at {turnedDeg}. It rolls on a little after the motors turn off, so it ends a little past your number.",
+  "look": "while ("
  },
  "build": {
   "title": "Write the loop yourself",
@@ -187,80 +220,94 @@
    {
     "id": "semicolon",
     "when": {
-     "code": {
-      "has": "while\\s*\\([^;{]*\\)\\s*;"
+     "emptyLoop": {
+      "gt": 0
      }
     },
-    "say": "The robot sat still until the time ran out.",
-    "why": "There is a ; right after your while ( ). That makes a loop with nothing inside it.",
-    "attempt": "Take out that ; and put a { there instead."
+    "say": "There is a ; right after while ( ) on line {emptyLoop}.",
+    "why": "That makes a loop with nothing in it. The robot waits there until the answer changes.",
+    "attempt": "Take out that ; and put a { there."
    },
    {
-    "id": "error",
+    "id": "right",
     "when": {
-     "error": {
+     "firstTurn": "right"
+    },
+    "say": "It turned right. It should turn left.",
+    "why": "A robot turns toward the side with the minus.",
+    "attempt": "Give the left motor the minus."
+   },
+   {
+    "id": "never-reads",
+    "when": {
+     "stuckName": {
       "has": "."
      }
     },
-    "say": "Java stopped at line {errorLine}, so the robot never started.",
-    "why": "A loop needs a { to open it and a } to close it.",
-    "attempt": "Check that every ( and { has a partner."
+    "say": "It went on until the time ran out. {stuckName} never changed.",
+    "why": "Nothing inside the loop gave {stuckName} a new number.",
+    "attempt": "Inside the { }, set yaw to imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES)."
    },
    {
     "id": "clock",
     "when": {
-     "code": {
-      "lacks": "while|if"
-     }
+     "usesLoop": false,
+     "usesIf": false
     },
     "say": "It turned {turnedDeg} degrees with {trialName}.",
-    "why": "Your code still watches the clock. No single time fits both batteries.",
+    "why": "The code only watches the clock. One time cannot fit both runs.",
     "attempt": "Take out the sleep line and ask about yaw in a while loop."
    },
    {
     "id": "if",
     "when": {
-     "code": {
-      "has": "if\\s*\\(",
-      "lacks": "while"
-     }
+     "usesLoop": false,
+     "usesIf": true
     },
-    "say": "The motors came on and went straight off.",
-    "why": "An if asks one time. The next lines turned the motors off right away.",
+    "say": "It turned {turnedDeg} degrees with {trialName}.",
+    "why": "An if asks one time. After that, nothing is watching.",
     "attempt": "Write while where you wrote if."
    },
    {
-    "id": "never-reads",
+    "id": "flipped",
     "when": {
-     "code": {
-      "lacks": "yaw\\s*=\\s*imu"
+     "loopSkipped": {
+      "gt": 0
      }
     },
-    "say": "The robot turned and turned until the time ran out.",
-    "why": "yaw stayed at 0, because nothing inside the loop asked the IMU for a new number.",
-    "attempt": "Inside the { }, set yaw to imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES)."
-   },
-   {
-    "id": "sign",
-    "when": {
-     "turnedDeg": {
-      "lt": 3
-     }
-    },
-    "say": "The robot did not turn.",
-    "why": "yaw starts at 0. The first answer was no, so the loop never ran.",
+    "say": "The loop on line {loopSkipped} never ran.",
+    "why": "The answer to its question was no the first time.",
     "attempt": "Keep turning while yaw is less than 90. That is the < sign."
    },
    {
-    "id": "right",
+    "id": "straight",
     "when": {
-     "code": {
-      "has": "leftDrive\\.setPower\\(0?\\.\\d"
+     "leftPower": {
+      "gt": 0
+     },
+     "rightPower": {
+      "gt": 0
+     },
+     "turnedDeg": {
+      "lt": 45
      }
     },
-    "say": "It turned right, all the way around.",
-    "why": "Turning right makes yaw go down, so it never climbed to 90.",
+    "say": "It drove forward and turned only {turnedDeg} degrees.",
+    "why": "Both sides got a power above zero.",
     "attempt": "Give the left motor the minus."
+   },
+   {
+    "id": "sleeping",
+    "when": {
+     "sleeps": true,
+     "usesLoop": true,
+     "waitMs": {
+      "gt": 300
+     }
+    },
+    "say": "With {trialName}, it did not do the job. There is still a long sleep in the code.",
+    "why": "While it sleeps, the robot does not check anything.",
+    "attempt": "Take out sleep, and put the two turning lines inside the loop."
    },
    {
     "id": "far",
@@ -269,26 +316,26 @@
       "gt": 100
      }
     },
-    "say": "It turned {turnedDeg} degrees and went past facing left.",
-    "why": "The loop let it turn too far before it ended.",
+    "say": "It turned {turnedDeg} degrees. The target is 90.",
+    "why": "It kept turning for too long.",
     "attempt": "Ask if yaw is less than 90, and keep the power low."
    },
    {
-    "id": "short",
+    "id": "less",
     "when": {
      "turnedDeg": {
       "lt": 80
      }
     },
-    "say": "It turned {turnedDeg} degrees and stopped short.",
-    "why": "The loop ended before the robot faced left.",
-    "attempt": "Ask if yaw is less than 90."
+    "say": "It turned {turnedDeg} degrees. The target is 90.",
+    "why": "It stopped turning too soon.",
+    "attempt": "Use a bigger number in the question. 90 is a quarter turn."
    }
   ],
   "hints": [
-   "The loop asks one question: is yaw still less than 90?",
-   "The two motor lines go inside the { }. So does a line that asks the IMU for a new yaw.",
-   "Start with: while (opModeIsActive() && yaw < 90) {"
+   "The robot knows how far it has turned. Ask it, and stop when the answer is 90.",
+   "Take out the sleep line. The two motor lines go inside a while loop, with a line that gives yaw a new number.",
+   "Start with: while (opModeIsActive() && yaw < 90) { The last line inside is yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES); Without it, yaw stays 0."
   ],
   "done": "It faced left with both batteries, because your code asks the robot instead of guessing a time.",
   "small": {
@@ -300,7 +347,8 @@
   "worked": {
    "code": "worked.java",
    "says": "This loop does a different job: it drives until a wall is close. The shape is the one you need. Ask a question, do something, then measure again."
-  }
+  },
+  "look": "sleep("
  },
  "end": {
   "learned": "You just learned to turn until a sensor says stop.",
@@ -341,17 +389,6 @@
      }
     ],
     "help": [
-     {
-      "id": "error",
-      "when": {
-       "error": {
-        "has": "."
-       }
-      },
-      "say": "Java stopped at line {errorLine}, so the robot never started.",
-      "why": "Something besides the two numbers changed.",
-      "attempt": "Press Start again, then change only the two powers."
-     },
      {
       "id": "stall",
       "when": {

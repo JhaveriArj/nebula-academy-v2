@@ -6,13 +6,14 @@ import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
    loading them from inside it would need a looser security policy. */
 
 const files = new THREE.TextureLoader();
+/** `across`: makes a square picture smaller, for a computer with little memory. */
 /** Unpacked away from the page: a big picture unpacked while it is sent to the graphics chip stops everything
     for a tenth of a second. `flip` is which way up the shape it goes on expects it. */
-export async function loadPicture(name: string, flip = true): Promise<THREE.Texture> {
+export async function loadPicture(name: string, flip = true, across = 0): Promise<THREE.Texture> {
   const url = `${import.meta.env.BASE_URL}3d/${name}.webp`;
   try {
     const file = await (await fetch(url)).blob();
-    const map = new THREE.Texture(await createImageBitmap(file, { imageOrientation: flip ? 'flipY' : 'from-image', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }) as unknown as HTMLImageElement);
+    const map = new THREE.Texture(await createImageBitmap(file, { imageOrientation: flip ? 'flipY' : 'from-image', premultiplyAlpha: 'none', colorSpaceConversion: 'none', ...(across ? { resizeWidth: across, resizeHeight: across, resizeQuality: 'high' as const } : {}) }) as unknown as HTMLImageElement);
     map.flipY = false;
     map.needsUpdate = true;
     return map;
@@ -40,8 +41,8 @@ export async function loadGrain(renderer: THREE.WebGLRenderer): Promise<Grain> {
   return { brushed: maps[0]!, plastic: maps[1]!, rubber: maps[2]! };
 }
 
-async function sheet(name: string, renderer: THREE.WebGLRenderer): Promise<{ color: THREE.Texture; orm: THREE.Texture }> {
-  const [color, orm] = await Promise.all([loadPicture(`${name}-color`, false), loadPicture(`${name}-orm`, false)]);
+async function sheet(name: string, renderer: THREE.WebGLRenderer, across: number): Promise<{ color: THREE.Texture; orm: THREE.Texture }> {
+  const [color, orm] = await Promise.all([loadPicture(`${name}-color`, false, across), loadPicture(`${name}-orm`, false, across)]);
   color.colorSpace = THREE.SRGBColorSpace;
   for (const t of [color, orm]) {
     t.channel = 1;
@@ -54,12 +55,12 @@ const GLASS: Record<string, [color: number, opacity: number, rough: number]> = {
   clear: [0xe4eef4, 0.16, 0.05], smoke: [0x56616c, 0.42, 0.08], edge: [0xcfe6f2, 0.6, 0.2], skin: [0xe9eff3, 0.34, 0.22],
 };
 const GLOW: Record<string, [color: number, strength: number]> = {
-  led_warm: [0xffb27a, 6], led_green: [0x49f08b, 5], led_blue: [0x5ab4ff, 5], led_flare: [0xff7a3c, 6],
+  led_warm: [0xffb27a, 6], led_team: [0xffffff, 3], led_green: [0x49f08b, 5], led_blue: [0x5ab4ff, 5], led_flare: [0xff7a3c, 6],
 };
 
 /** Replaces the plain materials in a model with the baked ones. `name` is the texture sheet's. */
-export async function dress(gltf: GLTF, name: string, renderer: THREE.WebGLRenderer, grain: Grain, floorName?: string): Promise<GLTF> {
-  const [{ color, orm }, floorMap] = await Promise.all([sheet(name, renderer), floorName ? loadPicture(floorName, false) : null]);
+export async function dress(gltf: GLTF, name: string, renderer: THREE.WebGLRenderer, grain: Grain, floorName?: string, across = 0): Promise<GLTF> {
+  const [{ color, orm }, floorMap] = await Promise.all([sheet(name, renderer, across), floorName ? loadPicture(floorName, false, across ? 2048 : 0) : null]);
   const made = new Map<string, THREE.Material>();
   const material = (kind: string): THREE.Material => {
     const glass = GLASS[kind];

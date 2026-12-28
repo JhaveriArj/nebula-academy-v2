@@ -7,6 +7,7 @@ import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.qualcomm.robotcore.hardware.Servo;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.UnnormalizedAngleUnit;
@@ -19,6 +20,10 @@ public class NebulaDrive extends LinearOpMode {
     double turnSpeed = 0.55;
     double slowSpeed = 0.35;
     double extraThrow = 1.07;
+    int armUp = 1200;
+    boolean aimHelp = true;
+    boolean fieldDrive = false;
+    boolean canSlide = true;
 
     DcMotor frontLeft;
     DcMotor frontRight;
@@ -28,6 +33,8 @@ public class NebulaDrive extends LinearOpMode {
     DcMotorEx flywheelPollen;
     DcMotorEx flywheelPollen2;
     CRServo pollenServo;
+    DcMotor armMotor;
+    Servo clawServo;
     GoBildaPinpointDriver pinpoint;
 
     @Override
@@ -40,6 +47,8 @@ public class NebulaDrive extends LinearOpMode {
         flywheelPollen = hardwareMap.get(DcMotorEx.class, "flywheelPollen");
         flywheelPollen2 = hardwareMap.get(DcMotorEx.class, "flywheelPollen2");
         pollenServo = hardwareMap.get(CRServo.class, "pollenServo");
+        armMotor = hardwareMap.get(DcMotor.class, "armMotor");
+        clawServo = hardwareMap.get(Servo.class, "clawServo");
         pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, "pinpoint");
         frontRight.setDirection(DcMotorSimple.Direction.REVERSE);
         backRight.setDirection(DcMotorSimple.Direction.REVERSE);
@@ -47,11 +56,12 @@ public class NebulaDrive extends LinearOpMode {
         steady(frontRight);
         steady(backLeft);
         steady(backRight);
+        armMotor.setTargetPosition(0);
+        armMotor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
+        armMotor.setPower(1);
 
         waitForStart();
 
-        boolean fieldDrive = false;
-        boolean aimHelp = true;
         boolean intakeOn = true;
 
         while (opModeIsActive()) {
@@ -78,18 +88,27 @@ public class NebulaDrive extends LinearOpMode {
                 intakeOn = !intakeOn;
             }
 
-            // Field drive: up is always away from you.
+            // Field drive: up is always away from you. You stand at the side of
+            // the field, so a robot that faces away from you is at -90 degrees.
             double heading = pinpoint.getHeading(AngleUnit.RADIANS);
             if (fieldDrive) {
                 double away = forward;
                 double over = slide;
-                double cos = Math.cos(heading);
-                double sin = Math.sin(heading);
+                double cos = Math.cos(heading + Math.PI / 2);
+                double sin = Math.sin(heading + Math.PI / 2);
                 forward = away * cos - over * sin;
                 slide = away * sin + over * cos;
             }
 
-            // Where the open end of the red HIVE is, seen from the robot.
+            // Tank wheels cannot slide. In field drive they turn to where you point.
+            if (!canSlide) {
+                if (fieldDrive) {
+                    turn = turn + slide * 0.7;
+                }
+                slide = 0;
+            }
+
+            // Where the open end of your HIVE is, seen from the robot.
             double x = pinpoint.getPosX(DistanceUnit.METER);
             double y = pinpoint.getPosY(DistanceUnit.METER);
             double hiveX = 0.44;
@@ -134,6 +153,18 @@ public class NebulaDrive extends LinearOpMode {
                 pollenServo.setPower(1);
             } else {
                 pollenServo.setPower(0);
+            }
+
+            // The arm lifts a ball over a FLOWER. The claw lets it go.
+            if (gamepad1.a) {
+                armMotor.setTargetPosition(armUp);
+            } else {
+                armMotor.setTargetPosition(0);
+            }
+            if (gamepad1.b) {
+                clawServo.setPosition(1);
+            } else {
+                clawServo.setPosition(0);
             }
 
             // Pick up balls all the time, unless you switch it off.

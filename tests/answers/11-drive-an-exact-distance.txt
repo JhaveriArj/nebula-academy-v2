@@ -1,0 +1,345 @@
+## change | right | an underscore in the number
+@start
+- while (opModeIsActive() && leftDrive.getCurrentPosition() < 1000) {
++         while (opModeIsActive() && leftDrive.getCurrentPosition() < 1_800) {
+## change | right | a sum with the ticks
+@start
+- while (opModeIsActive() && leftDrive.getCurrentPosition() < 1000) {
++         while (opModeIsActive() && leftDrive.getCurrentPosition() < 100 * 18) {
+## change | right | the sum the other way around
+@start
+- while (opModeIsActive() && leftDrive.getCurrentPosition() < 1000) {
++         while (opModeIsActive() && leftDrive.getCurrentPosition() < 18*100) {
+## change | right | a little less, because it rolls
+@start
+- while (opModeIsActive() && leftDrive.getCurrentPosition() < 1000) {
++         while (opModeIsActive() && leftDrive.getCurrentPosition() < 1750) {
+## change | right | a bit further into the box
+@start
+- while (opModeIsActive() && leftDrive.getCurrentPosition() < 1000) {
++         while (opModeIsActive() && leftDrive.getCurrentPosition() < 1900) {
+## change | right | 800 more than before
+@start
+- while (opModeIsActive() && leftDrive.getCurrentPosition() < 1000) {
++         while (opModeIsActive() && leftDrive.getCurrentPosition() < 1000 + 800) {
+## change | right | two names and a product
+@start
+- while (opModeIsActive() && leftDrive.getCurrentPosition() < 1000) {
++         int cm = 100;
++         int ticksPerCm = 18;
++         while (opModeIsActive() && leftDrive.getCurrentPosition() < cm * ticksPerCm) {
+## change | right | up to and with 1800
+@start
+- while (opModeIsActive() && leftDrive.getCurrentPosition() < 1000) {
++         while (opModeIsActive() && leftDrive.getCurrentPosition() <= 1800) {
+## change | right | the ticks turned into centimeters
+@start
+- while (opModeIsActive() && leftDrive.getCurrentPosition() < 1000) {
++         while (opModeIsActive() && leftDrive.getCurrentPosition() / 18 < 100) {
+## change | right | no spaces and a note
+@start
+- while (opModeIsActive() && leftDrive.getCurrentPosition() < 1000) {
++   while(opModeIsActive()&&leftDrive.getCurrentPosition()<1800){ // 100 cm
+## change | mistake | changed nothing
+says: Change the 1000 on the while line
+@start
+## change | mistake | centimeters in place of ticks
+says: a lot bigger
+@start
+- while (opModeIsActive() && leftDrive.getCurrentPosition() < 1000) {
++         while (opModeIsActive() && leftDrive.getCurrentPosition() < 100) {
+## change | mistake | a zero too many
+says: a lot smaller
+@start
+- while (opModeIsActive() && leftDrive.getCurrentPosition() < 1000) {
++         while (opModeIsActive() && leftDrive.getCurrentPosition() < 18000) {
+## change | mistake | divided in place of times
+says: a lot bigger
+@start
+- while (opModeIsActive() && leftDrive.getCurrentPosition() < 1000) {
++         while (opModeIsActive() && leftDrive.getCurrentPosition() < 1800 / 18) {
+## change | mistake | only a bit more
+says: a little bigger
+@start
+- while (opModeIsActive() && leftDrive.getCurrentPosition() < 1000) {
++         while (opModeIsActive() && leftDrive.getCurrentPosition() < 1300) {
+## change | mistake | too many ticks
+says: cm too far
+@start
+- while (opModeIsActive() && leftDrive.getCurrentPosition() < 1000) {
++         while (opModeIsActive() && leftDrive.getCurrentPosition() < 2500) {
+## change | mistake | changed the sign too
+says: Keep going while the count is less than your number.
+@start
+- while (opModeIsActive() && leftDrive.getCurrentPosition() < 1000) {
++         while (opModeIsActive() && leftDrive.getCurrentPosition() > 1800) {
+## change | mistake | more power, same number
+says: It stopped counting too soon
+@start
+- leftDrive.setPower(0.4);
++             leftDrive.setPower(0.8);
+- rightDrive.setPower(0.4);
++             rightDrive.setPower(0.8);
+## change | mistake | a comma in the number
+says: Write 1800, with no comma.
+@start
+- while (opModeIsActive() && leftDrive.getCurrentPosition() < 1000) {
++         while (opModeIsActive() && leftDrive.getCurrentPosition() < 1,800) {
+## change | mistake | a semicolon after the question
+says: There is a ; right after while ( ) on line 20.
+@start
+- while (opModeIsActive() && leftDrive.getCurrentPosition() < 1000) {
++         while (opModeIsActive() && leftDrive.getCurrentPosition() < 1800); {
+## change | mistake | x for times
+says: Times is written *.
+@start
+- while (opModeIsActive() && leftDrive.getCurrentPosition() < 1000) {
++         while (opModeIsActive() && leftDrive.getCurrentPosition() < 100 x 18) {
+## change | mistake | a small p in getCurrentposition
+says: Did you mean getCurrentPosition?
+@start
+- while (opModeIsActive() && leftDrive.getCurrentPosition() < 1000) {
++         while (opModeIsActive() && leftDrive.getCurrentposition() < 1800) {
+## build | right | a name for the count, read each time
+
+        int ticks = leftDrive.getCurrentPosition();
+        while (opModeIsActive() && ticks < 1800) {
+            leftDrive.setPower(0.4);
+            rightDrive.setPower(0.4);
+            ticks = leftDrive.getCurrentPosition();
+        }
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+## build | right | motors on first, then a loop that waits
+
+        leftDrive.setPower(0.4);
+        rightDrive.setPower(0.4);
+        while (opModeIsActive() && leftDrive.getCurrentPosition() < 1800) {
+            idle();
+        }
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+## build | right | a method that drives any distance
+
+        driveCm(100);
+    }
+
+    void driveCm(double cm) {
+        DcMotor left = hardwareMap.get(DcMotor.class, "leftDrive");
+        DcMotor right = hardwareMap.get(DcMotor.class, "rightDrive");
+        double goal = cm * 18;
+        while (opModeIsActive() && left.getCurrentPosition() < goal) {
+            left.setPower(0.4);
+            right.setPower(0.4);
+        }
+        left.setPower(0);
+        right.setPower(0);
+    }
+}
+## build | right | fast, then slow for the last part
+
+        while (opModeIsActive() && leftDrive.getCurrentPosition() < 1400) {
+            leftDrive.setPower(0.6);
+            rightDrive.setPower(0.6);
+        }
+        while (opModeIsActive() && leftDrive.getCurrentPosition() < 1800) {
+            leftDrive.setPower(0.2);
+            rightDrive.setPower(0.2);
+        }
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+## build | right | constants, centimeters and telemetry
+
+        final double TICKS_PER_CM = 18.0;
+        double cm = 0;
+        while (opModeIsActive() && cm < 100) {
+            leftDrive.setPower(0.5);
+            rightDrive.setPower(0.5);
+            cm = leftDrive.getCurrentPosition() / TICKS_PER_CM;
+            telemetry.addData("Centimeters", cm);
+            telemetry.update();
+        }
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+## build | right | break when the count is big enough
+
+        while (opModeIsActive())
+        {
+            if (leftDrive.getCurrentPosition() >= 1800)
+            {
+                break;
+            }
+            leftDrive.setPower(0.4);
+            rightDrive.setPower(0.4);
+        }
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+## build | right | ticks left, counting down
+
+        int left = 1800;
+        while (opModeIsActive() && left > 0) {
+            leftDrive.setPower(0.35);
+            rightDrive.setPower(0.35);
+            left = 1800 - leftDrive.getCurrentPosition();
+        }
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+## build | right | asks both wheels and uses the middle
+
+        while (opModeIsActive() && (leftDrive.getCurrentPosition() + rightDrive.getCurrentPosition()) / 2 < 1800) {
+            leftDrive.setPower(0.4);
+            rightDrive.setPower(0.4);
+        }
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+## build | right | lets the motors run to a position
+
+        leftDrive.setTargetPosition(1800);
+        rightDrive.setTargetPosition(1800);
+        leftDrive.setMode(DcMotor.RunMode.RUN_TO_POSITION);
+        rightDrive.setMode(DcMotor.RunMode.RUN_TO_POSITION);
+        leftDrive.setPower(0.4);
+        rightDrive.setPower(0.4);
+        while (opModeIsActive() && leftDrive.isBusy()) {
+            idle();
+        }
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+## build | right | asks the right wheel
+
+        double speed = 0.4;
+        while (opModeIsActive() && rightDrive.getCurrentPosition() < 1780) {
+            leftDrive.setPower(speed);
+            rightDrive.setPower(speed);
+        }
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+## build | mistake | changed nothing
+says: The code only watches the clock
+@start
+## build | mistake | a longer sleep
+says: The code only watches the clock
+@start
+- sleep(2550);
++         sleep(4000);
+## build | mistake | if in place of while
+says: Write while where you wrote if
+@solution
+- while (opModeIsActive() && leftDrive.getCurrentPosition() < 1800) {
++         if (opModeIsActive() && leftDrive.getCurrentPosition() < 1800) {
+## build | mistake | centimeters in place of ticks
+says: Make the number of ticks a lot bigger
+@solution
+- while (opModeIsActive() && leftDrive.getCurrentPosition() < 1800) {
++         while (opModeIsActive() && leftDrive.getCurrentPosition() < 100) {
+## build | mistake | the count is read one time, before the loop
+says: ticks never changed
+@solution
+- while (opModeIsActive() && leftDrive.getCurrentPosition() < 1800) {
++         int ticks = leftDrive.getCurrentPosition();
++         while (opModeIsActive() && ticks < 1800) {
+## build | mistake | the sign is the wrong way around
+says: That is the < sign
+@solution
+- while (opModeIsActive() && leftDrive.getCurrentPosition() < 1800) {
++         while (opModeIsActive() && leftDrive.getCurrentPosition() > 1800) {
+## build | mistake | a semicolon after the question
+says: There is a ; right after while ( )
+@solution
+- while (opModeIsActive() && leftDrive.getCurrentPosition() < 1800) {
++         while (opModeIsActive() && leftDrive.getCurrentPosition() < 1800); {
+## build | mistake | only the left motor in the loop
+says: Give both sides the same power
+@solution
+- rightDrive.setPower(0.4);
+## build | mistake | both motor lines say rightDrive
+says: Give both sides the same power
+@solution
+- leftDrive.setPower(0.4);
++             rightDrive.setPower(0.4);
+## build | mistake | only the right motor has a minus
+says: Give both sides the same power
+@solution
+- rightDrive.setPower(0.4);
++             rightDrive.setPower(-0.4);
+## build | mistake | drives backward
+says: The left wheels turned backward.
+@solution
+- leftDrive.setPower(0.4);
++             leftDrive.setPower(-0.4);
+- rightDrive.setPower(0.4);
++             rightDrive.setPower(-0.4);
+## build | mistake | kept sleep inside the loop
+says: With a full battery, it did not do the job.
+@solution
+- rightDrive.setPower(0.4);
++             rightDrive.setPower(0.4);
++             sleep(2550);
+## build | right | the old sleep first, then the loop
+@solution
+- while (opModeIsActive() && leftDrive.getCurrentPosition() < 1800) {
++         leftDrive.setPower(0.4);
++         rightDrive.setPower(0.4);
++         sleep(2550);
++         while (opModeIsActive() && leftDrive.getCurrentPosition() < 1800) {
+## build | mistake | an empty loop with no driving in it
+says: No motor got any power.
+@solution
+- leftDrive.setPower(0.4);
+- rightDrive.setPower(0.4);
+## build | mistake | forgot the brackets after getCurrentPosition
+says: getCurrentPosition is a command, so it needs ( ) after it.
+@solution
+- while (opModeIsActive() && leftDrive.getCurrentPosition() < 1800) {
++         while (opModeIsActive() && leftDrive.getCurrentPosition < 1800) {
+## build | mistake | forgot which motor to ask
+says: getCurrentPosition belongs to a part of the robot.
+@solution
+- while (opModeIsActive() && leftDrive.getCurrentPosition() < 1800) {
++         while (opModeIsActive() && getCurrentPosition() < 1800) {
+## build | mistake | a missing dot
+says: A dot is missing: leftDrive.getCurrentPosition
+@solution
+- while (opModeIsActive() && leftDrive.getCurrentPosition() < 1800) {
++         while (opModeIsActive() && leftDrivegetCurrentPosition() < 1800) {
+## build | mistake | no closing brace for the loop
+says: never gets its closing }
+@solution
+- }
+## build | mistake | a missing semicolon
+says: needs a semicolon at the end
+@solution
+- rightDrive.setPower(0.4);
++             rightDrive.setPower(0.4)
+## build | mistake | distance divided by the ticks
+says: Keep going while the count is less than your number.
+@solution
+- while (opModeIsActive() && leftDrive.getCurrentPosition() < 1800) {
++         while (opModeIsActive() && leftDrive.getCurrentPosition() < 18 / 100) {

@@ -77,17 +77,6 @@
   ],
   "help": [
    {
-    "id": "error",
-    "when": {
-     "error": {
-      "has": "."
-     }
-    },
-    "say": "Java stopped at line {errorLine}, so the robot never started.",
-    "why": "Something besides the number changed.",
-    "attempt": "Press Start again, then change only the number."
-   },
-   {
     "id": "same",
     "when": {
      "unchanged": true
@@ -99,42 +88,64 @@
    {
     "id": "speed",
     "when": {
-     "code": {
-      "lacks": "speed\\s*=\\s*50\\b"
+     "changedNames": {
+      "has": "\\bspeed\\b"
      }
     },
-    "say": "It drove {forwardCm} cm.",
-    "why": "You changed the speed. The real robot still moves at 50.",
+    "say": "It drove {forwardCm} cm. You changed speed.",
+    "why": "The robot still covers 50 cm each second, whatever the code says.",
     "attempt": "Put speed back to 50, and change distance."
    },
    {
-    "id": "short",
+    "id": "below",
     "when": {
-     "forwardCm": {
-      "lt": 131
+     "waitMs": {
+      "lt": 0
      }
     },
-    "say": "It drove {forwardCm} cm and stopped before the box.",
-    "why": "That is the distance you asked for.",
-    "attempt": "Ask for 140."
+    "say": "It stood still.",
+    "why": "The wait came out below zero, so there was no time to drive.",
+    "attempt": "Take out the minus."
+   },
+   {
+    "id": "other-line",
+    "when": {
+     "changedNames": ""
+    },
+    "say": "It drove {forwardCm} cm.",
+    "why": "The wait came out as {waitMs} milliseconds.",
+    "attempt": "Press Start again, and change only the number after distance =."
    },
    {
     "id": "far",
     "when": {
-     "forwardCm": {
-      "gt": 163
+     "pastCm": {
+      "gt": 0
      }
     },
-    "say": "It drove {forwardCm} cm and went past the box.",
-    "why": "That is the distance you asked for.",
-    "attempt": "Ask for 140."
+    "say": "It drove {forwardCm} cm. That is {pastCm} cm too far.",
+    "why": "The wait came out as {waitMs} milliseconds.",
+    "attempt": "Make distance {nudge} smaller."
+   },
+   {
+    "id": "short",
+    "when": {
+     "shortCm": {
+      "gt": 0
+     }
+    },
+    "say": "It drove {forwardCm} cm. That is {shortCm} cm short of the box.",
+    "why": "The wait came out as {waitMs} milliseconds.",
+    "attempt": "Make distance {nudge} bigger."
    }
   ],
   "hints": [
-   "Leave speed alone. The robot is as fast as it is.",
-   "Put 140 after distance =."
+   "The box is 140 cm away, and the sum uses a different number.",
+   "Look at the line that starts with int distance. Leave speed alone. The robot is as fast as it is.",
+   "Put 140 after distance =. The sum turns it into 2800 milliseconds for you."
   ],
-  "done": "It drove {forwardCm} cm. You asked for a distance and the code found the time."
+  "done": "It drove {forwardCm} cm. You asked for a distance and the code found the time.",
+  "look": "int distance"
  },
  "build": {
   "title": "Write the sum",
@@ -149,34 +160,24 @@
     "missed": "It drove {forwardCm} cm."
    },
    {
-    "label": "The time comes from the distance",
-    "when": {
-     "code": {
-      "has": "distance\\s*[*/]|[*/]\\s*distance"
-     }
-    },
-    "missed": "The time is still a number you typed."
-   },
-   {
     "label": "The motors are off at the end",
     "when": {
      "motorsOff": true
     },
     "missed": "A motor was still on when the code ended."
+   },
+   {
+    "label": "The time comes from a sum",
+    "when": {
+     "waitSums": {
+      "gt": 0
+     }
+    },
+    "missed": "The time is still a number you typed.",
+    "idea": "You typed the time yourself. With a sum, the time changes by itself when the distance does."
    }
   ],
   "help": [
-   {
-    "id": "error",
-    "when": {
-     "error": {
-      "has": "."
-     }
-    },
-    "say": "Java stopped at line {errorLine}, so the robot never started.",
-    "why": "A name or a sign in the math is not right.",
-    "attempt": "Use the names distance and speed, with * for times and / for divided by."
-   },
    {
     "id": "same",
     "when": {
@@ -185,39 +186,6 @@
     "say": "It drove {forwardCm} cm.",
     "why": "The time is still 1000, whatever the distance says.",
     "attempt": "Change the 1000 to a sum that uses distance and speed."
-   },
-   {
-    "id": "typed",
-    "when": {
-     "code": {
-      "lacks": "distance\\s*[*/]|[*/]\\s*distance"
-     }
-    },
-    "say": "It drove {forwardCm} cm, but the time is a number you typed.",
-    "why": "When the distance changes, that time will be wrong again.",
-    "attempt": "Use the name distance in the sum."
-   },
-   {
-    "id": "seconds",
-    "when": {
-     "seconds": {
-      "lt": 0.2
-     }
-    },
-    "say": "It hardly moved.",
-    "why": "distance / speed gives seconds, and sleep wants milliseconds.",
-    "attempt": "Put * 1000 in the sum, before the / sign."
-   },
-   {
-    "id": "upside-down",
-    "when": {
-     "code": {
-      "has": "speed\\s*\\*\\s*1000\\s*/\\s*distance|speed\\s*/\\s*distance"
-     }
-    },
-    "say": "It drove {forwardCm} cm.",
-    "why": "The sum is upside down.",
-    "attempt": "Start with distance, and divide by speed."
    },
    {
     "id": "no-divide",
@@ -231,19 +199,104 @@
     "attempt": "Check that the sum divides by speed at the end."
    },
    {
-    "id": "off",
+    "id": "unused",
     "when": {
-     "inZone": false
+     "unusedNames": {
+      "has": "\\w"
+     }
     },
-    "say": "It drove {forwardCm} cm. The box needs 140.",
-    "why": "The sum gives a time that does not fit.",
-    "attempt": "The sum is distance * 1000 / speed."
+    "say": "It drove {forwardCm} cm.",
+    "why": "{unusedNames} has a number, but nothing uses it yet.",
+    "attempt": "Put {unusedNames} inside sleep( ), and give it a sum: distance * 1000 / speed."
+   },
+   {
+    "id": "zero",
+    "when": {
+     "waitMs": 0
+    },
+    "say": "It did not move.",
+    "why": "The wait came out as 0. An int drops everything after the point, so a small number divided by a bigger one is 0.",
+    "attempt": "Use distance * 1000 / speed."
+   },
+   {
+    "id": "seconds",
+    "when": {
+     "waitMs": {
+      "gt": 0,
+      "lt": 10
+     }
+    },
+    "say": "It moved {forwardCm} cm.",
+    "why": "The wait came out as {waitMs} milliseconds. distance / speed gives seconds, and sleep wants milliseconds.",
+    "attempt": "Put * 1000 in the sum, before the / sign."
+   },
+   {
+    "id": "upside-down",
+    "when": {
+     "waitMs": 357
+    },
+    "say": "It drove {forwardCm} cm.",
+    "why": "The sum is upside down. It divides by distance.",
+    "attempt": "Start with distance, and divide by speed."
+   },
+   {
+    "id": "speed",
+    "when": {
+     "changedNames": {
+      "has": "\\bspeed\\b"
+     }
+    },
+    "say": "It drove {forwardCm} cm. You changed speed.",
+    "why": "The robot still covers 50 cm each second, whatever the code says.",
+    "attempt": "Put speed back to 50, and change distance."
+   },
+   {
+    "id": "one-wheel",
+    "when": {
+     "turnedDeg": {
+      "gt": 7
+     }
+    },
+    "say": "It turned {turnedDeg} degrees instead of driving straight.",
+    "why": "The left wheels started with power {leftPower}, and the right wheels with {rightPower}. The side that does more drives around the other.",
+    "attempt": "Give both sides the same power."
+   },
+   {
+    "id": "on",
+    "when": {
+     "motorsOff": false
+    },
+    "say": "The wheels still had power when the code ended.",
+    "why": "A motor keeps the last power it was given.",
+    "attempt": "End with both powers set to 0."
+   },
+   {
+    "id": "far",
+    "when": {
+     "pastCm": {
+      "gt": 0
+     }
+    },
+    "say": "It drove {forwardCm} cm. That is {pastCm} cm too far.",
+    "why": "The wait came out as {waitMs} milliseconds.",
+    "attempt": "Write distance * 1000 / speed for the time, on a line above sleep."
+   },
+   {
+    "id": "short",
+    "when": {
+     "shortCm": {
+      "gt": 0
+     }
+    },
+    "say": "It drove {forwardCm} cm. That is {shortCm} cm short of the box.",
+    "why": "The wait came out as {waitMs} milliseconds.",
+    "attempt": "Write distance * 1000 / speed for the time, on a line above sleep."
    }
   ],
   "hints": [
-   "Say it in words: distance, times 1000, divided by speed.",
-   "The star * means times, and the slash / means divided by.",
-   "The line is: int time = distance * 1000 / speed;"
+   "Far away means more time. Fast means less time.",
+   "Change the 1000 on the line that starts with int time. Say it in words: distance, times 1000, divided by speed.",
+   "Write int time = distance * 1000 / speed; The star is times and the slash is divided by. 1000 turns seconds into milliseconds."
   ],
   "done": "It drove {forwardCm} cm. Change the distance to any number now, and the time follows.",
   "small": {
@@ -253,17 +306,6 @@
    "done": "Now the answer fits what sleep wants. Write the whole sum in your own code.",
    "help": [
     {
-     "id": "error",
-     "when": {
-      "error": {
-       "has": "."
-      }
-     },
-     "say": "Java stopped at line {errorLine}, so the robot never started.",
-     "why": "A name or a sign in the math is not right.",
-     "attempt": "Use the names distance and speed, with * for times and / for divided by."
-    },
-    {
      "id": "same",
      "when": {
       "unchanged": true
@@ -271,66 +313,14 @@
      "say": "It hardly moved.",
      "why": "The code is the same as before.",
      "attempt": "Write * 1000 right after distance."
-    },
-    {
-     "id": "typed",
-     "when": {
-      "code": {
-       "lacks": "distance\\s*[*/]|[*/]\\s*distance"
-      }
-     },
-     "say": "It drove {forwardCm} cm, but the time is a number you typed.",
-     "why": "When the distance changes, that time will be wrong again.",
-     "attempt": "Use the name distance in the sum."
-    },
-    {
-     "id": "seconds",
-     "when": {
-      "seconds": {
-       "lt": 0.2
-      }
-     },
-     "say": "It hardly moved.",
-     "why": "distance / speed gives seconds, and sleep wants milliseconds.",
-     "attempt": "Put * 1000 in the sum, before the / sign."
-    },
-    {
-     "id": "upside-down",
-     "when": {
-      "code": {
-       "has": "speed\\s*\\*\\s*1000\\s*/\\s*distance|speed\\s*/\\s*distance"
-      }
-     },
-     "say": "It drove {forwardCm} cm.",
-     "why": "The sum is upside down.",
-     "attempt": "Start with distance, and divide by speed."
-    },
-    {
-     "id": "no-divide",
-     "when": {
-      "waitSeconds": {
-       "gt": 0
-      }
-     },
-     "say": "You told it to wait for {waitSeconds} seconds.",
-     "why": "The sum came out far too big.",
-     "attempt": "Check that the sum divides by speed at the end."
-    },
-    {
-     "id": "off",
-     "when": {
-      "inZone": false
-     },
-     "say": "It drove {forwardCm} cm. The box needs 140.",
-     "why": "The sum gives a time that does not fit.",
-     "attempt": "The sum is distance * 1000 / speed."
     }
    ]
   },
   "worked": {
    "code": "worked.java",
    "says": "This robot turns, and its time comes from the angle. Each degree takes about 14 milliseconds, so the sum is degrees times 14."
-  }
+  },
+  "look": "int time"
  },
  "end": {
   "learned": "You just learned to let the code work out a number for you.",
@@ -354,25 +344,15 @@
      {
       "label": "The way back is a sum",
       "when": {
-       "code": {
-        "has": "time\\s*[*/]"
+       "waitSums": {
+        "gt": 0
        }
       },
-      "missed": "The second time is a number you typed."
+      "missed": "The second time is a number you typed.",
+      "idea": "You typed the second time. time / 4 stays right when time changes."
      }
     ],
     "help": [
-     {
-      "id": "error",
-      "when": {
-       "error": {
-        "has": "."
-       }
-      },
-      "say": "Java stopped at line {errorLine}, so the robot never started.",
-      "why": "A name or a sign in the sum is not right.",
-      "attempt": "Write time / 4 inside the second sleep."
-     },
      {
       "id": "same",
       "when": {
@@ -383,36 +363,25 @@
       "attempt": "The second sleep needs a shorter time. Write time / 4."
      },
      {
-      "id": "typed",
-      "when": {
-       "code": {
-        "lacks": "time\\s*[*/]"
-       }
-      },
-      "say": "It ended {forwardCm} cm from its start.",
-      "why": "You typed a number, so it will be wrong when time changes.",
-      "attempt": "Use the name: time / 4."
-     },
-     {
       "id": "home",
       "when": {
-       "forwardCm": {
-        "lt": 131
+       "shortCm": {
+        "gt": 0
        }
       },
       "say": "It backed up too far and ended {forwardCm} cm ahead.",
-      "why": "You divided by a small number, so the answer is still long.",
+      "why": "The second wait was too long.",
       "attempt": "Divide by 4."
      },
      {
       "id": "too-little",
       "when": {
-       "forwardCm": {
-        "gt": 164
+       "pastCm": {
+        "gt": 0
        }
       },
       "say": "It ended {forwardCm} cm ahead, past the box.",
-      "why": "It did not back up for long enough.",
+      "why": "The second wait was too short.",
       "attempt": "Divide by 4."
      }
     ],

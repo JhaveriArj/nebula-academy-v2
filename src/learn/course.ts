@@ -6,7 +6,10 @@ import type { Course, CourseLesson, LearnLesson } from './types';
 /* The one course: its order, its links, and its lessons, loaded one at a time. */
 
 const json = import.meta.glob<unknown>(['../../content/learn/*/lesson.json', '../../content/learn/lines.json'], { import: 'default' });
-const java = import.meta.glob<string>(['../../content/learn/*/*.java', '!../../content/learn/*/wrong-*.java', '!../../content/learn/*/solution*.java'], { query: '?raw', import: 'default' });
+const java = import.meta.glob<string>(['../../content/learn/*/*.java', '!../../content/learn/*/{wrong,works}-*.java', '!../../content/learn/*/solution*.java'], { query: '?raw', import: 'default' });
+
+/** The answers, apart from everything else, so that one is fetched only when somebody asks to see it. */
+const answers = import.meta.glob<string>(['../../content/learn/*/solution.java', '../../content/learn/*/solution-{change,small,practice-0,practice-1}.java'], { query: '?raw', import: 'default' });
 
 export const course = courseJson as Course;
 export const lessonFor = (id: string): CourseLesson | undefined => course.lessons.find((l) => l.id === id);
@@ -23,15 +26,6 @@ export function carriedOver(passed: Record<string, string>): Record<string, stri
     if (days.length) out[lesson.id] = days.sort()[0]!;
   }
   return out;
-}
-
-/** The names a class is sent: the database only takes the old ones, so each lesson borrows one. */
-export const sentName = (id: string): string | null => lessonFor(id)?.sendAs ?? null;
-
-/** Which lessons a member of a class has passed, from old names sent by any version of the site. */
-export function passedFromClass(names: string[]): Set<string> {
-  const sent = Object.fromEntries(names.map((n) => [n, 'sent']));
-  return new Set([...Object.keys(carriedOver(sent)), ...course.lessons.filter((l) => l.sendAs && sent[l.sendAs]).map((l) => l.id)]);
 }
 
 export interface Loaded { stop: CourseLesson; lesson: LearnLesson; code: Record<string, string>; lines: LineNote[] }
@@ -52,6 +46,9 @@ export async function loadLearn(id: string): Promise<Loaded> {
   ]);
   return { stop, lesson, lines, code: Object.fromEntries(files) };
 }
+
+/** One right answer to a part of a lesson. */
+export const loadAnswer = (stop: CourseLesson, part: string): Promise<string> => get<string>(answers, `${stop.dir}/solution${part === 'build' ? '' : `-${part}`}.java`);
 
 /** Every word the lessons explain, for the glossary. */
 export const loadLearnWords = () => Promise.all(course.lessons.filter((l) => l.ready).map(async (stop) => ({ stop, words: (await get<LearnLesson>(json, `${stop.dir}/lesson.json`)).words })));

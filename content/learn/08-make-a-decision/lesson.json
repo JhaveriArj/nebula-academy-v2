@@ -119,17 +119,6 @@
   ],
   "help": [
    {
-    "id": "error",
-    "when": {
-     "error": {
-      "has": "."
-     }
-    },
-    "say": "Java stopped at line {errorLine}, so the robot never started.",
-    "why": "Something besides the number changed.",
-    "attempt": "Press Start again, then change only the number."
-   },
-   {
     "id": "same",
     "when": {
      "unchanged": true
@@ -140,36 +129,77 @@
    },
    {
     "id": "hit",
+    "trial": "the wall close by",
     "when": {
      "hitWall": true
     },
     "say": "It drove into the wall.",
-    "why": "The wall was 43 cm away, and the answer was still no.",
-    "attempt": "Ask about a bigger number, like 60.",
-    "trial": "the wall close by"
+    "why": "The wall was 43 cm away when it asked, and the driving lines still ran.",
+    "attempt": "The answer has to be yes at 43. Ask if the distance is less than 60."
    },
    {
     "id": "always",
+    "trial": "the wall far away",
     "when": {
      "turnedDeg": {
       "gt": 20
      }
     },
-    "say": "It turned even with the wall far away.",
-    "why": "The answer was yes both times.",
-    "attempt": "Ask about a smaller number, like 60.",
-    "trial": "the wall far away"
+    "say": "It turned with the wall far away too.",
+    "why": "The turning lines ran when there was room to drive.",
+    "attempt": "Turn only when the distance is less than 60, and drive in the else."
+   },
+   {
+    "id": "drove",
+    "trial": "the wall close by",
+    "when": {
+     "forwardCm": {
+      "gt": 10
+     },
+     "turnedDeg": {
+      "lt": 20
+     }
+    },
+    "say": "It drove {forwardCm} cm toward the wall and did not turn.",
+    "why": "The wall was 43 cm away when it asked.",
+    "attempt": "Ask if the distance is less than 60, and put a minus on the left wheels in the turn."
+   },
+   {
+    "id": "no-turn",
+    "trial": "the wall close by",
+    "when": {
+     "turnedDeg": {
+      "lt": 61
+     }
+    },
+    "say": "It turned only {turnedDeg} degrees with the wall close by.",
+    "why": "A quarter turn at 0.3 power takes 1250 milliseconds.",
+    "attempt": "Give the turn 1250, with a minus on the left wheels."
+   },
+   {
+    "id": "still",
+    "trial": "the wall far away",
+    "when": {
+     "forwardCm": {
+      "lt": 41
+     }
+    },
+    "say": "It drove {forwardCm} cm with the wall far away. There is room for more.",
+    "why": "The driving lines did not run, or not for long enough.",
+    "attempt": "Put the two driving lines inside else { }, with the sleep below it."
    }
   ],
   "hints": [
-   "The answer has to be yes when the wall is 43 cm away.",
-   "Try 60."
+   "The question has to be yes when the wall is 43 cm away.",
+   "Change the number inside if ( ). It is 20 now, and 43 is not less than 20.",
+   "Put 60 there. 43 is less than 60, so it turns. The far wall is more than 60, so it drives."
   ],
-  "done": "It turns near the wall and drives when there is room. The number decides when."
+  "done": "It turns near the wall and drives when there is room. The number decides when.",
+  "look": "if ("
  },
  "build": {
   "title": "Write the question",
-  "ask": "This code measures the distance and then drives anyway. Add an if and an else, so it turns left when the wall is closer than 60 cm.",
+  "ask": "This code measures the distance and then drives anyway. Add an if and an else, so it turns away when the wall is closer than 60 cm.",
   "code": "start.java",
   "trials": [
    {
@@ -217,28 +247,6 @@
   ],
   "help": [
    {
-    "id": "stray",
-    "when": {
-     "code": {
-      "has": "if\\s*\\([^;{]*\\)\\s*;"
-     }
-    },
-    "say": "The question had no effect.",
-    "why": "There is a ; right after if ( ). That ends the if before it does anything.",
-    "attempt": "Take out that ; and leave the {."
-   },
-   {
-    "id": "error",
-    "when": {
-     "error": {
-      "has": "."
-     }
-    },
-    "say": "Java stopped at line {errorLine}, so the robot never started.",
-    "why": "An if needs a { and a } around its lines.",
-    "attempt": "Check that every ( and { has a partner."
-   },
-   {
     "id": "same",
     "when": {
      "unchanged": true
@@ -248,68 +256,92 @@
     "attempt": "Put an if around the lines, with a question about distance."
    },
    {
-    "id": "no-else",
+    "id": "stray",
     "when": {
-     "code": {
-      "has": "if\\s*\\(",
-      "lacks": "else"
+     "emptyIf": {
+      "gt": 0
      }
     },
-    "say": "With {trialName}, it did both things or neither.",
-    "why": "An if without an else has nothing to do when the answer is no.",
-    "attempt": "Put the driving lines inside else { }."
+    "say": "There is a ; right after if ( ) on line {emptyIf}.",
+    "why": "That ends the if there. The lines below it run whatever the answer is.",
+    "attempt": "Take out that ; and leave the {."
    },
    {
-    "id": "flipped",
+    "id": "no-if",
     "when": {
-     "code": {
-      "has": "distance\\s*>"
-     },
-     "hitWall": true
+     "usesIf": false,
+     "usesLoop": false
     },
-    "say": "It drove at the wall when the wall was close.",
-    "why": "The question asks if the distance is more, so the answers are the wrong way around.",
-    "attempt": "Use < for less than."
+    "say": "It did the same thing with the wall close by and far away.",
+    "why": "Nothing in the code asks about distance yet.",
+    "attempt": "Start with: if (distance < 60) {"
    },
    {
     "id": "hit",
+    "trial": "the wall close by",
     "when": {
      "hitWall": true
     },
     "say": "It drove into the wall.",
-    "why": "The wall was 43 cm away, and the answer was still no.",
-    "attempt": "Ask about a bigger number, like 60.",
-    "trial": "the wall close by"
+    "why": "The wall was 43 cm away when it asked, and the driving lines still ran.",
+    "attempt": "When the distance is less than 60, only the turning lines should run. Put the driving lines inside else { }."
    },
    {
     "id": "always",
+    "trial": "the wall far away",
     "when": {
      "turnedDeg": {
       "gt": 20
      }
     },
-    "say": "It turned even with the wall far away.",
-    "why": "The answer was yes both times.",
-    "attempt": "Ask about a smaller number, like 60.",
-    "trial": "the wall far away"
+    "say": "It turned with the wall far away too.",
+    "why": "The turning lines ran when there was room to drive.",
+    "attempt": "Turn only when the distance is less than 60, and drive in the else."
+   },
+   {
+    "id": "drove",
+    "trial": "the wall close by",
+    "when": {
+     "forwardCm": {
+      "gt": 10
+     },
+     "turnedDeg": {
+      "lt": 20
+     }
+    },
+    "say": "It drove {forwardCm} cm toward the wall and did not turn.",
+    "why": "The wall was 43 cm away when it asked.",
+    "attempt": "Ask if the distance is less than 60, and put a minus on the left wheels in the turn."
+   },
+   {
+    "id": "no-turn",
+    "trial": "the wall close by",
+    "when": {
+     "turnedDeg": {
+      "lt": 61
+     }
+    },
+    "say": "It turned only {turnedDeg} degrees with the wall close by.",
+    "why": "A quarter turn at 0.3 power takes 1250 milliseconds.",
+    "attempt": "Give the turn 1250, with a minus on the left wheels."
    },
    {
     "id": "still",
+    "trial": "the wall far away",
     "when": {
      "forwardCm": {
       "lt": 41
      }
     },
-    "say": "It did not drive with the wall far away.",
-    "why": "Nothing told it what to do when the answer was no.",
-    "attempt": "Put the two driving lines inside else { }.",
-    "trial": "the wall far away"
+    "say": "It drove {forwardCm} cm with the wall far away. There is room for more.",
+    "why": "The driving lines did not run, or not for long enough.",
+    "attempt": "Put the two driving lines inside else { }, with the sleep below it."
    }
   ],
   "hints": [
-   "Start with: if (distance < 60) {",
-   "To turn left: leftDrive.setPower(-0.3); and rightDrive.setPower(0.3);",
-   "The driving lines go inside else { }. The sleep stays below both."
+   "It needs two choices: what to do when the wall is close, and what to do when it is not.",
+   "At the TODO, write if (distance < 60) { with the two turning lines inside. Then } else { with the two driving lines.",
+   "In the if: leftDrive.setPower(-0.3); rightDrive.setPower(0.3); In the else: both at 0.5. The sleep stays below, because both choices need time."
   ],
   "done": "It turned with the wall close and drove with it far away. One program, two choices.",
   "small": {
@@ -319,17 +351,6 @@
    "done": "Now the question is right. Write the whole thing in your own code.",
    "help": [
     {
-     "id": "error",
-     "when": {
-      "error": {
-       "has": "."
-      }
-     },
-     "say": "Java stopped at line {errorLine}, so the robot never started.",
-     "why": "An if needs a { and a } around its lines.",
-     "attempt": "Check that every ( and { has a partner."
-    },
-    {
      "id": "same",
      "when": {
       "unchanged": true
@@ -337,47 +358,14 @@
      "say": "It drove at the wall when the wall was close.",
      "why": "The code is the same as before.",
      "attempt": "Change the > inside if ( ) to <."
-    },
-    {
-     "id": "hit",
-     "when": {
-      "hitWall": true
-     },
-     "say": "It drove into the wall.",
-     "why": "The wall was 43 cm away, and the answer was still no.",
-     "attempt": "Ask about a bigger number, like 60.",
-     "trial": "the wall close by"
-    },
-    {
-     "id": "always",
-     "when": {
-      "turnedDeg": {
-       "gt": 20
-      }
-     },
-     "say": "It turned even with the wall far away.",
-     "why": "The answer was yes both times.",
-     "attempt": "Ask about a smaller number, like 60.",
-     "trial": "the wall far away"
-    },
-    {
-     "id": "still",
-     "when": {
-      "forwardCm": {
-       "lt": 41
-      }
-     },
-     "say": "It did not drive with the wall far away.",
-     "why": "Nothing told it what to do when the answer was no.",
-     "attempt": "Put the two driving lines inside else { }.",
-     "trial": "the wall far away"
     }
    ]
   },
   "worked": {
    "code": "worked.java",
    "says": "This robot asks a different question: is there a lot of room? Yes means drive fast, and no means drive slowly."
-  }
+  },
+  "look": "// TODO"
  },
  "end": {
   "learned": "You just learned to let the robot look and then choose.",
@@ -440,17 +428,6 @@
     ],
     "help": [
      {
-      "id": "error",
-      "when": {
-       "error": {
-        "has": "."
-       }
-      },
-      "say": "Java stopped at line {errorLine}, so the robot never started.",
-      "why": "The new line is not finished.",
-      "attempt": "Write: boolean wallIsClose = distance < 60;"
-     },
-     {
       "id": "same",
       "when": {
        "unchanged": true
@@ -461,24 +438,49 @@
      },
      {
       "id": "hit",
+      "trial": "the wall close by",
       "when": {
        "hitWall": true
       },
       "say": "It drove into the wall.",
-      "why": "The wall was 43 cm away, and the answer was still no.",
-      "attempt": "Ask about a bigger number, like 60.",
-      "trial": "the wall close by"
+      "why": "The wall was 43 cm away when it asked, and the driving lines still ran.",
+      "attempt": "The answer has to be yes at 43. Ask if the distance is less than 60."
      },
      {
       "id": "always",
+      "trial": "the wall far away",
       "when": {
        "turnedDeg": {
         "gt": 20
        }
       },
-      "say": "It turned even with the wall far away.",
-      "why": "wallIsClose was true both times.",
-      "attempt": "Use a question, like distance < 60."
+      "say": "It turned with the wall far away too.",
+      "why": "The turning lines ran when there was room to drive.",
+      "attempt": "Turn only when the distance is less than 60, and drive in the else."
+     },
+     {
+      "id": "no-turn",
+      "trial": "the wall close by",
+      "when": {
+       "turnedDeg": {
+        "lt": 61
+       }
+      },
+      "say": "It turned only {turnedDeg} degrees with the wall close by.",
+      "why": "A quarter turn at 0.3 power takes 1250 milliseconds.",
+      "attempt": "Give the turn 1250, with a minus on the left wheels."
+     },
+     {
+      "id": "still",
+      "trial": "the wall far away",
+      "when": {
+       "forwardCm": {
+        "lt": 41
+       }
+      },
+      "say": "It drove {forwardCm} cm with the wall far away. There is room for more.",
+      "why": "The driving lines did not run, or not for long enough.",
+      "attempt": "Put the two driving lines inside else { }, with the sleep below it."
      }
     ],
     "hints": [

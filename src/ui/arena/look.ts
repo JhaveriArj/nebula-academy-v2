@@ -2,18 +2,23 @@ import type { GamepadState } from '../../sim/simulation';
 import type { Shown } from '../../sim/arena/world';
 import { el, mount } from '../dom';
 import { icon } from '../icons';
-import { PARTS, type Moment } from './game';
+import { PARTS, type Moment } from '../../sim/arena/game';
 import { CONTROL_NAMES } from './reads';
 import type { Control } from '../../progress/arenaStore';
+import type { CameraName } from './view';
 
 /* Looking back. "Why did it do that?" steps through the last seconds and shows the sticks, what each motor
-   was told, and the line of Java that told it. A replay plays the same seconds from beside the field. */
+   was told, and the line of Java that told it. A replay plays the same seconds, or a whole match, from any camera
+   and at any speed. */
+
+const CAMERAS: readonly [CameraName, string][] = [['film', 'Moving'], ['driver', 'Driver station'], ['chase', 'Behind the robot'], ['eye', 'On the robot'], ['top', 'From above'], ['wide', 'Wide view'], ['free', 'Free']];
+const PACES: readonly [number, string][] = [[0.1, 'Slowest'], [0.25, 'Slow'], [0.5, 'Half speed'], [1, 'Real time'], [2, '2 times'], [4, '4 times']];
 
 export interface Look {
   element: HTMLElement;
   readonly open: boolean;
-  /** `film` plays it from beside the field. Otherwise it opens paused on the last moment. */
-  start(moments: readonly Moment[], film: boolean): void;
+  /** `film` plays it. Otherwise it opens paused on the last moment. */
+  start(moments: readonly Moment[], film: boolean, pace?: number): void;
   stop(): void;
   /** What to draw now, or null when nothing is open. */
   frame(ms: number): { a: Shown; b: Shown; k: number } | null;
@@ -23,19 +28,22 @@ export interface Look {
 }
 
 const TICK_S = 0.02;
+const clock = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
 
 export function createLook(on: {
   /** The words on a line of the program that was running. */
   line(n: number, auto: boolean): string;
   showLine(n: number, auto: boolean): void;
   canvas(): HTMLCanvasElement;
-  camera(film: boolean): void;
+  camera(name: CameraName): void;
+  /** Jumps to the camera's place at once. */
+  cut(): void;
   /** The panel is this tall now, so the picture can sit above it. */
   size(px: number): void;
   closed(): void;
 }): Look {
   let moments: readonly Moment[] = [];
-  let at = 0, playing = false, film = false, isOpen = false, painted = -1;
+  let pace = 0.7, at = 0, playing = false, film = false, isOpen = false, painted = -1;
   let recorder: MediaRecorder | null = null;
 
   const button = (text: string, onclick: () => void, art?: SVGElement, cls = 'btn') => el('button', { type: 'button', class: cls, onclick }, ...(art ? [art] : []), text);
@@ -44,19 +52,21 @@ export function createLook(on: {
   bar.addEventListener('input', () => { playing = false; at = Number(bar.value); paint(); });
   const play = button('Play', () => toggle(), undefined, 'btn btn-go');
   const save = button('Save as a video', () => record());
-  const film2 = button('See it from the stands', () => { film = true; on.camera(true); at = 0; playing = true; dress(); });
-  const why = button('Why did it do that?', () => { film = false; on.camera(false); playing = false; dress(); });
+  const choose = (label: string, from: readonly (readonly [string | number, string])[], set: (v: string) => void) => { const list = el('select', {}, ...from.map(([v, name]) => el('option', { value: String(v), text: name }))) as HTMLSelectElement; list.addEventListener('change', () => set(list.value)); return { list, row: el('label', { class: 'look-pick' }, label, list) }; };
+  const cameras = choose('Camera', CAMERAS, (v) => { on.camera(v as CameraName); on.cut(); }), paces = choose('Speed', PACES, (v) => { pace = Number(v); });
+  const film2 = button('Show it as a replay', () => { film = true; on.camera(cameras.list.value as CameraName); on.cut(); at = 0; playing = true; dress(); });
+  const why = button('Why did it do that?', () => { film = false; on.camera('chase'); playing = false; dress(); });
   const facts = el('div', { class: 'look-facts' });
   const back = button('Back', () => step(-0.2), icon('back', 18)), onward = button('On', () => step(0.2), icon('next', 18));
   const element = el('section', { class: 'arena-look', 'aria-label': 'Looking back', hidden: true },
     el('div', { class: 'look-top' }, title, ago, button('Close', () => stop())),
     facts,
-    el('div', { class: 'look-foot' }, el('div', { class: 'look-steps' }, back, play, onward), bar, el('div', { class: 'look-more' }, film2, why, save)));
+    el('div', { class: 'look-foot' }, el('div', { class: 'look-steps' }, back, play, onward), bar, el('div', { class: 'look-more' }, cameras.row, paces.row, film2, why, save)));
 
   function dress(): void {
     title.textContent = film ? 'Replay' : 'Why did it do that?';
     facts.hidden = film;
-    film2.hidden = film; why.hidden = !film;
+    film2.hidden = film; why.hidden = !film; cameras.row.hidden = paces.row.hidden = !film;
     save.hidden = !film || !canRecord();
     painted = -1;
     paint();
@@ -82,11 +92,11 @@ export function createLook(on: {
     const i = Math.max(0, Math.min(moments.length - 1, Math.round(at))), m = moments[i];
     bar.value = String(i);
     const left = (moments.length - 1 - i) * TICK_S;
-    ago.textContent = film ? `${(i * TICK_S).toFixed(1)} s` : left < 0.03 ? 'The last moment' : `${left.toFixed(1)} seconds before you stopped`;
+    ago.textContent = film ? `${clock(i * TICK_S)} of ${clock((moments.length - 1) * TICK_S)}` : left < 0.03 ? 'The last moment' : `${left.toFixed(1)} seconds before you stopped`;
     if (play.dataset.on !== String(playing)) { play.dataset.on = String(playing); play.textContent = playing ? 'Pause' : 'Play'; }
     if (!m || film || i === painted) return;
     painted = i;
-    const keys = pressed(m.pad), most = (p: string) => (p === 'flywheelPollen' ? 2800 : 1);
+    const keys = pressed(m.pad), most = (p: string) => (p === 'flywheelPollen' ? 2800 : p === 'armMotor' ? 1200 : 1);
     mount(facts,
       el('div', { class: 'look-hands' }, el('h3', { text: 'You' }), el('div', { class: 'look-sticks' }, ring('Left stick', m.pad.left_stick_x, m.pad.left_stick_y), ring('Right stick', m.pad.right_stick_x, m.pad.right_stick_y)),
         el('p', { text: keys.length ? `Holding: ${keys.join(', ')}` : 'No buttons held' })),
@@ -138,7 +148,8 @@ export function createLook(on: {
   return {
     element, stop, step, toggle,
     get open() { return isOpen; },
-    start(list, asFilm) {
+    start(list, asFilm, speed = 0.5) {
+      pace = speed;
       if (list.length < 2) return;
       moments = [...list];
       isOpen = true; film = asFilm; playing = asFilm;
@@ -146,18 +157,19 @@ export function createLook(on: {
       bar.max = String(moments.length - 1);
       save.textContent = 'Save as a video';
       element.hidden = false;
-      on.camera(asFilm);
+      paces.list.value = String(PACES.reduce((p, q) => (Math.abs(q[0] - speed) < Math.abs(p[0] - speed) ? q : p))[0]); pace = Number(paces.list.value);
+      on.camera(asFilm ? cameras.list.value as CameraName : 'chase'); on.cut();
       dress();
       play.focus({ preventScroll: true });
     },
     frame(ms) {
       if (!isOpen) return null;
       if (playing) {
-        at += (Math.min(ms, 100) / 1000 / TICK_S) * (film ? 0.7 : 0.35);
+        at += (Math.min(ms, 100) / 1000 / TICK_S) * (film ? pace : 0.35);
         if (at >= moments.length - 1) {
           at = moments.length - 1;
           if (recorder) { const r = recorder; playing = false; setTimeout(() => r.state !== 'inactive' && r.stop(), 200); }
-          else if (film) at = 0; else playing = false;
+          else playing = false;
         }
         paint();
       }

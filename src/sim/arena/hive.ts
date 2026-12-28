@@ -10,7 +10,9 @@ import type { Alliance, Side } from '../biobuzz';
 
    Their sources: sizes from the official field drawings, ball weights from AndyMark's product pages
    (am-5851 and am-5852), and a tipping point set so that every row of section 12.3 of the Event Field
-   Setup Guide comes out right. tests/arena.test.ts checks the four rows we list. Pin friction and the
+   Setup Guide comes out right. tests/arena.test.ts checks all six rows, each
+   with several slightly different throws. We moved the weight 2 mm up and made the damper stronger, so
+   that no throw changes a row. Pin friction and the
    end-stop damper are their estimates. */
 
 export type R = typeof RAPIER;
@@ -22,7 +24,7 @@ export const HIVE = {
   foot: { x: 0.603, halfX: 0.025, halfZ: 0.495, height: 0.055 },
   leg: { from: { x: 0.598, y: 0.03, z: 0.46 }, to: { x: 0.325, y: 1.05, z: 0 }, size: 0.0254 },
 } as const;
-const DYN = { mass: 1.4, inertia: 0.16, comHeight: 0.063, friction: 0.012, damperZone: 0.14, damper: 0.9 };
+const DYN = { mass: 1.4, inertia: 0.16, comHeight: 0.065, friction: 0.012, damperZone: 0.14, damper: 1.5 };
 
 export const GROUP = { fixed: 1, ball: 4, robot: 8, hive: 16 };
 export const groups = (member: number, filter: number): number => (member << 16) | filter;
@@ -79,6 +81,9 @@ export class Hive {
     this.body.resetTorques(true);
     this.body.addTorque({ x: torque, y: 0, z: 0 }, true);
   }
+
+  /** Shows what another computer worked out, in an online match. Nothing here is simulated then. */
+  told(phi: number, far: boolean, tips: number, moving: boolean): void { this.phi = phi; this.stable = far ? 1 : -1; this.tips = tips; this.omega = moving ? 1 : 0; this.rest = 100; }
 
   /** Reads the new angle. True when it has just settled on its other side. */
   after(): boolean {

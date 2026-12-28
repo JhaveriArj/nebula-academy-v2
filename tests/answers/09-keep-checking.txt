@@ -1,0 +1,329 @@
+## change | right | thirty with a decimal
+@start
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 80) {
++         while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 30.0) {
+## change | right | a little more, because it rolls
+@start
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 80) {
++         while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 35) {
+## change | right | at least 30
+@start
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 80) {
++         while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) >= 30) {
+## change | right | a name for the number
+@start
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 80) {
++         double stopAt = 30;
++         while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > stopAt) {
+## change | right | a sum
+@start
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 80) {
++         while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 80 - 50) {
+## change | right | the question turned around
+@start
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 80) {
++         while (opModeIsActive() && 30 < distanceSensor.getDistance(DistanceUnit.CM)) {
+## change | right | odd spacing and a comment
+@start
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 80) {
++   while(opModeIsActive()&&distanceSensor.getDistance(DistanceUnit.CM)>32){ // was 80
+## change | right | in inches
+@start
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 80) {
++         while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.INCH) > 12) {
+## change | right | 28 and a slower robot
+@start
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 80) {
++         while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 28) {
+- leftDrive.setPower(0.4);
++             leftDrive.setPower(0.3);
+- rightDrive.setPower(0.4);
++             rightDrive.setPower(0.3);
+## change | mistake | changed nothing
+says: Change the 80 on the while line
+@start
+## change | mistake | went the wrong way with the number
+says: Use a smaller number in the question
+@start
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 80) {
++         while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 130) {
+## change | mistake | only a bit smaller
+says: Use a smaller number in the question
+@start
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 80) {
++         while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 60) {
+## change | mistake | far too small
+says: Use a bigger number in the question
+@start
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 80) {
++         while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 3) {
+## change | mistake | ten
+says: Use a bigger number in the question
+@start
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 80) {
++         while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 10) {
+## change | mistake | changed the sign too
+says: Keep going while the distance is more than 30.
+@start
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 80) {
++         while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) < 30) {
+## change | mistake | changed the power
+says: Use a smaller number in the question
+@start
+- leftDrive.setPower(0.4);
++             leftDrive.setPower(30);
+- rightDrive.setPower(0.4);
++             rightDrive.setPower(30);
+## change | mistake | lost the last bracket
+says: has an opening ( that never closes
+@start
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 80) {
++         while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 30 {
+## change | mistake | typed the unit in the number
+says: Take out cm.
+@start
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 80) {
++         while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 30cm) {
+## change | mistake | lost the opening brace
+says: or add the { it was meant to close
+@start
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 80) {
++         while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 30)
+## change | mistake | a semicolon after the question
+says: There is a ; right after while ( ) on line 21.
+@start
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 80) {
++         while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 30); {
+## build | right | a name for the distance, read again each time
+
+        double distance = distanceSensor.getDistance(DistanceUnit.CM);
+        while (opModeIsActive() && distance > 30) {
+            leftDrive.setPower(0.4);
+            rightDrive.setPower(0.4);
+            distance = distanceSensor.getDistance(DistanceUnit.CM);
+        }
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+## build | right | motors on first, then an empty wait with idle
+
+        leftDrive.setPower(0.4);
+        rightDrive.setPower(0.4);
+        while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 30) {
+            idle();
+        }
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+## build | right | helper methods
+
+        while (opModeIsActive() && farAway()) {
+            drive(0.4);
+        }
+        drive(0);
+    }
+
+    boolean farAway() {
+        DistanceSensor eyes = hardwareMap.get(DistanceSensor.class, "distanceSensor");
+        return eyes.getDistance(DistanceUnit.CM) > 30;
+    }
+
+    void drive(double power) {
+        hardwareMap.get(DcMotor.class, "leftDrive").setPower(power);
+        hardwareMap.get(DcMotor.class, "rightDrive").setPower(power);
+    }
+}
+## build | right | an if and else inside the loop
+
+        while (opModeIsActive()) {
+            if (distanceSensor.getDistance(DistanceUnit.CM) > 30) {
+                leftDrive.setPower(0.4);
+                rightDrive.setPower(0.4);
+            } else {
+                leftDrive.setPower(0);
+                rightDrive.setPower(0);
+            }
+        }
+    }
+}
+## build | right | break when it is close
+        while (opModeIsActive()) {
+            double d = distanceSensor.getDistance(DistanceUnit.CM);
+            if (d <= 30) {
+                break;
+            }
+            leftDrive.setPower(0.35);
+            rightDrive.setPower(0.35);
+        }
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+## build | right | fast first, then slow
+
+        while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 70) {
+            leftDrive.setPower(0.6);
+            rightDrive.setPower(0.6);
+        }
+        while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 30) {
+            leftDrive.setPower(0.2);
+            rightDrive.setPower(0.2);
+        }
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+## build | right | constants and telemetry
+
+        final double SPEED = 0.4;
+        final int TARGET_CM = 30;
+        while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > TARGET_CM) {
+            leftDrive.setPower(SPEED);
+            rightDrive.setPower(SPEED);
+            telemetry.addData("Wall", distanceSensor.getDistance(DistanceUnit.CM));
+            telemetry.update();
+        }
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+## build | right | small steps with a short sleep
+
+        while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 32)
+        {
+            leftDrive.setPower(0.3);
+            rightDrive.setPower(0.3);
+            sleep(20);
+        }
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+## build | right | power that shrinks near the wall
+
+        while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 30) {
+            double left = distanceSensor.getDistance(DistanceUnit.CM) - 30;
+            double power = Math.min(0.5, left * 0.01 + 0.1);
+            leftDrive.setPower(power);
+            rightDrive.setPower(power);
+        }
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+## build | right | do while
+
+        do {
+            leftDrive.setPower(0.4);
+            rightDrive.setPower(0.4);
+        } while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 30);
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+## build | mistake | changed nothing
+says: The code only watches the clock
+@start
+## build | mistake | a longer sleep
+says: The code only watches the clock
+@start
+- sleep(2200);
++         sleep(3000);
+## build | mistake | if in place of while
+says: Write while where you wrote if
+@solution
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 30) {
++         if (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 30) {
+## build | mistake | read the distance one time, before the loop
+says: distance never changed while the loop ran.
+@solution
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 30) {
++         double distance = distanceSensor.getDistance(DistanceUnit.CM);
++         while (opModeIsActive() && distance > 30) {
+## build | mistake | the sign is the wrong way around
+says: That is the > sign
+@solution
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 30) {
++         while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) < 30) {
+## build | mistake | a semicolon after the question
+says: There is a ; right after while ( )
+@solution
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 30) {
++         while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 30); {
+## build | mistake | kept sleep inside the loop
+says: With a long way to the wall, it did not do the job.
+@solution
+- rightDrive.setPower(0.4);
++             rightDrive.setPower(0.4);
++             sleep(2200);
+## build | right | the old sleep first, then the loop
+@solution
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 30) {
++         leftDrive.setPower(0.4);
++         rightDrive.setPower(0.4);
++         sleep(2200);
++         while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 30) {
+## build | mistake | a loop around only the stop lines
+says: With a long way to the wall, it did not do the job.
+@solution
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 30) {
++         leftDrive.setPower(0.4);
++         rightDrive.setPower(0.4);
++         sleep(2200);
++         while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 30) {
+- leftDrive.setPower(0.4);
+- rightDrive.setPower(0.4);
++             leftDrive.setPower(0);
++             rightDrive.setPower(0);
+- }
+- leftDrive.setPower(0);
+- rightDrive.setPower(0);
++         }
+## build | right | lets the end of the program stop the motors
+@solution
+- leftDrive.setPower(0);
+- rightDrive.setPower(0);
+## build | mistake | one side in the loop
+says: The right wheels never got any power, so it did not drive straight.
+@solution
+- rightDrive.setPower(0.4);
+## build | mistake | the closing brace of the loop is missing
+says: never gets its closing }
+@solution
+- }
+## build | mistake | a missing semicolon
+says: needs a semicolon at the end
+@solution
+- leftDrive.setPower(0.4);
++             leftDrive.setPower(0.4)
+## build | mistake | While with a capital
+says: Java writes while in small letters.
+@solution
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 30) {
++         While (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 30) {
+## build | mistake | forgot the unit
+says: Say which unit you want: getDistance(DistanceUnit.CM)
+@solution
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 30) {
++         while (opModeIsActive() && distanceSensor.getDistance() > 30) {
+## build | mistake | asked the sensor itself
+says: Ask it for its number: distanceSensor.getDistance(DistanceUnit.CM)
+@solution
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 30) {
++         while (opModeIsActive() && distanceSensor > 30) {
+## build | mistake | stops much too early
+says: Use a smaller number in the question
+@solution
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 30) {
++         while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 90) {
+## build | right | adds the import by hand
+@solution
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 30) {
++         while (opModeIsActive() && (int) distanceSensor.getDistance(DistanceUnit.CM) > 31) {

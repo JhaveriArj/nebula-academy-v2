@@ -1,0 +1,316 @@
+## change | right | the semicolon
+@start
+- rightDrive.setPower(0.5)
++         rightDrive.setPower(0.5);
+
+## change | right | the semicolon after a space
+@start
+- rightDrive.setPower(0.5)
++         rightDrive.setPower(0.5) ;
+
+## change | right | the semicolon on the next line
+@start
+- rightDrive.setPower(0.5)
++         rightDrive.setPower(0.5)
++         ;
+
+## change | right | with a note about it
+@start
+- rightDrive.setPower(0.5)
++         rightDrive.setPower(0.5); // it was missing here
+
+## change | right | one semicolon too many
+@start
+- rightDrive.setPower(0.5)
++         rightDrive.setPower(0.5);;
+
+## change | right | in front of the next line
+@start
+- rightDrive.setPower(0.5)
++         rightDrive.setPower(0.5)
+- sleep(2000);
++         ;sleep(2000);
+
+## change | right | typed the line again
+@start
+- rightDrive.setPower(0.5)
++         rightDrive.setPower( 0.50 );
+
+## change | right | swapped the two power lines
+@start
+- leftDrive.setPower(0.5);
++         rightDrive.setPower(0.5);
+- rightDrive.setPower(0.5)
++         leftDrive.setPower(0.5);
+
+## change | right | a little longer too
+@start
+- rightDrive.setPower(0.5)
++         rightDrive.setPower(0.5);
+- sleep(2000);
++         sleep(2200);
+
+## change | mistake | changed nothing
+says: needs a semicolon at the end
+@start
+
+## change | mistake | semicolon on the wrong line
+says: Line 17 needs a semicolon at the end
+@start
+- leftDrive.setPower(0.5);
++         leftDrive.setPower(0.5);;
+
+## change | mistake | a colon
+says: Line 17 needs a semicolon at the end
+@start
+- rightDrive.setPower(0.5)
++         rightDrive.setPower(0.5):
+
+## change | mistake | a comma
+says: Line 17 needs a semicolon at the end
+@start
+- rightDrive.setPower(0.5)
++         rightDrive.setPower(0.5),
+
+## change | mistake | the line deleted
+says: When a broken line is deleted, its job is gone too
+@start
+- rightDrive.setPower(0.5)
+
+## change | mistake | made into a note
+says: When a broken line is deleted, its job is gone too
+@start
+- rightDrive.setPower(0.5)
++         // rightDrive.setPower(0.5)
+
+## change | mistake | the semicolon inside the bracket
+says: The ; goes at the very end of the line, after the ).
+@start
+- rightDrive.setPower(0.5)
++         rightDrive.setPower(0.5;)
+
+## change | mistake | an extra bracket
+says: Count the ( and ) on this line.
+@start
+- rightDrive.setPower(0.5)
++         rightDrive.setPower(0.5));
+
+## change | mistake | changed the time while there
+says: fix only the mistakes
+@start
+- rightDrive.setPower(0.5)
++         rightDrive.setPower(0.5);
+- sleep(2000);
++         sleep(200);
+
+## change | mistake | a new typing slip
+says: Did you mean rightDrive?
+@start
+- rightDrive.setPower(0.5)
++         rigthDrive.setPower(0.5);
+
+## change | mistake | typed 5 for the power
+says: The two sides did not do the same thing
+@start
+- rightDrive.setPower(0.5)
++         rightDrive.setPower(5);
+
+## build | right | the three fixes
+@start
+- rightDrive.setpower(0.5);
++         rightDrive.setPower(0.5);
+- sleep(2000)
++         sleep(2000);
+- leftdrive.setPower(0);
++         leftDrive.setPower(0);
+
+## build | right | the fixes with notes
+@start
+- rightDrive.setpower(0.5);
++         rightDrive.setPower(0.5); // capital P
+- sleep(2000)
++         sleep(2000); // semicolon
+- leftdrive.setPower(0);
++         leftDrive.setPower(0); // capital D
+
+## build | right | the lines typed again in another order
+
+        rightDrive.setPower(0.5);
+        leftDrive.setPower(0.5);
+        sleep(2000);
+        rightDrive.setPower(0);
+        leftDrive.setPower(0);
+    }
+}
+
+## build | right | names for the numbers
+
+        double power = 0.5;
+        int time = 2000;
+        leftDrive.setPower(power);
+        rightDrive.setPower(power);
+        sleep(time);
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | right | a second part called leftdrive
+
+        DcMotor leftdrive = hardwareMap.get(DcMotor.class, "leftDrive");
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(2000);
+
+        leftdrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | right | no blank lines or spaces
+
+leftDrive.setPower(.5);rightDrive.setPower(.5);
+sleep(2000);
+leftDrive.setPower(0);rightDrive.setPower(0);
+    }
+}
+
+## build | right | a stop method
+
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(2000);
+        halt(leftDrive);
+        halt(rightDrive);
+    }
+
+    public void halt(DcMotor motor) {
+        motor.setPower(0);
+    }
+}
+
+## build | right | two waits of one second
+@solution
+- sleep(2000);
++         sleep(1000);
++         sleep(1000);
+
+## build | right | tells the driver when it is done
+@solution
+- rightDrive.setPower(0);
++         rightDrive.setPower(0);
++         telemetry.addLine("Fixed!");
++         telemetry.update();
+
+## build | mistake | changed nothing
+says: needs a semicolon at the end
+@start
+
+## build | mistake | only the semicolon
+says: Did you mean setPower?
+@start
+- sleep(2000)
++         sleep(2000);
+
+## build | mistake | the last name left as it was
+says: Did you mean leftDrive?
+@start
+- rightDrive.setpower(0.5);
++         rightDrive.setPower(0.5);
+- sleep(2000)
++         sleep(2000);
+
+## build | mistake | a small p on both sides
+says: setpower on line 16
+@start
+- leftDrive.setPower(0.5);
++         leftDrive.setpower(0.5);
+- sleep(2000)
++         sleep(2000);
+- leftdrive.setPower(0);
++         leftDrive.setPower(0);
+
+## build | mistake | all capitals
+says: Did you mean setPower?
+@start
+- rightDrive.setpower(0.5);
++         rightDrive.SetPower(0.5);
+- sleep(2000)
++         sleep(2000);
+- leftdrive.setPower(0);
++         leftDrive.setPower(0);
+
+## build | mistake | deleted the right power
+says: When a broken line is deleted, its job is gone too
+@start
+- rightDrive.setpower(0.5);
+- sleep(2000)
++         sleep(2000);
+- leftdrive.setPower(0);
++         leftDrive.setPower(0);
+
+## build | mistake | deleted the sleep
+says: It runs now, but it did not drive.
+@start
+- rightDrive.setpower(0.5);
++         rightDrive.setPower(0.5);
+- sleep(2000)
+- leftdrive.setPower(0);
++         leftDrive.setPower(0);
+
+## build | mistake | deleted the left stop
+says: End with both powers set to 0
+@start
+- rightDrive.setpower(0.5);
++         rightDrive.setPower(0.5);
+- sleep(2000)
++         sleep(2000);
+- leftdrive.setPower(0);
+
+## build | mistake | deleted all three lines
+says: It runs now, but it did not drive.
+@start
+- rightDrive.setpower(0.5);
+- sleep(2000)
+- leftdrive.setPower(0);
+
+## build | mistake | rightDrive in both stop lines
+says: The wheels still had power when the code ended
+@start
+- rightDrive.setpower(0.5);
++         rightDrive.setPower(0.5);
+- sleep(2000)
++         sleep(2000);
+- leftdrive.setPower(0);
++         rightDrive.setPower(0);
+
+## build | mistake | one brace too many at the end
+says: has an extra } that the robot did not expect
+
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(2000);
+
+        leftdrive.setPower(0.0);
+        rightDrive.setPower(0);
+    }
+}
+}
+
+## build | mistake | changed the name where it is made
+says: Did you mean leftdrive?
+@start
+- DcMotor leftDrive = hardwareMap.get(DcMotor.class, "leftDrive");
++         DcMotor leftdrive = hardwareMap.get(DcMotor.class, "leftDrive");
+- rightDrive.setpower(0.5);
++         rightDrive.setPower(0.5);
+- sleep(2000)
++         sleep(2000);
+
+## build | mistake | lost the point in 0.5
+says: fix only the mistakes
+@solution
+- leftDrive.setPower(0.5);
++         leftDrive.setPower(05);
+- rightDrive.setPower(0.5);
++         rightDrive.setPower(05);

@@ -4,5 +4,13 @@
 package com.qualcomm.robotcore.hardware;
 
 public class HardwareMap {
+    public HardwareMap.DeviceMapping dcMotor;
+    public HardwareMap.DeviceMapping servo;
+    public HardwareMap.DeviceMapping crservo;
+
     public <T> T get(Class<? extends T> classOrInterface, String deviceName) { return null; }
+
+    public static class DeviceMapping {
+        public <T> T get(String deviceName) { return null; }
+    }
 }

@@ -1,0 +1,16 @@
+{
+  "note": "The programs you can pick before a match. Every one is real Java. An auto is presets/auto.java with its own plan. A driving one is driver.java or driver-turret.java with its own numbers at the top.",
+  "autos": [
+    { "id": "park", "name": "Safe leave and park", "says": "Leaves the wall and parks. It launches nothing, so little can go wrong.", "plan": ["park();"], "path": ["park"] },
+    { "id": "one", "name": "One tip", "says": "Launches 4 balls to tip the HIVE, then parks.", "plan": ["goToLaunch();", "launch(-1);", "park();"], "path": ["launch", "park"] },
+    { "id": "two", "name": "Two tips", "says": "Tips the HIVE, takes POLLEN from two FLOWERS, and tips it again.", "plan": ["fast = 1;", "turnPower = 0.8;", "goToLaunch();", "launch(-1);", "sideFlower();", "spinUp(1);", "driveTo(1.05, 1.1);", "launch(1);", "farFlower();", "launch(1);", "farFlower();", "launch(1);"], "path": ["launch", "sideFlower", "farLaunch", "farFlower"] },
+    { "id": "collect", "name": "Collect first", "says": "Your 4 balls start on the floor. The robot picks them up, tips the HIVE, then parks.", "floor": true, "plan": ["intake.setPower(1);", "wheels(0.25, 0.25);", "sleep(700);", "goToLaunch();", "launch(-1);", "park();"], "path": ["launch", "park"] },
+    { "id": "none", "name": "No auto", "says": "The robot waits for you to drive.", "plan": ["telemetry.addLine(\"Waiting for the driver\");", "telemetry.update();"], "path": [] }
+  ],
+  "driving": [
+    { "id": "beginner", "name": "Beginner", "says": "Slower. The robot turns to the HIVE for you, and holds a ball until it will go in.", "help": true, "slide": true, "set": { "driveSpeed": "0.6", "turnSpeed": "0.42" } },
+    { "id": "standard", "name": "Standard", "says": "Full speed. The robot turns to the HIVE while you hold Launch.", "help": false, "slide": true, "set": {} },
+    { "id": "pro", "name": "Pro", "says": "Full speed and no help. You do all the aiming.", "help": false, "slide": false, "set": { "aimHelp": "false", "turnSpeed": "0.7" } },
+    { "id": "field", "name": "Field-centric", "says": "Up on the stick is always away from you, whichever way the robot faces.", "help": false, "slide": true, "set": { "fieldDrive": "true" } }
+  ]
+}

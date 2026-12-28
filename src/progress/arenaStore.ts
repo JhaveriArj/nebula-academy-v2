@@ -12,9 +12,15 @@ interface Saved {
   camera: string; muted: boolean; volume: number; best: Record<string, number>; keys: Partial<Record<Control, string>>; fixes: Record<string, string>; fixed: string[];
   /** The player's own programs: `code` drives, `auto` runs the first 30 seconds, and `turret` drives the turret robot. */
   code: string | null; auto: string | null; turret: string | null;
-  make: string; make2: string; level: string;
+  /** Player 2's programs, for each kind of launcher. */
+  second: { code: string | null; turret: string | null };
+  /** Less shaking and flashing. */
+  calm: boolean;
+  make: string; make2: string; level: string; partner: string;
   /** Help holds a ball until it can go in. */
   help: boolean;
+  /** Help lets a robot slide along a wall. */
+  slide: boolean;
   /** The first drive has been offered. */
   met: boolean;
   ghosts: Record<string, Ghost>;
@@ -24,7 +30,39 @@ interface Saved {
   half: boolean;
   /** A lesson's program after it was changed in here, with the one it began from. The lesson's own copy is never touched. */
   lessons: Record<string, { from: string; now: string }>;
+
+  /* What was picked for the next match. */
+  /** The camera in a match. `camera` is the one from before the driver's place was the first choice. */
+  view: string;
+  side: 'red' | 'blue'; place: string; /** The first balls lie on the floor. */ floor: boolean; size: 0 | 1 | 2; style: string;
+  /** You tell your own human player when to send NECTAR. */
+  ask: boolean;
+  /** Which programs: one of ours, or the id of one in `mine`. */
+  autoPick: string; drivePick: string; autoPick2: string; drivePick2: string;
+  /** Programs saved from the Code Lab, to pick before a match. */
+  mine: Mine[];
+  /** The robot that is set up now, player 2's, and the ones saved in the Garage. Read with readSpec. */
+  spec: unknown; spec2: unknown; builds: { name: string; spec: unknown }[];
+  /** Which button on a controller does each job, by its number, and how the sticks feel. */
+  pad: Partial<Record<PadButton, number>>; feel: Feel;
+  /** How high and how far away the cameras are. 1 is the usual. */
+  camHigh: number; camFar: number;
+  /** How big the score bar is. */
+  bar: 'small' | 'large';
+  /** Show the path of a ball when it would go in. */
+  line: boolean;
+  /** `light` is for a slower computer. */
+  picture: 'auto' | 'full' | 'light';
+  /** The event being played. Read with readEvent. */
+  event: unknown; /** Events won. */ trophies: number;
+  /** The best of each day's challenge. */
+  days: Record<string, number>;
 }
+export interface Mine { id: string; name: string; kind: 'auto' | 'drive'; code: string }
+/** `dead` is how far a stick moves before it counts, and `bend` is 0 for straight and 1 for very gentle near the middle. */
+export interface Feel { dead: number; bend: number; swap: boolean }
+export const FIRST_FEEL: Feel = { dead: 0.09, bend: 0.55, swap: false };
+export const MOST_MINE = 12, MOST_BUILDS = 12;
 const KEY = 'nebula.arena.v1';
 const MAX_CODE = 40_000;
 const MAX_GHOST = 3 * 10 * 120;
@@ -39,11 +77,12 @@ export const FIRST_KEYS: Readonly<Record<Control, readonly string[]>> = {
 };
 export const CONTROLS = Object.keys(FIRST_KEYS) as Control[];
 /** Keys that work the page itself. */
-export const PAGE_KEYS: readonly string[] = ['c', 'm', 'v', 'p', 'Escape', 'Tab', 'Enter'];
+export const PAGE_KEYS: readonly string[] = ['c', 'm', 'v', 'p', 'n', 'h', 'Escape', 'Tab', 'Enter'];
 
 /** Takes only known fields of the right kind, so an edited save cannot break the page. */
 export function readArena(raw: unknown): Saved {
-  const out: Saved = { camera: 'chase', muted: false, volume: 0.8, code: null, auto: null, turret: null, best: {}, keys: {}, fixes: {}, fixed: [], make: 'quick', make2: 'steady', level: 'easy', help: true, met: false, ghosts: {}, lessons: {}, cup: 0, cups: 0, half: false };
+  const out: Saved = { camera: 'chase', muted: false, volume: 0.8, code: null, auto: null, turret: null, second: { code: null, turret: null }, calm: false, best: {}, keys: {}, fixes: {}, fixed: [], make: 'quick', make2: 'steady', level: 'easy', partner: 'own', slide: true, help: true, met: false, ghosts: {}, lessons: {}, cup: 0, cups: 0, half: false,
+    view: 'driver', side: 'red', place: 'corner', floor: false, size: 2, style: 'mixed', ask: false, autoPick: 'one', drivePick: 'standard', autoPick2: 'one', drivePick2: 'standard', mine: [], spec: null, spec2: null, builds: [], pad: {}, feel: { ...FIRST_FEEL }, camHigh: 1, camFar: 1, bar: 'small', line: true, picture: 'auto', event: null, trophies: 0, days: {} };
   if (typeof raw !== 'object' || raw === null) return out;
   const from = raw as Record<string, unknown>, { camera, best, keys, fixes, fixed } = from;
   const each = (of: unknown): [string, unknown][] => (typeof of === 'object' && of !== null ? Object.entries(of) : []);
@@ -51,12 +90,37 @@ export function readArena(raw: unknown): Saved {
   out.muted = from.muted === true;
   out.met = from.met === true;
   out.help = from.help !== false;
+  out.slide = from.slide !== false;
+  if (['own', 'collect', 'flowers'].includes(from.partner as string)) out.partner = from.partner as string;
   out.half = from.half === true;
+  out.calm = from.calm === true;
+  for (const [k, v] of each(from.second)) if ((k === 'code' || k === 'turret') && typeof v === 'string' && v.length <= MAX_CODE) out.second[k] = v;
   if ([0, 1, 2].includes(from.cup as number)) out.cup = from.cup as number;
   if (Number.isInteger(from.cups) && (from.cups as number) >= 0) out.cups = from.cups as number;
   if (typeof from.volume === 'number' && from.volume >= 0 && from.volume <= 1) out.volume = from.volume;
-  for (const k of ['make', 'make2'] as const) if (['quick', 'steady', 'turret'].includes(from[k] as string)) out[k] = from[k] as string;
-  if (['easy', 'medium', 'hard'].includes(from.level as string)) out.level = from.level as string;
+  for (const k of ['make', 'make2'] as const) if (['quick', 'steady', 'turret', 'starter', 'dual', 'flower', 'tank', 'round'].includes(from[k] as string)) out[k] = from[k] as string;
+  const word = (v: unknown, or: string) => (typeof v === 'string' && v.length > 0 && v.length < 40 ? v : or);
+  for (const k of ['view', 'place', 'style', 'autoPick', 'drivePick', 'autoPick2', 'drivePick2'] as const) out[k] = word(from[k], out[k]);
+  if (from.side === 'blue') out.side = 'blue';
+  if (from.size === 0 || from.size === 1) out.size = from.size;
+  if (from.picture === 'full' || from.picture === 'light') out.picture = from.picture;
+  if (from.bar === 'large') out.bar = 'large';
+  for (const k of ['camHigh', 'camFar'] as const) if (typeof from[k] === 'number' && (from[k] as number) >= 0.7 && (from[k] as number) <= 1.5) out[k] = from[k] as number;
+  out.line = from.line !== false;
+  out.floor = from.floor === true;
+  out.ask = from.ask === true;
+  if (Array.isArray(from.mine)) out.mine = (from.mine as Mine[]).filter((m) => typeof m?.id === 'string' && typeof m.name === 'string' && m.name.length <= 40 && (m.kind === 'auto' || m.kind === 'drive') && typeof m.code === 'string' && m.code.length <= MAX_CODE).slice(0, MOST_MINE).map(({ id, name, kind, code }) => ({ id, name, kind, code }));
+  // The Garage and the event check these again when they are used.
+  for (const k of ['spec', 'spec2', 'event'] as const) if (typeof from[k] === 'object') out[k] = from[k];
+  if (Array.isArray(from.builds)) out.builds = (from.builds as Saved['builds']).filter((b) => typeof b?.name === 'string' && b.name.length <= 40 && typeof b.spec === 'object').slice(0, MOST_BUILDS);
+  for (const [k, v] of each(from.pad)) if (k in FIRST_KEYS && Number.isInteger(v) && (v as number) >= 0 && (v as number) < 32) out.pad[k as PadButton] = v as number;
+  const f = (from.feel ?? {}) as Partial<Feel>;
+  if (typeof f.dead === 'number' && f.dead >= 0 && f.dead <= 0.4) out.feel.dead = f.dead;
+  if (typeof f.bend === 'number' && f.bend >= 0 && f.bend <= 1) out.feel.bend = f.bend;
+  out.feel.swap = f.swap === true;
+  if (Number.isInteger(from.trophies) && (from.trophies as number) >= 0) out.trophies = from.trophies as number;
+  for (const [k, v] of each(from.days)) if (/^\d{4}-\d\d-\d\d$/.test(k) && typeof v === 'number' && Number.isFinite(v)) out.days[k] = v;
+  if (['easy', 'medium', 'hard', 'expert'].includes(from.level as string)) out.level = from.level as string;
   for (const k of ['code', 'auto', 'turret'] as const) { const text = from[k]; if (typeof text === 'string' && text.length <= MAX_CODE) out[k] = text; }
   for (const [k, v] of each(from.ghosts)) {
     const g = v as Ghost | null;

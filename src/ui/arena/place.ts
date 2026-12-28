@@ -1,7 +1,8 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
-/* The hall around the field: a dark polished floor, stands full of small lights, a ring of light boards,
-   big screens, a roof ring with beams, and the desks the drivers stand at. All of it is original and is
+/* The home page's small arena: a dark polished floor, walls of station machines with small lights, a ring of light boards,
+   big screens, a roof ring with beams, and a desk for each side. All of it is original and is
    made here from plain shapes, so it adds nothing to the download. Metres. */
 
 const css = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -11,13 +12,13 @@ const ink = (color: number, strength = 1) => new THREE.MeshBasicMaterial({ color
 export interface ScreenFacts { red: number; blue: number; clock: string; title: string; note: string }
 export interface Place {
   group: THREE.Group;
-  /** 0 is a quiet crowd and 1 is everyone on their feet. */
+  /** 0 is quiet lights and 1 is every light at its brightest. */
   cheer(amount: number, color?: THREE.Color): void;
   board(f: ScreenFacts): void;
   tick(seconds: number): void;
 }
 
-/** `bare` is only the floor and the plinth, for the lesson field: the same place with nobody in it. */
+/** `bare` is only the floor and the plinth, for the lesson field: the same place with nothing around it. */
 export function makePlace(quiet: boolean, bare = false): Place {
   const group = new THREE.Group();
   const R = 5.4;
@@ -54,62 +55,55 @@ export function makePlace(quiet: boolean, bare = false): Place {
 
   if (bare) return { group, cheer: () => undefined, board: () => undefined, tick: () => undefined };
 
-  /* The stands: rising steps, open at the corners where the ways in are. */
+  /* The wall of machines: rising ledges with cabinets on them, open at the corners where the ways in are. */
   const step: THREE.Vector2[] = [];
   const ROWS = 9, RISE = 0.27, DEEP = 0.46;
   step.push(new THREE.Vector2(R, -0.03), new THREE.Vector2(R, 0.75));
   for (let i = 0; i < ROWS; i++) step.push(new THREE.Vector2(R + 0.12 + i * DEEP, 0.75 + i * RISE), new THREE.Vector2(R + 0.12 + (i + 1) * DEEP, 0.75 + i * RISE));
   step.push(new THREE.Vector2(R + 0.12 + ROWS * DEEP, 4));
-  const steps = new THREE.MeshStandardMaterial({ color: 0x151a28, roughness: 0.8, metalness: 0.2, side: THREE.DoubleSide, flatShading: true });
+  const steps = new THREE.MeshStandardMaterial({ color: 0x151a28, roughness: 0.6, metalness: 0.5, side: THREE.DoubleSide, flatShading: true });
   const GAP = 0.2;
   const wedges = [0, 1, 2, 3].map((k) => [k * Math.PI / 2 + GAP + Math.PI / 4, Math.PI / 2 - 2 * GAP] as const);
   for (const [from, long] of wedges) group.add(new THREE.Mesh(new THREE.LatheGeometry(step, 28, from, long), steps));
 
-  /* The crowd: a dark shape and a small light for each person. The lights twinkle, and jump when something good happens. */
-  const people = quiet ? 700 : 1500;
-  const at = new Float32Array(people * 3), look = new Float32Array(people * 4);
+  /* Each cabinet has a few small lights on its front. They blink slowly, and all brighten when something good happens. */
+  const lampT = { value: 0 }, lampUp = { value: 0 };
   let seed = 3;
   const next = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const tints = [[1, 0.55, 0.28], [0.62, 0.42, 1], [1, 0.32, 0.55], [0.3, 0.85, 0.95], [1, 0.95, 0.85]] as const;
-  const crowdT = { value: 0 }, crowdUp = { value: 0 };
-  const cloth = new THREE.MeshStandardMaterial({ roughness: 0.9, emissive: 0xffffff, emissiveIntensity: 0.05 });
-  cloth.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { uT: crowdT, uUp: crowdUp });
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT, uUp;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n{ float k = fract(sin(dot(instanceMatrix[3].xz, vec2(12.9898, 78.233))) * 43758.5453) * 6.2831; transformed.y += 0.012 * sin(uT * 1.3 + k) + uUp * 0.13 * abs(sin(uT * 7.0 + k)); }');
-  };
-  const bodies = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.085, 0.17, 3, 8), cloth, people);
-  const heads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.062, 8, 6), cloth, people);
-  const shirt = new THREE.Color();
-  const shirts = [0x8a3a5c, 0x5a49a8, 0x2f6f8f, 0xa8552f, 0x39406a, 0x6d7898, 0x303a5c], faces = [0x7a5240, 0xa87a5c, 0x523628, 0xc29a78];
-  const m = new THREE.Matrix4();
-  for (let i = 0; i < people; i++) {
-    const row = Math.floor(next() * ROWS), [from, long] = wedges[Math.floor(next() * 4)]!;
-    const a = from + 0.03 + next() * (long - 0.06), r = R + 0.12 + (row + 0.55) * DEEP;
-    const x = r * Math.sin(a), z = r * Math.cos(a), y = 0.75 + row * RISE + 0.16;
-    bodies.setMatrixAt(i, m.makeTranslation(x, y, z));
-    heads.setMatrixAt(i, m.makeTranslation(x, y + 0.22, z));
-    bodies.setColorAt(i, shirt.set(shirts[Math.floor(next() * shirts.length)]!).multiplyScalar(0.9));
-    heads.setColorAt(i, shirt.set(faces[Math.floor(next() * faces.length)]!).multiplyScalar(0.7));
-    at.set([x, y + 0.14 + next() * 0.12, z], i * 3);
-    const t = tints[Math.floor(next() * tints.length)]!;
-    look.set([t[0], t[1], t[2], next()], i * 4);
+  const boxes: THREE.Matrix4[] = [], paint: number[] = [], at: number[] = [], look: number[] = [];
+  const shells = [0x2a3144, 0x353c52, 0x222838, 0x3d3a5c, 0x2a3144, 0x2c4654, 0x9a4a26], turn = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
+  for (const [from, long] of wedges) for (let row = 0; row < ROWS; row++) {
+    const r = R + 0.12 + (row + 0.55) * DEEP, n = Math.floor((long * r) / 0.52);
+    for (let i = 0; i < n; i++) {
+      const a = from + ((i + 0.5) / n) * long, tall = 0.15 + Math.floor(next() * 3) * 0.045, wide = ((long * r) / n) * 0.94, y = 0.75 + row * RISE;
+      boxes.push(new THREE.Matrix4().compose(new THREE.Vector3(r * Math.sin(a), y + tall / 2, r * Math.cos(a)), turn.setFromAxisAngle(UP, a), new THREE.Vector3(wide, tall, 0.3)));
+      paint.push(shells[Math.floor(next() * shells.length)]!);
+      const lamps = quiet ? 1 : 1 + Math.floor(next() * 4), start = (next() - 0.5) * 0.4, tint = tints[Math.floor(next() * tints.length)]!;
+      for (let j = 0; j < lamps; j++) {
+        const b = a + ((start + (j - lamps / 2) * 0.13) * wide) / r, front = r - 0.165;
+        at.push(front * Math.sin(b), y + tall * 0.66, front * Math.cos(b)); look.push(...tint, next());
+      }
+    }
   }
+  const cabinets = new THREE.InstancedMesh(new RoundedBoxGeometry(1, 1, 1, 1, 0.05), new THREE.MeshStandardMaterial({ roughness: 0.45, metalness: 0.55 }), boxes.length);
+  const shell = new THREE.Color();
+  boxes.forEach((m, i) => { cabinets.setMatrixAt(i, m); cabinets.setColorAt(i, shell.set(paint[i]!)); });
   const glints = new THREE.BufferGeometry();
-  glints.setAttribute('position', new THREE.BufferAttribute(at, 3));
-  glints.setAttribute('look', new THREE.BufferAttribute(look, 4));
-  const crowd = new THREE.ShaderMaterial({
+  glints.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
+  glints.setAttribute('look', new THREE.Float32BufferAttribute(look, 4));
+  const lamps = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    uniforms: { uT: crowdT, uCheer: crowdUp, uTint: { value: new THREE.Color(1, 1, 1) }, uSize: { value: 62 * Math.min(2, devicePixelRatio) } },
-    vertexShader: `attribute vec4 look; uniform float uT, uCheer, uSize; uniform vec3 uTint; varying vec3 vC;
-      void main() { float k = look.w * 6.2831; vec3 p = position; p.y += uCheer * 0.12 * abs(sin(uT * 7.0 + k));
-        float tw = 0.35 + 0.35 * sin(uT * (0.6 + look.w) + k * 3.0) + uCheer * (0.7 + 0.5 * sin(uT * 16.0 + k * 5.0));
-        vC = mix(look.rgb, uTint, uCheer * 0.6) * max(tw, 0.08); vec4 v = modelViewMatrix * vec4(p, 1.0); gl_PointSize = uSize * (1.0 + uCheer * 0.6) / -v.z; gl_Position = projectionMatrix * v; }`,
+    uniforms: { uT: lampT, uUp: lampUp, uTint: { value: new THREE.Color(1, 1, 1) }, uSize: { value: 62 * Math.min(2, devicePixelRatio) } },
+    vertexShader: `attribute vec4 look; uniform float uT, uUp, uSize; uniform vec3 uTint; varying vec3 vC;
+      void main() { float k = look.w * 6.2831;
+        float tw = 0.5 + 0.3 * sin(uT * (0.6 + look.w) + k * 3.0) + uUp * 1.1;
+        vC = mix(look.rgb, uTint, uUp * 0.6) * tw; vec4 v = modelViewMatrix * vec4(position, 1.0); gl_PointSize = uSize * (1.0 + uUp * 0.6) / -v.z; gl_Position = projectionMatrix * v; }`,
     fragmentShader: 'varying vec3 vC; void main() { float d = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(vC * (pow(max(0.0, 1.0 - d), 3.0) * 1.5 + smoothstep(0.34, 0.2, d)), 1.0); }',
   });
-  group.add(bodies, heads, new THREE.Points(glints, crowd));
+  group.add(cabinets, new THREE.Points(glints, lamps));
 
-  /* The light board that runs round the front of the stands. */
+  /* The light board that runs round the front of the machines. */
   const band = document.createElement('canvas');
   band.width = 2048; band.height = 64;
   const b = band.getContext('2d')!;
@@ -132,7 +126,7 @@ export function makePlace(quiet: boolean, bare = false): Place {
     group.add(strip);
   }
 
-  /* A big screen fills each gap in the stands, low enough that the camera behind the robot sees one whichever way it faces. */
+  /* A big screen fills each gap in the wall, low enough that the camera behind the robot sees one whichever way it faces. */
   const face = document.createElement('canvas');
   face.width = 1024; face.height = 512;
   const f = face.getContext('2d')!;
@@ -179,7 +173,7 @@ export function makePlace(quiet: boolean, bare = false): Place {
     group.add(lamp, beam);
   }
 
-  /* The desks where drivers stand, one on each side. */
+  /* The desks, one on each side. */
   for (const [side, color] of [[-1, 0xff4058], [1, 0x3f7dff]] as const) {
     const desk = new THREE.Group();
     desk.name = 'desk';
@@ -205,7 +199,7 @@ export function makePlace(quiet: boolean, bare = false): Place {
   let boardKey = '';
   return {
     group,
-    cheer(amount, color) { excited = Math.max(excited, amount); if (color) crowd.uniforms.uTint!.value.copy(color); },
+    cheer(amount, color) { excited = Math.max(excited, amount); if (color) lamps.uniforms.uTint!.value.copy(color); },
     board(s) {
       const key = JSON.stringify(s);
       if (key === boardKey) return;
@@ -223,9 +217,9 @@ export function makePlace(quiet: boolean, bare = false): Place {
       facing.needsUpdate = true;
     },
     tick(t) {
-      crowdT.value = t;
+      lampT.value = t;
       excited *= 0.985;
-      crowdUp.value = Math.min(1, excited);
+      lampUp.value = Math.min(1, excited);
       if (quiet) return;
       ribbon.offset.x = -t * 0.012;
       for (const beam of beams) {

@@ -36,6 +36,13 @@ Named parts are separate objects whose origin is their pivot. Everything else is
 |---|---|
 | `robot-tank.glb` | `wheel_fl` `wheel_fr` `wheel_bl` `wheel_br` (spin on X), `arm` (X), `claw_l` `claw_r` (Z) |
 | `robot-club.glb` | the same wheels, `intake` (X), `flywheel_1` `flywheel_2` (X), `feeder` (X), `flap` (X), `arm`, `claw_l`, `claw_r` |
+| `robot-arena.glb` | a kit: `core`, `body_<robot>`, `frame_` and `roll_<width>`, `tower_` and `fly_<launcher>`, `feeder`, `ring`, `head`, `mast`, `stage`, `carriage`, `claw`, `mec_*` and `grip_*` wheels. `src/ui/arena/bots.ts` puts one robot together. Materials that end in `-paint`, `-trim` or `-sign` are grey and coloured there |
+| `station.glb` | none. Four meshes: `deck`, `over`, `dome` and `outside`. Each point holds its baked light (`_light`: lamps, sky, planet) and glow (`_glow`: lines of light, team colors, small lamps), so code can turn each one up or down alone |
+| `fliers.glb` | `drone`, `fan` (spins on Y), `rock_0` to `rock_2`, `ship`. Loaded after the arena is ready |
+| `bay.glb` | none. The workshop the Garage shows. Loaded when the Garage opens |
+| `space.webp`, `planet.webp` | none. The nebula all the way round (the page opens with `space-small.webp` and changes to `space.webp` a moment later), and the ringed planet cut out for a card far outside the dome |
+| `station-env.webp`, `bay-env.webp` | small pictures of everything round about, which light the robots and show in shiny metal |
+| `hull.webp`, `hull-bumps.webp` | worn plates: color in red, roughness in green, and the slopes of seams and scratches |
 | `field-plain.glb` | none |
 | `field-biobuzz.glb` | `hive_red` `hive_blue` (tilt on X about the pivot; modelled level, code sets plus or minus 30 degrees) |
 | `mascot.glb` | armature only. Every pose is made in code, in `src/ui/three/run/` (`actor.ts` moves the bones, `nebula-acts.ts` decides what to do) |
@@ -62,3 +69,19 @@ brighter, and without that limit they fill the screen with haze.
 ## Budgets
 
 Home: first scene under 8 MB, with a finished picture showing first. A lesson's field: under 4 MB.
+
+## The space station
+
+1. `npm run art -- space` paints the nebula and the planet. Needs `cwebp`. Add `--draft` for a quick look.
+2. `npm run art -- station --skin` makes the worn plates.
+3. `npm run art -- station` builds the dome, the deck and what is docked outside, and bakes the light into their points. About 90 seconds.
+4. `npm run art -- station --things` makes the drones, rocks, freighter and the Garage's workshop. Add `--bay` for the workshop alone.
+
+`npm run art -- station --look a --draft` makes a still of one of the three first designs: a, b or c.
+
+Every size, color and direction is in `content/arena/station.json`, which `src/ui/arena/station.ts` reads too, so the
+baked light and the live shine always agree. The three light sources are kept apart in the file. That is how the lamps
+can drop before GO, or the lines of light turn blue, without baking anything twice.
+
+Near parts are real 3D, the docked arms outside are simpler 3D, and the nebula is a picture. The planet is a card 320 m
+away, so it moves against the stars when the camera moves.

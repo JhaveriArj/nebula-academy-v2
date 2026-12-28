@@ -1,0 +1,862 @@
+## change | right | a quarter turn
+@start
+- int turnTime = 1050;
++         int turnTime = 1250;
+
+## change | right | a little more
+@start
+- int turnTime = 1050;
++         int turnTime = 1300;
+
+## change | right | three hundred ten more
+@start
+- int turnTime = 1050;
++         int turnTime = 1050 + 310; // more
+
+## change | right | an underscore
+@start
+- int turnTime = 1050;
++         int turnTime = 1_275;
+
+## change | right | a long
+@start
+- int turnTime = 1050;
++         long turnTime = 1280L;
+
+## change | right | a cast and a decimal
+@start
+- int turnTime = 1050;
++         int turnTime = (int) (1.26 * 1000);
+
+## change | right | shorter sides too
+@start
+- int sideTime = 1000;
++         int sideTime = 900;
+- int turnTime = 1050;
++         int turnTime = 1290;
+
+## change | right | set again below
+@start
+- int turnTime = 1050;
++         int turnTime = 1050;
++         turnTime = turnTime + 200;
+
+## change | right | a loop does the square
+
+        int sideTime = 1000;
+        int turnTime = 1250;
+
+        for (int i = 0; i < 4; i++) {
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(sideTime);
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+        sleep(turnTime);
+
+        }
+        // Stop.
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## change | mistake | changed nothing
+says: Change the number after turnTime
+@start
+
+## change | mistake | changed the side time
+says: Leave sideTime alone and change turnTime
+@start
+- int sideTime = 1000;
++         int sideTime = 1300;
+
+## change | mistake | changed the wrong way
+says: Make turnTime bigger
+@start
+- int turnTime = 1050;
++         int turnTime = 900;
+
+## change | mistake | fifty more
+says: Make turnTime bigger
+@start
+- int turnTime = 1050;
++         int turnTime = 1100;
+
+## change | mistake | far too much
+says: All its turns add up to 472 degrees.
+@start
+- int turnTime = 1050;
++         int turnTime = 1700;
+
+## change | mistake | double it
+says: All its turns add up to 582 degrees.
+@start
+- int turnTime = 1050;
++         int turnTime = 2100;
+
+## change | mistake | ninety for ninety degrees
+says: All its turns add up to 31 degrees.
+@start
+- int turnTime = 1050;
++         int turnTime = 90;
+
+## change | mistake | only the first turn
+says: All its turns add up to 309 degrees.
+@start
+- sleep(turnTime);
++         sleep(1250);
+
+## change | mistake | lost the semicolon
+says: needs a semicolon at the end
+@start
+- int turnTime = 1050;
++         int turnTime = 1250
+
+## change | mistake | the name in small letters
+says: Did you mean turntime?
+@start
+- int turnTime = 1050;
++         int turntime = 1250;
+
+## change | mistake | seconds with a point
+says: expects a whole number (int)
+@start
+- int turnTime = 1050;
++         int turnTime = 1.25;
+
+## change | mistake | an extra zero
+says: All its turns add up to 1240 degrees.
+@start
+- int turnTime = 1050;
++         int turnTime = 12500;
+
+## change | mistake | no turns at all
+says: Make turnTime bigger
+@start
+- int turnTime = 1050;
++         int turnTime = 0;
+
+## build | right | two copies of side 2
+@solution
+
+## build | right | no notes and no gaps
+
+        int sideTime = 1000;
+        int turnTime = 1250;
+
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(sideTime);
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+        sleep(turnTime);
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(sideTime);
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+        sleep(turnTime);
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(sideTime);
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+        sleep(turnTime);
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(sideTime);
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+        sleep(turnTime);
+        // Stop.
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | right | a loop of four
+
+        int sideTime = 1000;
+        int turnTime = 1250;
+
+        for (int i = 1; i <= 4; i++) {
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(sideTime);
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+        sleep(turnTime);
+        }
+        // Stop.
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | right | a method for one side
+
+        side();
+        side();
+        side();
+        side();
+        // Stop.
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+
+    void side() {
+        DcMotor left = hardwareMap.get(DcMotor.class, "leftDrive");
+        DcMotor right = hardwareMap.get(DcMotor.class, "rightDrive");
+        left.setPower(0.5);
+        right.setPower(0.5);
+        sleep(1000);
+        left.setPower(-0.3);
+        right.setPower(0.3);
+        sleep(1250);
+    }
+}
+
+## build | right | a while loop for the last two
+@start
+- // TODO: side 3 and side 4
++         int left = 2;
++         while (left > 0) {
++         leftDrive.setPower(0.5);
++         rightDrive.setPower(0.5);
++         sleep(sideTime);
++         leftDrive.setPower(-0.3);
++         rightDrive.setPower(0.3);
++         sleep(turnTime);
++             left--;
++         }
+
+## build | right | the numbers typed in
+@start
+- // TODO: side 3 and side 4
++         leftDrive.setPower(0.5);
++         rightDrive.setPower(0.5);
++         sleep(1000);
++         leftDrive.setPower(-0.3);
++         rightDrive.setPower(0.3);
++         sleep(1250);
++         leftDrive.setPower(0.5);
++         rightDrive.setPower(0.5);
++         sleep(1000);
++         leftDrive.setPower(-0.3);
++         rightDrive.setPower(0.3);
++         sleep(1250);
+
+## build | right | a stop at every corner
+
+        int sideTime = 1000;
+        int turnTime = 1250;
+
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(sideTime);
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+        sleep(200);
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+        sleep(turnTime);
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+        sleep(200);
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(sideTime);
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+        sleep(200);
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+        sleep(turnTime);
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+        sleep(200);
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(sideTime);
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+        sleep(200);
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+        sleep(turnTime);
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+        sleep(200);
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(sideTime);
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+        sleep(200);
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+        sleep(turnTime);
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+        sleep(200);
+        // Stop.
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | right | all turns to the right
+
+        int sideTime = 1000;
+        int turnTime = 1250;
+
+        // Side 1.
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(sideTime);
+        leftDrive.setPower(0.3);
+        rightDrive.setPower(-0.3);
+        sleep(turnTime);
+
+        // Side 2.
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(sideTime);
+        leftDrive.setPower(0.3);
+        rightDrive.setPower(-0.3);
+        sleep(turnTime);
+
+        // Side 3.
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(sideTime);
+        leftDrive.setPower(0.3);
+        rightDrive.setPower(-0.3);
+        sleep(turnTime);
+
+        // Side 4.
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(sideTime);
+        leftDrive.setPower(0.3);
+        rightDrive.setPower(-0.3);
+        sleep(turnTime);
+
+        // Stop.
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | right | longer sides
+
+        int sideTime = 1200;
+        int turnTime = 1250;
+
+        // Side 1.
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(sideTime);
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+        sleep(turnTime);
+
+        // Side 2.
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(sideTime);
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+        sleep(turnTime);
+
+        // Side 3.
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(sideTime);
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+        sleep(turnTime);
+
+        // Side 4.
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(sideTime);
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+        sleep(turnTime);
+
+        // Stop.
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | right | names for the powers
+
+        double go = 0.5;
+        double spin = 0.3;
+        int sideTime = 1000;
+        int turnTime = 1250;
+
+        leftDrive.setPower(go);
+        rightDrive.setPower(go);
+        sleep(sideTime);
+        leftDrive.setPower(-spin);
+        rightDrive.setPower(spin);
+        sleep(turnTime);
+        leftDrive.setPower(go);
+        rightDrive.setPower(go);
+        sleep(sideTime);
+        leftDrive.setPower(-spin);
+        rightDrive.setPower(spin);
+        sleep(turnTime);
+        leftDrive.setPower(go);
+        rightDrive.setPower(go);
+        sleep(sideTime);
+        leftDrive.setPower(-spin);
+        rightDrive.setPower(spin);
+        sleep(turnTime);
+        leftDrive.setPower(go);
+        rightDrive.setPower(go);
+        sleep(sideTime);
+        leftDrive.setPower(-spin);
+        rightDrive.setPower(spin);
+        sleep(turnTime);
+        // Stop.
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | right | right motor line first
+
+        int sideTime = 1000;
+        int turnTime = 1250;
+
+        rightDrive.setPower(0.5);
+        leftDrive.setPower(0.5);
+        sleep(sideTime);
+        rightDrive.setPower(0.3);
+        leftDrive.setPower(-0.3);
+        sleep(turnTime);
+        rightDrive.setPower(0.5);
+        leftDrive.setPower(0.5);
+        sleep(sideTime);
+        rightDrive.setPower(0.3);
+        leftDrive.setPower(-0.3);
+        sleep(turnTime);
+        rightDrive.setPower(0.5);
+        leftDrive.setPower(0.5);
+        sleep(sideTime);
+        rightDrive.setPower(0.3);
+        leftDrive.setPower(-0.3);
+        sleep(turnTime);
+        rightDrive.setPower(0.5);
+        leftDrive.setPower(0.5);
+        sleep(sideTime);
+        rightDrive.setPower(0.3);
+        leftDrive.setPower(-0.3);
+        sleep(turnTime);
+        // Stop.
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | mistake | changed nothing
+says: Sides 3 and 4 have no code yet
+@start
+
+## build | mistake | only side 3
+says: Every side needs a drive, then a turn.
+@start
+- // TODO: side 3 and side 4
++         leftDrive.setPower(0.5);
++         rightDrive.setPower(0.5);
++         sleep(sideTime);
++         leftDrive.setPower(-0.3);
++         rightDrive.setPower(0.3);
++         sleep(turnTime);
+
+## build | mistake | no turn after side 4
+says: Every side needs a drive, then a turn.
+@start
+- // TODO: side 3 and side 4
++         leftDrive.setPower(0.5);
++         rightDrive.setPower(0.5);
++         sleep(sideTime);
++         leftDrive.setPower(-0.3);
++         rightDrive.setPower(0.3);
++         sleep(turnTime);
++         leftDrive.setPower(0.5);
++         rightDrive.setPower(0.5);
++         sleep(sideTime);
+
+## build | mistake | two drives without turns
+says: Every side needs a drive, then a turn.
+@start
+- // TODO: side 3 and side 4
++         leftDrive.setPower(0.5);
++         rightDrive.setPower(0.5);
++         sleep(sideTime);
++         leftDrive.setPower(0.5);
++         rightDrive.setPower(0.5);
++         sleep(sideTime);
+
+## build | mistake | two turns without drives
+says: Count the drives
+@start
+- // TODO: side 3 and side 4
++         leftDrive.setPower(-0.3);
++         rightDrive.setPower(0.3);
++         sleep(turnTime);
++         leftDrive.setPower(-0.3);
++         rightDrive.setPower(0.3);
++         sleep(turnTime);
+
+## build | mistake | one side too many
+says: count four turns
+@start
+- // TODO: side 3 and side 4
++         leftDrive.setPower(0.5);
++         rightDrive.setPower(0.5);
++         sleep(sideTime);
++         leftDrive.setPower(-0.3);
++         rightDrive.setPower(0.3);
++         sleep(turnTime);
++         leftDrive.setPower(0.5);
++         rightDrive.setPower(0.5);
++         sleep(sideTime);
++         leftDrive.setPower(-0.3);
++         rightDrive.setPower(0.3);
++         sleep(turnTime);
++         leftDrive.setPower(0.5);
++         rightDrive.setPower(0.5);
++         sleep(sideTime);
++         leftDrive.setPower(-0.3);
++         rightDrive.setPower(0.3);
++         sleep(turnTime);
+
+## build | mistake | turns the other way
+says: Every side needs a drive, then a turn.
+@start
+- // TODO: side 3 and side 4
++         leftDrive.setPower(0.5);
++         rightDrive.setPower(0.5);
++         sleep(sideTime);
++         leftDrive.setPower(0.3);
++         rightDrive.setPower(-0.3);
++         sleep(turnTime);
++         leftDrive.setPower(0.5);
++         rightDrive.setPower(0.5);
++         sleep(sideTime);
++         leftDrive.setPower(0.3);
++         rightDrive.setPower(-0.3);
++         sleep(turnTime);
+
+## build | mistake | forgot a minus in side 4
+says: Every side needs a drive, then a turn.
+@start
+- // TODO: side 3 and side 4
++         leftDrive.setPower(0.5);
++         rightDrive.setPower(0.5);
++         sleep(sideTime);
++         leftDrive.setPower(-0.3);
++         rightDrive.setPower(0.3);
++         sleep(turnTime);
++         leftDrive.setPower(0.5);
++         rightDrive.setPower(0.5);
++         sleep(sideTime);
++         leftDrive.setPower(0.3);
++         rightDrive.setPower(0.3);
++         sleep(turnTime);
+
+## build | mistake | sideTime in the turns
+says: Every side needs a drive, then a turn.
+@start
+- // TODO: side 3 and side 4
++         leftDrive.setPower(0.5);
++         rightDrive.setPower(0.5);
++         sleep(sideTime);
++         leftDrive.setPower(-0.3);
++         rightDrive.setPower(0.3);
++         sleep(sideTime);
++         leftDrive.setPower(0.5);
++         rightDrive.setPower(0.5);
++         sleep(sideTime);
++         leftDrive.setPower(-0.3);
++         rightDrive.setPower(0.3);
++         sleep(sideTime);
+
+## build | mistake | turnTime and sideTime swapped
+says: Every side needs a drive, then a turn.
+@start
+- // TODO: side 3 and side 4
++         leftDrive.setPower(0.5);
++         rightDrive.setPower(0.5);
++         sleep(turnTime);
++         leftDrive.setPower(-0.3);
++         rightDrive.setPower(0.3);
++         sleep(sideTime);
++         leftDrive.setPower(0.5);
++         rightDrive.setPower(0.5);
++         sleep(turnTime);
++         leftDrive.setPower(-0.3);
++         rightDrive.setPower(0.3);
++         sleep(sideTime);
+
+## build | mistake | forgot the sleep after the drive
+says: Use sideTime in every one
+@start
+- // TODO: side 3 and side 4
++         leftDrive.setPower(0.5);
++         rightDrive.setPower(0.5);
++         sleep(sideTime);
++         leftDrive.setPower(-0.3);
++         rightDrive.setPower(0.3);
++         sleep(turnTime);
++         leftDrive.setPower(0.5);
++         rightDrive.setPower(0.5);
++         leftDrive.setPower(-0.3);
++         rightDrive.setPower(0.3);
++         sleep(turnTime);
+
+## build | mistake | pasted after the stop
+says: lines at the very end
+
+        int sideTime = 1000;
+        int turnTime = 1250;
+
+        // Side 1.
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(sideTime);
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+        sleep(turnTime);
+
+        // Side 2.
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(sideTime);
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+        sleep(turnTime);
+
+        // Stop.
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+        // Side 1.
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(sideTime);
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+        sleep(turnTime);
+
+        // Side 2.
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(sideTime);
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+        sleep(turnTime);
+
+    }
+}
+
+## build | mistake | pasted below runOpMode
+says: Look above it for a } that closes too early.
+
+        int sideTime = 1000;
+        int turnTime = 1250;
+
+        // Side 1.
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(sideTime);
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+        sleep(turnTime);
+
+        // Side 2.
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(sideTime);
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+        sleep(turnTime);
+
+        // Stop.
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+        // Side 1.
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(sideTime);
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+        sleep(turnTime);
+
+        // Side 2.
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(sideTime);
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+        sleep(turnTime);
+
+}
+
+## build | mistake | a loop with no end
+says: Something inside the loop has to change the answer to its question, or it repeats forever.
+
+        int sideTime = 1000;
+        int turnTime = 1250;
+
+        while (true) {
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(sideTime);
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+        sleep(turnTime);
+        }
+    }
+}
+
+## build | mistake | a loop until the period ends
+says: count four turns
+
+        int sideTime = 1000;
+        int turnTime = 1250;
+
+        while (opModeIsActive()) {
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(sideTime);
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+        sleep(turnTime);
+        }
+        // Stop.
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | mistake | a loop of three
+says: Every side needs a drive, then a turn.
+
+        int sideTime = 1000;
+        int turnTime = 1250;
+
+        for (int i = 1; i < 4; i++) {
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(sideTime);
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+        sleep(turnTime);
+        }
+        // Stop.
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+
+## build | mistake | the names made again
+says: To give sideTime something new, take out the word int.
+@start
+- // TODO: side 3 and side 4
++         int sideTime = 1000;
++         int turnTime = 1250;
++         leftDrive.setPower(0.5);
++         rightDrive.setPower(0.5);
++         sleep(sideTime);
++         leftDrive.setPower(-0.3);
++         rightDrive.setPower(0.3);
++         sleep(turnTime);
++         leftDrive.setPower(0.5);
++         rightDrive.setPower(0.5);
++         sleep(sideTime);
++         leftDrive.setPower(-0.3);
++         rightDrive.setPower(0.3);
++         sleep(turnTime);
+
+## build | mistake | sidetime in side 3
+says: Did you mean sideTime?
+@start
+- // TODO: side 3 and side 4
++         leftDrive.setPower(0.5);
++         rightDrive.setPower(0.5);
++         sleep(sidetime);
++         leftDrive.setPower(-0.3);
++         rightDrive.setPower(0.3);
++         sleep(turnTime);
++         leftDrive.setPower(0.5);
++         rightDrive.setPower(0.5);
++         sleep(sideTime);
++         leftDrive.setPower(-0.3);
++         rightDrive.setPower(0.3);
++         sleep(turnTime);
+
+## build | mistake | lost a bracket while copying
+says: has an opening ( that never closes
+@start
+- // TODO: side 3 and side 4
++         leftDrive.setPower(0.5);
++         rightDrive.setPower(0.5);
++         sleep(sideTime);
++         leftDrive.setPower(-0.3);
++         rightDrive.setPower(0.3);
++         sleep(turnTime);
++         leftDrive.setPower(0.5);
++         rightDrive.setPower(0.5);
++         sleep(sideTime;
++         leftDrive.setPower(-0.3);
++         rightDrive.setPower(0.3);
++         sleep(turnTime);
+
+## build | mistake | replaced the stop lines
+says: lines at the very end
+
+        int sideTime = 1000;
+        int turnTime = 1250;
+
+        // Side 1.
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(sideTime);
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+        sleep(turnTime);
+
+        // Side 2.
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(sideTime);
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+        sleep(turnTime);
+
+        // Side 3.
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(sideTime);
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+        sleep(turnTime);
+
+        // Side 4.
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(sideTime);
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+        sleep(turnTime);
+
+    }
+}

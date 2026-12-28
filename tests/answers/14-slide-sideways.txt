@@ -1,0 +1,368 @@
+## change | right | an extra space and a note
+@start
+- double sideways = -gamepad1.left_stick_x;
++             double sideways =  gamepad1.left_stick_x; // right is above zero
+## change | right | a plus where the minus was
+@start
+- double sideways = -gamepad1.left_stick_x;
++             double sideways = +gamepad1.left_stick_x;
+## change | right | brackets around the stick
+@start
+- double sideways = -gamepad1.left_stick_x;
++             double sideways = (gamepad1.left_stick_x);
+## change | right | times one
+@start
+- double sideways = -gamepad1.left_stick_x;
++             double sideways = 1 * gamepad1.left_stick_x;
+## change | right | turned all four wheel lines around
+@start
+- frontLeft.setPower(sideways);
++             frontLeft.setPower(-sideways);
+- backLeft.setPower(-sideways);
++             backLeft.setPower(sideways);
+- frontRight.setPower(-sideways);
++             frontRight.setPower(sideways);
+- backRight.setPower(sideways);
++             backRight.setPower(-sideways);
+## change | right | turns it back on the next line
+@start
+- double sideways = -gamepad1.left_stick_x;
++             double sideways = -gamepad1.left_stick_x;
++             sideways = -sideways;
+## change | right | another name
+@start
+- double sideways = -gamepad1.left_stick_x;
++             double strafe = gamepad1.left_stick_x;
+- frontLeft.setPower(sideways);
++             frontLeft.setPower(strafe);
+- backLeft.setPower(-sideways);
++             backLeft.setPower(-strafe);
+- frontRight.setPower(-sideways);
++             frontRight.setPower(-strafe);
+- backRight.setPower(sideways);
++             backRight.setPower(strafe);
+## change | right | a bit slower too
+@start
+- double sideways = -gamepad1.left_stick_x;
++             double sideways = gamepad1.left_stick_x * 0.9;
+## change | right | the stick is read as a float
+@start
+- double sideways = -gamepad1.left_stick_x;
++             float sideways = gamepad1.left_stick_x;
+## change | mistake | changed nothing
+says: It has a minus it does not need
+@start
+## change | mistake | took a minus off the wrong line
+says: Press Start again, then take the minus off
+@start
+- backLeft.setPower(-sideways);
++             backLeft.setPower(sideways);
+## change | mistake | took the minus off both wheel lines
+says: Press Start again, then take the minus off
+@start
+- backLeft.setPower(-sideways);
++             backLeft.setPower(sideways);
+- frontRight.setPower(-sideways);
++             frontRight.setPower(sideways);
+## change | mistake | added a minus to frontLeft
+says: Press Start again, then take the minus off
+@start
+- frontLeft.setPower(sideways);
++             frontLeft.setPower(-sideways);
+## change | mistake | changed x to y
+says: Press Start again, then take the minus off
+@start
+- double sideways = -gamepad1.left_stick_x;
++             double sideways = -gamepad1.left_stick_y;
+## change | mistake | the other stick
+says: Press Start again, then take the minus off
+@start
+- double sideways = -gamepad1.left_stick_x;
++             double sideways = gamepad1.right_stick_x;
+## change | mistake | fixed the stick and one wheel too
+says: Press Start again, then take the minus off
+@start
+- double sideways = -gamepad1.left_stick_x;
++             double sideways = gamepad1.left_stick_x;
+- backLeft.setPower(-sideways);
++             backLeft.setPower(sideways);
+## change | mistake | took off the = with the minus
+says: Write it like this: double sideways = gamepad1.left_stick_x
+@start
+- double sideways = -gamepad1.left_stick_x;
++             double sideways gamepad1.left_stick_x;
+## change | mistake | took off the semicolon
+says: needs a semicolon at the end
+@start
+- double sideways = -gamepad1.left_stick_x;
++             double sideways = gamepad1.left_stick_x
+## change | mistake | took off the dot
+says: A dot is missing: gamepad1.left_stick_x
+@start
+- double sideways = -gamepad1.left_stick_x;
++             double sideways = gamepad1left_stick_x;
+## change | mistake | minus one, not a minus
+says: It slid left when the driver pushed right
+@start
+- double sideways = -gamepad1.left_stick_x;
++             double sideways = gamepad1.left_stick_x - 1;
+## change | mistake | always slides right
+says: The wheels still had power after the driver let go.
+@start
+- double sideways = -gamepad1.left_stick_x;
++             double sideways = 1;
+## change | mistake | both changes, so it is back to left
+says: It slid left when the driver pushed right.
+@start
+- double sideways = -gamepad1.left_stick_x;
++             double sideways = gamepad1.left_stick_x;
+- frontLeft.setPower(sideways);
++             frontLeft.setPower(-sideways);
+- backLeft.setPower(-sideways);
++             backLeft.setPower(sideways);
+- frontRight.setPower(-sideways);
++             frontRight.setPower(sideways);
+- backRight.setPower(sideways);
++             backRight.setPower(-sideways);
+## build | right | sideways written first
+@solution
+- frontLeft.setPower(forward + sideways);
++             frontLeft.setPower(sideways + forward);
+- backLeft.setPower(forward - sideways);
++             backLeft.setPower(-sideways + forward);
+- frontRight.setPower(forward - sideways);
++             frontRight.setPower(-sideways + forward);
+- backRight.setPower(forward + sideways);
++             backRight.setPower(sideways + forward);
+## build | right | a name for each wheel's power
+
+        while (opModeIsActive()) {
+            double forward = -gamepad1.left_stick_y;
+            double sideways = gamepad1.left_stick_x;
+
+            double fl = forward + sideways;
+            double bl = forward - sideways;
+            double fr = forward - sideways;
+            double br = forward + sideways;
+
+            frontLeft.setPower(fl);
+            backLeft.setPower(bl);
+            frontRight.setPower(fr);
+            backRight.setPower(br);
+        }
+    }
+}
+## build | right | two sums, used two times each
+
+        while (opModeIsActive()) {
+            double y = -gamepad1.left_stick_y, x = gamepad1.left_stick_x;
+            double plus = y + x;
+            double minus = y - x;
+            frontLeft.setPower(plus);
+            backRight.setPower(plus);
+            backLeft.setPower(minus);
+            frontRight.setPower(minus);
+        }
+    }
+}
+## build | right | never more than full power
+
+        while (opModeIsActive()) {
+            double forward = -gamepad1.left_stick_y;
+            double sideways = gamepad1.left_stick_x;
+            double most = Math.max(Math.abs(forward) + Math.abs(sideways), 1);
+
+            frontLeft.setPower((forward + sideways) / most);
+            backLeft.setPower((forward - sideways) / most);
+            frontRight.setPower((forward - sideways) / most);
+            backRight.setPower((forward + sideways) / most);
+        }
+    }
+}
+## build | right | with turning on the other stick too
+
+        while (opModeIsActive()) {
+            double forward = -gamepad1.left_stick_y;
+            double sideways = gamepad1.left_stick_x * 1.1; // slides are weaker
+            double turn = gamepad1.right_stick_x;
+
+            frontLeft.setPower(forward + sideways + turn);
+            backLeft.setPower(forward - sideways + turn);
+            frontRight.setPower(forward - sideways - turn);
+            backRight.setPower(forward + sideways - turn);
+        }
+    }
+}
+## build | right | a method that takes both numbers
+
+        while (opModeIsActive()) {
+            drive(-gamepad1.left_stick_y, gamepad1.left_stick_x);
+        }
+    }
+
+    void drive(double forward, double sideways) {
+        DcMotor frontLeft = hardwareMap.get(DcMotor.class, "frontLeft");
+        DcMotor backLeft = hardwareMap.get(DcMotor.class, "backLeft");
+        DcMotor frontRight = hardwareMap.get(DcMotor.class, "frontRight");
+        DcMotor backRight = hardwareMap.get(DcMotor.class, "backRight");
+        frontLeft.setPower(forward + sideways);
+        backLeft.setPower(forward - sideways);
+        frontRight.setPower(forward - sideways);
+        backRight.setPower(forward + sideways);
+    }
+}
+## build | right | asks which way the stick is pushed more
+
+        while (opModeIsActive()) {
+            double forward = -gamepad1.left_stick_y;
+            double sideways = gamepad1.left_stick_x;
+            if (Math.abs(sideways) > Math.abs(forward)) {
+                frontLeft.setPower(sideways);
+                backLeft.setPower(-sideways);
+                frontRight.setPower(-sideways);
+                backRight.setPower(sideways);
+            } else {
+                frontLeft.setPower(forward);
+                backLeft.setPower(forward);
+                frontRight.setPower(forward);
+                backRight.setPower(forward);
+            }
+        }
+    }
+}
+## build | right | no spaces around the signs
+@solution
+- frontLeft.setPower(forward + sideways);
++             frontLeft.setPower(forward+sideways);
+- backLeft.setPower(forward - sideways);
++             backLeft.setPower(forward-sideways);
+- frontRight.setPower(forward - sideways);
++             frontRight.setPower(forward-sideways);
+- backRight.setPower(forward + sideways);
++             backRight.setPower(forward+sideways);
+## build | right | minus on the stick, and the signs turned around
+@solution
+- double sideways = gamepad1.left_stick_x;
++             double sideways = -gamepad1.left_stick_x;
+- frontLeft.setPower(forward + sideways);
++             frontLeft.setPower(forward - sideways);
+- backLeft.setPower(forward - sideways);
++             backLeft.setPower(forward + sideways);
+- frontRight.setPower(forward - sideways);
++             frontRight.setPower(forward + sideways);
+- backRight.setPower(forward + sideways);
++             backRight.setPower(forward - sideways);
+## build | mistake | changed nothing
+says: no wheel uses it yet
+@start
+## build | mistake | plus on all four
+says: It drove forward when the driver pushed right
+@solution
+- backLeft.setPower(forward - sideways);
++             backLeft.setPower(forward + sideways);
+- frontRight.setPower(forward - sideways);
++             frontRight.setPower(forward + sideways);
+## build | mistake | left wheels plus, right wheels minus
+says: Give frontLeft and backRight + sideways
+@solution
+- backLeft.setPower(forward - sideways);
++             backLeft.setPower(forward + sideways);
+- backRight.setPower(forward + sideways);
++             backRight.setPower(forward - sideways);
+## build | mistake | front plus, back minus
+says: Give frontLeft and backRight + sideways
+@solution
+- frontRight.setPower(forward - sideways);
++             frontRight.setPower(forward + sideways);
+- backRight.setPower(forward + sideways);
++             backRight.setPower(forward - sideways);
+## build | mistake | all four signs turned around
+says: It slid left when the driver pushed right
+@solution
+- frontLeft.setPower(forward + sideways);
++             frontLeft.setPower(forward - sideways);
+- backLeft.setPower(forward - sideways);
++             backLeft.setPower(forward + sideways);
+- frontRight.setPower(forward - sideways);
++             frontRight.setPower(forward + sideways);
+- backRight.setPower(forward + sideways);
++             backRight.setPower(forward - sideways);
+## build | mistake | sideways in place of forward
+says: Keep forward in every line
+@solution
+- frontLeft.setPower(forward + sideways);
++             frontLeft.setPower(sideways);
+- backLeft.setPower(forward - sideways);
++             backLeft.setPower(-sideways);
+- frontRight.setPower(forward - sideways);
++             frontRight.setPower(-sideways);
+- backRight.setPower(forward + sideways);
++             backRight.setPower(sideways);
+## build | mistake | forgot the last wheel
+says: Give frontLeft and backRight + sideways
+@solution
+- backRight.setPower(forward + sideways);
++             backRight.setPower(forward);
+## build | mistake | only the two front wheels
+says: Give frontLeft and backRight + sideways
+@solution
+- backLeft.setPower(forward - sideways);
++             backLeft.setPower(forward);
+- backRight.setPower(forward + sideways);
++             backRight.setPower(forward);
+## build | mistake | times in place of plus
+says: add sideways after it
+@solution
+- frontLeft.setPower(forward + sideways);
++             frontLeft.setPower(forward * sideways);
+- backLeft.setPower(forward - sideways);
++             backLeft.setPower(forward * -sideways);
+- frontRight.setPower(forward - sideways);
++             frontRight.setPower(forward * -sideways);
+- backRight.setPower(forward + sideways);
++             backRight.setPower(forward * sideways);
+## build | mistake | a comma in place of plus
+says: was given 2 things to work with
+@solution
+- frontLeft.setPower(forward + sideways);
++             frontLeft.setPower(forward, sideways);
+## build | mistake | two setPower lines for each wheel
+says: Keep forward in every line
+@solution
+- frontLeft.setPower(forward + sideways);
+- backLeft.setPower(forward - sideways);
+- frontRight.setPower(forward - sideways);
+- backRight.setPower(forward + sideways);
++             frontLeft.setPower(forward);
++             frontLeft.setPower(sideways);
++             backLeft.setPower(forward);
++             backLeft.setPower(-sideways);
++             frontRight.setPower(forward);
++             frontRight.setPower(-sideways);
++             backRight.setPower(forward);
++             backRight.setPower(sideways);
+## build | mistake | the plus is outside the brackets
+says: A command gives nothing back to add up.
+@solution
+- frontLeft.setPower(forward + sideways);
++             frontLeft.setPower(forward) + sideways;
+## build | mistake | Sideways with a capital
+says: Did you mean sideways?
+@solution
+- backLeft.setPower(forward - sideways);
++             backLeft.setPower(forward - Sideways);
+## build | mistake | lost a semicolon
+says: needs a semicolon at the end
+@solution
+- frontRight.setPower(forward - sideways);
++             frontRight.setPower(forward - sideways)
+## build | mistake | lost a bracket
+says: has an opening ( that never closes
+@solution
+- backLeft.setPower(forward - sideways);
++             backLeft.setPower(forward - sideways;
+## build | mistake | one name typed two times, backRight is missing
+says: With the stick pushed forward, it turned 46 degrees.
+@solution
+- backRight.setPower(forward + sideways);
++             backLeft.setPower(forward + sideways);
