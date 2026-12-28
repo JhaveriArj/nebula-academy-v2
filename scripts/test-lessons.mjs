@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /* Goes through the lessons in real Chrome with real clicks and typing: once with right answers, and once
    making the mistakes in tests/answers, asking for hints, and looking at the answer.
-   Run `npm run build` first, then `npm run test:lessons`. Say which with words: `5 9`, `right`, `mistakes`, `phone`, `row`. */
+   Run `npm run build` first, then `npm run test:lessons`. Say which with words: `5 9`, `right`, `mistakes`, `phone`, `row`, `lab`.
+   SITE tests a site that is already running, such as the live one. */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import puppeteer from 'puppeteer-core';
@@ -16,7 +17,7 @@ const ROOT = 'content/learn/', dirs = readdirSync(ROOT).filter((d) => /^\d\d-/.t
 const lessons = dirs.map((dir) => { const lesson = JSON.parse(readFileSync(`${ROOT}${dir}/lesson.json`, 'utf8')); return { dir, n: Number(dir.slice(0, 2)), lesson, answers: readAnswers(dir, { change: lesson.change.code, build: lesson.build.code }) }; });
 await vite.close();
 
-const site = await serve('dist'), problems = [];
+const site = process.env.SITE ? { url: process.env.SITE, close() {} } : await serve('dist'), problems = [];
 const browser = await puppeteer.launch({ executablePath: chrome, headless: true, args: ['--mute-audio', '--use-angle=metal'] });
 const loose = (t) => t.split('\n').map((l) => l.trim()).filter(Boolean).join('\n');
 
@@ -184,6 +185,7 @@ if (wants('lab') && !only.length) job('Code Lab: three misses, the answer, my co
   await h.write(mine.replace('gamepad1.left_stick_y * driveSpeed', 'gamepad1.left_stick_y * -driveSpeed'));
   await click('Check my fix'); await says('Fixed.');
 });
+if (!jobs.length) { console.error('No lesson matches those words.'); process.exit(1); }
 await pool(jobs, Number(process.env.AT_ONCE ?? 4));
 await browser.close(); site.close();
 console.log(problems.length ? `\n${problems.length} of ${jobs.length} failed` : `\nAll ${jobs.length} passed`);
