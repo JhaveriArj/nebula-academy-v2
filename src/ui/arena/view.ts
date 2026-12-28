@@ -33,7 +33,7 @@ export interface Cast {
 export interface Party {
   group: THREE.Object3D;
   tick(m: { at: readonly { x: number; z: number; heading: number; speed: number }[]; bodies: readonly Bot[]; dt: number; time: number; calm: boolean }): void;
-  shot(person: 0 | 1, aspect: number, dt: number, jump: boolean): { eye: V3; look: V3; fov: number };
+  shot(person: 0 | 1, aspect: number, dt: number, jump: boolean): { eye: V3; look: V3; fov: number; fade?: number };
   /** How bright the lamps are, and the color they turn to. */
   light: { dim: number; color: THREE.Color; mix: number };
 }
@@ -98,7 +98,8 @@ const FOCUS: Partial<Record<CameraName, [soft: number, focus: number]>> = { gara
 /** Anything drawn with this fades where it stands between the camera and the robot, or in front of the HIVE being aimed at. */
 const seen = { uRobot: { value: new THREE.Vector3(0, 0, 3) }, uFade: { value: 1 }, uWide: { value: 1 }, uHive: { value: new THREE.Vector3(0, 0, 3) }, uClear: { value: 0 }, uNear: { value: 0.55 }, /** A second robot that nothing may hide. Its third number is 0 when there is none. */ uOther: { value: new THREE.Vector3() } };
 const hidden = seen.uWide;
-function seeThrough(material: THREE.Material, wide: number): void {
+/** `past` is how far in front of the robot something is, in meters, before it is quite gone. */
+function seeThrough(material: THREE.Material, wide: number, past = 0.3): void {
   material.transparent = true;
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, seen);
@@ -106,8 +107,8 @@ function seeThrough(material: THREE.Material, wide: number): void {
       .replace('#include <common>', '#include <common>\nuniform vec3 uRobot, uHive, uOther; uniform float uFade, uWide, uClear, uNear;')
       .replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
         { float deep = vViewPosition.z; vec2 off = -vViewPosition.xy / deep - uRobot.xy / uRobot.z;
-          float hide = (1.0 - smoothstep(${(wide * 0.55).toFixed(2)} * uWide, ${wide.toFixed(2)} * uWide, length(off))) * smoothstep(0.02, 0.3, uRobot.z - 0.22 - deep);
-          if (uOther.z > 0.0) { vec2 o = -vViewPosition.xy / deep - uOther.xy / uOther.z; hide = max(hide, (1.0 - smoothstep(${(wide * 0.55).toFixed(2)} * uWide, ${wide.toFixed(2)} * uWide, length(o))) * smoothstep(0.02, 0.3, uOther.z - 0.22 - deep)); }
+          float hide = (1.0 - smoothstep(${(wide * 0.55).toFixed(2)} * uWide, ${wide.toFixed(2)} * uWide, length(off))) * smoothstep(${(past - 0.28).toFixed(2)}, ${past.toFixed(2)}, uRobot.z - 0.22 - deep);
+          if (uOther.z > 0.0) { vec2 o = -vViewPosition.xy / deep - uOther.xy / uOther.z; hide = max(hide, (1.0 - smoothstep(${(wide * 0.55).toFixed(2)} * uWide, ${wide.toFixed(2)} * uWide, length(o))) * smoothstep(${(past - 0.28).toFixed(2)}, ${past.toFixed(2)}, uOther.z - 0.22 - deep)); }
           hide = max(hide, 1.0 - smoothstep(uNear, uNear * 1.8, deep)) * uFade;
           // The raised CELL itself keeps most of its paint, even where it stands in front of the robot.
           vec3 on = vec3(-vViewPosition.xy, deep) - uHive;
@@ -117,7 +118,7 @@ function seeThrough(material: THREE.Material, wide: number): void {
           diffuseColor.a *= 1.0 - 0.86 * hide;
           if (diffuseColor.a < 0.01) discard; }`);
   };
-  material.customProgramCacheKey = () => `see-${wide}`;
+  material.customProgramCacheKey = () => `see-${wide}-${past}`;
 }
 
 export async function createView(host: HTMLElement, arena: () => Cast, onGiveUp: () => void, light = false): Promise<View> {
@@ -228,7 +229,7 @@ export async function createView(host: HTMLElement, arena: () => Cast, onGiveUp:
   }
 
   /* ---- balls */
-  const balls = new Map<PieceKind, { mesh: THREE.InstancedMesh; base: THREE.Matrix4 }>();
+  const balls = new Map<PieceKind, { mesh: THREE.InstancedMesh; base: THREE.Matrix4; solid: THREE.Material | THREE.Material[]; clear?: THREE.Material }>();
   for (const [kind, tint] of [['pollen', null], ['nectarRed', '--piece-red'], ['nectarBlue', '--piece-blue']] as const) {
     const source = ballModel.scene.getObjectByName(kind === 'pollen' ? 'pollen' : 'nectar') as THREE.Mesh;
     const paint = (source.material as THREE.MeshStandardMaterial).clone();
@@ -238,7 +239,7 @@ export async function createView(host: HTMLElement, arena: () => Cast, onGiveUp:
     // Its own dark patch stands for its shadow, which costs far less.
     mesh.receiveShadow = true;
     mesh.frustumCulled = false;
-    balls.set(kind, { mesh, base: source.matrixWorld.clone().setPosition(0, 0, 0) });
+    balls.set(kind, { mesh, solid: mesh.material, base: source.matrixWorld.clone().setPosition(0, 0, 0) });
     world.add(mesh);
   }
   /** The soft dark patch under each ball, which is what makes it sit on the floor. */
@@ -364,6 +365,7 @@ export async function createView(host: HTMLElement, arena: () => Cast, onGiveUp:
     rig.other.set(0, 0, 0);
     if (rig.name === 'party' && party) {
       const shot = party.shot(rig.person, wide, dt, jump);
+      rig.fade = shot.fade ?? 1;
       rig.eye.set(shot.eye.x, shot.eye.y, shot.eye.z); rig.look.set(shot.look.x, shot.look.y, shot.look.z);
       rig.fov = shot.fov; lift = 0;
       rig.wide = 0.62 / Math.max(1, Math.hypot(shot.eye.x - x, shot.eye.y, shot.eye.z - z));
@@ -614,7 +616,16 @@ export async function createView(host: HTMLElement, arena: () => Cast, onGiveUp:
       painter.soften(split ? 0 : soft, focus);
       if (sized) { mirror(); painter.draw(); }
     },
-    party(p) { if (party) party.group.removeFromParent(); party = p; if (p) world.add(p.group); },
+    party(p) {
+      if (party) party.group.removeFromParent();
+      party = p;
+      if (p) world.add(p.group);
+      // In Showdown a full HIVE often swings in front of a robot, so the balls in it fade as the HIVE does. Balls on the floor do not.
+      for (const o of balls.values()) {
+        if (p && !o.clear) { o.clear = (o.mesh.material as THREE.Material).clone(); seeThrough(o.clear, 0.5, 0.75); }
+        o.mesh.material = p ? o.clear! : o.solid;
+      }
+    },
     sparks(at, count, speed, color, up) { burst(at, count, speed, color, up); },
     happened(e) {
       if (e.kind === 'tip') { const who = e.who ?? arena().robots[e.by ?? 0]?.who ?? 'red'; station.pulse(who); guests?.tip(who); kick = Math.max(kick, 0.5); }

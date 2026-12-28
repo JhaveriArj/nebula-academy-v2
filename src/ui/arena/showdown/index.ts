@@ -203,13 +203,13 @@ export function showdown(c: Ctx, net: PartyNet | null = null): void {
       case 'soon': soonAt = 4; break;
       case 'power': sound.play('power', 0); burst(e.x, 0.3, e.z, 30, 1.5, white); look.wave(e.x, e.z, white, 0.9); break;
       case 'took': { const o = bot(e.side); sound.play('took', pan(o.x)); shake(e.side, 0.6, 150); burst(o.x, 0.4, o.z, 36, 1.7, look.gold); break; }
-      case 'use': { const o = bot(e.side), them = other(e.side); sound.play(e.power === 'mega' ? 'gold' : e.power, pan(o.x)); shake(e.side, 0.5, 140); burst(o.x, 0.4, o.z, 30, 1.6, look.color[e.side]); look.wave(o.x, o.z, look.color[e.side], e.power === 'magnet' ? 2 : 1.1); if (e.power === 'freeze' && game.bots[them].frozen > 0) { shake(them, 0.7, 300); burst(game.bots[them].x, 0.3, game.bots[them].z, 40, 1.3, white); hud.call('FREEZE', 'var(--power-freeze)', 3); } break; }
+      case 'use': { const o = bot(e.side), them = other(e.side); sound.play(e.power === 'mega' ? 'gold' : e.power, pan(o.x)); shake(e.side, 0.5, 140); burst(o.x, 0.4, o.z, 30, 1.6, look.color[e.side]); look.wave(o.x, o.z, look.color[e.side], e.power === 'magnet' ? 2 : 1.1); if (e.power === 'freeze' && game.bots[them].frozen > 0) { shake(them, 0.7, 300); burst(game.bots[them].x, 0.3, game.bots[them].z, 40, 1.3, white); } break; }
       case 'overtime': sound.play('overtime'); sound.music('over'); hud.call('OVERTIME', color.gold, 6, 1500); look.flash(look.gold, 0.5); break;
       case 'gold': sound.play('gold'); burst(e.x, 0.8, e.z, 60, 2, look.gold); look.wave(e.x, e.z, look.gold, 1.8); break;
       case 'drop': sound.play('drop'); break;
       case 'round': {
         for (const s of SIDES) shake(s, 1, s === e.side ? 700 : 300);
-        sound.play('round'); sound.music('off'); if (e.gold) { look.flash(look.gold, 1); shots.hit(2.4); burst(game.hiveX(e.side), 1.4, 0, 160, 3.4, look.gold); if (!calm() && !net) slowFor = 0.75; }
+        sound.play('round'); sound.music('win'); if (e.gold) { look.flash(look.gold, 1); shots.hit(2.4); burst(game.hiveX(e.side), 1.4, 0, 160, 3.4, look.gold); if (!calm() && !net) slowFor = 0.75; }
         hud.call(e.comeback ? 'COMEBACK' : `${names()[e.side].toUpperCase()} ${names()[e.side] === 'You' ? 'WIN' : 'WINS'}`, color[e.side], 8, 1500);
         break;
       }

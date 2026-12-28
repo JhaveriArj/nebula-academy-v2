@@ -36,7 +36,7 @@ export class Shots {
   get now(): Scene { return this.scene; }
   hit(much: number): void { this.kick = Math.max(this.kick, much); }
 
-  shot(person: 0 | 1, aspect: number, dt: number, jump: boolean): { eye: V3; look: V3; fov: number } {
+  shot(person: 0 | 1, aspect: number, dt: number, jump: boolean): { eye: V3; look: V3; fov: number; fade?: number } {
     const { g } = this;
     if (!person) { this.time += dt; this.spin += dt; this.kick *= Math.exp(-dt * 6.5); }
     if (!g) return { eye: { x: 0, y: 3, z: 5 }, look: { x: 0, y: 0.5, z: 0 }, fov: FOV };
@@ -46,7 +46,7 @@ export class Shots {
     if (this.scene === 'replay') {
       // Low, and going slowly round the HIVE that tipped.
       const s = g.roundWinner ?? 'red', x = g.hiveX(s), a = (s === 'red' ? -1 : 1) * (0.95 - this.spin * 0.12 * sway);
-      return { eye: { x: x + Math.sin(a) * 3.1, y: 1.25, z: Math.cos(a) * 3.1 }, look: { x, y: 1, z: 0 }, fov: 42 };
+      return { eye: { x: x + Math.sin(a) * 3.1, y: 1.25, z: Math.cos(a) * 3.1 }, look: { x, y: 1, z: 0 }, fov: 42, fade: 0 }; // Here the HIVE is what to look at.
     }
     const mine: Side | null = this.mode === 'shared' ? null : this.mode === 'split' ? SIDES[person]! : this.mode, all: V3[] = [];
     const robot = (s: Side, room: number) => { const b = g.bots[s], x = b.x + b.vx * 0.12, z = b.z + b.vz * 0.12; for (const i of [-1, 1]) for (const k of [-1, 1]) all.push({ x: x + i * room, y: 0, z: z + k * room }, { x: x + i * 0.2, y: 0.8, z: z + k * 0.2 }); };

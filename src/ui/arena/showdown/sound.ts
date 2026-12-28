@@ -30,9 +30,11 @@ export function createPartySound(muted: boolean, loud: number, make?: () => Base
 
   function build(): void {
     c = make ? make() : new AudioContext({ latencyHint: 'interactive' });
-    const squash = c.createDynamicsCompressor(); squash.threshold.value = -12; squash.ratio.value = 5; squash.attack.value = 0.002; squash.release.value = 0.16; squash.connect(c.destination);
+    const squash = c.createDynamicsCompressor(); squash.threshold.value = -12; squash.ratio.value = 5; squash.attack.value = 0.002; squash.release.value = 0.16; 
+    // The squeeze makes everything louder, so this brings the loudest crash back under what a speaker can play.
+    squash.connect(gain(0.55, c.destination));
     out = gain(quiet ? 0 : volume, squash); fx = gain(1, out);
-    dull = c.createBiquadFilter(); dull.type = 'lowpass'; dull.frequency.value = 9000; dull.connect(out); tune = gain(0.34, dull);
+    dull = c.createBiquadFilter(); dull.type = 'lowpass'; dull.frequency.value = 9000; dull.connect(out); tune = gain(0.5, dull);
     noise = c.createBuffer(1, c.sampleRate, c.sampleRate);
     const d = noise.getChannelData(0); let seed = 7; for (let i = 0; i < d.length; i++) { seed = (seed * 16807) % 2147483647; d[i] = (seed / 2147483647) * 2 - 1; }
     const tail = c.createBuffer(2, Math.round(c.sampleRate * 1.3), c.sampleRate);
@@ -124,7 +126,7 @@ export function createPartySound(muted: boolean, loud: number, make?: () => Base
       const pan = c.createStereoPanner(); pan.pan.setValueAtTime(Math.max(-0.8, Math.min(0.8, side)), time()); pan.connect(fx); pan.connect(room);
       SOUNDS[name](pan, much);
       // The tune steps back for the biggest moments.
-      if (name === 'tip' || name === 'wall' || name === 'hit') { const t = time(), low = name === 'tip' ? 0.06 : 0.17; tune.gain.cancelScheduledValues(t); tune.gain.setTargetAtTime(low, t, 0.02); tune.gain.setTargetAtTime(0.34, t + (name === 'tip' ? 0.9 : 0.16), 0.2); }
+      if (name === 'tip' || name === 'wall' || name === 'hit') { const t = time(), low = name === 'tip' ? 0.06 : 0.17; tune.gain.cancelScheduledValues(t); tune.gain.setTargetAtTime(low, t, 0.02); tune.gain.setTargetAtTime(0.5, t + (name === 'tip' ? 0.9 : 0.16), 0.2); }
     },
     music(h) { if (h === heat) return; const from = heat; heat = h; if (from === 'off' || h === 'win' || h === 'over') step = 0; if (c) next = Math.max(next, time() + 0.03); },
     tick(slow = 1) {

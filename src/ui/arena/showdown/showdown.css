@@ -62,7 +62,7 @@
 .sd-film { bottom: 8%; left: 0; right: 0; text-align: center; font-size: clamp(1.1rem, 2cqw, 1.8rem); font-weight: 750; }
 .sd-tools { bottom: clamp(8px, 1.6cqh, 18px); left: 50%; translate: -50% 0; }
 .sd-tools .btn { background: color-mix(in srgb, var(--sky) 70%, transparent); }
-.sd:not([data-show='play'], [data-show='replay']) :is(.sd-top, .sd-low, .sd-tools), .sd:not([data-show='replay']) .sd-film, .sd:not([data-show='join']) .sd-join, .sd[data-show='replay'] :is(.sd-low, .sd-tools, .sd-chips) { display: none; }
+.sd:not([data-show='play'], [data-show='replay']) :is(.sd-top, .sd-low, .sd-tools), .sd:not([data-show='replay']) .sd-film, .sd:not([data-show='join']) .sd-join, .sd[data-show='replay'] :is(.sd-low, .sd-tools, .sd-chips, .sd-clock > *) { display: none; }
 
 /* Who is playing. */
 .sd-join { inset: 0; display: grid; grid-template: 1fr max-content / 1fr 1fr; }
