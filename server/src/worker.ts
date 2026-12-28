@@ -1,5 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { CLOSED, CODE_LETTERS, CODE_LONG, readCode } from '../../src/net/talk';
+import { Door, MINUTE } from './door';
 import { Room, type Wire } from './room';
 
 /* The one small server for "Online friend". It pairs two browsers and passes messages between them. It has no
@@ -8,10 +9,18 @@ import { Room, type Wire } from './room';
 
 interface Env {
   ROOMS: DurableObjectNamespace<OneRoom>;
-  /** New rooms, and tries at a code, for each internet address each minute. Then new rooms for everybody. */
+  DOORS: DurableObjectNamespace<OneDoor>;
+  /** Cloudflare's own loose limits. They cost nothing, and stop a flood before it reaches the exact ones below. */
   MAKE: RateLimit; TRY: RateLimit; ALL: RateLimit;
   /** The sites that may use it, with commas between. */
   SITES: string;
+}
+
+/** New rooms, and tries at a code, for each internet address each minute. Then new rooms for everybody. */
+const MOST = { make: 6, try: 12, all: 30 } as const;
+async function allowed(env: Env, what: keyof typeof MOST, who: string): Promise<boolean> {
+  const loose = { make: env.MAKE, try: env.TRY, all: env.ALL }[what];
+  return (await loose.limit({ key: who })).success && await env.DOORS.get(env.DOORS.idFromName(`${what} ${who}`)).knock(MOST[what]);
 }
 
 /** Says no in a way a web page can read: a page is never told why a connection was refused, only why it was closed. */
@@ -35,12 +44,12 @@ export default {
     if (request.method !== 'GET' || request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return new Response('Nebula Academy online play. Open it from the arena.', { status: 426 });
     if (!env.SITES.split(',').includes(request.headers.get('Origin') ?? '')) return new Response('Not from here', { status: 403 });
     if (version !== 'v1' || more !== undefined) return no('code');
-    // Used only as a name to count under, for a minute, in Cloudflare's own memory.
+    // Used only as a name to count under, for a minute, in memory. It is never written down.
     const who = request.headers.get('CF-Connecting-IP') ?? 'none';
     try {
       if (what === 'new' && !given) {
-        if (!(await env.MAKE.limit({ key: who })).success) return no('slow');
-        if (!(await env.ALL.limit({ key: 'all' })).success) return no('full');
+        if (!await allowed(env, 'make', who)) return no('slow');
+        if (!await allowed(env, 'all', 'all')) return no('full');
         for (let i = 0; i < 4; i++) {
           const code = newCode(), got = await ask(env, request, code, 'new');
           if (got.status === 101) return got;
@@ -48,7 +57,7 @@ export default {
         return no('full');
       }
       const code = readCode(given);
-      if ((what !== 'join' && what !== 'back') || !(await env.TRY.limit({ key: who })).success) return no(what === 'join' || what === 'back' ? 'slow' : 'code');
+      if ((what !== 'join' && what !== 'back') || !await allowed(env, 'try', who)) return no(what === 'join' || what === 'back' ? 'slow' : 'code');
       return code ? await ask(env, request, code, what) : no('code');
     } catch { return no('full'); }
   },
@@ -88,5 +97,15 @@ export class OneRoom extends DurableObject<Env> {
     server.addEventListener('close', (e) => gone(e.code === CLOSED.left));
     server.addEventListener('error', () => gone(false));
     return new Response(null, { status: 101, webSocket: client });
+  }
+}
+
+/** One counter for one address. It lives in memory for a minute after the last try, and then it is gone. */
+export class OneDoor extends DurableObject<Env> {
+  private readonly door = new Door();
+  knock(most: number): boolean {
+    // A waiting timer keeps this in memory. Without one, ten quiet seconds would forget the count.
+    setTimeout(() => undefined, MINUTE);
+    return this.door.knock(Date.now(), most);
   }
 }

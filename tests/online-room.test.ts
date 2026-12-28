@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { Door } from '../server/src/door';
 import { Room, type Wire } from '../server/src/room';
 import { STOCK } from '../src/sim/arena/builds';
 import { CLOSED, CODE_LETTERS, LIMITS, readCode, readTalk, readTold, TAG, type Say } from '../src/net/talk';
@@ -95,6 +96,14 @@ describe('what a room lets through', () => {
     expect(a.closed).toBe(0);
     for (let i = 0; i < LIMITS.burst; i++) w.room.heard(a, piece(TAG.shown));
     expect(a.closed).toBe(CLOSED.rude);
+  });
+});
+
+describe('too many tries', () => {
+  it('stops at exactly the limit, and opens again as the minute passes', () => {
+    const d = new Door(), tries = (now: number, n: number) => Array.from({ length: n }, () => d.knock(now, 12)).filter(Boolean).length;
+    expect(tries(0, 8)).toBe(8); expect(tries(30_000, 90)).toBe(4); expect(tries(59_999, 5)).toBe(0);
+    expect(tries(60_000, 90)).toBe(8); expect(tries(500_000, 90)).toBe(12);
   });
 });
 

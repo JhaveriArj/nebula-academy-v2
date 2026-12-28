@@ -155,7 +155,9 @@ async function limits() {
   const all = [], { page, browser } = await open(all, 'limits', { ms: 0, lost: 0 }, '#/drive/play'), url = process.env.VITE_ONLINE;
   try {
     const codes = await page.evaluate((url) => Promise.all(Array.from({ length: 14 }, () => new Promise((ok) => { const w = new WebSocket(`${url}/v1/join/ZZZZZZ`); w.onclose = (e) => ok(e.code); }))), url);
-    if (!codes.includes(4001) || !codes.includes(4002)) problems.push(`guessing codes was not slowed down: ${codes}`);
+    // Twelve a minute, and the friend in the match before may have used one or two of them.
+    const through = codes.filter((c) => c === 4001).length;
+    if (through > 12 || through < 10 || !codes.includes(4002)) problems.push(`guessing codes was not slowed down: ${codes}`);
     const elsewhere = await new Promise((ok) => { const w = new WebSocket(`${url}/v1/new`, { headers: { Origin: 'https://example.com' } }); w.onopen = () => ok('open'); w.onerror = () => ok('refused'); });
     if (elsewhere !== 'refused') problems.push('another site was let in');
     try { process.kill(-server.pid, 'SIGINT'); } catch { /* It has stopped. */ }
