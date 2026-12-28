@@ -210,6 +210,12 @@ export class BioBuzz {
     return r.x + r.half > z.x0 && r.x - r.half < z.x1 && r.y + r.half > z.y0 && r.y - r.half < z.y1;
   }
 
+  /** How far a robot still is from touching its LOADING ZONE. */
+  zoneGapCm(r: { x: number; y: number; half: number }): number {
+    const z = F.loadingZones[this.alliance];
+    return Math.hypot(Math.max(0, z.x0 - r.x - r.half, r.x - r.half - z.x1), Math.max(0, z.y0 - r.y - r.half, r.y - r.half - z.y1));
+  }
+
   frame(): GameFrame {
     const hive = (a: Alliance) => ({ angle: this.hives[a].angle, raised: this.hives[a].raised, count: this.inCell(a) });
     return {

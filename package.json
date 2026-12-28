@@ -19,7 +19,9 @@
     "art": "node scripts/art.mjs",
     "test:browser": "node scripts/test-browser.mjs",
     "test:privacy": "node scripts/test-privacy.mjs",
-    "test:online": "node scripts/test-online.mjs"
+    "test:online": "node scripts/test-online.mjs",
+    "test:steady": "node scripts/test-steady.mjs",
+    "test:lessons": "node scripts/test-lessons.mjs"
   },
   "dependencies": {
     "@codemirror/commands": "^6.7.1",

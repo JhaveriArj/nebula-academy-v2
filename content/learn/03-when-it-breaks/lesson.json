@@ -78,6 +78,9 @@
    {
     "label": "It drives straight",
     "when": {
+     "movedCm": {
+      "gt": 5
+     },
      "turnedDeg": {
       "lt": 8
      }
@@ -87,71 +90,44 @@
   ],
   "help": [
    {
-    "id": "semicolon",
+    "id": "gone",
     "when": {
-     "error": "expected"
-    },
-    "say": "Java stopped at line {errorLine}.",
-    "why": "It wanted a ; at the end of a line and did not find one.",
-    "attempt": "Look at the end of line {errorLine}. Compare it with the lines around it."
-   },
-   {
-    "id": "method-name",
-    "when": {
-     "error": "cant.resolve.method"
-    },
-    "say": "Java stopped at line {errorLine}. It does not know the word {errorName}.",
-    "why": "To Java, a small letter and a capital letter are different.",
-    "attempt": "Compare it, letter by letter, with the same word on another line."
-   },
-   {
-    "id": "part-name",
-    "when": {
-     "error": "cant.resolve"
-    },
-    "say": "Java stopped at line {errorLine}. It does not know the name {errorName}.",
-    "why": "Names must match exactly, capitals too.",
-    "attempt": "Look near the top, where the motor gets its name, and copy the spelling."
-   },
-   {
-    "id": "other",
-    "when": {
-     "error": {
-      "has": "."
+     "movedCm": {
+      "lt": 5
      }
     },
-    "say": "Java stopped at line {errorLine}.",
-    "why": "Something on that line, or at the end of the line above, confused it.",
-    "attempt": "Compare that line with one that works."
+    "say": "It runs now, but it did not drive.",
+    "why": "When a broken line is deleted, its job is gone too.",
+    "attempt": "Press Start again, then fix each line and keep it."
    },
    {
     "id": "deleted",
     "when": {
-     "error": "",
      "turnedDeg": {
-      "gt": 8
+      "gt": 7
      }
     },
     "say": "It runs now, but it turned {turnedDeg} degrees.",
-    "why": "A line is gone. The mistake left with it, and so did the job that line did.",
+    "why": "The two sides did not do the same thing. When a broken line is deleted, its job is gone too.",
     "attempt": "Press Start again, then fix the line and keep it."
    },
    {
     "id": "numbers",
     "when": {
-     "error": "",
      "inZone": false
     },
-    "say": "It runs now, but it drove {forwardCm} cm.",
-    "why": "The powers and the time were fine before.",
+    "say": "It runs now, but it drove {forwardCm} cm and missed the box.",
+    "why": "The powers and the time were right before.",
     "attempt": "Press Start again, then fix only the mistakes."
    }
   ],
   "hints": [
    "The number in the message matches a number to the left of the code.",
-   "Compare the end of that line with the line above it."
+   "Go to the end of the line Java names. Compare it with the line above it.",
+   "Put a ; at the end of that line. Every instruction in Java ends with one."
   ],
-  "done": "It drove into the box. You read the message, went to the line and fixed it."
+  "done": "It drove into the box. You read the message, went to the line and fixed it.",
+  "look": "setPower(0.5)"
  },
  "build": {
   "title": "Three mistakes",
@@ -168,6 +144,9 @@
    {
     "label": "It drives straight",
     "when": {
+     "movedCm": {
+      "gt": 5
+     },
      "turnedDeg": {
       "lt": 8
      }
@@ -184,70 +163,50 @@
   ],
   "help": [
    {
-    "id": "semicolon",
+    "id": "gone",
     "when": {
-     "error": "expected"
-    },
-    "say": "Java stopped at line {errorLine}.",
-    "why": "It wanted a ; at the end of a line and did not find one.",
-    "attempt": "Look at the end of line {errorLine}. Compare it with the lines around it."
-   },
-   {
-    "id": "method-name",
-    "when": {
-     "error": "cant.resolve.method"
-    },
-    "say": "Java stopped at line {errorLine}. It does not know the word {errorName}.",
-    "why": "To Java, a small letter and a capital letter are different.",
-    "attempt": "Compare it, letter by letter, with the same word on another line."
-   },
-   {
-    "id": "part-name",
-    "when": {
-     "error": "cant.resolve"
-    },
-    "say": "Java stopped at line {errorLine}. It does not know the name {errorName}.",
-    "why": "Names must match exactly, capitals too.",
-    "attempt": "Look near the top, where the motor gets its name, and copy the spelling."
-   },
-   {
-    "id": "other",
-    "when": {
-     "error": {
-      "has": "."
+     "movedCm": {
+      "lt": 5
      }
     },
-    "say": "Java stopped at line {errorLine}.",
-    "why": "Something on that line, or at the end of the line above, confused it.",
-    "attempt": "Compare that line with one that works."
+    "say": "It runs now, but it did not drive.",
+    "why": "When a broken line is deleted, its job is gone too.",
+    "attempt": "Press Start again, then fix each line and keep it."
    },
    {
     "id": "deleted",
     "when": {
-     "error": "",
      "turnedDeg": {
-      "gt": 8
+      "gt": 7
      }
     },
     "say": "It runs now, but it turned {turnedDeg} degrees.",
-    "why": "A line is gone. The mistake left with it, and so did the job that line did.",
+    "why": "The two sides did not do the same thing. When a broken line is deleted, its job is gone too.",
     "attempt": "Press Start again, then fix the line and keep it."
+   },
+   {
+    "id": "on",
+    "when": {
+     "motorsOff": false
+    },
+    "say": "The wheels still had power when the code ended.",
+    "why": "A motor keeps the last power it was given.",
+    "attempt": "End with both powers set to 0."
    },
    {
     "id": "numbers",
     "when": {
-     "error": "",
      "inZone": false
     },
-    "say": "It runs now, but it drove {forwardCm} cm.",
-    "why": "The powers and the time were fine before.",
+    "say": "It runs now, but it drove {forwardCm} cm and missed the box.",
+    "why": "The powers and the time were right before.",
     "attempt": "Press Start again, then fix only the mistakes."
    }
   ],
   "hints": [
    "Fix one mistake, then press Run. A new message means the last one is fixed.",
-   "One line needs a ; and two words have the wrong capital letter.",
-   "Java wants setPower with a capital P, and leftDrive with a capital D."
+   "One line needs a ; at its end. Two words have the wrong capital letter.",
+   "Java wants setPower with a capital P, and leftDrive with a capital D. The spelling has to match every letter."
   ],
   "done": "Three messages, three fixes, and it stopped in the box.",
   "small": {
@@ -259,7 +218,8 @@
   "worked": {
    "code": "worked.java",
    "says": "This program was fixed yesterday. The notes say what was wrong. Each mistake was one or two letters."
-  }
+  },
+  "look": null
  },
  "end": {
   "learned": "You just learned to find a mistake from its line number.",
@@ -280,6 +240,9 @@
      {
       "label": "It drives straight",
       "when": {
+       "movedCm": {
+        "gt": 5
+       },
        "turnedDeg": {
         "lt": 8
        }
@@ -289,56 +252,23 @@
     ],
     "help": [
      {
-      "id": "bracket",
-      "when": {
-       "error": "expected"
-      },
-      "say": "Java stopped at line {errorLine}.",
-      "why": "A ( was opened and never closed.",
-      "attempt": "Every ( needs a ) before the end of the line."
-     },
-     {
-      "id": "spelling",
-      "when": {
-       "error": {
-        "has": "cant.resolve"
-       }
-      },
-      "say": "Java stopped at line {errorLine}. It does not know the word {errorName}.",
-      "why": "The word is spelled in a way Java has never seen.",
-      "attempt": "You have seen the right word in every lesson so far. Fix the spelling."
-     },
-     {
-      "id": "other",
-      "when": {
-       "error": {
-        "has": "."
-       }
-      },
-      "say": "Java stopped at line {errorLine}.",
-      "why": "Something on that line, or at the end of the line above, confused it.",
-      "attempt": "Compare that line with one that works."
-     },
-     {
       "id": "deleted",
       "when": {
-       "error": "",
        "turnedDeg": {
-        "gt": 8
+        "gt": 7
        }
       },
       "say": "It runs now, but it turned {turnedDeg} degrees.",
-      "why": "A line is gone. The mistake left with it, and so did the job that line did.",
+      "why": "The two sides did not do the same thing. When a broken line is deleted, its job is gone too.",
       "attempt": "Press Start again, then fix the line and keep it."
      },
      {
       "id": "numbers",
       "when": {
-       "error": "",
        "inZone": false
       },
-      "say": "It runs now, but it drove {forwardCm} cm.",
-      "why": "The powers and the time were fine before.",
+      "say": "It runs now, but it drove {forwardCm} cm and missed the box.",
+      "why": "The powers and the time were right before.",
       "attempt": "Press Start again, then fix only the mistakes."
      }
     ],

@@ -407,7 +407,7 @@ class Parser {
       // parseTypeDecl re-reads annotations and modifiers and tolerates finding none,
       // which is exactly the state we are in having just consumed them.
       const nested = this.parseTypeDecl();
-      if (nested) owner.nested.push(nested);
+      if (nested) { nested.modifiers.unshift(...modifiers); nested.annotations.unshift(...annotations); owner.nested.push(nested); }
       return;
     }
 

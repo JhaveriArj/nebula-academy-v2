@@ -50,11 +50,13 @@ export function createStage(scene: Scene, first: SimFrame, views: readonly ViewN
   }
   function goFlat(): void {
     if (gone || !view.is3d) return;
-    view.destroy();
+    const broken = view;
     view = createField2d(host, scene);
+    try { broken.destroy(); } catch { /* It was already broken. */ }
     view.showZone(...zone);
     view.show(...last);
     angles.hidden = true;
+    host.setAttribute('aria-label', 'The practice field, seen from above');
   }
 
   if (can3d()) {
@@ -79,7 +81,8 @@ export function createStage(scene: Scene, first: SimFrame, views: readonly ViewN
 
   return {
     element,
-    show(frame, path) { last = [frame, path]; view.show(frame, path); },
+    // A picture that breaks must not take the lesson with it. The flat field shows the same run.
+    show(frame, path) { last = [frame, path]; try { view.show(frame, path); } catch { goFlat(); } },
     showZone(on, far = false) { if (on === zone[0] && far === zone[1]) return; zone = [on, far]; view.showZone(on, far); },
     nextView() { if (view.is3d) pick(views[(buttons.findIndex((b) => b.getAttribute('aria-pressed') === 'true') + 1) % views.length]!); },
     destroy() { gone = true; view.destroy(); },

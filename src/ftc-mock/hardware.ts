@@ -2,7 +2,7 @@ import type { NativeClass, DeviceBinding, MockContext, NativeField } from './typ
 import { nativeOf } from './types';
 import type { JObject } from '../runtime/java/values';
 import { cmTo } from './navigation';
-import { jbool, jdouble, jfloat, jint, jstring, JVOID, num } from '../runtime/java/values';
+import { jbool, jdouble, jfloat, jint, jstring, JVOID, num, type JValue } from '../runtime/java/values';
 import type { RunMode, ZeroPowerBehavior, GamepadState, ButtonName } from '../sim/simulation';
 
 /* com.qualcomm.robotcore.hardware */
@@ -425,11 +425,69 @@ const DEVICE_CLASSES: Record<string, 'motor' | 'servo' | 'crservo' | 'sensor' | 
   GoBildaPinpointDriver: 'pinpoint',
 };
 
-export const HARDWARE_MAP: NativeClass = {
+export /** Hands out a part by its name, or says which names there are. */
+function find(ctx: MockContext, wanted: string, name: string): JValue {
+  const kind = DEVICE_CLASSES[wanted.split('.').pop() ?? ''];
+
+  if (!kind) {
+    ctx.fail(
+      'IllegalArgumentException',
+      `Nebula's robot has no ${wanted || 'device'} to hand out. Check the name between the quotes.`,
+    );
+  }
+
+  // The configuration name has to match exactly, as on a real robot.
+  const exists =
+    kind === 'motor'
+      ? ctx.sim.motor(name) !== undefined
+      : kind === 'servo' || kind === 'crservo'
+        ? ctx.sim.servo(name) !== undefined
+        : kind === 'imu' || kind === 'pinpoint'
+          ? name === kind && (kind === 'imu' || ctx.sim.plant !== null)
+          : name === 'distanceSensor' || name === 'colorSensor';
+
+  if (!exists) {
+    const available =
+      kind === 'motor'
+        ? ctx.sim.knownMotors().join(', ')
+        : kind === 'servo' || kind === 'crservo'
+          ? [...ctx.sim.servos.keys()].join(', ')
+          : kind === 'imu' || kind === 'pinpoint'
+            ? (ctx.sim.plant ? 'imu, pinpoint' : 'imu')
+            : 'distanceSensor, colorSensor';
+    ctx.fail(
+      'IllegalArgumentException',
+      `Unable to find a hardware device with the name "${name}". This robot has: ${available}.`,
+    );
+  }
+
+  const className =
+    kind === 'imu' ? 'IMU' : wanted.split('.').pop()!;
+  return ctx.instance(className, { name });
+}
+
+/** hardwareMap.dcMotor.get("leftDrive"), as older team programs write it. */
+const MAPPINGS = { dcMotor: 'DcMotor', servo: 'Servo', crservo: 'CRServo' } as const;
+const DEVICE_MAPPING: NativeClass = {
+  fqn: 'com.qualcomm.robotcore.hardware.HardwareMap.DeviceMapping',
+  simple: 'HardwareMap.DeviceMapping',
+  kind: 'class',
+  doc: 'One kind of part, looked up by its name. Older programs use it: hardwareMap.dcMotor.get("leftDrive").',
+  methods: [{
+    name: 'get',
+    params: ['String'],
+    returns: 'Object',
+    stub: 'public <T> T get(String deviceName)',
+    call: (ctx, self, args) => find(ctx, (self?.native as { wanted: string }).wanted, args[0]?.k === 'string' ? args[0].v : ''),
+  }],
+};
+
+const HARDWARE_MAP: NativeClass = {
   fqn: 'com.qualcomm.robotcore.hardware.HardwareMap',
   simple: 'HardwareMap',
   kind: 'class',
   doc: 'Looks a device up by the name in the robot configuration.',
+  fields: Object.entries(MAPPINGS).map(([name, wanted]): NativeField => ({ name, type: 'HardwareMap.DeviceMapping', get: (ctx) => ctx.instance('HardwareMap.DeviceMapping', { wanted }) })),
   methods: [
     {
       name: 'get',
@@ -444,43 +502,7 @@ export const HARDWARE_MAP: NativeClass = {
         const wanted =
           classArg?.k === 'obj' ? ((classArg.ref.native as { target?: string } | undefined)?.target ?? '') : '';
         const name = nameArg?.k === 'string' ? nameArg.v : '';
-        const kind = DEVICE_CLASSES[wanted.split('.').pop() ?? ''];
-
-        if (!kind) {
-          ctx.fail(
-            'IllegalArgumentException',
-            `Nebula's robot has no ${wanted || 'device'} to hand out. Check the name between the quotes.`,
-          );
-        }
-
-        // The configuration name has to match exactly, as on a real robot.
-        const exists =
-          kind === 'motor'
-            ? ctx.sim.motor(name) !== undefined
-            : kind === 'servo' || kind === 'crservo'
-              ? ctx.sim.servo(name) !== undefined
-              : kind === 'imu' || kind === 'pinpoint'
-                ? name === kind && (kind === 'imu' || ctx.sim.plant !== null)
-                : name === 'distanceSensor' || name === 'colorSensor';
-
-        if (!exists) {
-          const available =
-            kind === 'motor'
-              ? ctx.sim.knownMotors().join(', ')
-              : kind === 'servo' || kind === 'crservo'
-                ? [...ctx.sim.servos.keys()].join(', ')
-                : kind === 'imu' || kind === 'pinpoint'
-                  ? (ctx.sim.plant ? 'imu, pinpoint' : 'imu')
-                  : 'distanceSensor, colorSensor';
-          ctx.fail(
-            'IllegalArgumentException',
-            `Unable to find a hardware device with the name "${name}". This robot has: ${available}.`,
-          );
-        }
-
-        const className =
-          kind === 'imu' ? 'IMU' : wanted.split('.').pop()!;
-        return ctx.instance(className, { name });
+        return find(ctx, wanted, name);
       },
     },
   ],
@@ -490,5 +512,5 @@ export const HARDWARE_CLASSES: NativeClass[] = [
   DIRECTION, RUN_MODE, ZERO_POWER, SERVO_DIRECTION,
   DC_MOTOR_SIMPLE, DC_MOTOR, DC_MOTOR_EX, SERVO, CR_SERVO,
   DISTANCE_SENSOR, COLOR_SENSOR, NORMALIZED_COLOR_SENSOR,
-  IMU, IMU_PARAMETERS, GAMEPAD, HARDWARE_MAP,
+  IMU, IMU_PARAMETERS, GAMEPAD, HARDWARE_MAP, DEVICE_MAPPING,
 ];

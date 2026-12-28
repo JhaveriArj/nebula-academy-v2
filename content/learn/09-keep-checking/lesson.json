@@ -97,17 +97,6 @@
   ],
   "help": [
    {
-    "id": "error",
-    "when": {
-     "error": {
-      "has": "."
-     }
-    },
-    "say": "Java stopped at line {errorLine}, so the robot never started.",
-    "why": "Something besides the number changed.",
-    "attempt": "Press Start again, then change only the number."
-   },
-   {
     "id": "same",
     "when": {
      "unchanged": true
@@ -117,13 +106,35 @@
     "attempt": "Change the 80 on the while line."
    },
    {
+    "id": "semicolon",
+    "when": {
+     "emptyLoop": {
+      "gt": 0
+     }
+    },
+    "say": "There is a ; right after while ( ) on line {emptyLoop}.",
+    "why": "That makes a loop with nothing in it. The robot waits there until the answer changes.",
+    "attempt": "Take out that ; and put a { there."
+   },
+   {
+    "id": "flipped",
+    "when": {
+     "loopSkipped": {
+      "gt": 0
+     }
+    },
+    "say": "The loop on line {loopSkipped} never ran.",
+    "why": "The answer to its question was no the first time.",
+    "attempt": "Keep going while the distance is more than 30. That is the > sign."
+   },
+   {
     "id": "hit",
     "when": {
      "hitWall": true
     },
     "say": "It drove into the wall.",
-    "why": "The loop let it get too close before it ended.",
-    "attempt": "Ask if the distance is more than 30."
+    "why": "Nothing stopped it in time.",
+    "attempt": "Keep driving only while the distance is more than 30."
    },
    {
     "id": "early",
@@ -132,9 +143,9 @@
       "gt": 41
      }
     },
-    "say": "It stopped {wallAheadCm} cm from the wall.",
-    "why": "The loop ended too soon.",
-    "attempt": "Use a smaller number. 30 is the target."
+    "say": "It stopped {wallAheadCm} cm from the wall. The target is 30.",
+    "why": "It stopped driving too soon.",
+    "attempt": "Use a smaller number in the question. 30 is the target."
    },
    {
     "id": "late",
@@ -143,16 +154,18 @@
       "lt": 18
      }
     },
-    "say": "It stopped {wallAheadCm} cm from the wall.",
-    "why": "That is closer than it should be.",
-    "attempt": "Use a bigger number. 30 is the target."
+    "say": "It stopped {wallAheadCm} cm from the wall. The target is 30.",
+    "why": "It kept driving for too long.",
+    "attempt": "Use a bigger number in the question. 30 is the target."
    }
   ],
   "hints": [
-   "The number is at the end of the while line.",
-   "It rolls on a little after the loop ends, so 30 will do."
+   "The loop stops driving when the answer turns to no.",
+   "The number is at the end of the while line. It is 80 now.",
+   "Put 30 there. The robot rolls on a little after the loop ends, and that is fine."
   ],
-  "done": "It stopped {wallAheadCm} cm from the wall, from both starts."
+  "done": "It stopped {wallAheadCm} cm from the wall, from both starts.",
+  "look": "while ("
  },
  "build": {
   "title": "Write the loop",
@@ -193,58 +206,84 @@
    {
     "id": "semicolon",
     "when": {
-     "code": {
-      "has": "while\\s*\\((?:[^()]|\\([^()]*\\))*\\)\\s*;"
+     "emptyLoop": {
+      "gt": 0
      }
     },
-    "say": "It sat still until the time ran out.",
-    "why": "There is a ; right after while ( ). That makes a loop with nothing in it.",
+    "say": "There is a ; right after while ( ) on line {emptyLoop}.",
+    "why": "That makes a loop with nothing in it. The robot waits there until the answer changes.",
     "attempt": "Take out that ; and put a { there."
-   },
-   {
-    "id": "error",
-    "when": {
-     "error": {
-      "has": "."
-     }
-    },
-    "say": "Java stopped at line {errorLine}, so the robot never started.",
-    "why": "A loop needs a { to open it and a } to close it.",
-    "attempt": "Check that every ( and { has a partner."
    },
    {
     "id": "clock",
     "when": {
-     "code": {
-      "lacks": "while|if"
-     }
+     "usesLoop": false,
+     "usesIf": false
     },
     "say": "With {trialName}, it stopped {wallAheadCm} cm from the wall.",
-    "why": "The code still watches the clock. No single time fits both starts.",
+    "why": "The code only watches the clock. One time cannot fit both runs.",
     "attempt": "Take out sleep and ask about the distance in a while loop."
    },
    {
     "id": "if",
     "when": {
-     "code": {
-      "has": "if\\s*\\(",
-      "lacks": "while"
-     }
+     "usesLoop": false,
+     "usesIf": true
     },
-    "say": "The wheels came on and went straight off.",
-    "why": "An if asks one time. The next lines turned the wheels off right away.",
+    "say": "With {trialName}, it stopped {wallAheadCm} cm from the wall.",
+    "why": "An if asks one time. After that, nothing is watching.",
     "attempt": "Write while where you wrote if."
    },
    {
     "id": "flipped",
     "when": {
-     "code": {
-      "has": "getDistance\\([^)]*\\)\\s*<"
+     "loopSkipped": {
+      "gt": 0
      }
     },
-    "say": "It did not stop where it should.",
-    "why": "The loop runs while the wall is close, and the wall starts far away.",
+    "say": "The loop on line {loopSkipped} never ran.",
+    "why": "The answer to its question was no the first time.",
     "attempt": "Keep going while the distance is more than 30. That is the > sign."
+   },
+   {
+    "id": "never-reads",
+    "when": {
+     "stuckName": {
+      "has": "."
+     }
+    },
+    "say": "{stuckName} never changed while the loop ran.",
+    "why": "Nothing inside the loop gave {stuckName} a new number.",
+    "attempt": "Inside the { }, set {stuckName} from distanceSensor again."
+   },
+   {
+    "id": "sleeping",
+    "when": {
+     "sleeps": true,
+     "usesLoop": true,
+     "waitMs": {
+      "gt": 300
+     }
+    },
+    "say": "With {trialName}, it did not do the job. There is still a long sleep in the code.",
+    "why": "While it sleeps, the robot does not check anything.",
+    "attempt": "Take out sleep, and put the two driving lines inside the loop."
+   },
+   {
+    "id": "no-right",
+    "when": {
+     "rightPower": 0
+    },
+    "say": "The right wheels never got any power, so it did not drive straight.",
+    "attempt": "Set both motors inside the loop."
+   },
+   {
+    "id": "no-left",
+    "when": {
+     "leftPower": 0
+    },
+    "say": "The left wheels never got any power, so it did not drive straight.",
+    "attempt": "Set both motors inside the loop."
    },
    {
     "id": "hit",
@@ -252,8 +291,8 @@
      "hitWall": true
     },
     "say": "It drove into the wall.",
-    "why": "The loop let it get too close before it ended.",
-    "attempt": "Ask if the distance is more than 30."
+    "why": "Nothing stopped it in time.",
+    "attempt": "Keep driving only while the distance is more than 30."
    },
    {
     "id": "early",
@@ -262,9 +301,9 @@
       "gt": 41
      }
     },
-    "say": "It stopped {wallAheadCm} cm from the wall.",
-    "why": "The loop ended too soon.",
-    "attempt": "Use a smaller number. 30 is the target."
+    "say": "It stopped {wallAheadCm} cm from the wall. The target is 30.",
+    "why": "It stopped driving too soon.",
+    "attempt": "Use a smaller number in the question. 30 is the target."
    },
    {
     "id": "late",
@@ -273,15 +312,15 @@
       "lt": 18
      }
     },
-    "say": "It stopped {wallAheadCm} cm from the wall.",
-    "why": "That is closer than it should be.",
-    "attempt": "Use a bigger number. 30 is the target."
+    "say": "It stopped {wallAheadCm} cm from the wall. The target is 30.",
+    "why": "It kept driving for too long.",
+    "attempt": "Use a bigger number in the question. 30 is the target."
    }
   ],
   "hints": [
-   "Keep driving while the distance is more than 30.",
-   "The two driving lines go inside the { }. The two stop lines go below it.",
-   "Start with: while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 30) {"
+   "The robot should look at the wall again and again while it drives.",
+   "Take out the sleep line. Put a while loop around the two driving lines, and leave the two stop lines below it.",
+   "Start with: while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 30) { It drives as long as the wall is more than 30 cm away."
   ],
   "done": "It stopped {wallAheadCm} cm from the wall, from both starts. The code keeps looking until the answer changes.",
   "small": {
@@ -291,17 +330,6 @@
    "done": "That is the whole loop. Read it once more, then write it in your own code.",
    "help": [
     {
-     "id": "error",
-     "when": {
-      "error": {
-       "has": "."
-      }
-     },
-     "say": "Java stopped at line {errorLine}, so the robot never started.",
-     "why": "A loop needs a { to open it and a } to close it.",
-     "attempt": "Check that every ( and { has a partner."
-    },
-    {
      "id": "same",
      "when": {
       "unchanged": true
@@ -309,55 +337,14 @@
      "say": "The loop ended right away.",
      "why": "The code is the same as before.",
      "attempt": "Change the 200 to 30."
-    },
-    {
-     "id": "flipped",
-     "when": {
-      "code": {
-       "has": "getDistance\\([^)]*\\)\\s*<"
-      }
-     },
-     "say": "It did not stop where it should.",
-     "why": "The loop runs while the wall is close, and the wall starts far away.",
-     "attempt": "Keep going while the distance is more than 30. That is the > sign."
-    },
-    {
-     "id": "hit",
-     "when": {
-      "hitWall": true
-     },
-     "say": "It drove into the wall.",
-     "why": "The loop let it get too close before it ended.",
-     "attempt": "Ask if the distance is more than 30."
-    },
-    {
-     "id": "early",
-     "when": {
-      "wallAheadCm": {
-       "gt": 41
-      }
-     },
-     "say": "It stopped {wallAheadCm} cm from the wall.",
-     "why": "The loop ended too soon.",
-     "attempt": "Use a smaller number. 30 is the target."
-    },
-    {
-     "id": "late",
-     "when": {
-      "wallAheadCm": {
-       "lt": 18
-      }
-     },
-     "say": "It stopped {wallAheadCm} cm from the wall.",
-     "why": "That is closer than it should be.",
-     "attempt": "Use a bigger number. 30 is the target."
     }
    ]
   },
   "worked": {
    "code": "worked.java",
    "says": "This robot backs away from a wall until it has 100 cm of room. It asks, moves, and asks again."
-  }
+  },
+  "look": "sleep("
  },
  "end": {
   "learned": "You just learned to repeat lines until a sensor says stop.",
@@ -379,7 +366,7 @@
       "label": "It ends where it started",
       "when": {
        "movedCm": {
-        "lt": 14
+        "lt": 25
        }
       },
       "missed": "It ended {movedCm} cm from its start."
@@ -397,17 +384,6 @@
     ],
     "help": [
      {
-      "id": "error",
-      "when": {
-       "error": {
-        "has": "."
-       }
-      },
-      "say": "Java stopped at line {errorLine}, so the robot never started.",
-      "why": "The new line is not finished.",
-      "attempt": "Write: side = side + 1;"
-     },
-     {
       "id": "same",
       "when": {
        "unchanged": true
@@ -417,14 +393,25 @@
       "attempt": "At the end of the loop, add 1 to side."
      },
      {
+      "id": "stuck",
+      "when": {
+       "stuckName": {
+        "has": "."
+       }
+      },
+      "say": "It went around until the time ran out.",
+      "why": "{stuckName} never got a new number, so the answer never changed.",
+      "attempt": "At the end of the loop, add 1 to side."
+     },
+     {
       "id": "count",
       "when": {
        "seconds": {
         "gt": 9.9
        }
       },
-      "say": "It went around until the time ran out.",
-      "why": "side did not change inside the loop, so it was always less than 4.",
+      "say": "It drove for {seconds} seconds. Four sides take about nine.",
+      "why": "It went around too many times.",
       "attempt": "Put side = side + 1; inside the { }, after the last sleep."
      },
      {
@@ -434,9 +421,20 @@
         "lt": 8.1
        }
       },
-      "say": "It stopped after {seconds} seconds.",
-      "why": "side reached 4 too soon.",
-      "attempt": "Add 1 each time around."
+      "say": "It stopped after {seconds} seconds. Four sides take about nine.",
+      "why": "The loop ended too soon.",
+      "attempt": "Start side at 0, and add 1 each time around."
+     },
+     {
+      "id": "off",
+      "when": {
+       "movedCm": {
+        "gt": 24
+       }
+      },
+      "say": "It ended {movedCm} cm from its start.",
+      "why": "The sides or the turns are not the same any more.",
+      "attempt": "Press Start again and add only one line."
      }
     ],
     "hints": [
@@ -463,17 +461,6 @@
      }
     ],
     "help": [
-     {
-      "id": "error",
-      "when": {
-       "error": {
-        "has": "."
-       }
-      },
-      "say": "Java stopped at line {errorLine}, so the robot never started.",
-      "why": "Something besides the number changed.",
-      "attempt": "Press Start again, then change only the number."
-     },
      {
       "id": "same",
       "when": {

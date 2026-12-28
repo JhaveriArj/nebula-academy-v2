@@ -1,0 +1,249 @@
+## change | right | the names uncrossed
+@solution
+## change | right | the two lines in the other order
+@start
+- DcMotor leftDrive = hardwareMap.get(DcMotor.class, "rightDrive");
+- DcMotor rightDrive = hardwareMap.get(DcMotor.class, "leftDrive");
++         DcMotor rightDrive = hardwareMap.get(DcMotor.class, "rightDrive");
++         DcMotor leftDrive = hardwareMap.get(DcMotor.class, "leftDrive");
+## change | right | the names of the code changed, not the words
+@start
+- DcMotor leftDrive = hardwareMap.get(DcMotor.class, "rightDrive");
+- DcMotor rightDrive = hardwareMap.get(DcMotor.class, "leftDrive");
++         DcMotor rightDrive = hardwareMap.get(DcMotor.class, "rightDrive");
++         DcMotor leftDrive = hardwareMap.get(DcMotor.class, "leftDrive");  // same on both ends
+## change | right | odd spacing
+@solution
+- DcMotor leftDrive = hardwareMap.get(DcMotor.class, "leftDrive");
++     DcMotor leftDrive=hardwareMap.get( DcMotor.class , "leftDrive" ) ;
+## change | right | made first, connected later
+@start
+- DcMotor leftDrive = hardwareMap.get(DcMotor.class, "rightDrive");
+- DcMotor rightDrive = hardwareMap.get(DcMotor.class, "leftDrive");
++         DcMotor leftDrive, rightDrive;
++         leftDrive = hardwareMap.get(DcMotor.class, "leftDrive");
++         rightDrive = hardwareMap.get(DcMotor.class, "rightDrive");
+## change | right | the names kept in Strings
+@start
+- DcMotor leftDrive = hardwareMap.get(DcMotor.class, "rightDrive");
+- DcMotor rightDrive = hardwareMap.get(DcMotor.class, "leftDrive");
++         String left = "leftDrive";
++         String right = "rightDrive";
++         DcMotor leftDrive = hardwareMap.get(DcMotor.class, left);
++         DcMotor rightDrive = hardwareMap.get(DcMotor.class, right);
+## change | right | dcMotor.get, as in older programs
+@start
+- DcMotor leftDrive = hardwareMap.get(DcMotor.class, "rightDrive");
+- DcMotor rightDrive = hardwareMap.get(DcMotor.class, "leftDrive");
++         DcMotor leftDrive = hardwareMap.dcMotor.get("leftDrive");
++         DcMotor rightDrive = hardwareMap.dcMotor.get("rightDrive");
+## change | right | motors off at the end too
+@solution
+- sleep(1250);
++         sleep(1250);
++         leftDrive.setPower(0);
++         rightDrive.setPower(0);
+## change | right | the powers swapped in place of the names
+@start
+- leftDrive.setPower(-0.3);
++         leftDrive.setPower(0.3);
+- rightDrive.setPower(0.3);
++         rightDrive.setPower(-0.3);
+## change | mistake | nothing changed
+says: On each line, the two names should be the same.
+@start
+## change | mistake | only the first name changed
+says: Both names point at the same motor.
+@start
+- DcMotor leftDrive = hardwareMap.get(DcMotor.class, "rightDrive");
++         DcMotor leftDrive = hardwareMap.get(DcMotor.class, "leftDrive");
+## change | mistake | only the second name changed
+says: Both names point at the same motor.
+@start
+- DcMotor rightDrive = hardwareMap.get(DcMotor.class, "leftDrive");
++         DcMotor rightDrive = hardwareMap.get(DcMotor.class, "rightDrive");
+## change | mistake | a small d in the quotes
+says: Device names have to match
+@solution
+- DcMotor leftDrive = hardwareMap.get(DcMotor.class, "leftDrive");
++         DcMotor leftDrive = hardwareMap.get(DcMotor.class, "leftdrive");
+## change | mistake | no quotation marks
+says: The robot's name for a part goes in quotation marks: "leftDrive"
+@solution
+- DcMotor leftDrive = hardwareMap.get(DcMotor.class, "leftDrive");
++         DcMotor leftDrive = hardwareMap.get(DcMotor.class, leftDrive);
+## change | mistake | the closing quotation mark is gone
+says: missing its closing quote mark
+@solution
+- DcMotor rightDrive = hardwareMap.get(DcMotor.class, "rightDrive");
++         DcMotor rightDrive = hardwareMap.get(DcMotor.class, "rightDrive);
+## change | mistake | both ends of both lines swapped
+says: and not to the left
+@start
+- DcMotor leftDrive = hardwareMap.get(DcMotor.class, "rightDrive");
+- DcMotor rightDrive = hardwareMap.get(DcMotor.class, "leftDrive");
++         DcMotor rightDrive = hardwareMap.get(DcMotor.class, "leftDrive");
++         DcMotor leftDrive = hardwareMap.get(DcMotor.class, "rightDrive");
+## change | mistake | the names and the powers both swapped
+says: It ended 91 degrees from where it started, and not to the left.
+@solution
+- leftDrive.setPower(-0.3);
++         leftDrive.setPower(0.3);
+- rightDrive.setPower(0.3);
++         rightDrive.setPower(-0.3);
+## change | mistake | only the left power changed
+says: It ended 0 degrees from where it started, and not to the left.
+@start
+- leftDrive.setPower(-0.3);
++         leftDrive.setPower(0.3);
+## change | mistake | the same name made twice
+says: Each one needs its own name.
+@start
+- DcMotor rightDrive = hardwareMap.get(DcMotor.class, "leftDrive");
++         DcMotor leftDrive = hardwareMap.get(DcMotor.class, "leftDrive");
+## change | mistake | a space inside the quotes
+says: Device names have to match
+@solution
+- DcMotor leftDrive = hardwareMap.get(DcMotor.class, "leftDrive");
++         DcMotor leftDrive = hardwareMap.get(DcMotor.class, "left Drive");
+## build | right | connected, then powered
+@solution
+## build | right | another name in the code
+@start
+- // TODO 1: connect rightDrive
++         DcMotor right = hardwareMap.get(DcMotor.class, "rightDrive");
+- // TODO 2: give rightDrive the same power
++         right.setPower(0.5);
+## build | right | a name for the power
+@start
+- // TODO 1: connect rightDrive
++         DcMotor rightDrive = hardwareMap.get(DcMotor.class, "rightDrive");
++         double power = 0.5;
+- leftDrive.setPower(0.5);
++         leftDrive.setPower(power);
+- // TODO 2: give rightDrive the same power
++         rightDrive.setPower(power);
+## build | right | the same power as the left, asked for
+@start
+- // TODO 1: connect rightDrive
++         DcMotor rightDrive = hardwareMap.get(DcMotor.class, "rightDrive");
+- // TODO 2: give rightDrive the same power
++         rightDrive.setPower(leftDrive.getPower());
+## build | right | the right motor first, and off at the end
+@start
+- // TODO 1: connect rightDrive
++         DcMotor rightDrive;
++         rightDrive = hardwareMap.get(DcMotor.class, "rightDrive");
+- leftDrive.setPower(0.5);
++         rightDrive.setPower(0.5);
++         leftDrive.setPower(0.5);
+- // TODO 2: give rightDrive the same power
+- sleep(2000);
++         sleep(2000);
++         leftDrive.setPower(0);
++         rightDrive.setPower(0);
+## build | right | a DcMotorEx with its long name
+@start
+- // TODO 1: connect rightDrive
++         com.qualcomm.robotcore.hardware.DcMotorEx rightDrive = hardwareMap.get(com.qualcomm.robotcore.hardware.DcMotorEx.class, "rightDrive");
+- // TODO 2: give rightDrive the same power
++         rightDrive.setPower(.5);
+## build | right | dcMotor.get, as in older programs
+@start
+- // TODO 1: connect rightDrive
++         DcMotor rightDrive = hardwareMap.dcMotor.get("rightDrive"); // the name in the Driver Station
+- // TODO 2: give rightDrive the same power
++         rightDrive.setPower(0.50);
+## build | right | a helper method for both sides
+@start
+- // TODO 1: connect rightDrive
++         DcMotor rightDrive = hardwareMap.get(DcMotor.class, "rightDrive");
+- leftDrive.setPower(0.5);
+- // TODO 2: give rightDrive the same power
+- sleep(2000);
+- }
++         drive(leftDrive, rightDrive, 0.5);
++         sleep(2000);
++     }
++ 
++     void drive(DcMotor left, DcMotor right, double power) {
++         left.setPower(power);
++         right.setPower(power);
++     }
+## build | right | both a little faster
+@start
+- // TODO 1: connect rightDrive
++         DcMotor rightDrive = hardwareMap.get(DcMotor.class, "rightDrive");
+- leftDrive.setPower(0.5);
++         leftDrive.setPower(0.6);
+- // TODO 2: give rightDrive the same power
++         rightDrive.setPower(0.6);
+## build | mistake | nothing changed
+says: The code never connects to the right motor.
+@start
+## build | mistake | connected and no power
+says: Connecting a motor does not start it.
+@solution
+- rightDrive.setPower(0.5);
+## build | mistake | powered and never connected
+says: does not know anything called rightDrive
+@solution
+- DcMotor rightDrive = hardwareMap.get(DcMotor.class, "rightDrive");
+## build | mistake | the copied line keeps the old word in quotes
+says: Both names are connected to the left motor.
+@solution
+- DcMotor rightDrive = hardwareMap.get(DcMotor.class, "rightDrive");
++         DcMotor rightDrive = hardwareMap.get(DcMotor.class, "leftDrive");
+## build | mistake | the copied line keeps the old name in the code
+says: Each one needs its own name.
+@solution
+- DcMotor rightDrive = hardwareMap.get(DcMotor.class, "rightDrive");
++         DcMotor leftDrive = hardwareMap.get(DcMotor.class, "rightDrive");
+## build | mistake | a small letter in the quotes
+says: Device names have to match
+@solution
+- DcMotor rightDrive = hardwareMap.get(DcMotor.class, "rightDrive");
++         DcMotor rightDrive = hardwareMap.get(DcMotor.class, "rightdrive");
+## build | mistake | less power on the right
+says: The side that does more drives around the other.
+@solution
+- rightDrive.setPower(0.5);
++         rightDrive.setPower(0.3);
+## build | mistake | a minus on the right
+says: Give rightDrive a power of 0.5.
+@solution
+- rightDrive.setPower(0.5);
++         rightDrive.setPower(-0.5);
+## build | mistake | the power line copied and not changed
+says: The right wheels never got any power.
+@solution
+- rightDrive.setPower(0.5);
++         leftDrive.setPower(0.5);
+## build | mistake | the right power comes after the wait
+says: Under the leftDrive power line
+@solution
+- rightDrive.setPower(0.5);
+- sleep(2000);
++         sleep(2000);
++         rightDrive.setPower(0.5);
+## build | mistake | the wait was cut
+says: It needs to go more than 60.
+@solution
+- sleep(2000);
++         sleep(200);
+## build | mistake | Motor in place of DcMotor
+says: does not know a kind of thing called Motor
+@solution
+- DcMotor rightDrive = hardwareMap.get(DcMotor.class, "rightDrive");
++         Motor rightDrive = hardwareMap.get(Motor.class, "rightDrive");
+## build | mistake | the comma is missing
+says: Things inside the ( ) have a comma between them.
+@solution
+- DcMotor rightDrive = hardwareMap.get(DcMotor.class, "rightDrive");
++         DcMotor rightDrive = hardwareMap.get(DcMotor.class "rightDrive");
+## build | mistake | power before the motor is connected
+says: rightDrive is made on line 13, which is too late.
+@start
+- // TODO 1: connect rightDrive
++         rightDrive.setPower(0.5);
++         DcMotor rightDrive = hardwareMap.get(DcMotor.class, "rightDrive");

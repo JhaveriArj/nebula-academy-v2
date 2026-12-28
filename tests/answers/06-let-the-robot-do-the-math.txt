@@ -1,0 +1,338 @@
+## change | right | the distance to the box
+@start
+- int distance = 50;
++         int distance = 140;
+
+## change | right | a little more than that
+@start
+- int distance = 50;
++         int distance = 150;
+
+## change | right | a sum for the distance
+@start
+- int distance = 50;
++         int distance = 50 + 90;
+
+## change | right | twice seventy with a note
+@start
+- int distance = 50;
++         int distance = 2 * 70; // cm to the box
+
+## change | right | a double for the distance
+@start
+- int distance = 50;
++         double distance = 140.0;
+- int time = distance * 1000 / speed;
++         int time = (int) (distance * 1000 / speed);
+
+## change | right | odd spacing
+@start
+- int distance = 50;
++ int   distance=145   ;
+
+## change | right | set again on its own line
+@start
+- int distance = 50;
++         int distance = 50;
++         distance = 140;
+
+## change | right | longs everywhere
+@start
+- int distance = 50;
++         long distance = 140;
+- int speed = 50;
++         long speed = 50;
+- int time = distance * 1000 / speed;
++         long time = distance * 1000 / speed;
+
+## change | right | the box minus a bit
+@start
+- int distance = 50;
++         int box = 145;
++         int distance = box - 5;
+
+## change | mistake | changed nothing
+says: Change the 50 after distance
+@start
+
+## change | mistake | changed speed instead
+says: Put speed back to 50, and change distance
+@start
+- int speed = 50;
++         int speed = 140;
+
+## change | mistake | a smaller speed that happens to be close
+says: Put speed back to 50, and change distance
+@start
+- int speed = 50;
++         int speed = 25;
+
+## change | mistake | both numbers
+says: Put speed back to 50, and change distance
+@start
+- int distance = 50;
++         int distance = 140;
+- int speed = 50;
++         int speed = 140;
+
+## change | mistake | one hundred
+says: Make distance a lot bigger
+@start
+- int distance = 50;
++         int distance = 100;
+
+## change | mistake | an extra zero
+says: You told it to wait for 28 seconds
+@start
+- int distance = 50;
++         int distance = 1400;
+
+## change | mistake | two hundred
+says: Make distance a lot smaller
+@start
+- int distance = 50;
++         int distance = 200;
+
+## change | mistake | the unit typed too
+says: Take out cm.
+@start
+- int distance = 50;
++         int distance = 140cm;
+
+## change | mistake | a minus
+says: It stood still.
+@start
+- int distance = 50;
++         int distance = -140;
+
+## change | mistake | a decimal in an int
+says: expects a whole number (int)
+@start
+- int distance = 50;
++         int distance = 140.5;
+
+## change | mistake | two equals signs
+says: One = gives a name its number: int distance =
+@start
+- int distance = 50;
++         int distance == 140;
+
+## change | mistake | lost the semicolon
+says: needs a semicolon at the end
+@start
+- int distance = 50;
++         int distance = 140
+
+## change | mistake | changed the 1000
+says: It drove 10 cm.
+@start
+- int time = distance * 1000 / speed;
++         int time = distance * 140 / speed;
+
+## build | right | the plain sum
+@start
+- int time = 1000;
++         int time = distance * 1000 / speed;
+
+## build | right | thousand first
+@start
+- int time = 1000;
++         int time = 1000 * distance / speed;
+
+## build | right | brackets and a cast
+@start
+- int time = 1000;
++         int time = (int) ((double) distance / speed * 1000);
+
+## build | right | a decimal thousand
+@start
+- int time = 1000;
++         double time = distance / 50.0 * 1000;
+- sleep(time);
++         sleep((long) time);
+
+## build | right | seconds first
+@start
+- int time = 1000;
++         double seconds = 1.0 * distance / speed;
++         int time = (int) (seconds * 1000);
+
+## build | right | the sum right inside sleep
+@start
+- int time = 1000;
+- sleep(time);
++         sleep(distance * 1000 / speed);
+
+## build | right | milliseconds for each centimeter
+@start
+- int time = 1000;
++         int msPerCm = 1000 / speed;
++         int time = distance * msPerCm;
+
+## build | right | a method that works it out
+
+        int distance = 140;
+        int speed = 50;
+        int time = timeFor(distance, speed);
+
+        leftDrive.setPower(0.5);
+        rightDrive.setPower(0.5);
+        sleep(time);
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+
+    int timeFor(int cm, int cmPerSecond) {
+        return cm * 1000 / cmPerSecond;
+    }
+}
+
+## build | right | in two steps with the same name
+@start
+- int time = 1000;
++         int time = distance * 1000;
++         time = time / speed;
+
+## build | right | short ways to write it
+@start
+- int time = 1000;
++         int time = distance;
++         time *= 1000;
++         time /= speed;
+
+## build | right | shows the sum to the driver
+@start
+- int time = 1000;
++         long time = distance * 1000L / speed;
++         telemetry.addData("Time", time);
++         telemetry.update();
+
+## build | own way | typed 2800
+says: You typed the time yourself
+@start
+- int time = 1000;
++         int time = 2800;
+
+## build | own way | the sum is there and sleep has a number
+says: You typed the time yourself
+@start
+- int time = 1000;
++         int time = distance * 1000 / speed;
+- sleep(time);
++         sleep(2800);
+
+## build | mistake | changed nothing
+says: The time is still 1000, whatever the distance says
+@start
+
+## build | mistake | forgot to divide
+says: Check that the sum divides by speed at the end
+@start
+- int time = 1000;
++         int time = distance * 1000;
+
+## build | mistake | forgot the thousand
+says: Put * 1000 in the sum
+@start
+- int time = 1000;
++         int time = distance / speed;
+
+## build | mistake | the sum upside down
+says: The sum is upside down
+@start
+- int time = 1000;
++         int time = speed * 1000 / distance;
+
+## build | mistake | divides before it multiplies
+says: It drove 103 cm.
+@start
+- int time = 1000;
++         int time = distance / speed * 1000;
+
+## build | mistake | upside down and divided first
+says: It did not move.
+@start
+- int time = 1000;
++         int time = speed / distance * 1000;
+
+## build | mistake | times the speed
+says: Check that the sum divides by speed at the end
+@start
+- int time = 1000;
++         int time = distance * 1000 * speed;
+
+## build | mistake | times the speed without a thousand
+says: It drove 320 cm.
+@start
+- int time = 1000;
++         int time = distance * speed;
+
+## build | mistake | a plus
+says: It drove 11 cm.
+@start
+- int time = 1000;
++         int time = distance + 1000 / speed;
+
+## build | mistake | a hundred for a thousand
+says: It drove 17 cm.
+@start
+- int time = 1000;
++         int time = distance * 100 / speed;
+
+## build | mistake | an x for times
+says: Times is written *.
+@start
+- int time = 1000;
++         int time = distance x 1000 / speed;
+
+## build | mistake | the sum in quotes
+says: Words in quotation marks are text.
+@start
+- int time = 1000;
++         int time = "distance * 1000 / speed";
+
+## build | mistake | a new name that nothing uses
+says: It drove 53 cm.
+@start
+- int time = 1000;
++         int time = 1000;
++         int driveTime = distance * 1000 / speed;
+
+## build | mistake | the sum after the sleep
+says: It drove 53 cm.
+@start
+- sleep(time);
++         sleep(time);
++         time = distance * 1000 / speed;
+
+## build | mistake | a decimal answer in an int
+says: do not fit in an int
+@start
+- int time = 1000;
++         int time = distance / 50.0 * 1000;
+
+## build | mistake | a capital in distance
+says: Did you mean distance?
+@start
+- int time = 1000;
++         int time = Distance * 1000 / speed;
+
+## build | mistake | the sum in the note
+says: The time is still 1000
+@start
+- // TODO: work out the time from distance and speed
++         // distance * 1000 / speed
+
+## build | mistake | backslash for divided by
+says: Divided by is written /, the slash that leans to the right.
+@start
+- int time = 1000;
++         int time = distance * 1000 \ speed;
+
+## build | right | asked for: another name for the distance
+@solution
+- int distance = 140;
++         int howFar = 140;
+- int time = distance * 1000 / speed;
++         int time = howFar * 1000 / speed;

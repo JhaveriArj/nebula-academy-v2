@@ -72,9 +72,38 @@
   "title": "Make forward mean forward",
   "ask": "Add one minus sign, so pushing the stick forward drives the robot forward. Then press Drive it and try it.",
   "code": "show.java",
+  "trials": [
+   {
+    "name": "the stick pushed forward",
+    "pad": [
+     {
+      "from": 0.5,
+      "to": 1.7,
+      "hold": {
+       "left_stick_y": -1,
+       "right_stick_y": -1
+      }
+     }
+    ]
+   },
+   {
+    "name": "the stick pulled back",
+    "pad": [
+     {
+      "from": 0.5,
+      "to": 1.7,
+      "hold": {
+       "left_stick_y": 1,
+       "right_stick_y": 1
+      }
+     }
+    ]
+   }
+  ],
   "goals": [
    {
     "label": "It drives forward",
+    "trial": "the stick pushed forward",
     "when": {
      "forwardCm": {
       "gt": 40
@@ -84,20 +113,26 @@
      }
     },
     "missed": "It went {forwardCm} cm."
+   },
+   {
+    "label": "It backs up when the stick is pulled back",
+    "trial": "the stick pulled back",
+    "when": {
+     "forwardCm": {
+      "lt": -40
+     }
+    },
+    "missed": "It went {forwardCm} cm."
+   },
+   {
+    "label": "It stops when the driver lets go",
+    "when": {
+     "motorsOff": true
+    },
+    "missed": "The wheels still had power after the driver let go."
    }
   ],
   "help": [
-   {
-    "id": "error",
-    "when": {
-     "error": {
-      "has": "."
-     }
-    },
-    "say": "Java stopped at line {errorLine}, so the robot never started.",
-    "why": "Something besides the minus changed.",
-    "attempt": "Press Start again, then add only a minus."
-   },
    {
     "id": "same",
     "when": {
@@ -115,26 +150,58 @@
      }
     },
     "say": "It turned {turnedDeg} degrees.",
-    "why": "Only one side got the minus.",
-    "attempt": "Put one minus on the line that reads the stick. Both sides use that number."
+    "why": "The two sides did not get the same power.",
+    "attempt": "Take the minus off the motor line. Then put one on the line that reads the stick."
    },
    {
     "id": "back",
+    "trial": "the stick pushed forward",
+    "when": {
+     "leftPower": {
+      "lt": 0
+     }
+    },
+    "say": "It did not drive forward. The wheels got a power below zero.",
+    "why": "A stick pushed forward gives a number below zero.",
+    "attempt": "Use only one minus: double power = -gamepad1.left_stick_y; and no minus on the motor lines."
+   },
+   {
+    "id": "runs-on",
+    "when": {
+     "motorsOff": false
+    },
+    "say": "The wheels still had power after the driver let go.",
+    "why": "The power does not come from the stick.",
+    "attempt": "The line should be: double power = -gamepad1.left_stick_y;"
+   },
+   {
+    "id": "slow",
+    "trial": "the stick pushed forward",
     "when": {
      "forwardCm": {
       "lt": 41
      }
     },
     "say": "It went {forwardCm} cm.",
-    "why": "The number still has the wrong sign.",
+    "why": "It should go more than 40 when the stick is pushed all the way.",
+    "attempt": "The line should be: double power = -gamepad1.left_stick_y;"
+   },
+   {
+    "id": "no-back",
+    "trial": "the stick pulled back",
+    "when": {},
+    "say": "It went {forwardCm} cm with the stick pulled back. It should back up.",
+    "why": "The stick gives a number above zero there, and the robot needs one below zero.",
     "attempt": "The line should be: double power = -gamepad1.left_stick_y;"
    }
   ],
   "hints": [
-   "A minus turns -1 into 1.",
-   "It goes right after the = sign."
+   "A stick pushed forward gives -1. The wheels take 1 as forward.",
+   "Look at the line that reads the stick. It starts with double power.",
+   "Put a minus right after the = sign: double power = -gamepad1.left_stick_y; A minus turns -1 into 1."
   ],
-  "done": "Stick forward, robot forward. Now try it with your own hands."
+  "done": "Stick forward, robot forward. Now try it with your own hands.",
+  "look": "double power"
  },
  "build": {
   "title": "One stick for each side",
@@ -198,17 +265,6 @@
   ],
   "help": [
    {
-    "id": "error",
-    "when": {
-     "error": {
-      "has": "."
-     }
-    },
-    "say": "Java stopped at line {errorLine}, so the robot never started.",
-    "why": "A bracket or a name on that line is not right.",
-    "attempt": "Compare it with a line that works."
-   },
-   {
     "id": "same",
     "when": {
      "unchanged": true
@@ -218,27 +274,10 @@
     "attempt": "Under the left line, write one for rightDrive and the right stick."
    },
    {
-    "id": "outside",
-    "when": {
-     "forwardCm": {
-      "lt": 3
-     },
-     "turnedDeg": {
-      "lt": 5
-     },
-     "code": {
-      "has": "while[^}]*\\}[\\s\\S]*rightDrive\\.setPower\\(-?gamepad1"
-     }
-    },
-    "say": "The right wheels did not listen.",
-    "why": "The new line is below the loop, so it runs after the match.",
-    "attempt": "Move it inside the { } of the loop."
-   },
-   {
     "id": "no-minus",
     "when": {
-     "code": {
-      "has": "rightDrive\\.setPower\\(\\s*gamepad1"
+     "rightPower": {
+      "lt": 0
      }
     },
     "say": "The right wheels went backward.",
@@ -246,41 +285,51 @@
     "attempt": "Put a minus in front of gamepad1.right_stick_y."
    },
    {
-    "id": "wrong-stick",
-    "when": {
-     "code": {
-      "has": "rightDrive\\.setPower\\(\\s*-?gamepad1\\.left_stick"
-     }
-    },
-    "say": "With {trialName}, the right wheels did not listen to the right stick.",
-    "why": "That line reads the left stick.",
-    "attempt": "Use right_stick_y for the right wheels."
-   },
-   {
     "id": "sideways",
     "when": {
-     "code": {
+     "reads": {
       "has": "right_stick_x"
      }
     },
-    "say": "The right wheels did not listen to the push.",
+    "say": "With {trialName}, the right wheels did not follow the push.",
     "why": "right_stick_x is for side to side.",
     "attempt": "Forward and back is right_stick_y."
    },
    {
-    "id": "other",
+    "id": "outside",
     "when": {
-     "error": ""
+     "reads": {
+      "has": "right_stick_y"
+     },
+     "rightPower": 0
     },
-    "say": "It turned {turnedDeg} degrees with {trialName}.",
-    "why": "One side is not following its stick.",
-    "attempt": "Each side needs one line: left wheels with the left stick, right wheels with the right stick."
+    "say": "The right wheels did not move.",
+    "why": "A line reads the right stick, but it did not give rightDrive any power while the driver was driving.",
+    "attempt": "Inside the { } of the loop, the line with right_stick_y should start with rightDrive."
+   },
+   {
+    "id": "wrong-stick",
+    "when": {
+     "reads": {
+      "lacks": "right_stick_y"
+     }
+    },
+    "say": "With {trialName}, the right wheels did not listen to the right stick.",
+    "why": "No line reads right_stick_y.",
+    "attempt": "Use right_stick_y for the right wheels."
+   },
+   {
+    "id": "other",
+    "when": {},
+    "say": "It went {forwardCm} cm and turned {turnedDeg} degrees with {trialName}.",
+    "why": "Each side should follow its own stick.",
+    "attempt": "Use one line for each side: left wheels with the left stick, right wheels with the right stick."
    }
   ],
   "hints": [
-   "Copy the left line and change two words.",
-   "It needs a minus too.",
-   "The line is: rightDrive.setPower(-gamepad1.right_stick_y);"
+   "The left wheels already do this with the left stick.",
+   "Copy the leftDrive line, paste it below, inside the loop, and change two words.",
+   "The line is: rightDrive.setPower(-gamepad1.right_stick_y); It needs the minus too, because forward on a stick is below zero."
   ],
   "done": "Two sticks, two sides. Press Drive it. W and S are the left stick, and the up and down keys are the right one.",
   "small": {
@@ -290,17 +339,6 @@
    "done": "Each side has its own stick now. Write that line in your own code.",
    "help": [
     {
-     "id": "error",
-     "when": {
-      "error": {
-       "has": "."
-      }
-     },
-     "say": "Java stopped at line {errorLine}, so the robot never started.",
-     "why": "A bracket or a name on that line is not right.",
-     "attempt": "Compare it with a line that works."
-    },
-    {
      "id": "same",
      "when": {
       "unchanged": true
@@ -308,55 +346,14 @@
      "say": "With both lines on the left stick, the right stick does nothing.",
      "why": "The code is the same as before.",
      "attempt": "In the rightDrive line, change left_stick_y to right_stick_y."
-    },
-    {
-     "id": "no-minus",
-     "when": {
-      "code": {
-       "has": "rightDrive\\.setPower\\(\\s*gamepad1"
-      }
-     },
-     "say": "The right wheels went backward.",
-     "why": "A stick pushed forward gives a number below zero.",
-     "attempt": "Put a minus in front of gamepad1.right_stick_y."
-    },
-    {
-     "id": "wrong-stick",
-     "when": {
-      "code": {
-       "has": "rightDrive\\.setPower\\(\\s*-?gamepad1\\.left_stick"
-      }
-     },
-     "say": "With {trialName}, the right wheels did not listen to the right stick.",
-     "why": "That line reads the left stick.",
-     "attempt": "Use right_stick_y for the right wheels."
-    },
-    {
-     "id": "sideways",
-     "when": {
-      "code": {
-       "has": "right_stick_x"
-      }
-     },
-     "say": "The right wheels did not listen to the push.",
-     "why": "right_stick_x is for side to side.",
-     "attempt": "Forward and back is right_stick_y."
-    },
-    {
-     "id": "other",
-     "when": {
-      "error": ""
-     },
-     "say": "It turned {turnedDeg} degrees with {trialName}.",
-     "why": "One side is not following its stick.",
-     "attempt": "Each side needs one line: left wheels with the left stick, right wheels with the right stick."
     }
    ]
   },
   "worked": {
    "code": "worked.java",
    "says": "This robot turns with one stick. Side to side on a stick is x, and that one needs no minus for right."
-  }
+  },
+  "look": "leftDrive.setPower(-"
  },
  "end": {
   "learned": "You just learned to read a stick and drive with it.",
@@ -404,17 +401,6 @@
     ],
     "help": [
      {
-      "id": "error",
-      "when": {
-       "error": {
-        "has": "."
-       }
-      },
-      "say": "Java stopped at line {errorLine}, so the robot never started.",
-      "why": "A bracket or a name on that line is not right.",
-      "attempt": "Compare it with a line that works."
-     },
-     {
       "id": "same",
       "when": {
        "unchanged": true
@@ -431,18 +417,14 @@
        }
       },
       "say": "It turned {turnedDeg} degrees.",
-      "why": "Only one side is slower.",
+      "why": "The two sides did not get the same power.",
       "attempt": "Put * 0.5 on both lines."
      },
      {
       "id": "size",
-      "when": {
-       "forwardCm": {
-        "gt": -500
-       }
-      },
-      "say": "A full push gave the left wheels {leftPower}.",
-      "why": "That is not half.",
+      "when": {},
+      "say": "A full push gave the left wheels {leftPower} and the right wheels {rightPower}.",
+      "why": "Half of a full push is 0.5.",
       "attempt": "Use * 0.5 on both lines."
      }
     ],

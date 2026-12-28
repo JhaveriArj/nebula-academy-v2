@@ -84,17 +84,6 @@
   ],
   "help": [
    {
-    "id": "error",
-    "when": {
-     "error": {
-      "has": "."
-     }
-    },
-    "say": "Java stopped at line {errorLine}, so the robot never started.",
-    "why": "Something besides the number changed.",
-    "attempt": "Press Start again, then change only the number."
-   },
-   {
     "id": "same",
     "when": {
      "unchanged": true
@@ -111,7 +100,7 @@
      }
     },
     "say": "It got {farthestCm} cm away.",
-    "why": "That time is too short.",
+    "why": "It needs more time to get past 80.",
     "attempt": "Put a bigger number in driveTime."
    },
    {
@@ -122,15 +111,17 @@
      }
     },
     "say": "It ended {movedCm} cm from its start.",
-    "why": "The two waits are not the same any more.",
+    "why": "The drive out and the drive back did not cover the same floor.",
     "attempt": "Press Start again and change only the number after driveTime =."
    }
   ],
   "hints": [
-   "The number to change is next to its name.",
-   "Try 1700."
+   "One number sets the time for both drives.",
+   "It is on the line that starts with int. Its name is driveTime.",
+   "Change 700 to 1700. Both sleep lines use the name, so both drives get longer together."
   ],
-  "done": "It got {farthestCm} cm away and came home. You changed one number, and both drives used it."
+  "done": "It got {farthestCm} cm away and came home. You changed one number, and both drives used it.",
+  "look": "int driveTime"
  },
  "build": {
   "title": "Name the parking time",
@@ -147,15 +138,6 @@
   ],
   "goals": [
    {
-    "label": "The time has a name",
-    "when": {
-     "code": {
-      "has": "sleep\\s*\\(\\s*[A-Za-z_]\\w*\\s*\\)"
-     }
-    },
-    "missed": "The time in sleep is still a bare number."
-   },
-   {
     "label": "It parks with a full battery",
     "when": {
      "parked": true
@@ -170,48 +152,17 @@
     },
     "missed": "It missed the zone.",
     "trial": "a tired battery"
+   },
+   {
+    "label": "The time has a name",
+    "when": {
+     "waitNamed": true
+    },
+    "missed": "The time in sleep is still a bare number.",
+    "idea": "sleep still has a bare number in it. With a name there, the next person knows which number to change."
    }
   ],
   "help": [
-   {
-    "id": "double",
-    "when": {
-     "error": {
-      "has": "."
-     },
-     "code": {
-      "has": "double\\s+\\w*[tT]ime"
-     }
-    },
-    "say": "Java stopped at line {errorLine}.",
-    "why": "sleep needs a whole number, and double makes a number that can have a point in it.",
-    "attempt": "Use int for the time."
-   },
-   {
-    "id": "spelling",
-    "when": {
-     "error": {
-      "has": "."
-     },
-     "code": {
-      "has": "int\\s+\\w+\\s*="
-     }
-    },
-    "say": "Java stopped at line {errorLine}.",
-    "why": "The name you made and the name you used do not match.",
-    "attempt": "Copy the name from the int line into sleep."
-   },
-   {
-    "id": "error",
-    "when": {
-     "error": {
-      "has": "."
-     }
-    },
-    "say": "Java stopped at line {errorLine}, so the robot never started.",
-    "why": "sleep uses a name that nobody has made yet.",
-    "attempt": "Above the first setPower line, write: int parkTime = 2000;"
-   },
    {
     "id": "same",
     "when": {
@@ -222,41 +173,85 @@
     "attempt": "Make a name for the time, then give it a bigger number."
    },
    {
-    "id": "no-name",
+    "id": "one-side",
     "when": {
-     "code": {
-      "lacks": "sleep\\s*\\(\\s*[A-Za-z_]"
+     "turnedDeg": {
+      "gt": 12
      }
     },
-    "say": "It drove {forwardCm} cm, but the time still has no name.",
-    "why": "A bare number in sleep does not say what it is for.",
-    "attempt": "Write int parkTime = 2000; and put parkTime inside sleep."
+    "say": "It turned {turnedDeg} degrees.",
+    "why": "One side pushed more than the other.",
+    "attempt": "Use drivePower for both sides."
+   },
+   {
+    "id": "still",
+    "when": {
+     "forwardCm": {
+      "lt": 3
+     }
+    },
+    "say": "It hardly moved.",
+    "why": "The longest sleep was {waitMs} milliseconds, and drivePower came out as {leftPower}.",
+    "attempt": "Start with 2000 for the time and 0.5 for the power."
+   },
+   {
+    "id": "unused",
+    "when": {
+     "unusedNames": {
+      "has": "\\w"
+     }
+    },
+    "say": "It drove {forwardCm} cm with {trialName}.",
+    "why": "{unusedNames} has a number, but nothing uses it yet.",
+    "attempt": "Put {unusedNames} inside sleep( )."
+   },
+   {
+    "id": "wall",
+    "when": {
+     "parked": false,
+     "hitWall": true
+    },
+    "say": "It drove until the wall stopped it, with {trialName}.",
+    "why": "The wheels ran for far too long.",
+    "attempt": "Make the time a lot smaller."
    },
    {
     "id": "past",
     "when": {
+     "parked": false,
      "forwardCm": {
-      "gt": 140
+      "gt": 125
      }
     },
-    "say": "It drove {forwardCm} cm and went past the zone.",
-    "why": "The time is too long.",
-    "attempt": "Use a smaller number for parkTime."
+    "say": "It drove {forwardCm} cm with {trialName}. That is {missCm} cm too far.",
+    "why": "The wheels ran for too long.",
+    "attempt": "Make the time {nudge} smaller."
    },
    {
-    "id": "tired",
+    "id": "short",
+    "trial": "a full battery",
     "when": {
      "parked": false
     },
-    "say": "It drove {forwardCm} cm with {trialName} and stopped short.",
+    "say": "It drove {forwardCm} cm with {trialName} and stopped {missCm} cm short.",
+    "why": "The wheels did not run for long enough.",
+    "attempt": "Make the time {nudge} bigger."
+   },
+   {
+    "id": "tired",
+    "trial": "a tired battery",
+    "when": {
+     "parked": false
+    },
+    "say": "It drove {forwardCm} cm with {trialName} and stopped {missCm} cm short.",
     "why": "A tired battery covers less floor in the same time.",
-    "attempt": "Use a bigger number for parkTime."
+    "attempt": "Make the time {nudge} bigger."
    }
   ],
   "hints": [
-   "A new name goes above the lines that use it.",
-   "Write: int parkTime = 2000;",
-   "Then change sleep(1200) to sleep(parkTime)."
+   "drivePower is a name for a number. The time can have one too.",
+   "The number to name is the 1200 inside sleep. The new name goes on a line above.",
+   "Write int parkTime = 2000; under drivePower. Then change sleep(1200) to sleep(parkTime). Now one line sets the time."
   ],
   "done": "It parks with both batteries. The next person to tune it knows which number to change.",
   "small": {
@@ -266,31 +261,6 @@
    "done": "That is what a name is for. Now make one in your own code.",
    "help": [
     {
-     "id": "spelling",
-     "when": {
-      "error": {
-       "has": "."
-      },
-      "code": {
-       "has": "int\\s+\\w+\\s*="
-      }
-     },
-     "say": "Java stopped at line {errorLine}.",
-     "why": "The name you made and the name you used do not match.",
-     "attempt": "Copy the name from the int line into sleep."
-    },
-    {
-     "id": "error",
-     "when": {
-      "error": {
-       "has": "."
-      }
-     },
-     "say": "Java stopped at line {errorLine}, so the robot never started.",
-     "why": "sleep and the name do not match.",
-     "attempt": "Write sleep(parkTime); and keep the capital T."
-    },
-    {
      "id": "same",
      "when": {
       "unchanged": true
@@ -298,44 +268,14 @@
      "say": "It parked with a full battery, but stopped short with a tired one.",
      "why": "The code is the same as before.",
      "attempt": "Write parkTime inside sleep, then try 2000 for its number."
-    },
-    {
-     "id": "no-name",
-     "when": {
-      "code": {
-       "lacks": "sleep\\s*\\(\\s*[A-Za-z_]"
-      }
-     },
-     "say": "It drove {forwardCm} cm, but the time still has no name.",
-     "why": "A bare number in sleep does not say what it is for.",
-     "attempt": "Write int parkTime = 2000; and put parkTime inside sleep."
-    },
-    {
-     "id": "past",
-     "when": {
-      "forwardCm": {
-       "gt": 140
-      }
-     },
-     "say": "It drove {forwardCm} cm and went past the zone.",
-     "why": "The time is too long.",
-     "attempt": "Use a smaller number for parkTime."
-    },
-    {
-     "id": "tired",
-     "when": {
-      "parked": false
-     },
-     "say": "It drove {forwardCm} cm with {trialName} and stopped short.",
-     "why": "A tired battery covers less floor in the same time.",
-     "attempt": "Use a bigger number for parkTime."
     }
    ]
   },
   "worked": {
    "code": "worked.java",
    "says": "This robot looks right, then back. Both turns use the same two names, so one change fixes both."
-  }
+  },
+  "look": "sleep("
  },
  "end": {
   "learned": "You just learned to give a number a name.",
@@ -359,17 +299,6 @@
     ],
     "help": [
      {
-      "id": "whole",
-      "when": {
-       "error": {
-        "has": "."
-       }
-      },
-      "say": "Java stopped at line {errorLine}.",
-      "why": "int is only for whole numbers, and 0.5 has a point in it.",
-      "attempt": "Use the other word, the one for numbers with a point."
-     },
-     {
       "id": "zero",
       "when": {
        "forwardCm": {
@@ -383,22 +312,23 @@
      {
       "id": "past",
       "when": {
+       "parked": false,
        "forwardCm": {
-        "gt": 140
+        "gt": 125
        }
       },
-      "say": "It drove {forwardCm} cm and went past the zone.",
-      "why": "The time is too long.",
-      "attempt": "Use a smaller number for parkTime."
+      "say": "It drove {forwardCm} cm. That is {missCm} cm too far.",
+      "why": "The wheels ran for too long.",
+      "attempt": "Make the time {nudge} smaller."
      },
      {
       "id": "tired",
       "when": {
        "parked": false
       },
-      "say": "It drove {forwardCm} cm with {trialName} and stopped short.",
-      "why": "A tired battery covers less floor in the same time.",
-      "attempt": "Use a bigger number for parkTime."
+      "say": "It drove {forwardCm} cm and stopped {missCm} cm short.",
+      "why": "The wheels did not run for long enough.",
+      "attempt": "Make the time {nudge} bigger."
      }
     ],
     "hints": [

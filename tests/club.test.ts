@@ -95,6 +95,7 @@ describe('the line a message names', () => {
   it.each([['a missing import', good.replace(/import .*DcMotor;\n/, '')], ['a missing }', good.replace(/\}\s*\}\s*$/, '}')], ['a missing ;', good.replace('sleep(2000);', 'sleep(2000)')]])('is the line marked in the code: %s', (_, code) => {
     const { help, run } = judge(code, scene, build, good);
     expect(run.error!.line).toBeGreaterThan(0);
-    expect(help!.say).toBe(`Java stopped at line ${run.error!.line}, so the robot never started.`);
+    expect(help!.say).toContain(run.error!.headline);
+    expect(help!.say).toMatch(new RegExp(`line ${run.error!.line}\\b`, 'i'));
   });
 });

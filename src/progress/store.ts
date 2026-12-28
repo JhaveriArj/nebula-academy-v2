@@ -32,11 +32,15 @@ export interface LearnProgress {
   passed: Record<string, string>;
   /** lessonId -> the step they were on, 0 to 4. */
   steps: Record<string, number>;
-  /** `${lessonId}/${part}` -> their code. */
+  /** `${lessonId}/${part}` -> their code. With `/mine` on the end, the code they had before they looked at an answer or started again. */
   drafts: Record<string, string>;
+  /** lessonId -> the parts they skipped and have not done since. */
+  skipped: Record<string, Skippable[]>;
   lastOpened: string | null;
 }
+export type Skippable = 'change' | 'build';
 export type LearnPart = 'change' | 'build' | 'small' | 'practice-0' | 'practice-1' | 'practice-2';
+const SKIPPABLE: readonly Skippable[] = ['change', 'build'];
 const LEARN_PARTS: readonly string[] = ['change', 'build', 'small', 'practice-0', 'practice-1', 'practice-2'];
 
 /** Version 1 had no `club`, no `learn` and no `still`. Its `mode` is read past: the course has one reading level. */
@@ -61,8 +65,10 @@ const KEY = 'nebula.progress.v2';
 /** Read once when there is no version 2 file, and never written or deleted, so an old save
     is still there if anything goes wrong. */
 const OLD_KEY = 'nebula.progress.v1';
-/** A draft over this size is almost certainly a paste accident, not a lesson. */
-const MAX_DRAFT = 40_000;
+/** Nobody types this much. It keeps one huge paste from filling the browser's storage. */
+export const MAX_DRAFT = 200_000;
+/** A save that could not be read is put aside here, and a new one is begun. */
+const BROKEN_KEY = 'nebula.progress.unread';
 
 const empty = (): ProgressFile => ({
   version: 2,
@@ -74,7 +80,7 @@ const empty = (): ProgressFile => ({
   lessons: {},
   drafts: {},
   club: { passed: {}, steps: {}, drafts: {}, lastOpened: null },
-  learn: { passed: {}, steps: {}, drafts: {}, lastOpened: null },
+  learn: { passed: {}, steps: {}, drafts: {}, skipped: {}, lastOpened: null },
 });
 
 let cache: ProgressFile | null = null;
@@ -98,18 +104,28 @@ export function load(): ProgressFile {
   try {
     cache = normalise(JSON.parse(raw));
   } catch {
+    try { localStorage.setItem(BROKEN_KEY, raw); } catch { /* No room for a copy. */ }
     cache = empty();
   }
   return cache;
 }
+
+/** False when this browser would not keep the last change. */
+let saved = true;
+export const isSaved = (): boolean => saved;
+
+// Another tab saved something. Read it before the next change here, so neither tab undoes the other.
+if (typeof addEventListener === 'function') addEventListener('storage', (e: StorageEvent) => { if ((e.key === KEY || e.key === null) && saved) cache = null; });
 
 function save(): void {
   if (!cache) return;
   cache.savedAt = new Date().toISOString();
   try {
     localStorage.setItem(KEY, JSON.stringify(cache));
+    saved = true;
   } catch {
-    // Out of space or blocked. The session keeps working from memory.
+    // Out of space or blocked. The session keeps working from memory, and the lesson says so.
+    saved = false;
   }
 }
 
@@ -160,9 +176,10 @@ export function normalise(input: unknown): ProgressFile {
   for (const [id, at] of entriesOf(learn.passed)) if (ids.has(id) && isTime(at)) file.learn.passed[id] = at;
   for (const [id, n] of entriesOf(learn.steps)) if (ids.has(id) && Number.isInteger(n) && (n as number) >= 0 && (n as number) <= 4) file.learn.steps[id] = n as number;
   for (const [key, code] of entriesOf(learn.drafts)) {
-    const [id, part] = key.split('/');
-    if (ids.has(id!) && LEARN_PARTS.includes(part!) && typeof code === 'string' && code.length <= MAX_DRAFT) file.learn.drafts[key] = code;
+    const [id, part, more] = key.split('/');
+    if (ids.has(id!) && (more === undefined || more === 'mine') && LEARN_PARTS.includes(part!) && typeof code === 'string' && code.length <= MAX_DRAFT) file.learn.drafts[key] = code;
   }
+  for (const [id, parts] of entriesOf(learn.skipped)) if (ids.has(id) && Array.isArray(parts)) { const real = SKIPPABLE.filter((p) => parts.includes(p)); if (real.length) file.learn.skipped[id] = real; }
   file.learn.lastOpened = isTime(learn.lastOpened) ? learn.lastOpened : file.club.lastOpened;
   carry(file);
   return file;
@@ -234,7 +251,8 @@ export function mergeProgress(here: ProgressFile, file: ProgressFile): ProgressF
   for (const [id, at] of Object.entries(file.learn.passed)) if (!learned[id] || at < learned[id]) learned[id] = at;
   const learnSteps = { ...here.learn.steps };
   for (const [id, n] of Object.entries(file.learn.steps)) learnSteps[id] = Math.max(n, learnSteps[id] ?? 0);
-  const learn: LearnProgress = { passed: learned, steps: learnSteps, drafts: { ...here.learn.drafts, ...file.learn.drafts }, lastOpened: here.learn.lastOpened ?? file.learn.lastOpened };
+  const skipped = { ...file.learn.skipped, ...here.learn.skipped };
+  const learn: LearnProgress = { passed: learned, steps: learnSteps, skipped, drafts: { ...here.learn.drafts, ...file.learn.drafts }, lastOpened: here.learn.lastOpened ?? file.learn.lastOpened };
   const both: ProgressFile = { ...file, lessons, drafts: { ...here.drafts, ...file.drafts }, club, learn };
   carry(both); // Two halves of one old lesson may have come from two files.
   return both;
@@ -258,10 +276,26 @@ export const learnPassedIds = (): string[] => Object.entries(load().learn.passed
 export const learnStep = (id: string): number => load().learn.steps[id] ?? 0;
 export function setLearnStep(id: string, step: number): void { load().learn.steps[id] = step; save(); }
 export const learnDraft = (id: string, part: LearnPart): string | null => load().learn.drafts[`${id}/${part}`] ?? null;
-export function setLearnDraft(id: string, part: LearnPart, code: string | null): void {
+/** False when the code is not kept, because it is far too long or the browser would not save it. */
+export function setLearnDraft(id: string, part: LearnPart, code: string | null): boolean {
   const { drafts } = load().learn;
   if (code === null) delete drafts[`${id}/${part}`];
   else if (code.length <= MAX_DRAFT) drafts[`${id}/${part}`] = code;
+  save();
+  return saved && (code === null || code.length <= MAX_DRAFT);
+}
+/** Their own code, put aside when they looked at an answer or started again. */
+export const learnMine = (id: string, part: LearnPart): string | null => load().learn.drafts[`${id}/${part}/mine`] ?? null;
+export function setLearnMine(id: string, part: LearnPart, code: string | null): void {
+  const { drafts } = load().learn;
+  if (code === null) delete drafts[`${id}/${part}/mine`]; else if (code.length <= MAX_DRAFT) drafts[`${id}/${part}/mine`] = code;
+  save();
+}
+export const learnSkipped = (id: string): readonly Skippable[] => load().learn.skipped[id] ?? [];
+export function setLearnSkipped(id: string, part: Skippable, on: boolean): void {
+  const { skipped } = load().learn, rest = (skipped[id] ?? []).filter((p) => p !== part);
+  if (on) rest.push(part);
+  if (rest.length) skipped[id] = rest; else delete skipped[id];
   save();
 }
 /** True the first time. */
@@ -274,11 +308,13 @@ export function markLearnPassed(id: string): boolean {
 }
 /** The one lesson to do next: the one they are in the middle of, or the first they have not passed. */
 export function nextLearn(): { id: string; begun: boolean } | null {
-  const { passed, steps } = load().learn;
-  const open = course.lessons.filter((l) => l.ready && !passed[l.id]);
+  const { passed, steps, skipped } = load().learn;
+  const all = course.lessons.filter((l) => l.ready && !passed[l.id]);
+  // A lesson they chose to skip waits until the others are done.
+  const later = (id: string) => skipped[id]?.includes('build') ?? false, ahead = all.filter((l) => !later(l.id)), open = ahead.length ? ahead : all;
   const begun = open.find((l) => (steps[l.id] ?? 0) > 0);
   const next = begun ?? open[0];
-  return next ? { id: next.id, begun: !!begun || Object.keys(passed).length > 0 } : null;
+  return next ? { id: next.id, begun: !!begun || Object.keys(passed).length + Object.keys(skipped).length > 0 } : null;
 }
 
 const BREAK_MS = 3 * 24 * 60 * 60 * 1000;

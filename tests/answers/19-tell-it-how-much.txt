@@ -1,0 +1,306 @@
+## change | right | twice the time
+@solution
+## change | right | an underscore in the number
+@solution
+- driveFor(2000);
++         driveFor(2_000); // two seconds
+## change | right | a sum
+@solution
+- driveFor(2000);
++         driveFor(2 * 1000);
+## change | right | a little under
+@solution
+- driveFor(2000);
++         driveFor( 1900 );
+## change | right | a little over
+@solution
+- driveFor(2000);
++         driveFor(2100);
+## change | right | a name for the time
+@solution
+- driveFor(2000);
++         int across = 2000;
++         driveFor(across);
+## change | right | a third call in place of a longer one
+@solution
+- driveFor(2000);
++         driveFor(1000);
++         driveFor(1000);
+## change | right | a loop of short drives
+@solution
+- driveFor(2000);
++         for (int i = 0; i < 4; i++) {
++             driveFor(500);
++         }
+## change | right | constants at the top of the program
+@solution
+- driveFor(1000);
++         final int UP = 1000, ACROSS = UP + UP;
++         driveFor(UP);
+- driveFor(2000);
++         driveFor(ACROSS);
+## change | mistake | nothing changed
+says: The code is the same as before.
+@start
+## change | mistake | the first call changed
+says: That is the first drive, and it was right.
+@start
+- driveFor(1000);
++         driveFor(2000);
+## change | mistake | both calls changed
+says: That is the first drive, and it was right.
+@start
+- driveFor(1000);
++         driveFor(2000);
+- driveFor(1000);
++         driveFor(2000);
+## change | mistake | not enough more
+says: cm too short.
+@solution
+- driveFor(2000);
++         driveFor(1500);
+## change | mistake | far too much
+says: cm too long.
+@solution
+- driveFor(2000);
++         driveFor(3000);
+## change | mistake | seconds
+says: cm too short.
+@solution
+- driveFor(2000);
++         driveFor(2);
+## change | mistake | centimeters
+says: cm too short.
+@solution
+- driveFor(2000);
++         driveFor(100);
+## change | mistake | a zero too many
+says: You told it to wait for 20 seconds.
+@solution
+- driveFor(2000);
++         driveFor(20000);
+## change | mistake | a comma in the number
+says: was given 2 things to work with
+@solution
+- driveFor(2000);
++         driveFor(2,000);
+## change | mistake | a point in the number
+says: whole number
+@solution
+- driveFor(2000);
++         driveFor(2000.0);
+## change | mistake | the closing bracket is gone
+says: has an opening ( that never closes
+@solution
+- driveFor(2000);
++         driveFor(2000;
+## change | mistake | the turn got the longer time
+says: It turned 138 degrees.
+@start
+- sleep(1250);
++         sleep(2000);
+## change | mistake | the number is typed into the method
+says: It went 106 cm up and stopped 38 cm from the box.
+@start
+- sleep(time);
++         sleep(2000);
+## build | right | the sum from lesson 6
+@solution
+## build | right | twenty milliseconds for each centimeter
+@solution
+- int timeFor(int distance) {
+- return distance * 1000 / 50;
++     int timeFor(int cm) {
++         return cm * 20;
+## build | right | a name for the answer
+@solution
+- return distance * 1000 / 50;
++         int time = distance * 1000 / 50;
++         return time;
+## build | right | divide first, with a point
+@solution
+- return distance * 1000 / 50;
++         double seconds = distance / 50.0;
++         return (int) (seconds * 1000);
+## build | right | times kept in names first
+@solution
+- driveFor(timeFor(50));
++         int up = timeFor(50);
++         int across = timeFor(100);
++         driveFor(up);
+- driveFor(timeFor(100));
++         driveFor(across);
+## build | right | a drive that takes centimeters
+@solution
+- driveFor(timeFor(50));
++         driveCm(50);
+- driveFor(timeFor(100));
++         driveCm(100);
+- int timeFor(int distance) {
++     void driveCm(int cm) {
++         driveFor(timeFor(cm));
++     }
++ 
++     int timeFor(int distance) {
+## build | right | a constant for the speed, at the bottom of the file
+@start
+- driveFor(1000);
++         driveFor(timeFor(50));
+- driveFor(1000);
++         driveFor(timeFor(100));
+- // TODO: write int timeFor(int distance) { } here
++     final int CM_EACH_SECOND = 50;
+- rightDrive.setPower(0);
+- }
++         rightDrive.setPower(0);
++     }
++ 
++     private int timeFor(int distance)
++     {
++         // milliseconds
++         return 1000 * distance / CM_EACH_SECOND;
++     }
+## build | right | the whole sum with an if
+@solution
+- return distance * 1000 / 50;
++         if (distance <= 0) {
++             return 0;
++         }
++         return (distance * 1000) / 50;
+## build | right | divide first and it still fits
+@solution
+- return distance * 1000 / 50;
++         return distance / 50 * 1000;
+## build | right | long times and doubles for distance
+@solution
+- void driveFor(int time) {
++     void driveFor(long time) {
+- int timeFor(int distance) {
++     long timeFor(double distance) {
+- return distance * 1000 / 50;
++         return Math.round(distance * 1000 / 50);
+## build | own way | the second time is typed
+says: You typed the times yourself.
+@start
+- driveFor(1000);
+- driveFor(1000);
++         driveFor(1000);
++         turnLeft();
++         driveFor(2000);
+- turnLeft();
+## build | mistake | nothing changed
+says: Both drives are still a number of milliseconds.
+@start
+## build | mistake | written and never used
+says: is written, and no line calls it
+@start
+- // TODO: write int timeFor(int distance) { } here
++     int timeFor(int distance) {
++         return distance * 1000 / 50;
++     }
+## build | mistake | forgot return
+says: promises to give an answer back
+@solution
+- return distance * 1000 / 50;
++         int time = distance * 1000 / 50;
+## build | mistake | void in place of int
+says: its method says void
+@solution
+- int timeFor(int distance) {
++     void timeFor(int distance) {
+## build | mistake | hands back the distance
+says: a small answer is a tiny wait
+@solution
+- return distance * 1000 / 50;
++         return distance;
+## build | mistake | forgot times 1000
+says: It ended 2 cm from its start.
+@solution
+- return distance * 1000 / 50;
++         return distance / 50;
+## build | mistake | forgot to divide
+says: The answer from the sum is far too big.
+@solution
+- return distance * 1000 / 50;
++         return distance * 1000;
+## build | mistake | the division upside down
+says: from the box
+@solution
+- return distance * 1000 / 50;
++         return 50 * 1000 / distance;
+## build | mistake | centimeters given straight to driveFor
+says: timeFor is written, and no line calls it.
+@solution
+- driveFor(timeFor(50));
++         driveFor(50);
+- driveFor(timeFor(100));
++         driveFor(100);
+## build | mistake | 50 for both drives
+says: Ask for 50 cm, then 100 cm.
+@solution
+- driveFor(timeFor(100));
++         driveFor(timeFor(50));
+## build | mistake | the two distances swapped
+says: Ask for 50 cm, then 100 cm.
+@solution
+- driveFor(timeFor(50));
++         driveFor(timeFor(100));
+- driveFor(timeFor(100));
++         driveFor(timeFor(50));
+## build | mistake | asks for the time and never drives
+says: It ended 0 cm from its start.
+@solution
+- driveFor(timeFor(50));
++         timeFor(50);
+- driveFor(timeFor(100));
++         timeFor(100);
+## build | mistake | the divide makes a double
+says: expects a whole number (int)
+@solution
+- return distance * 1000 / 50;
++         return distance * 1000 / 50.0;
+## build | mistake | nothing handed over
+says: was given 0 things to work with
+@solution
+- driveFor(timeFor(100));
++         driveFor(timeFor());
+## build | mistake | one closing bracket short
+says: has an opening ( that never closes
+@solution
+- driveFor(timeFor(100));
++         driveFor(timeFor(100);
+## build | mistake | the type of distance is missing
+says: Say what kind of thing it is: timeFor(int distance)
+@solution
+- int timeFor(int distance) {
++     int timeFor(distance) {
+## build | mistake | another name inside the sum
+says: does not know anything called dist
+@solution
+- return distance * 1000 / 50;
++         return dist * 1000 / 50;
+## build | mistake | only the first drive uses it
+says: from the box
+@solution
+- driveFor(timeFor(100));
++         driveFor(1000);
+## build | mistake | multiplied by 100 in place of 1000
+says: from the box
+@solution
+- return distance * 1000 / 50;
++         return distance * 100 / 50;
+
+## build | right | asked for: the time gets a name before the drive
+@solution
+- driveFor(timeFor(100));
++         int t = timeFor(100);
++         driveFor(t);
+
+## build | right | asked for: another name for the method
+@solution
+- driveFor(timeFor(50));
++         driveFor(howLong(50));
+- driveFor(timeFor(100));
++         driveFor(howLong(100));
+- int timeFor(int distance) {
++     int howLong(int distance) {

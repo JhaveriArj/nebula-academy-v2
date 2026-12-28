@@ -64,7 +64,7 @@
     "label": "It ends where it started",
     "when": {
      "movedCm": {
-      "lt": 14
+      "lt": 25
      }
     },
     "missed": "It ended {movedCm} cm from its start."
@@ -73,7 +73,7 @@
     "label": "It faces the way it started",
     "when": {
      "turnedDeg": {
-      "lt": 14
+      "lt": 30
      }
     },
     "missed": "It faces {turnedDeg} degrees away from that."
@@ -93,17 +93,6 @@
   ],
   "help": [
    {
-    "id": "error",
-    "when": {
-     "error": {
-      "has": "."
-     }
-    },
-    "say": "Java stopped at line {errorLine}, so the robot never started.",
-    "why": "Something besides the number changed.",
-    "attempt": "Press Start again, then change only the number."
-   },
-   {
     "id": "same",
     "when": {
      "unchanged": true
@@ -115,53 +104,53 @@
    {
     "id": "side",
     "when": {
-     "code": {
-      "lacks": "turnTime\\s*=\\s*(?!1050)\\d"
-     }
+     "changedNames": "sideTime"
     },
-    "say": "It ended {turnedDeg} degrees off.",
-    "why": "The turns are the part that is wrong.",
+    "say": "It still does not close. All its turns add up to {spunDeg} degrees, and a square needs 360.",
+    "why": "sideTime sets how long the sides are. The turns are the part that is off.",
     "attempt": "Leave sideTime alone and change turnTime."
    },
    {
     "id": "less",
     "when": {
-     "code": {
-      "has": "turnTime\\s*=\\s*(\\d{1,3}|1[01]\\d\\d)\\b"
+     "spunDeg": {
+      "lt": 331
      }
     },
-    "say": "It ended {turnedDeg} degrees off.",
-    "why": "Each turn is still less than a quarter turn.",
-    "attempt": "Go up from 1050 in small steps."
+    "say": "All its turns add up to {spunDeg} degrees. A square needs 360.",
+    "why": "The turns are too short.",
+    "attempt": "Make turnTime bigger. It was 1050 at the start, and that was close."
    },
    {
     "id": "more",
     "when": {
-     "turnedDeg": {
-      "gt": 13
+     "spunDeg": {
+      "gt": 389
      }
     },
-    "say": "It ended {turnedDeg} degrees off.",
-    "why": "Now each turn is more than a quarter turn.",
-    "attempt": "Come back down a little."
+    "say": "All its turns add up to {spunDeg} degrees. A square needs 360.",
+    "why": "The turns are too long.",
+    "attempt": "Make turnTime smaller. It was 1050 at the start, and that was close."
    },
    {
     "id": "close",
     "when": {
      "movedCm": {
-      "gt": 13
+      "gt": 24
      }
     },
     "say": "It ended {movedCm} cm from its start.",
-    "why": "The turns are nearly right.",
-    "attempt": "Change turnTime by a small amount."
+    "why": "The sides and the turns do not fit together yet.",
+    "attempt": "Press Start again, and change only turnTime."
    }
   ],
   "hints": [
-   "Go up in steps of 100 and watch where it ends.",
-   "In lesson 4, a quarter turn took 1250."
+   "Every corner is a little too open. The turns need more time.",
+   "Change the number after turnTime =. Go up in steps of 100 and watch where it ends.",
+   "Put 1250 there. In lesson 4 that was a quarter turn, and four of those close the square."
   ],
-  "done": "It closed, {movedCm} cm from its start. You fixed four turns with one number."
+  "done": "It closed, {movedCm} cm from its start. You fixed four turns with one number.",
+  "look": "int turnTime"
  },
  "build": {
   "title": "Finish the square",
@@ -172,7 +161,7 @@
     "label": "It ends where it started",
     "when": {
      "movedCm": {
-      "lt": 14
+      "lt": 25
      }
     },
     "missed": "It ended {movedCm} cm from its start."
@@ -181,7 +170,7 @@
     "label": "It faces the way it started",
     "when": {
      "turnedDeg": {
-      "lt": 14
+      "lt": 30
      }
     },
     "missed": "It faces {turnedDeg} degrees away from that."
@@ -208,17 +197,6 @@
   ],
   "help": [
    {
-    "id": "error",
-    "when": {
-     "error": {
-      "has": "."
-     }
-    },
-    "say": "Java stopped at line {errorLine}, so the robot never started.",
-    "why": "One of the new lines is missing a piece.",
-    "attempt": "Compare it with the same line in side 1."
-   },
-   {
     "id": "same",
     "when": {
      "unchanged": true
@@ -230,52 +208,50 @@
    {
     "id": "no-turn",
     "when": {
-     "turnedDeg": {
-      "gt": 60,
-      "lt": 120
+     "spunDeg": {
+      "lt": 331
      }
     },
-    "say": "It ended a quarter turn away from where it began.",
-    "why": "One of the four turns is missing, or there is one too many.",
-    "attempt": "Every side needs a drive and a turn after it."
-   },
-   {
-    "id": "three",
-    "when": {
-     "movedCm": {
-      "gt": 30
-     }
-    },
-    "say": "It ended {movedCm} cm from its start.",
-    "why": "The square is missing a side.",
-    "attempt": "Count the drives. A square has four."
+    "say": "All its turns add up to {spunDeg} degrees. A square needs 360.",
+    "why": "A full quarter turn adds about 90.",
+    "attempt": "Every side needs a drive, then a turn. Each turn has its minus on the left wheels and uses turnTime."
    },
    {
     "id": "crooked",
     "when": {
-     "turnedDeg": {
-      "gt": 13
+     "spunDeg": {
+      "gt": 389
      }
     },
-    "say": "It ended {turnedDeg} degrees off.",
-    "why": "A turn is not the same length as the others.",
-    "attempt": "Use turnTime in every turn."
+    "say": "All its turns add up to {spunDeg} degrees. A square needs 360.",
+    "why": "A quarter turn adds about 90, so there is too much turning.",
+    "attempt": "Use turnTime in every turn, and count four turns."
    },
    {
     "id": "off",
     "when": {
      "movedCm": {
-      "gt": 13
+      "gt": 24
      }
     },
     "say": "It ended {movedCm} cm from its start.",
-    "why": "One of the sides is not the same length as the others.",
-    "attempt": "Use sideTime in every side."
+    "why": "A square closes when it has four sides, all the same length.",
+    "attempt": "Count the drives. Use sideTime in every one."
+   },
+   {
+    "id": "on",
+    "when": {
+     "motorsOff": false
+    },
+    "say": "The wheels still had power when the code ended.",
+    "why": "A motor keeps the last power it was given.",
+    "attempt": "Keep the \"Stop\" lines at the very end."
    }
   ],
   "hints": [
-   "Every side is the same six lines. You can copy and paste them.",
-   "Use sideTime and turnTime. Do not type the numbers again."
+   "Every side is the same six lines: drive, wait, turn, wait.",
+   "Copy everything under \"Side 2.\" and paste it where the TODO is. Then do it again.",
+   "Sides 3 and 4 are exact copies of side 2. Use sideTime and turnTime in them, so one number still changes every side."
   ],
   "done": "It ended {movedCm} cm from its start. Every side and turn comes from two names.",
   "small": {
@@ -285,17 +261,6 @@
    "done": "Four drives and four turns close the square. Now finish your own.",
    "help": [
     {
-     "id": "error",
-     "when": {
-      "error": {
-       "has": "."
-      }
-     },
-     "say": "Java stopped at line {errorLine}, so the robot never started.",
-     "why": "One of the new lines is missing a piece.",
-     "attempt": "Compare it with the same line in side 1."
-    },
-    {
      "id": "same",
      "when": {
       "unchanged": true
@@ -303,58 +268,14 @@
      "say": "It ended a quarter turn away from where it began.",
      "why": "The code is the same as before.",
      "attempt": "Copy the three turn lines from side 3 and paste them after side 4."
-    },
-    {
-     "id": "no-turn",
-     "when": {
-      "turnedDeg": {
-       "gt": 60,
-       "lt": 120
-      }
-     },
-     "say": "It ended a quarter turn away from where it began.",
-     "why": "One of the four turns is missing, or there is one too many.",
-     "attempt": "Every side needs a drive and a turn after it."
-    },
-    {
-     "id": "three",
-     "when": {
-      "movedCm": {
-       "gt": 30
-      }
-     },
-     "say": "It ended {movedCm} cm from its start.",
-     "why": "The square is missing a side.",
-     "attempt": "Count the drives. A square has four."
-    },
-    {
-     "id": "crooked",
-     "when": {
-      "turnedDeg": {
-       "gt": 13
-      }
-     },
-     "say": "It ended {turnedDeg} degrees off.",
-     "why": "A turn is not the same length as the others.",
-     "attempt": "Use turnTime in every turn."
-    },
-    {
-     "id": "off",
-     "when": {
-      "movedCm": {
-       "gt": 13
-      }
-     },
-     "say": "It ended {movedCm} cm from its start.",
-     "why": "One of the sides is not the same length as the others.",
-     "attempt": "Use sideTime in every side."
     }
    ]
   },
   "worked": {
    "code": "worked.java",
    "says": "This robot drives a triangle. It has three sides, and each turn is longer. The two names do the same job as in yours."
-  }
+  },
+  "look": "// TODO"
  },
  "end": {
   "learned": "You just learned to build a route you can change with one edit.",
@@ -372,7 +293,7 @@
       "label": "It ends where it started",
       "when": {
        "movedCm": {
-        "lt": 14
+        "lt": 25
        }
       },
       "missed": "It ended {movedCm} cm from its start."
@@ -381,7 +302,7 @@
       "label": "It faces the way it started",
       "when": {
        "turnedDeg": {
-        "lt": 14
+        "lt": 30
        }
       },
       "missed": "It faces {turnedDeg} degrees away from that."
@@ -405,17 +326,6 @@
     ],
     "help": [
      {
-      "id": "error",
-      "when": {
-       "error": {
-        "has": "."
-       }
-      },
-      "say": "Java stopped at line {errorLine}, so the robot never started.",
-      "why": "A line is missing a piece.",
-      "attempt": "Press Start again and change one thing at a time."
-     },
-     {
       "id": "same",
       "when": {
        "unchanged": true
@@ -425,6 +335,15 @@
       "attempt": "Change one number for the size. Then move the minus in every turn."
      },
      {
+      "id": "left",
+      "when": {
+       "firstTurn": "left"
+      },
+      "say": "It still goes around to the left.",
+      "why": "A robot turns toward the side with the minus.",
+      "attempt": "In every turn, put the minus on the right wheels."
+     },
+     {
       "id": "mixed",
       "when": {
        "movedCm": {
@@ -432,17 +351,8 @@
        }
       },
       "say": "It ended {movedCm} cm from its start.",
-      "why": "Some turns go left and some go right.",
-      "attempt": "Move the minus in all four turns."
-     },
-     {
-      "id": "left",
-      "when": {
-       "firstTurn": "left"
-      },
-      "say": "It still goes around to the left.",
-      "why": "The minus is on the left wheels.",
-      "attempt": "In every turn, put the minus on the right wheels."
+      "why": "A square closes when all four turns go the same way.",
+      "attempt": "Check the minus in all four turns."
      },
      {
       "id": "small",
@@ -452,8 +362,19 @@
        }
       },
       "say": "It got {farthestCm} cm away.",
-      "why": "The sides are still too short.",
+      "why": "The sides are too short.",
       "attempt": "Make sideTime bigger."
+     },
+     {
+      "id": "off",
+      "when": {
+       "turnedDeg": {
+        "gt": 29
+       }
+      },
+      "say": "It ended {turnedDeg} degrees off.",
+      "why": "The four turns do not add up to a full circle.",
+      "attempt": "Use turnTime in every turn."
      }
     ],
     "hints": [

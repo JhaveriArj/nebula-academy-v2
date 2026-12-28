@@ -248,9 +248,23 @@ Driver Station controller state. left_stick_y is negative when pushed forward.
 
 Looks a device up by the name in the robot configuration.
 
+| Field | Type |
+|---|---|
+| `dcMotor` | `HardwareMap.DeviceMapping` |
+| `servo` | `HardwareMap.DeviceMapping` |
+| `crservo` | `HardwareMap.DeviceMapping` |
+
 | Method | Returns | |
 |---|---|---|
 | `get(Class, String)` | `Object` |  |
+
+### HardwareMap.DeviceMapping <sub>class</sub>
+
+One kind of part, looked up by its name. Older programs use it: hardwareMap.dcMotor.get("leftDrive").
+
+| Method | Returns | |
+|---|---|---|
+| `get(String)` | `Object` |  |
 
 ### IMU <sub>interface</sub>
 

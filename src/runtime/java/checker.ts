@@ -36,6 +36,8 @@ const BUILTIN_TYPES = new Set([
 interface Scope {
   vars: Map<string, string>;
   parent: Scope | null;
+  /** The names of a class. A method may use one of them again for a name of its own. */
+  fields?: true;
 }
 
 const lookup = (scope: Scope | null, name: string): string | undefined => {
@@ -55,6 +57,8 @@ export function check(unit: A.CompilationUnit): Diagnostic[] {
 class Checker {
   private out: Diagnostic[] = [];
   private classes = new Map<string, A.TypeDecl>();
+  /** The class each class that is not static is written inside. */
+  private outers = new Map<A.TypeDecl, A.TypeDecl>();
   /** Simple names brought in by imports, so `DcMotor` is known from its import. */
   private imported = new Set<string>();
 
@@ -68,7 +72,7 @@ class Checker {
 
   private register(t: A.TypeDecl): void {
     this.classes.set(t.name, t);
-    for (const n of t.nested) this.register(n);
+    for (const n of t.nested) { this.register(n); if (n.kind === 'class' && !n.modifiers.includes('static')) this.outers.set(n, t); }
   }
 
   run(): Diagnostic[] {
@@ -116,20 +120,15 @@ class Checker {
     if (t.superclass) this.checkTypeRef(t.superclass, where);
     for (const i of t.interfaces) this.checkTypeRef(i, where);
 
-    const statics: Scope = { vars: new Map(), parent: null };
-    const instance: Scope = { vars: new Map(), parent: statics };
-
-    // Fields of this class and every user superclass.
-    for (const cls of this.userChain(t)) {
-      for (const f of cls.decl.fields) {
-        (f.modifiers.includes('static') ? statics : instance).vars.set(f.name, typeKey(f.type));
-      }
-      if (cls.decl.kind === 'enum') {
-        for (const c of cls.decl.enumConstants) statics.vars.set(c.name, cls.decl.name);
-      }
+    const { statics, instance } = this.namesOf(t);
+    const seen = new Set<string>();
+    for (const f of t.fields) { if (seen.has(f.name)) this.taken(f.name, `variable ${f.name}`, where, f); seen.add(f.name); }
+    const written = new Set<string>();
+    for (const m of t.methods) {
+      const key = `${m.name}(${m.params.map((p) => typeKey(p.type)).join(',')})`;
+      if (written.has(key)) this.taken(m.name, `method ${key}`, where, m);
+      written.add(key);
     }
-    // Fields inherited from the mocked SDK: hardwareMap, telemetry, gamepad1, gamepad2.
-    for (const f of this.inheritedNativeFields(t)) instance.vars.set(f.name, native(f.type));
 
     for (const f of t.fields) {
       this.checkTypeRef(f.type, where);
@@ -163,6 +162,29 @@ class Checker {
         }
       }
     }
+  }
+
+  /** Every name a method of this class can use without a dot, and around it the names of the class it is written inside. */
+  private namesOf(t: A.TypeDecl): { statics: Scope; instance: Scope } {
+    const outer = this.outers.get(t);
+    const statics: Scope = { vars: new Map(), parent: outer ? this.namesOf(outer).instance : null, fields: true };
+    const instance: Scope = { vars: new Map(), parent: statics, fields: true };
+    // Fields of this class and every user superclass.
+    for (const cls of this.userChain(t)) {
+      for (const f of cls.decl.fields) {
+        (f.modifiers.includes('static') ? statics : instance).vars.set(f.name, typeKey(f.type));
+      }
+      if (cls.decl.kind === 'enum') {
+        for (const c of cls.decl.enumConstants) statics.vars.set(c.name, cls.decl.name);
+      }
+    }
+    // Fields inherited from the mocked SDK: hardwareMap, telemetry, gamepad1, gamepad2.
+    for (const f of this.inheritedNativeFields(t)) instance.vars.set(f.name, native(f.type));
+    return { statics, instance };
+  }
+
+  private taken(name: string, what: string, where: string, at: A.Span): void {
+    this.report('already.defined', `${what} is already defined in ${where}`, at, { symbol: name });
   }
 
   /** The declared return type of the method being checked, for its return statements. */
@@ -218,6 +240,7 @@ class Checker {
       case 'localVar': {
         this.checkTypeRef(s.type, `class ${cls.name}`);
         for (const d of s.decls) {
+          for (let at: Scope | null = scope; at && !at.fields; at = at.parent) if (at.vars.has(d.name)) { this.taken(d.name, `variable ${d.name}`, `class ${cls.name}`, d.span); break; }
           const declared = typeKey(s.type) + '[]'.repeat(d.dims);
           if (d.init) {
             const got = this.infer(d.init, scope, cls);
@@ -346,6 +369,7 @@ class Checker {
 
       case 'unary': {
         const t = this.infer(e.operand, scope, cls);
+        if (e.op !== '!' && !this.canCount(bare(t))) this.badOperand(e.op, [bare(t)], e);
         return e.op === '!' ? 'boolean' : t;
       }
 
@@ -356,8 +380,10 @@ class Checker {
       case 'binary': {
         const a = bare(this.infer(e.left, scope, cls));
         const b = bare(this.infer(e.right, scope, cls));
+        const words = e.op === '+' && (a === 'String' || b === 'String') && a !== 'void' && b !== 'void';
+        if (['<', '>', '<=', '>=', '+', '-', '*', '/', '%'].includes(e.op) && !words && !(this.canCount(a) && this.canCount(b))) { this.badOperand(e.op, [a, b], e); return ['+', '-', '*', '/', '%'].includes(e.op) ? UNKNOWN : 'boolean'; }
         if (['==', '!=', '<', '>', '<=', '>=', '&&', '||'].includes(e.op)) return 'boolean';
-        if (e.op === '+' && (a === 'String' || b === 'String')) return 'String';
+        if (words) return 'String';
         return promoteStatic(a, b);
       }
 
@@ -396,6 +422,18 @@ class Checker {
       case 'call':
         return this.inferCall(e, scope, cls);
     }
+  }
+
+  /** False only for a kind of thing that is surely not a number: text, true or false, nothing, or a part of the robot. */
+  private canCount(t: string): boolean {
+    if (t === 'String' || t === 'boolean' || t === 'void') return false;
+    return !(findNativeClass(t) && !['Object', 'Integer', 'Double', 'Long', 'Float', 'Number', 'Character'].includes(t));
+  }
+  private badOperand(op: string, types: string[], at: A.Span): void {
+    this.report('operator.cant.be.applied', types.length === 1 ? `bad operand type ${types[0]} for unary operator '${op}'` : `bad operand types for binary operator '${op}'`, at, {
+      symbol: op, found: types.join(','),
+      ...(types.length === 2 ? { detail: [`  first type:  ${types[0]}`, `  second type: ${types[1]}`] } : {}),
+    });
   }
 
   private inferField(e: A.FieldAccess, scope: Scope, cls: A.TypeDecl): string {
@@ -473,16 +511,16 @@ class Checker {
 
     if (!e.target) {
       if (e.name === 'this' || e.name === 'super') return UNKNOWN;
-      // A method on this class or a user superclass.
-      for (const c of this.userChain(cls)) {
-        const hits = c.decl.methods.filter((m) => m.name === e.name);
-        if (hits.length) return this.arity(hits, e, c.decl.name);
-      }
-      // A method inherited from the mocked SDK, e.g. sleep() inside a LinearOpMode.
-      const ancestor = this.nativeAncestor(cls);
-      if (ancestor) {
-        const hits = nativeMethods(ancestor).filter((m) => m.name === e.name);
-        if (hits.length) { this.checkArgs(hits, e, given); return native(this.arity2(hits, e, ancestor.simple)); }
+      // A method on this class or a user superclass, then one from the mocked SDK, e.g. sleep()
+      // inside a LinearOpMode. Then the same for the class around this one.
+      for (let at: A.TypeDecl | undefined = cls; at; at = this.outers.get(at)) {
+        for (const c of this.userChain(at)) {
+          const hits = c.decl.methods.filter((m) => m.name === e.name);
+          if (hits.length) return this.arity(hits, e, c.decl.name);
+        }
+        const ancestor = this.nativeAncestor(at);
+        const hits = ancestor ? nativeMethods(ancestor).filter((m) => m.name === e.name) : [];
+        if (hits.length) { this.checkArgs(hits, e, given); return native(this.arity2(hits, e, ancestor!.simple)); }
       }
       this.report('cant.resolve', 'cannot find symbol', e, {
         symbol: e.name,
@@ -570,6 +608,9 @@ class Checker {
   /** sleep(2.5) and setPower("fast") are compile errors in real Java. Only checked when a single
       SDK method could be meant, and only against number and true/false parameters. */
   private checkArgs(hits: ReturnType<typeof nativeMethods>, e: A.CallExpr, given: string[]): void {
+    // addData(distance, 0): whichever way it is used, the first thing is text.
+    const could = hits.filter((m) => takes(m, given.length));
+    if (could.length) given.forEach((from, i) => { if (PRIMITIVE_TYPES.has(bare(from)) && could.every((m) => m.params[i] === 'String')) this.checkAssignable(from, 'String', e.args[i]!); });
     const fits = hits.filter((m) => !m.varargs && m.params.length === given.length);
     if (fits.length !== 1) return;
     fits[0]!.params.forEach((to, i) => { if (PRIMITIVE_TYPES.has(to)) this.checkAssignable(given[i]!, to, e.args[i]!); });
@@ -602,7 +643,7 @@ class Checker {
 
   /** The same, for a mocked SDK method. */
   private arity2(hits: ReturnType<typeof nativeMethods>, e: A.CallExpr, owner: string): string {
-    const fits = hits.filter((m) => m.params.length === e.args.length || m.varargs);
+    const fits = hits.filter((m) => takes(m, e.args.length));
     if (!fits.length) {
       const one = hits[0]!;
       this.report(
@@ -671,6 +712,9 @@ class Checker {
 }
 
 /* ------------------------------------------------------------- utilities */
+
+/** A method that takes any number of things at its end still needs the ones before them. */
+const takes = (m: ReturnType<typeof nativeMethods>[number], count: number) => m.params.length === count || (!!m.varargs && count >= m.params.length - 1);
 
 const WIDENS: Record<string, string[]> = {
   byte: ['short', 'int', 'long', 'float', 'double'],

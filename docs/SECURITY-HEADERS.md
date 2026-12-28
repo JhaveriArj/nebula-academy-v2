@@ -15,7 +15,7 @@ The site is served by Vercel from its own domain's root (`vite.config.ts` sets `
 | `Permissions-Policy` | camera, microphone, location, payment, USB off | nothing on the site needs them |
 | `Cross-Origin-Opener-Policy` | `same-origin` | a page we link to cannot reach back into ours |
 | `Strict-Transport-Security` | two years | HTTPS only |
-| `Cache-Control` on `/assets/*` | one year, immutable | file names carry a content hash |
+| `Cache-Control` on `/assets/*` | one hour, then use the old copy while asking again for a week | file names carry a content hash, so a year would be fine for a file that is there. Vercel sends the same header with "not found", and a browser that keeps "not found" for a year can never load that file again |
 
 Vercel Web Analytics and Speed Insights stay off (CLAUDE.md: no analytics).
 

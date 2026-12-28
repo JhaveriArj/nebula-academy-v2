@@ -3,12 +3,13 @@ import words from '../../../../content/arena/arena.json';
 import fixWords from '../../../../content/arena/fixes.json';
 import autoFile from '../../../../content/arena/presets/auto.java?raw';
 import shared from '../../../../content/arena/shared-lines.json';
-import { check, TookTooLong } from '../../../club/client';
+import { check, Replaced, TookTooLong, warm } from '../../../club/client';
 import { CANNOT_READ, canRead, explainIn, explainLine } from '../../../club/lines';
 import type { Activity, LineNote, Scene, Verdict } from '../../../club/types';
+import { bring, remember, takePlace } from '../../../fresh';
 import { learnHref, lessonFor, type loadLearn } from '../../../learn/course';
 import { arenaSaved, MOST_MINE, saveArena } from '../../../progress/arenaStore';
-import { learnDraft, nextLearn } from '../../../progress/store';
+import { learnDraft, markLearnPassed, nextLearn } from '../../../progress/store';
 import type { FriendlyError } from '../../../runtime/errorTranslator';
 import { check as checkNames } from '../../../runtime/java/checker';
 import { parse } from '../../../runtime/java/parser';
@@ -18,6 +19,7 @@ import { placeAt } from '../../../sim/arena/rounds';
 import { createCodeView, type CodeView } from '../../club/codeView';
 import { el, mount } from '../../dom';
 import { icon } from '../../icons';
+import { goalList } from '../../learn/goals';
 import type { Ctx } from '../ctx';
 import { button, select } from '../parts';
 import { AUTOS, DRIVING, autoJava, driveJava, type AutoId, type DriveId } from '../presets';
@@ -30,6 +32,9 @@ type Fix = Activity & { try: string; begin: { x: number; z: number } };
 const FIXES = fixWords.fixes as unknown as Fix[], SCENE = fixWords.scene as Scene;
 const FILES = import.meta.glob<string>('../../../../content/arena/fix/start-*.java', { query: '?raw', import: 'default', eager: true });
 const fixFile = (n: number): string => FILES[`../../../../content/arena/fix/start-${n + 1}.java`]!;
+const ANSWERS = import.meta.glob<string>('../../../../content/arena/fix/solution-*.java', { query: '?raw', import: 'default' });
+/** Misses before the answer is offered. */
+const ANSWER_AFTER = 3;
 type Loaded = Awaited<ReturnType<typeof loadLearn>>;
 interface FromLesson { all: Loaded; id: string; n: number; title: string; starter: string; source: string; lines: LineNote[]; fold: string; driver: boolean }
 
@@ -52,14 +57,16 @@ export interface Lab {
 }
 
 export function createLab(c: Ctx): Lab {
-  let which: Which = 'drive', editing = false, checking = false, hints = 0, lesson: FromLesson | null = null, running = false, lit = 0, at = 0;
+  let which: Which = 'drive', editing = false, checking = false, hints = 0, misses = 0, lesson: FromLesson | null = null, running = false, lit = 0, at = 0;
   /** Changes to a preset that is not saved, for as long as the page is open. */
   const loose = new Map<string, string>();
   let recorded = '';
+  let forget: (() => void) | null = null;
   let code: CodeView | null = null;
   const element = el('div', { class: 'lab' }), picker = el('div'), told = el('div', { class: 'lab-told', role: 'status' }), task = el('section', { class: 'lab-task', 'aria-label': 'What to fix' }), saver = el('div', { class: 'lab-save' });
   const runButton = el('button', { type: 'button', class: 'btn btn-go', onclick: () => run() }, icon('run', 18), 'Run'), stopButton = button('Stop', () => stop()), resetButton = button('Reset', () => reset()), stepButton = button('Step', () => step());
-  const checkButton = button('Check my fix', () => void checkFix()), hintButton = button('Hint', () => { hints++; paintTask(); });
+  let checked: Verdict['goals'] | undefined;
+  const checkButton = button('Check my fix', () => void checkCode()), hintButton = button('Hint', () => { hints++; paintTask(checked); task.scrollTop = task.scrollHeight; }), answerButton = button('Show me the answer', () => { const n = fixAt(); if (n !== null) void showAnswer(n); });
   const speed = select<'1' | '0.5' | '0.1'>('Speed', [{ id: '1', name: 'Full' }, { id: '0.5', name: 'Half' }, { id: '0.1', name: 'One tenth' }], '1', (v) => { c.stage.stepping = false; c.stage.pace = Number(v); });
   element.addEventListener('focusout', (e) => { if (!code?.element.contains(e.relatedTarget as Node | null)) editing = false; });
 
@@ -112,17 +119,23 @@ export function createLab(c: Ctx): Lab {
       ...AUTOS.map((a) => ({ id: `preset:auto:${a.id}`, name: a.name, group: 'Auto presets' })), ...DRIVING.map((d) => ({ id: `preset:drive:${d.id}`, name: d.name, group: 'Driving presets' })),
       ...FIXES.map((f, i) => ({ id: `fix:${i}`, name: `${i + 1}. ${f.title}${s.fixed.includes(String(i + 1)) ? ' (fixed)' : ''}`, group: 'Fix the code' }))];
     mount(picker, select('Program', list, which, (id) => load(id)));
-    checkButton.hidden = hintButton.hidden = task.hidden = n === null;
+    // A job to check: a fix, or the program of a lesson, held to that lesson's own goals.
+    checkButton.hidden = task.hidden = n === null && which !== 'lesson';
+    hintButton.hidden = n === null;
+    answerButton.hidden = n === null || misses < ANSWER_AFTER;
+    element.classList.toggle('has-job', !task.hidden);
+    checkButton.textContent = checkText();
     mount(saver);
     saver.hidden = n !== null || which === 'lesson';
     if (!saver.hidden) mount(saver, button('Save as my preset', () => saveMine()), which.startsWith('mine:') ? button('Delete this preset', () => { const m = s.mine.find((x) => `mine:${x.id}` === which)!; c.ask(`Delete ${m.name}?`, 'You cannot pick it before a match any more.', { text: 'Delete it', go: () => { saveArena({ mine: arenaSaved().mine.filter((x) => x.id !== m.id) }); load('drive'); } }, { text: 'Keep it', main: true }); }) : null);
   }
   function load(w: Which): void {
-    which = w; hints = 0;
+    which = w; hints = misses = 0; checked = undefined;
     build().setCode(saved(), true);
     code!.error(null); code!.running(null); lit = 0;
     paint();
     const n = fixAt();
+    if (which === 'lesson') paintTask();
     if (n !== null) { paintTask(); say(`Drive it first. ${FIXES[n]!.try}`); } else say(w === 'lesson' ? words.code.lesson : w === 'recorded' ? 'This is what you drove. Press Run to watch it. Save it as your preset to use it in a match.' : w.startsWith('preset:') ? 'This is a copy of a preset. Change a number, then press Run. Save it as your preset to use it in a match.' : kindOf(saved()) === 'auto' ? words.code.auto : words.code.intro);
     reset();
     // Something to drive straight away, but a program that drives alone waits for Run.
@@ -210,33 +223,63 @@ export function createLab(c: Ctx): Lab {
   }
 
   /* ---------------------------------------------------------------- fixes */
+  const checkText = () => (which === 'lesson' ? 'Check my code' : 'Check my fix');
+  /** What is being checked, and against which code it started from. */
+  function job(): { a: Activity; scene: Scene; from: string } {
+    const n = fixAt();
+    return n !== null ? { a: FIXES[n]!, scene: SCENE, from: fixFile(n) } : { a: lesson!.all.lesson.build, scene: lesson!.all.lesson.scene, from: lesson!.starter };
+  }
   function paintTask(goals?: Verdict['goals']): void {
-    const a = FIXES[fixAt()!]!;
-    mount(task, el('h2', { text: a.title }), el('p', { text: a.ask }), el('ul', { class: 'goals' }, ...a.goals.map((g, i) => el('li', { class: goals?.[i]?.met ? 'goal is-met' : 'goal' }, el('span', { class: 'goal-mark', 'aria-hidden': 'true' }), el('span', { text: g.label }), goals?.[i]?.met ? el('span', { class: 'visually-hidden', text: ' (done)' }) : null))), ...a.hints.slice(0, hints).map((h, i) => el('p', { class: 'hint' }, el('strong', { text: `Hint ${i + 1}. ` }), h)));
+    checked = goals;
+    const { a } = job(), fix = fixAt() !== null;
+    mount(task, el('h2', { text: a.title }), fix ? el('p', { text: a.ask }) : null, goalList(goals ?? a.goals), ...(fix ? a.hints.slice(0, hints).map((h, i) => el('p', { class: 'hint' }, el('strong', { text: `Hint ${i + 1}. ` }), h)) : []));
     hintButton.disabled = hints >= a.hints.length;
     hintButton.textContent = hints === 0 ? 'Hint' : hints < a.hints.length ? 'Next hint' : 'No more hints';
   }
-  async function checkFix(): Promise<void> {
-    const n = fixAt();
-    if (checking || n === null) return;
+  /** One right answer. Their own code can come back with one press. */
+  async function showAnswer(n: number): Promise<void> {
+    try {
+      const answer = await bring(() => ANSWERS[`../../../../content/arena/fix/solution-${n + 1}.java`]!());
+      if (fixAt() !== n) return;
+      const old = program(), put = (text: string) => { code!.setCode(text, true); code!.error(null); keep(text); };
+      put(answer);
+      tell(el('p', {}, el('strong', { text: 'This is one way to do it. ' }), FIXES[n]!.hints.at(-1)!), el('p', { text: 'Change a number if you like, then press Check my fix.' }), button('Get my code back', () => { put(old); say('Your code is back.'); }));
+    } catch { say('The answer did not load. Check the connection, then try again.'); }
+  }
+  async function checkCode(): Promise<void> {
+    if (checking || checkButton.hidden) return;
     checking = true;
-    const a = FIXES[n]!, text = program(), here = which;
+    const n = fixAt(), { a, scene, from } = job(), text = program(), here = which;
     checkButton.textContent = 'Checking';
     code!.error(null);
+    keep(text);
     try {
-      const v = await check(text, SCENE, a, fixFile(n));
-      if (which !== here) return;
+      const v = await check(text, scene, a, from);
+      if (which !== here || !code) return;
       paintTask(v.goals);
-      if (v.passed) {
+      if (v.works) {
+        misses = 0;
+        const own = v.idea ? `It works! ${v.idea}` : v.done;
+        if (n === null) {
+          const earned = markLearnPassed(lesson!.id);
+          tell(el('p', { class: 'says says-yes' }, el('strong', { text: v.idea ? '' : 'It works! ' }), own), earned ? el('p', { text: `Lesson ${lesson!.n} is done.` }) : null, el('a', { class: 'btn', href: learnHref(lesson!.id), text: `Back to lesson ${lesson!.n}` }));
+          return;
+        }
         if (!arenaSaved().fixed.includes(String(n + 1))) saveArena({ fixed: [...arenaSaved().fixed, String(n + 1)] });
         run(); paint();
-        tell(el('p', { class: 'says says-yes' }, el('strong', { text: 'Fixed. ' }), v.done), n + 1 < FIXES.length ? button('Next fix', () => load(`fix:${n + 1}`)) : button('Open my driving program', () => load('drive')));
-      } else {
-        const h = v.help!, e = v.run.error;
-        code!.error(e?.line ?? null);
-        tell(el('p', { class: e ? 'lab-error' : 'help-says', text: e ? e.headline : h.say }), v.trial && !e ? el('p', { text: `That was a test drive with ${v.trial}.` }) : null, el('p', {}, el('strong', { text: 'Try this: ' }), h.attempt));
+        tell(el('p', { class: 'says says-yes' }, el('strong', { text: 'Fixed. ' }), own), n + 1 < FIXES.length ? button('Next fix', () => load(`fix:${n + 1}`)) : button('Open my driving program', () => load('drive')));
+        return;
       }
-    } catch (e) { say(e instanceof TookTooLong ? 'Your program was still going, so it was stopped. Look for a loop that never ends.' : 'The check did not start. Your code is safe. Try again.'); } finally { checking = false; checkButton.textContent = 'Check my fix'; }
+      misses++;
+      answerButton.hidden = n === null || misses < ANSWER_AFTER;
+      const h = v.help!, e = v.run.error;
+      if (e) code.error(e.line);
+      tell(el('p', { text: v.right }), el('p', { class: e ? 'lab-error' : 'help-says', text: h.say }), h.why ? el('p', { text: h.why }) : null, v.trial && !e ? el('p', { text: `That was a test drive with ${v.trial}.` }) : null, el('p', {}, el('strong', { text: 'Try this: ' }), h.attempt),
+        e ? el('details', {}, el('summary', { text: 'Show the real error' }), el('pre', { text: e.raw })) : null);
+    } catch (e) {
+      if (e instanceof Replaced || which !== here) return;
+      tell(el('p', { text: e instanceof TookTooLong ? 'The robot did not answer in time. Look for a loop that never ends. Your code is safe.' : 'The check did not start. Your code is safe.' }), button('Try again', () => void checkCode()));
+    } finally { checking = false; checkButton.textContent = checkText(); }
   }
   /** The last line of a lesson's program has run. */
   function lessonOver(): void {
@@ -256,16 +299,23 @@ export function createLab(c: Ctx): Lab {
       if (all?.lesson.end.arena) { const { stop: l, lesson: j } = all; lesson = { all, id: l.id, n: l.n, title: l.title, starter: all.code[j.build.code]!, source: learnDraft(l.id, 'build') ?? all.code[j.build.code]!, lines: [...j.lines, ...all.lines], fold: j.fold ?? 'waitForStart', driver: j.scene.period === 'driver' }; which = 'lesson'; } else if (which === 'lesson' && !lesson) which = 'drive';
       if (c.open) { which = c.open.program; c.open = null; }
       if (c.recorded) { recorded = c.recorded; loose.delete('recorded'); c.recorded = null; which = 'recorded'; }
+      const back = takePlace((id) => id.startsWith('lab:'));
+      if (back) which = back.id.slice(4);
+      if (which === 'lesson' && !lesson) which = 'drive';
+      forget?.();
+      forget = remember(() => ({ id: `lab:${which}`, step: 0, part: null, code: null, run: checking }));
+      warm();
       if (which.startsWith('mine:') && !arenaSaved().mine.some((m) => `mine:${m.id}` === which)) which = 'drive';
       build();
       mount(element, el('header', { class: 'lab-top' }, button('Back', () => c.go('hub'), false, { class: 'btn sheet-back' }), el('h1', { text: 'Code Lab' }), picker), task, code!.element, told,
-        el('div', { class: 'lab-bar' }, runButton, stopButton, resetButton, stepButton, speed, checkButton, hintButton),
+        el('div', { class: 'lab-bar' }, runButton, stopButton, resetButton, stepButton, speed, checkButton, hintButton, answerButton),
         el('div', { class: 'lab-foot' }, saver, button('Why did it do that?', lookBack), button('Copy my code', () => void copy()), button('Put it back', putBack), el('p', { class: 'lab-names', text: names.note })));
       c.sheet('lab', 'Code Lab', element);
       c.stage.room('var(--lab)');
       load(which);
+      if (back?.run) void checkCode();
     },
-    close() { editing = false; running = false; },
+    close() { forget?.(); editing = false; running = false; },
     lineOf: (n) => program().split('\n')[n - 1] ?? '',
     point(n) { build().running(n); explain(n); },
     broke(e) { running = false; dress(); if (which === 'lesson' && !e) { lessonOver(); return; } if (e) showError(e); else say('Your program reached its last line, so the robot stopped. Press Run to start again.'); },
@@ -278,6 +328,6 @@ export function createLab(c: Ctx): Lab {
       lit = n; at = t;
       code?.running(n || null);
     },
-    destroy() { code?.destroy(); code = null; },
+    destroy() { forget?.(); code?.destroy(); code = null; },
   };
 }

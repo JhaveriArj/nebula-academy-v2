@@ -26,14 +26,16 @@ docs/DESIGN.md is the spec. When looking good and being easy to understand confl
 ## Lesson file contract
 docs/ADDING_A_LESSON.md is the spec. content/learn/<nn>-<slug>/ holds lesson.json and the .java files it names:
   start.java, show.java, worked.java   compile as-is
-  solution*.java   pass; wrong-*.java fail, each for its own stated reason
+  solution*.java   pass; works-*.java do the job without the lesson's idea; wrong-*.java fail, each for its own stated reason
+tests/answers/<nn>-<slug>.txt holds 8 or more correct answers and 8 or more mistakes for each of Change and Build.
+If the robot does the job, any correct code passes. Never check code with a text pattern.
 The order of the lessons is in content/learn/course.json. A lesson's id is its slug and never changes: saved work uses it.
 
 ## Error translation
 src/runtime/errorTranslator.ts maps javac/runtime errors to kid-friendly messages WITH the line number and the likely fix. Add a case for every new error kids will hit in a lesson. Keep the original error visible behind a "Show the real error" toggle.
 
 ## Commands
-npm run dev · npm run check · npm run test:browser (real Chrome, after a build: page shake, blank field, playback speed) · npm run test:privacy (real Chrome, after a build: no outside requests, no cookies, Clear everything) · npm run test:online (two real Chromes and the server program on this computer; run `npm install` in server/ once) · npm run build · npm run new-lesson <part> <slug> (copies lesson 1 and renumbers the rest)
+npm run dev · npm run check · npm run test:browser (real Chrome, after a build: page shake, blank field, playback speed) · npm run test:privacy (real Chrome, after a build: no outside requests, no cookies, Clear everything) · npm run test:online (two real Chromes and the server program on this computer; run `npm install` in server/ once) · npm run test:lessons (every lesson in real Chrome, after a build) · npm run test:steady (Learn keeps working through updates, lost internet and full storage) · npm run build · npm run new-lesson <part> <slug> (copies lesson 1 and renumbers the rest)
 
 ## When unsure
 Prefer the choice that is simpler for a 10-year-old over the choice that is more "correct" for an engineer. Do not add a dependency over 100 KB without a note in docs/ARCHITECTURE.md saying why.

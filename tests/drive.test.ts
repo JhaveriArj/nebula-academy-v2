@@ -47,6 +47,23 @@ describe('drive your code', () => {
     expect(v.help!.say).not.toMatch(/[{}]/);
   });
 
+  const SPEED = 'flywheelPollen.getVelocity()';
+  it.each<[number, string, [string, string][]]>([
+    [1, 'the minus on the driving speed', [['gamepad1.left_stick_y * driveSpeed', 'gamepad1.left_stick_y * -driveSpeed']]],
+    [1, 'taken away from zero', [['gamepad1.left_stick_y * driveSpeed', '(0 - gamepad1.left_stick_y) * driveSpeed']]],
+    [1, 'turned around on the next line', [['gamepad1.left_stick_y * driveSpeed;', 'gamepad1.left_stick_y * driveSpeed;\n            forward = -forward;']]],
+    [2, 'an if after the numbers, with its own else', [['while (opModeIsActive()) {', 'while (opModeIsActive()) {\n            if (gamepad1.left_bumper == true) { driveSpeed = 0.35; turnSpeed = 0.4; }\n            else { driveSpeed = 1; turnSpeed = 1; }']]],
+    [3, 'the speed in a name', [['if (gamepad1.a) {', `double fast = ${SPEED};\n            if (gamepad1.a && fast >= 1920) {`]]],
+    [3, 'one question inside the other', [['if (gamepad1.a) {', `boolean ready = ${SPEED} > 1900;\n            if (ready == true && gamepad1.a) {`]]],
+    [4, 'either button', [['if (gamepad1.b) {', 'if (gamepad1.b || gamepad1.a) {']]],
+    [5, 'another order, and no speed on it', [['double slide = 0;', 'double slide = gamepad1.right_stick_x;'], ['frontLeft.setPower(forward + turn)', 'frontLeft.setPower(slide + forward + turn)'], ['backLeft.setPower(forward + turn)', 'backLeft.setPower(-slide + forward + turn)'], ['frontRight.setPower(forward - turn)', 'frontRight.setPower(forward - (turn + slide))'], ['backRight.setPower(forward - turn)', 'backRight.setPower(slide + forward - turn)']]],
+  ])('fix %i, written another way: %s', (n, _, edits) => {
+    let code = read(`start-${n}.java`);
+    for (const [a, b] of edits) { expect(code).toContain(a); code = code.replace(a, b); }
+    const v = play(code, n);
+    expect(v.works, v.help?.say).toBe(true);
+  });
+
   it('a slow mode written another way passes too', () => {
     const other = read('start-2.java').replace('* driveSpeed;', '* (gamepad1.left_bumper ? 0.3 : driveSpeed);');
     expect(play(other, 2).passed).toBe(true);

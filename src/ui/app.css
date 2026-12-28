@@ -129,6 +129,9 @@ body[data-route='home'] .foot-links a { color: var(--sky-ink); }
 .goal-mark { flex: none; width: 18px; height: 18px; margin-top: 3px; border: 2px solid var(--line-strong); border-radius: 50%; }
 .goal.is-met .goal-mark { border-color: var(--pass); background: var(--pass); position: relative; }
 .goal.is-met .goal-mark::after { content: ''; position: absolute; left: 4px; top: 1px; width: 4px; height: 8px; border: solid var(--panel); border-width: 0 2px 2px 0; rotate: 42deg; }
+.goal small { margin-inline-start: auto; color: var(--ink-2); white-space: nowrap; }
+.goal.is-met small { color: var(--pass); }
+.step small { color: var(--ink-2); font-weight: 500; }
 .message:empty, .hints:empty { display: none; }
 .help-says { font-weight: 600; }
 .help > * + *, .error > * + *, .note > * + *, .hints > * + * { margin-top: var(--s-2); }

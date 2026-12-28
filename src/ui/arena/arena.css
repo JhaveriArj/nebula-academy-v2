@@ -373,7 +373,7 @@ body[data-route='drive'] :is(.site-header, .site-footer) { display: none; }
 .arena .is-lab :is(button, a, summary, input, select):focus-visible { outline-color: var(--focus); }
 .arena-stage { transition: none; }
 .lab { display: flex; flex-direction: column; height: 100%; min-height: 0; }
-.lab > .code { flex: 1 1 0; min-height: 120px; border-block: 1px solid var(--line); }
+.lab > .code { flex: 1 0 200px; min-height: 0; border-block: 1px solid var(--line); }
 .lab-top { display: grid; grid-template-columns: max-content max-content minmax(0, 1fr); align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-4); }
 .lab-top h1 { font-size: var(--t-4); }
 .lab .pick-list { grid-template-columns: max-content minmax(0, 1fr); align-items: center; }
@@ -382,7 +382,7 @@ body[data-route='drive'] :is(.site-header, .site-footer) { display: none; }
 .lab-task { flex: 0 1 auto; max-height: 34%; overflow: auto; padding: 0 var(--s-4) var(--s-3); font-size: var(--t-2); }
 .lab-task > * + * { margin-top: var(--s-2); }
 .lab-task .goals { grid-template-columns: 1fr; }
-.lab-told { flex: none; min-height: 76px; max-height: 32%; overflow: auto; padding: var(--s-3) var(--s-4); font-size: 1rem; line-height: 1.45; }
+.lab-told { flex: 0 1 auto; min-height: 76px; max-height: 32%; overflow: auto; padding: var(--s-3) var(--s-4); font-size: 1rem; line-height: 1.45; }
 .lab-told > * + * { margin-top: var(--s-1); }
 .lab-line { font-family: var(--mono); font-size: var(--t-1); color: var(--ink-2); }
 .lab-error { font-weight: 650; color: var(--confused); }
@@ -392,6 +392,8 @@ body[data-route='drive'] :is(.site-header, .site-footer) { display: none; }
 .lab-foot { padding: 0 var(--s-4) var(--s-3); }
 .lab-foot .btn { padding-inline: var(--s-3); font-size: var(--t-2); }
 .lab-names { flex: 1 1 100%; color: var(--ink-2); font-size: var(--t-1); }
+/* With a job to check, its text and the answer share the room, and the code keeps eight lines. */
+.lab.has-job .lab-names { display: none; }
 .lab .cm-line { --space: 0.5; }
 .lab .hint { max-width: none; }
 

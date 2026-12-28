@@ -1,0 +1,290 @@
+## change | right | seven seconds
+@solution
+## change | right | eight
+@start
+- double launchSeconds = 26;
++     double launchSeconds = 8;
+## change | right | ten, with a note
+@start
+- double launchSeconds = 26;
++     double launchSeconds = 10.0; // was 26, no time to park
+## change | right | six and a half, odd spacing
+@start
+- double launchSeconds = 26;
++   double launchSeconds=6.5 ;
+## change | right | a sum
+@start
+- double launchSeconds = 26;
++     double launchSeconds = 14 / 2;
+## change | right | a whole number type
+@start
+- double launchSeconds = 26;
++     int launchSeconds = 9;
+## change | right | what is left after parking
+@start
+- double launchSeconds = 26;
++     double launchSeconds = 30 - 15;
+## change | right | a constant, twelve
+@start
+- double launchSeconds = 26;
++     final double launchSeconds = 12;
+## change | right | the old number kept in a note
+@start
+- double launchSeconds = 26;
++     // double launchSeconds = 26;
++     double launchSeconds = 7.5;
+## change | mistake | nothing changed
+says: Change the 26 at the top of the file.
+@start
+## change | mistake | too short to launch
+says: There was not enough time to launch them.
+@start
+- double launchSeconds = 26;
++     double launchSeconds = 2;
+## change | right | twenty two, and it only just fits
+@start
+- double launchSeconds = 26;
++     double launchSeconds = 22;
+## change | mistake | still too long
+says: Make launchSeconds smaller.
+@start
+- double launchSeconds = 26;
++     double launchSeconds = 25;
+## change | mistake | longer
+says: Make launchSeconds smaller.
+@start
+- double launchSeconds = 26;
++     double launchSeconds = 30;
+## change | mistake | milliseconds
+says: Make launchSeconds smaller.
+@start
+- double launchSeconds = 26;
++     double launchSeconds = 7000;
+## change | mistake | zero
+says: Make launchSeconds bigger.
+@start
+- double launchSeconds = 26;
++     double launchSeconds = 0;
+## change | mistake | parks faster, launch time left alone
+says: from the LOADING ZONE
+@start
+- int forwardTime = 3700;
++     int forwardTime = 1000;
+## change | mistake | the semicolon went too
+says: needs a semicolon at the end
+@start
+- double launchSeconds = 26;
++     double launchSeconds = 7
+## change | mistake | a comma for the point
+says: Java writes a decimal with a point: 7.5
+@start
+- double launchSeconds = 26;
++     double launchSeconds = 7,5;
+## change | mistake | the name changed in one place
+says: does not know anything called launchSeconds
+@start
+- double launchSeconds = 26;
++     double launchTime = 7;
+## change | mistake | launch time fixed and slide time too
+says: It had time left, but stopped 118 cm from the LOADING ZONE.
+@start
+- double launchSeconds = 26;
++     double launchSeconds = 7;
+- int slideTime = 2100;
++     int slideTime = 1000;
+## change | mistake | an int with a point
+says: expects a whole number (int)
+@start
+- double launchSeconds = 26;
++     int launchSeconds = 7.5;
+## build | right | an if around the feeder, and 3700
+@solution
+## build | right | the speed gets a name
+@start
+- int forwardTime = 3000;
++     int forwardTime = 3800;
+- pollenServo.setPower(1);
++             double speed = flywheelPollen.getVelocity();
++             if (speed >= 1900) {
++                 pollenServo.setPower(1);
++             } else {
++                 pollenServo.setPower(0);
++             }
+## build | right | waits for the wheels before the loop
+@start
+- int forwardTime = 3000;
++     int forwardTime = 3700;
+- double endTime = getRuntime() + launchSeconds;
++         while (opModeIsActive() && flywheelPollen.getVelocity() < 1950) {
++             idle();
++         }
++         double endTime = getRuntime() + launchSeconds;
+- pollenServo.setPower(1);
++             if (flywheelPollen.getVelocity() > 1900) pollenServo.setPower(1);
++             else pollenServo.setPower(0);
+## build | right | a question mark and a colon
+@start
+- int forwardTime = 3000;
++     int forwardTime = 3000 + 700; // tired battery
+- pollenServo.setPower(1);
++             pollenServo.setPower(flywheelPollen.getVelocity() > 1900 ? 1 : 0);
+## build | right | a method that says if it is ready
+@start
+- int forwardTime = 3000;
++     int forwardTime = 3700;
+- void launchPollen() {
++     boolean ready() {
++         return flywheelPollen.getVelocity() > 1900;
++     }
++ 
++     void launchPollen() {
+- pollenServo.setPower(1);
++             if (ready()) {
++                 pollenServo.setPower(1);
++             } else {
++                 pollenServo.setPower(0);
++             }
+## build | right | the no comes first
+@start
+- int forwardTime = 3000;
++     int forwardTime = 3900;
+- pollenServo.setPower(1);
++             if (flywheelPollen.getVelocity() < 1900)
++             {
++                 pollenServo.setPower(0);
++             }
++             else
++             {
++                 pollenServo.setPower(1);
++             }
+## build | right | a new number at the top for the speed
+@start
+- int forwardTime = 3000;
++     int forwardTime = 3700;
++     double readySpeed = 1920;
+- pollenServo.setPower(1);
++             double feed = 0;
++             if (flywheelPollen.getVelocity() > readySpeed) {
++                 feed = 1;
++             }
++             pollenServo.setPower(feed);
+## build | right | the longer time in park
+@start
+- pollenServo.setPower(1);
++             if (flywheelPollen.getVelocity() > 1900) {
++                 pollenServo.setPower(1);
++             } else {
++                 pollenServo.setPower(0);
++             }
+- sleep(forwardTime);
++         sleep(forwardTime + 700);
+## build | right | both wheels have to be ready
+@start
+- int forwardTime = 3000;
++     int forwardTime = 3700;
+- pollenServo.setPower(1);
++             if (flywheelPollen.getVelocity() > 1900 && flywheelPollen2.getVelocity() < -1900) {
++                 pollenServo.setPower(1);
++             } else {
++                 pollenServo.setPower(0);
++             }
+## build | mistake | nothing changed
+says: Find void launchPollen().
+@start
+## build | mistake | only the launch is fixed
+says: A tired battery makes the same time cover less floor.
+@solution
+- int forwardTime = 3700;
++     int forwardTime = 3000;
+## build | mistake | only the parking is fixed
+says: They left before the flywheels were fast enough.
+@solution
+- if (flywheelPollen.getVelocity() > 1900) {
+- pollenServo.setPower(1);
+- } else {
+- pollenServo.setPower(0);
+- }
++             pollenServo.setPower(1);
+## build | mistake | asks for too little speed
+says: They left before the flywheels were fast enough.
+@solution
+- if (flywheelPollen.getVelocity() > 1900) {
++             if (flywheelPollen.getVelocity() > 1000) {
+## build | mistake | asks for 2000 and more
+says: With a full battery, nothing launched.
+@solution
+- if (flywheelPollen.getVelocity() > 1900) {
++             if (flywheelPollen.getVelocity() > 2100) {
+## build | mistake | smaller than
+says: They left before the flywheels were fast enough.
+@solution
+- if (flywheelPollen.getVelocity() > 1900) {
++             if (flywheelPollen.getVelocity() < 1900) {
+## build | mistake | no else
+says: 3 balls fell short with a full battery.
+@solution
+- } else {
+- pollenServo.setPower(0);
+- }
++             }
+## build | mistake | a semicolon after the if
+says: right after if ( ) on line
+@solution
+- if (flywheelPollen.getVelocity() > 1900) {
+- pollenServo.setPower(1);
+- } else {
+- pollenServo.setPower(0);
+- }
++             if (flywheelPollen.getVelocity() > 1900); {
++                 pollenServo.setPower(1);
++             }
+## build | mistake | asks once, before the loop
+says: With a full battery, nothing launched.
+@solution
+- double endTime = getRuntime() + launchSeconds;
++         double speed = flywheelPollen.getVelocity();
++         double endTime = getRuntime() + launchSeconds;
+- if (flywheelPollen.getVelocity() > 1900) {
++             if (speed > 1900) {
+## build | mistake | getVelocity without brackets
+says: getVelocity is a command, so it needs ( ) after it.
+@solution
+- if (flywheelPollen.getVelocity() > 1900) {
++             if (flywheelPollen.getVelocity > 1900) {
+## build | mistake | asks the feeder for its speed
+says: Ask a part that has it.
+@solution
+- if (flywheelPollen.getVelocity() > 1900) {
++             if (pollenServo.getVelocity() > 1900) {
+## build | mistake | forwardTime far too long
+says: from the LOADING ZONE
+@solution
+- int forwardTime = 3700;
++     int forwardTime = 9000;
+## build | mistake | forwardTime got shorter
+says: from the LOADING ZONE
+@solution
+- int forwardTime = 3700;
++     int forwardTime = 2500;
+## build | mistake | slideTime made longer, not forwardTime
+says: from the LOADING ZONE
+@solution
+- int slideTime = 2100;
++     int slideTime = 3000;
+- int forwardTime = 3700;
++     int forwardTime = 3000;
+## build | mistake | one brace too many
+says: has an extra } that the robot did not expect
+@solution
+- pollenServo.setPower(0);
+- }
++                 pollenServo.setPower(0);
++             }
++             }
+
+## build | right | asked for: odd spaces, a note and an empty line
+@solution
+- int forwardTime = 3700;
+
++     int   forwardTime=3700 ;   // longer, for a tired battery
++

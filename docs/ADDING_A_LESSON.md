@@ -34,6 +34,7 @@ list of ideas is in `tests/helpers/ideas.ts`.
 | `show.java`, `start.java`, `small.java`, `practice.java` ... | The programs `lesson.json` names |
 | `worked.java` | A finished program for a different job, shown after four misses |
 | `solution*.java` | Right answers. Every one must pass |
+| `works-*.java` | Does the job without the lesson's idea. It must work, and get the idea in one line |
 | `wrong-*.java` | Mistakes people make. Every one must fail, and get the reason it should |
 
 An answer is checked against the task in its name: `solution-change.java` and `wrong-change-far.java`
@@ -66,7 +67,7 @@ also make up the glossary.
 
 ## Goals and reasons
 
-A goal is a check on what the robot did, not on what the code says. `when` names facts measured from
+If the robot does the job, any correct code passes. A goal is a check on what the robot did, not on what the code says. `when` names facts measured from
 the run, listed in `src/club/facts.ts`:
 
 ```json
@@ -76,6 +77,15 @@ the run, listed in `src/club/facts.ts`:
 `help` is a list read from top to bottom. The first entry whose `when` matches is shown, so put the most
 exact mistakes first. Each one has `say` (what happened), `why` and `attempt` (what to try). Never
 write only "try again".
+
+A goal with an `idea` is about how the job was done: was a name used for the time, was the learner's own method called.
+Facts for these come from the parsed program and the lines that ran (`src/club/ideas.ts`), never from a search in the text.
+Missing one is not a mistake. The learner reads "It works!" and the one line in `idea`, and can go on.
+
+Write numbers of things so they read well for one and for many: "1 balls" is changed to "1 ball" for you.
+
+`hints` are three: a nudge, the line to look at (`look` is some of that line, and the page adds its number), and the
+answer explained. After three misses the page offers the answer itself, from `solution-change.java` or `solution.java`.
 
 `trials` run the same code again with a tired battery, another start or other hands on the sticks, so
 a lucky number does not pass. The first one plays on screen.
@@ -89,11 +99,18 @@ says what the test driver's hands do.
 - Plain words, short sentences, no dashes between them. Never "simply", "just", "easy" or "obviously".
 - Every program is a robot doing something, and every program uses the club robot.
 
+## Many ways to be right
+
+`tests/answers/<folder>.txt` holds at least 8 correct answers and 8 real mistakes for Change and for Build.
+Write yours before you tune the goals. Every correct one must pass, in any style. Every mistake must hear
+something true about its own run, and `says:` is a part of it. The format is at the top of `tests/helpers/answers.ts`.
+
 ## Check it
 
 ```sh
 npm run check           # every answer, every rule, and the build
 npm run verify:javac    # every program compiles with real Java
+npm run build && npm run test:lessons 5    # lesson 5 in a real browser, with clicks and typing
 npm run dev             # then do the lesson yourself, once with mistakes
 ```
 

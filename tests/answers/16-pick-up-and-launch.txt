@@ -1,0 +1,430 @@
+## change | right | a round number below full speed
+@start
+- if (speed > 2500) {
++             if (speed > 1950) {
+## change | right | a bit lower
+@start
+- if (speed > 2500) {
++             if (speed > 1850) {
+## change | right | at least 1900
+@start
+- if (speed > 2500) {
++             if (speed >= 1900) {
+## change | right | an underscore
+@start
+- if (speed > 2500) {
++             if (speed > 1_900) {
+## change | right | a sum
+@start
+- if (speed > 2500) {
++             if (speed > 2000 - 100) {
+## change | right | part of full speed
+@start
+- if (speed > 2500) {
++             if (speed > 2000 * 0.95) {
+## change | right | a name for the number
+@start
+- if (speed > 2500) {
++             double ready = 1900;
++             if (speed > ready) {
+## change | right | the question turned around
+@start
+- if (speed > 2500) {
++             if (1900 < speed) {
+## change | right | no name for the speed
+@start
+- double speed = flywheelPollen.getVelocity();
+- if (speed > 2500) {
++             if(flywheelPollen.getVelocity()>1900.0){ // was 2500
+## change | mistake | changed nothing
+says: Change the 2500 inside if ( )
+@start
+## change | mistake | exactly full speed
+says: Use a number a little below 2000
+@start
+- if (speed > 2500) {
++             if (speed > 2000) {
+## change | mistake | only a bit lower than 2500
+says: Use a number a little below 2000
+@start
+- if (speed > 2500) {
++             if (speed > 2400) {
+## change | mistake | far too low
+says: 4 balls fell short.
+@start
+- if (speed > 2500) {
++             if (speed > 500) {
+## change | mistake | 1500
+says: 4 balls fell short.
+@start
+- if (speed > 2500) {
++             if (speed > 1500) {
+## change | mistake | zero
+says: 4 balls fell short.
+@start
+- if (speed > 2500) {
++             if (speed > 0) {
+## change | mistake | turned the sign around
+says: 4 balls fell short.
+@start
+- if (speed > 2500) {
++             if (speed < 2500) {
+## change | mistake | equal to 2000
+says: Use a number a little below 2000
+@start
+- if (speed > 2500) {
++             if (speed == 2000) {
+## change | mistake | one = in the question
+says: To compare two numbers, use ==
+@start
+- if (speed > 2500) {
++             if (speed = 1900) {
+## change | mistake | a semicolon after the question
+says: Take out that ; so the { } and the else on line 26 belong to the if.
+@start
+- if (speed > 2500) {
++             if (speed > 1900); {
+## change | mistake | lost the closing bracket
+says: has an opening ( that never closes
+@start
+- if (speed > 2500) {
++             if (speed > 1900 {
+## change | mistake | a comma in the number
+says: Write 1900, with no comma.
+@start
+- if (speed > 2500) {
++             if (speed > 1,900) {
+## change | mistake | slower wheels too
+says: The wheels only got up to 1500.
+@start
+- if (speed > 2500) {
++             if (speed > 1400) {
+- flywheelPollen.setVelocity(2000);
++         flywheelPollen.setVelocity(1500);
+- flywheelPollen2.setVelocity(-2000);
++         flywheelPollen2.setVelocity(-1500);
+## change | mistake | Speed with a capital
+says: Did you mean speed?
+@start
+- if (speed > 2500) {
++             if (Speed > 1900) {
+## build | right | speed first, and at least 1900
+@solution
+- if (gamepad1.a && speed > 1900) {
++             if (speed >= 1900 && gamepad1.a) {
+## build | right | a name for ready
+
+        flywheelPollen.setVelocity(2000);
+        flywheelPollen2.setVelocity(-2000);
+
+        while (opModeIsActive()) {
+            double speed = flywheelPollen.getVelocity();
+            boolean ready = speed > 1900;
+            boolean wantsToLaunch = gamepad1.a;
+
+            if (ready && wantsToLaunch) {
+                pollenServo.setPower(1);
+            } else {
+                pollenServo.setPower(0);
+            }
+
+            boolean pickUp = gamepad1.right_bumper;
+            if (pickUp) {
+                intake.setPower(1);
+            } else {
+                intake.setPower(0);
+            }
+        }
+    }
+}
+## build | right | short form with ? and :
+
+        flywheelPollen.setVelocity(2000);
+        flywheelPollen2.setVelocity(-2000);
+
+        while (opModeIsActive()) {
+            double speed = flywheelPollen.getVelocity();
+            pollenServo.setPower(gamepad1.a && speed > 1900 ? 1 : 0);
+            intake.setPower(gamepad1.right_bumper ? 1 : 0);
+        }
+    }
+}
+## build | right | powers with a name, set at the end
+
+        flywheelPollen.setVelocity(2000);
+        flywheelPollen2.setVelocity(-2000);
+
+        while (opModeIsActive()) {
+            double speed = flywheelPollen.getVelocity();
+            double feed = 0;
+            double pick = 0;
+            if (gamepad1.a && speed > 1880) {
+                feed = 1;
+            }
+            if (gamepad1.right_bumper) {
+                pick = 0.8;
+            }
+            pollenServo.setPower(feed);
+            intake.setPower(pick);
+        }
+    }
+}
+## build | right | methods for the two jobs
+
+        flywheelPollen.setVelocity(2000);
+        flywheelPollen2.setVelocity(-2000);
+
+        while (opModeIsActive()) {
+            launch(flywheelPollen.getVelocity(), pollenServo);
+            pickUp(intake);
+        }
+    }
+
+    void launch(double speed, CRServo feeder) {
+        if (gamepad1.a && speed > 1900) {
+            feeder.setPower(1);
+        } else {
+            feeder.setPower(0);
+        }
+    }
+
+    void pickUp(DcMotorEx motor) {
+        if (gamepad1.right_bumper) {
+            motor.setPower(1);
+        } else {
+            motor.setPower(0);
+        }
+    }
+}
+## build | right | else if, with the speed on the screen
+
+        flywheelPollen.setVelocity(2000);
+        flywheelPollen2.setVelocity(-2000);
+
+        while (opModeIsActive()) {
+            double speed = flywheelPollen.getVelocity();
+            if (!gamepad1.a) {
+                pollenServo.setPower(0);
+            } else if (speed > 1900) {
+                pollenServo.setPower(1);
+            } else {
+                pollenServo.setPower(0);
+            }
+            if (!gamepad1.right_bumper) {
+                intake.setPower(0);
+            } else {
+                intake.setPower(1);
+            }
+            telemetry.addData("Speed", speed);
+            telemetry.update();
+        }
+    }
+}
+## build | right | the intake first, braces on their own lines
+
+        flywheelPollen.setVelocity(2000);
+        flywheelPollen2.setVelocity(-2000);
+
+        while (opModeIsActive())
+        {
+            double speed = flywheelPollen.getVelocity();
+
+            if (gamepad1.right_bumper)
+            {
+                intake.setPower(1.0);
+            }
+            else
+            {
+                intake.setPower(0.0);
+            }
+
+            if (gamepad1.a && speed > 1900)
+            {
+                pollenServo.setPower(1.0);
+            }
+            else
+            {
+                pollenServo.setPower(0.0);
+            }
+        }
+    }
+}
+## build | right | no braces, and stop first
+
+        flywheelPollen.setVelocity(2000);
+        flywheelPollen2.setVelocity(-2000);
+
+        while (opModeIsActive()) {
+            double speed = flywheelPollen.getVelocity();
+            pollenServo.setPower(0);
+            intake.setPower(0);
+            if (gamepad1.a && speed > 1950) pollenServo.setPower(1);
+            if (gamepad1.right_bumper) intake.setPower(1);
+        }
+    }
+}
+## build | right | the intake runs at a set speed
+@solution
+- intake.setPower(1);
++                 intake.setVelocity(2000);
+- intake.setPower(0);
++                 intake.setVelocity(0);
+## build | mistake | changed nothing
+says: No line runs the feeder or the intake yet
+@start
+## build | mistake | only the feeder part
+says: The intake never got any power
+@start
+- // TODO 1: run the feeder while A is held and speed is over 1900
++             if (gamepad1.a && speed > 1900) {
++                 pollenServo.setPower(1);
++             } else {
++                 pollenServo.setPower(0);
++             }
+## build | mistake | only the intake part
+says: The driver held A and nothing launched.
+@start
+- // TODO 2: run the intake while the right bumper is held
++             if (gamepad1.right_bumper) {
++                 intake.setPower(1);
++             } else {
++                 intake.setPower(0);
++             }
+## build | mistake | forgot to ask about the speed
+says: Ask about speed too
+@solution
+- if (gamepad1.a && speed > 1900) {
++             if (gamepad1.a) {
+## build | mistake | forgot to ask about A
+says: The feeder ran without A
+@solution
+- if (gamepad1.a && speed > 1900) {
++             if (speed > 1900) {
+## build | mistake | or in place of and
+says: if (gamepad1.a && speed > 1900)
+@solution
+- if (gamepad1.a && speed > 1900) {
++             if (gamepad1.a || speed > 1900) {
+## build | mistake | speed has no question
+says: A condition has to be true or false
+@solution
+- if (gamepad1.a && speed > 1900) {
++             if (gamepad1.a & speed) {
+## build | mistake | waits for a speed that never comes
+says: The driver held A and nothing launched.
+@solution
+- if (gamepad1.a && speed > 1900) {
++             if (gamepad1.a && speed > 2000) {
+## build | mistake | launches at 1000
+says: before the wheels were fast enough
+@solution
+- if (gamepad1.a && speed > 1900) {
++             if (gamepad1.a && speed > 1000) {
+## build | mistake | no else for the intake
+says: Add an else that sets intake to 0
+@solution
+- intake.setPower(1);
++                 intake.setPower(1);
+- } else {
+- intake.setPower(0);
+## build | mistake | no else for the feeder
+says: Balls that went in: 1.
+@solution
+- pollenServo.setPower(1);
++                 pollenServo.setPower(1);
+- } else {
+- pollenServo.setPower(0);
+## build | mistake | the left bumper
+says: The driver held the right bumper and the intake did not run.
+@solution
+- if (gamepad1.right_bumper) {
++             if (gamepad1.left_bumper) {
+## build | mistake | the B button
+says: The driver held A and nothing launched.
+@solution
+- if (gamepad1.a && speed > 1900) {
++             if (gamepad1.b && speed > 1900) {
+## build | mistake | a semicolon after the first question
+says: There is a ; right after if ( )
+@solution
+- if (gamepad1.a && speed > 1900) {
++             if (gamepad1.a && speed > 1900); {
+- } else {
++             }
+- pollenServo.setPower(0);
+- }
+## build | mistake | a semicolon after the bumper question
+says: There is a ; right after if ( )
+@solution
+- if (gamepad1.right_bumper) {
++             if (gamepad1.right_bumper); {
+- } else {
+- intake.setPower(0);
+## build | mistake | the two parts are swapped
+says: The driver held A and nothing launched.
+@solution
+- pollenServo.setPower(1);
++                 intake.setPower(1);
+- pollenServo.setPower(0);
++                 intake.setPower(0);
+- intake.setPower(1);
++                 pollenServo.setPower(1);
+- intake.setPower(0);
++                 pollenServo.setPower(0);
+## build | mistake | the bumper part is inside the A part
+says: The driver held the right bumper and the intake did not run.
+@solution
+- } else {
+- pollenServo.setPower(0);
+- }
+- if (gamepad1.right_bumper) {
++                 if (gamepad1.right_bumper) {
+- }
++             }
+- }
++             } else {
++                 pollenServo.setPower(0);
++             }
++         }
+## build | mistake | the feeder turns backward
+says: The driver held A and nothing launched.
+@solution
+- pollenServo.setPower(1);
++                 pollenServo.setPower(-1);
+## build | mistake | A with a capital
+says: Did you mean a?
+@solution
+- if (gamepad1.a && speed > 1900) {
++             if (gamepad1.A && speed > 1900) {
+## build | mistake | setPosition on the feeder
+says: A CRServo takes setPower.
+@solution
+- pollenServo.setPower(1);
++                 pollenServo.setPosition(1);
+## build | mistake | the question is not inside brackets
+says: is missing a (
+@solution
+- if (gamepad1.right_bumper) {
++             if gamepad1.right_bumper {
+## build | mistake | a missing brace before else
+says: never gets its closing }
+@solution
+- } else {
++             else {
+## build | mistake | rightBumper with no line
+says: Did you mean right_bumper?
+@solution
+- if (gamepad1.right_bumper) {
++             if (gamepad1.rightBumper) {
+## build | mistake | speed read one time, above the loop
+says: The driver held A and nothing launched.
+@solution
+- while (opModeIsActive()) {
+- double speed = flywheelPollen.getVelocity();
++         double speed = flywheelPollen.getVelocity();
++         while (opModeIsActive()) {
+## build | mistake | and as a word
+says: Java writes and as &&, and or as ||.
+@solution
+- if (gamepad1.a && speed > 1900) {
++             if (gamepad1.a and speed > 1900) {

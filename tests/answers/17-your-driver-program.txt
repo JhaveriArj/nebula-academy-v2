@@ -1,0 +1,391 @@
+## change | right | the minus is gone
+@start
+- double turn = -gamepad1.right_stick_x;
++             double turn = gamepad1.right_stick_x;
+## change | right | odd spacing and a note
+@start
+- double turn = -gamepad1.right_stick_x;
++     double turn=gamepad1 . right_stick_x ;   // right is already above zero
+## change | right | times one
+@start
+- double turn = -gamepad1.right_stick_x;
++             double turn = 1 * gamepad1.right_stick_x;
+## change | right | two minuses
+@start
+- double turn = -gamepad1.right_stick_x;
++             double turn = -(-gamepad1.right_stick_x);
+## change | right | turned around on the next line
+@start
+- double turn = -gamepad1.right_stick_x;
++             double turn = -gamepad1.right_stick_x;
++             turn = -turn;
+## change | right | the signs of turn swapped in the four power lines
+@start
+- frontLeft.setPower(forward + sideways + turn);
++             frontLeft.setPower(forward + sideways - turn);
+- backLeft.setPower(forward - sideways + turn);
++             backLeft.setPower(forward - sideways - turn);
+- frontRight.setPower(forward - sideways - turn);
++             frontRight.setPower(forward - sideways + turn);
+- backRight.setPower(forward + sideways - turn);
++             backRight.setPower(forward + sideways + turn);
+## change | right | a float and a new name
+@start
+- double turn = -gamepad1.right_stick_x;
++             float spin = gamepad1.right_stick_x;
+- frontLeft.setPower(forward + sideways + turn);
++             frontLeft.setPower(forward + sideways + spin);
+- backLeft.setPower(forward - sideways + turn);
++             backLeft.setPower(forward - sideways + spin);
+- frontRight.setPower(forward - sideways - turn);
++             frontRight.setPower(forward - sideways - spin);
+- backRight.setPower(forward + sideways - turn);
++             backRight.setPower(forward + sideways - spin);
+## change | right | a little slower too
+@start
+- double turn = -gamepad1.right_stick_x;
++             double turn = gamepad1.right_stick_x * 0.7;
+## change | right | zero minus was the old way
+@start
+- double turn = -gamepad1.right_stick_x;
++             // double turn = -gamepad1.right_stick_x;
++             double turn = 0 + (double) gamepad1.right_stick_x;
+## change | mistake | nothing changed but a note
+says: The code is the same as before.
+@start
+- double turn = -gamepad1.right_stick_x;
++             double turn = -gamepad1.right_stick_x; // fixed?
+## change | mistake | the minus taken off the drive line
+says: not to the right
+@start
+- double forward = -gamepad1.left_stick_y;
++             double forward = gamepad1.left_stick_y;
+## change | mistake | both minuses taken off
+says: change only the turn line
+@start
+- double forward = -gamepad1.left_stick_y;
++             double forward = gamepad1.left_stick_y;
+- double turn = -gamepad1.right_stick_x;
++             double turn = gamepad1.right_stick_x;
+## change | mistake | the y of the right stick
+says: With the right stick pushed right, it ended 0 degrees from where it started, and not to the right.
+@start
+- double turn = -gamepad1.right_stick_x;
++             double turn = gamepad1.right_stick_y;
+## change | mistake | the left stick turns it
+says: With the right stick pushed right, it ended 0 degrees from where it started, and not to the right.
+@start
+- double turn = -gamepad1.right_stick_x;
++             double turn = gamepad1.left_stick_x;
+## change | mistake | the semicolon went with the minus
+says: needs a semicolon at the end
+@start
+- double turn = -gamepad1.right_stick_x;
++             double turn = gamepad1.right_stick_x
+## change | mistake | a capital X
+says: Did you mean right_stick_x?
+@start
+- double turn = -gamepad1.right_stick_x;
++             double turn = gamepad1.right_stick_X;
+## change | mistake | the whole line deleted
+says: does not know anything called turn
+@start
+- double turn = -gamepad1.right_stick_x;
+## change | mistake | only the left wheels changed
+says: With the right stick pushed right, it ended 0 degrees from where it started, and not to the right.
+@start
+- frontLeft.setPower(forward + sideways + turn);
++             frontLeft.setPower(forward + sideways - turn);
+- backLeft.setPower(forward - sideways + turn);
++             backLeft.setPower(forward - sideways - turn);
+## change | mistake | a second minus stuck to the first
+says: Two minuses together count a number down.
+@start
+- double turn = -gamepad1.right_stick_x;
++             double turn = --gamepad1.right_stick_x;
+## build | right | the lines from lesson 16
+@solution
+## build | right | everything asked in place
+@start
+- // TODO: feed while A is held and the wheels are over 1900
++             if (gamepad1.a && flywheelPollen.getVelocity() > 1900) {
++                 pollenServo.setPower(1.0);
++             } else {
++                 pollenServo.setPower(0.0);
++             }
+- // TODO: run the intake while the right bumper is held
++             if (gamepad1.right_bumper) { intake.setPower(0.8); } else { intake.setPower(0); }
+- // TODO: show the flywheel speed
++             telemetry.addData("Flywheel", flywheelPollen.getVelocity());
++             telemetry.update();
+## build | right | an if inside an if
+@start
+- // TODO: feed while A is held and the wheels are over 1900
++             double feed = 0;
++             if (gamepad1.a) {
++                 if (flywheelPollen.getVelocity() >= 1900) {
++                     feed = 1;
++                 }
++             }
++             pollenServo.setPower(feed);
+- // TODO: run the intake while the right bumper is held
++             double pull = 0;
++             if (gamepad1.right_bumper) pull = 1;
++             intake.setPower(pull);
+- // TODO: show the flywheel speed
++             telemetry.addLine("The wheels are at " + flywheelPollen.getVelocity());
++             telemetry.update();
+## build | right | a question mark and a colon
+@start
+- // TODO: feed while A is held and the wheels are over 1900
++             double v = flywheelPollen.getVelocity();
++             pollenServo.setPower(gamepad1.a && v > 1900 ? 1 : 0);
+- // TODO: run the intake while the right bumper is held
++             intake.setPower(gamepad1.right_bumper ? 1 : 0);
+- // TODO: show the flywheel speed
++             telemetry.addData("Speed", "%.0f", v);
++             telemetry.update();
+## build | right | the screen first and the launch last
+@start
+- // Drive.
++             double wheelSpeed = flywheelPollen.getVelocity();
++             telemetry.addData("Wheel speed", (int) wheelSpeed);
++             telemetry.addData("Ready", wheelSpeed > 1900);
++             telemetry.update();
++ 
++             // Drive.
+- // TODO: feed while A is held and the wheels are over 1900
+- // TODO: run the intake while the right bumper is held
++             if (!gamepad1.right_bumper) {
++                 intake.setPower(0);
++             } else {
++                 intake.setPower(1);
++             }
+- // TODO: show the flywheel speed
++             boolean ready = wheelSpeed > 1900;
++             if (ready && gamepad1.a) {
++                 pollenServo.setPower(1);
++             } else {
++                 pollenServo.setPower(0);
++             }
+## build | right | three helper methods
+@start
+- // TODO: feed while A is held and the wheels are over 1900
++             launch(pollenServo, flywheelPollen);
+- // TODO: run the intake while the right bumper is held
++             pickUp(intake);
+- // TODO: show the flywheel speed
++             tellDriver(flywheelPollen);
++         }
++     }
++ 
++     void launch(CRServo feeder, DcMotorEx wheel) {
++         if (gamepad1.a && wheel.getVelocity() > 1900) {
++             feeder.setPower(1);
++         } else {
++             feeder.setPower(0);
++         }
++     }
++ 
++     void pickUp(DcMotorEx motor) {
++         if (gamepad1.right_bumper) {
++             motor.setPower(1);
++         } else {
++             motor.setPower(0);
++         }
++     }
++ 
++     void tellDriver(DcMotorEx wheel) {
++         if (true) {
++             telemetry.addData("Speed", wheel.getVelocity());
++             telemetry.update();
+## build | right | the no comes first in an else if
+@start
+- // TODO: feed while A is held and the wheels are over 1900
++             double speed = flywheelPollen.getVelocity();
++             if (!gamepad1.a) {
++                 pollenServo.setPower(0);
++             } else if (speed < 1900) {
++                 pollenServo.setPower(0);
++             } else {
++                 pollenServo.setPower(1);
++             }
+- // TODO: run the intake while the right bumper is held
++             if (gamepad1.right_bumper == true) {
++                 intake.setVelocity(2000);
++             } else {
++                 intake.setVelocity(0);
++             }
+- // TODO: show the flywheel speed
++             telemetry.addData("Speed is", speed + " ticks");
++             telemetry.update();
+## build | right | Android Studio braces and a named limit
+@start
+- while (opModeIsActive()) {
++         final double READY = 1950;
++         while (opModeIsActive())
++         {
+- // TODO: feed while A is held and the wheels are over 1900
++             double speed = flywheelPollen.getVelocity();
++             if (gamepad1.a && speed > READY)
++             {
++                 pollenServo.setPower(1);
++             }
++             else
++             {
++                 pollenServo.setPower(0);
++             }
+- // TODO: run the intake while the right bumper is held
++             if (gamepad1.right_bumper)
++                 intake.setPower(1);
++             else
++                 intake.setPower(0);
+- // TODO: show the flywheel speed
++             telemetry.addData("Speed", speed);
++             telemetry.addData("A", gamepad1.a);
++             telemetry.update();
+## build | right | two ifs in place of an else
+@start
+- // TODO: feed while A is held and the wheels are over 1900
++             int speed = (int) flywheelPollen.getVelocity();
++             if (gamepad1.a && speed > 1900) {
++                 pollenServo.setPower(1);
++             }
++             if (!gamepad1.a || speed <= 1900) {
++                 pollenServo.setPower(0);
++             }
+- // TODO: run the intake while the right bumper is held
++             if (gamepad1.right_bumper) {
++                 intake.setPower(1);
++             }
++             if (!gamepad1.right_bumper) {
++                 intake.setPower(0);
++             }
+- // TODO: show the flywheel speed
++             telemetry.addData("Speed", speed);
++             telemetry.update();
+## build | mistake | nothing written yet
+says: Only the driving is written so far.
+@start
+## build | mistake | never asks about speed
+says: fell short
+@solution
+- if (gamepad1.a && speed > 1900) {
++             if (gamepad1.a) {
+## build | mistake | or in place of and
+says: They left before the wheels were fast enough.
+@solution
+- if (gamepad1.a && speed > 1900) {
++             if (gamepad1.a || speed > 1900) {
+## build | mistake | one equals sign
+says: One = sets a value.
+@solution
+- if (gamepad1.a && speed > 1900) {
++             if (gamepad1.a = true) {
+## build | mistake | no else for the intake
+says: still running after the driver let go
+@solution
+- intake.setPower(1);
++                 intake.setPower(1);
++             }
+- } else {
+- intake.setPower(0);
+- }
+## build | mistake | a sleep while it feeds
+says: Take out the sleep.
+@solution
+- pollenServo.setPower(1);
++                 pollenServo.setPower(1);
++                 sleep(5000);
+## build | mistake | forgot update
+says: an update that sends it
+@solution
+- telemetry.update();
+## build | mistake | the speed is read once, before the loop
+says: The driver held A and nothing launched.
+@solution
+- while (opModeIsActive()) {
++         double speed = flywheelPollen.getVelocity();
++         while (opModeIsActive()) {
+- double speed = flywheelPollen.getVelocity();
+## build | mistake | asks for more speed than it ever has
+says: The driver held A and nothing launched.
+@solution
+- if (gamepad1.a && speed > 1900) {
++             if (gamepad1.a && speed > 2500) {
+## build | mistake | a semicolon after the if
+says: right after if ( )
+@solution
+- if (gamepad1.a && speed > 1900) {
+- pollenServo.setPower(1);
+- } else {
+- pollenServo.setPower(0);
+- }
++             if (gamepad1.a && speed > 1900);
++             {
++                 pollenServo.setPower(1);
++             }
+## build | mistake | the left bumper
+says: the intake did not run
+@solution
+- if (gamepad1.right_bumper) {
++             if (gamepad1.left_bumper) {
+## build | mistake | a capital A
+says: Did you mean a?
+@solution
+- if (gamepad1.a && speed > 1900) {
++             if (gamepad1.A && speed > 1900) {
+## build | mistake | small p in setPower
+says: Did you mean setPower?
+@solution
+- pollenServo.setPower(1);
++                 pollenServo.setpower(1);
+## build | mistake | one brace too few
+says: never gets its closing }
+@solution
+- intake.setPower(0);
+- }
++                 intake.setPower(0);
+## build | mistake | speed was never made
+says: does not know anything called speed
+@solution
+- double speed = flywheelPollen.getVelocity();
+## build | mistake | the word Speed in quotes both times
+says: The screen does not keep up
+@solution
+- telemetry.addData("Speed", speed);
++             telemetry.addData("Speed", "speed");
+## build | mistake | the screen lines are under the loop
+says: put both lines inside the loop
+@solution
+- telemetry.addData("Speed", speed);
+- telemetry.update();
+- }
++         }
++         telemetry.addData("Speed", flywheelPollen.getVelocity());
++         telemetry.update();
+## build | mistake | the intake runs backward
+says: The intake ran backward, and that pushes balls out.
+@solution
+- intake.setPower(1);
++                 intake.setPower(-1);
+## build | mistake | the else stops the wheels, not the feeder
+says: The driver held A and nothing launched.
+@solution
+- pollenServo.setPower(0);
++                 flywheelPollen.setPower(0);
+## build | mistake | no else for the feeder
+says: Balls that went in: 1.
+@solution
+- pollenServo.setPower(1);
++                 pollenServo.setPower(1);
++             }
+- } else {
+- pollenServo.setPower(0);
+- }
+## build | mistake | a sleep to wait for the wheels
+says: Take out the sleep.
+@solution
+- double speed = flywheelPollen.getVelocity();
++             sleep(3000);
++             double speed = flywheelPollen.getVelocity();

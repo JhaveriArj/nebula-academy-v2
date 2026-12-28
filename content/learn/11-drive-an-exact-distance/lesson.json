@@ -103,17 +103,6 @@
   ],
   "help": [
    {
-    "id": "error",
-    "when": {
-     "error": {
-      "has": "."
-     }
-    },
-    "say": "Java stopped at line {errorLine}, so the robot never started.",
-    "why": "Something besides the number changed.",
-    "attempt": "Press Start again, then change only the number."
-   },
-   {
     "id": "same",
     "when": {
      "unchanged": true
@@ -123,33 +112,57 @@
     "attempt": "Change the 1000 on the while line."
    },
    {
-    "id": "far",
+    "id": "semicolon",
     "when": {
-     "forwardCm": {
-      "gt": 114
+     "emptyLoop": {
+      "gt": 0
      }
     },
-    "say": "It drove {forwardCm} cm and went past the box.",
-    "why": "Your number is where the loop ends, and it is too big.",
-    "attempt": "Use a smaller number."
+    "say": "There is a ; right after while ( ) on line {emptyLoop}.",
+    "why": "That makes a loop with nothing in it. The robot waits there until the answer changes.",
+    "attempt": "Take out that ; and put a { there."
+   },
+   {
+    "id": "flipped",
+    "when": {
+     "loopSkipped": {
+      "gt": 0
+     }
+    },
+    "say": "The loop on line {loopSkipped} never ran.",
+    "why": "The answer to its question was no the first time.",
+    "attempt": "Keep going while the count is less than your number. That is the < sign."
+   },
+   {
+    "id": "far",
+    "when": {
+     "pastCm": {
+      "gt": 0
+     }
+    },
+    "say": "It drove {forwardCm} cm. That is {pastCm} cm too far.",
+    "why": "It stopped counting too late.",
+    "attempt": "Make the number on the while line {nudge} smaller. 18 is about one centimeter."
    },
    {
     "id": "short",
     "when": {
-     "forwardCm": {
-      "lt": 91
+     "shortCm": {
+      "gt": 0
      }
     },
-    "say": "It drove {forwardCm} cm and stopped before the box.",
-    "why": "Your number is where the loop ends, and it is too small.",
-    "attempt": "Use a bigger number. Every 18 is about one centimeter."
+    "say": "It drove {forwardCm} cm. That is {shortCm} cm short of the box.",
+    "why": "It stopped counting too soon.",
+    "attempt": "Make the number on the while line {nudge} bigger. 18 is about one centimeter."
    }
   ],
   "hints": [
-   "100 cm, with 18 ticks in each one.",
-   "100 times 18 is 1800."
+   "The wheel counts 18 ticks for each centimeter, and the box needs 100 cm.",
+   "The number is at the end of the while line. It is 1000 now.",
+   "Put 1800 there. 100 times 18 is 1800."
   ],
-  "done": "It drove {forwardCm} cm with a full battery, and a tired one got there too."
+  "done": "It drove {forwardCm} cm with a full battery, and a tired one got there too.",
+  "look": "while ("
  },
  "build": {
   "title": "Write the loop",
@@ -186,86 +199,128 @@
    {
     "id": "semicolon",
     "when": {
-     "code": {
-      "has": "while\\s*\\((?:[^()]|\\([^()]*\\))*\\)\\s*;"
+     "emptyLoop": {
+      "gt": 0
      }
     },
-    "say": "It sat still until the time ran out.",
-    "why": "There is a ; right after while ( ). That makes a loop with nothing in it.",
+    "say": "There is a ; right after while ( ) on line {emptyLoop}.",
+    "why": "That makes a loop with nothing in it. The robot waits there until the answer changes.",
     "attempt": "Take out that ; and put a { there."
-   },
-   {
-    "id": "error",
-    "when": {
-     "error": {
-      "has": "."
-     }
-    },
-    "say": "Java stopped at line {errorLine}, so the robot never started.",
-    "why": "A name or a bracket on that line is not right.",
-    "attempt": "The question is leftDrive.getCurrentPosition() < 1800."
    },
    {
     "id": "clock",
     "when": {
-     "code": {
-      "lacks": "while|if"
-     }
+     "usesLoop": false,
+     "usesIf": false
     },
     "say": "It drove {forwardCm} cm with {trialName}.",
-    "why": "The code still watches the clock, and a tired battery is slower.",
+    "why": "The code only watches the clock. One time cannot fit both runs.",
     "attempt": "Take out sleep and ask the wheel in a while loop."
    },
    {
     "id": "if",
     "when": {
-     "code": {
-      "has": "if\\s*\\(",
-      "lacks": "while"
-     }
+     "usesLoop": false,
+     "usesIf": true
     },
-    "say": "The wheels came on and went straight off.",
-    "why": "An if asks one time.",
+    "say": "It drove {forwardCm} cm with {trialName}.",
+    "why": "An if asks one time. After that, nothing is watching.",
     "attempt": "Write while where you wrote if."
    },
    {
     "id": "flipped",
     "when": {
-     "code": {
-      "has": "getCurrentPosition\\(\\)\\s*>"
+     "loopSkipped": {
+      "gt": 0
      }
     },
-    "say": "It did not move.",
-    "why": "The count starts at 0. The first answer was no, so the loop never ran.",
-    "attempt": "Keep going while the count is less than your number. That is the < sign."
+    "say": "The loop on line {loopSkipped} never ran.",
+    "why": "The answer to its question was no the first time.",
+    "attempt": "Keep going while the count is less than your number. That is the < sign. Check the number too: 100 times 18 is 1800."
+   },
+   {
+    "id": "never-reads",
+    "when": {
+     "stuckName": {
+      "has": "."
+     }
+    },
+    "say": "It went on until the time ran out. {stuckName} never changed.",
+    "why": "Nothing inside the loop gave {stuckName} a new number.",
+    "attempt": "Ask leftDrive.getCurrentPosition() each time around."
+   },
+   {
+    "id": "one-wheel",
+    "when": {
+     "turnedDeg": {
+      "gt": 7
+     }
+    },
+    "say": "It turned {turnedDeg} degrees instead of driving straight.",
+    "why": "The left wheels started with power {leftPower}, and the right wheels with {rightPower}. The side that does more drives around the other.",
+    "attempt": "Give both sides the same power."
+   },
+   {
+    "id": "backward",
+    "when": {
+     "leftPower": {
+      "lt": 0
+     }
+    },
+    "say": "The left wheels turned backward.",
+    "why": "The count goes down when a wheel turns backward.",
+    "attempt": "Take out the minus."
+   },
+   {
+    "id": "no-power",
+    "when": {
+     "leftPower": 0,
+     "rightPower": 0
+    },
+    "say": "No motor got any power.",
+    "why": "The loop has nothing in it that drives.",
+    "attempt": "Put the two driving lines inside the { } of the loop."
+   },
+   {
+    "id": "sleeping",
+    "when": {
+     "sleeps": true,
+     "usesLoop": true,
+     "waitMs": {
+      "gt": 300
+     }
+    },
+    "say": "With {trialName}, it did not do the job. There is still a long sleep in the code.",
+    "why": "While it sleeps, the robot does not check anything.",
+    "attempt": "Take out sleep, and put the two driving lines inside the loop."
    },
    {
     "id": "far",
     "when": {
-     "forwardCm": {
-      "gt": 114
+     "pastCm": {
+      "gt": 0
      }
     },
-    "say": "It drove {forwardCm} cm and went past the box.",
-    "why": "Your number is where the loop ends, and it is too big.",
-    "attempt": "Use a smaller number."
+    "say": "It drove {forwardCm} cm. That is {pastCm} cm too far.",
+    "why": "It stopped counting too late.",
+    "attempt": "Make the number of ticks {nudge} smaller. 18 is about one centimeter."
    },
    {
     "id": "short",
     "when": {
-     "forwardCm": {
-      "lt": 91
+     "shortCm": {
+      "gt": 0
      }
     },
-    "say": "It drove {forwardCm} cm and stopped before the box.",
-    "why": "Your number is where the loop ends, and it is too small.",
-    "attempt": "Use a bigger number. Every 18 is about one centimeter."
+    "say": "It drove {forwardCm} cm. That is {shortCm} cm short of the box.",
+    "why": "It stopped counting too soon.",
+    "attempt": "Make the number of ticks {nudge} bigger. 18 is about one centimeter."
    }
   ],
   "hints": [
-   "The loop asks: is the count still less than 1800?",
-   "The two driving lines go inside the { }.",
-   "Start with: while (opModeIsActive() && leftDrive.getCurrentPosition() < 1800) {"
+   "The wheel can tell you how far it has rolled. Drive until its count is big enough.",
+   "Take out the sleep line. Put a while loop around the two driving lines.",
+   "Start with: while (opModeIsActive() && leftDrive.getCurrentPosition() < 1800) { 100 cm times 18 ticks is 1800, with any battery."
   ],
   "done": "It reached the box with both batteries, because the wheel did the measuring.",
   "small": {
@@ -275,17 +330,6 @@
    "done": "That is the whole loop. Now write it in your own code.",
    "help": [
     {
-     "id": "error",
-     "when": {
-      "error": {
-       "has": "."
-      }
-     },
-     "say": "Java stopped at line {errorLine}, so the robot never started.",
-     "why": "A name or a bracket on that line is not right.",
-     "attempt": "The question is leftDrive.getCurrentPosition() < 1800."
-    },
-    {
      "id": "same",
      "when": {
       "unchanged": true
@@ -293,46 +337,14 @@
      "say": "It did not move.",
      "why": "The code is the same as before.",
      "attempt": "Change the 0 to 1800."
-    },
-    {
-     "id": "flipped",
-     "when": {
-      "code": {
-       "has": "getCurrentPosition\\(\\)\\s*>"
-      }
-     },
-     "say": "It did not move.",
-     "why": "The count starts at 0. The first answer was no, so the loop never ran.",
-     "attempt": "Keep going while the count is less than your number. That is the < sign."
-    },
-    {
-     "id": "far",
-     "when": {
-      "forwardCm": {
-       "gt": 114
-      }
-     },
-     "say": "It drove {forwardCm} cm and went past the box.",
-     "why": "Your number is where the loop ends, and it is too big.",
-     "attempt": "Use a smaller number."
-    },
-    {
-     "id": "short",
-     "when": {
-      "forwardCm": {
-       "lt": 91
-      }
-     },
-     "say": "It drove {forwardCm} cm and stopped before the box.",
-     "why": "Your number is where the loop ends, and it is too small.",
-     "attempt": "Use a bigger number. Every 18 is about one centimeter."
     }
    ]
   },
   "worked": {
    "code": "worked.java",
    "says": "This robot backs up, so its count goes below zero. It keeps going while the count is more than -500."
-  }
+  },
+  "look": "sleep("
  },
  "end": {
   "learned": "You just learned to measure a drive with the wheels.",
@@ -374,25 +386,15 @@
      {
       "label": "The goal comes from the distance",
       "when": {
-       "code": {
-        "has": "distance\\s*\\*|\\*\\s*distance"
+       "loopSums": {
+        "gt": 0
        }
       },
-      "missed": "The goal is still a number you typed."
+      "missed": "The goal is still a number you typed.",
+      "idea": "You typed the goal. With distance * 18, it stays right when the distance changes."
      }
     ],
     "help": [
-     {
-      "id": "error",
-      "when": {
-       "error": {
-        "has": "."
-       }
-      },
-      "say": "Java stopped at line {errorLine}, so the robot never started.",
-      "why": "A name or a sign in the sum is not right.",
-      "attempt": "Write: int goal = distance * 18;"
-     },
      {
       "id": "same",
       "when": {
@@ -403,37 +405,26 @@
       "attempt": "Change the 1000 to a sum that uses distance."
      },
      {
-      "id": "typed",
-      "when": {
-       "code": {
-        "lacks": "distance\\s*\\*|\\*\\s*distance"
-       }
-      },
-      "say": "It drove {forwardCm} cm, but the goal is a number you typed.",
-      "why": "It will be wrong as soon as the distance changes.",
-      "attempt": "Use the name distance in the sum."
-     },
-     {
       "id": "far",
       "when": {
-       "forwardCm": {
-        "gt": 114
+       "pastCm": {
+        "gt": 0
        }
       },
-      "say": "It drove {forwardCm} cm and went past the box.",
-      "why": "Your number is where the loop ends, and it is too big.",
-      "attempt": "Use a smaller number."
+      "say": "It drove {forwardCm} cm. That is {pastCm} cm too far.",
+      "why": "The goal came out too big.",
+      "attempt": "The sum is distance * 18."
      },
      {
       "id": "short",
       "when": {
-       "forwardCm": {
-        "lt": 91
+       "shortCm": {
+        "gt": 0
        }
       },
-      "say": "It drove {forwardCm} cm and stopped before the box.",
-      "why": "Your number is where the loop ends, and it is too small.",
-      "attempt": "Use a bigger number. Every 18 is about one centimeter."
+      "say": "It drove {forwardCm} cm. That is {shortCm} cm short of the box.",
+      "why": "The goal came out too small.",
+      "attempt": "The sum is distance * 18."
      }
     ],
     "hints": [
@@ -460,17 +451,6 @@
      }
     ],
     "help": [
-     {
-      "id": "error",
-      "when": {
-       "error": {
-        "has": "."
-       }
-      },
-      "say": "Java stopped at line {errorLine}, so the robot never started.",
-      "why": "Something besides the number changed.",
-      "attempt": "Press Start again, then change only the number."
-     },
      {
       "id": "same",
       "when": {

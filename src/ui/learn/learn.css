@@ -22,6 +22,20 @@
 .told dt { font-weight: 700; }
 .told dd { margin: 0; }
 .told.is-good dt:first-child { color: var(--pass); }
+.told-yes { color: var(--pass); font-size: var(--t-4); font-weight: 700; }
+.told-right { font-weight: 600; }
+.learn-lesson .goals { grid-template-columns: 1fr; gap: 0; font-size: 1rem; }
+.learn-lesson .goal { padding: var(--s-1) 0; border-top: 1px solid var(--line); }
+.learn-lesson .goal:first-child { border-top: 0; }
+.mine { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-4); }
+.mine > * + * { margin-top: 0; }
+.learn-lesson .message { scroll-margin-top: 130px; }
+.answer h3:focus { outline: none; }
+.answer > * + * { margin-top: var(--s-3); }
+.answer .snippet code { display: block; white-space: pre; }
+.answer .snippet .is-new { margin-inline: calc(-1 * var(--s-3)); padding-inline: calc(var(--s-3) - 4px) var(--s-3); border-inline-start: 4px solid var(--pass); background: color-mix(in srgb, var(--pass) 14%, transparent); }
+.learn-lesson .worked summary { min-height: var(--tap); display: flex; align-items: center; font-weight: 700; cursor: pointer; }
+.unsaved { flex: none; }
 .message > * + * { margin-top: var(--s-3); }
 .learned { font-size: var(--t-4); line-height: 1.45; }
 .extra { margin-top: var(--s-5); padding-top: var(--s-4); border-top: 1px solid var(--line); }

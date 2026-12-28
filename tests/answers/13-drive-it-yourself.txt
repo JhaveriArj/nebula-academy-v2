@@ -1,0 +1,313 @@
+## change | right | a space after the minus
+@start
+- double power = gamepad1.left_stick_y;
++             double power = - gamepad1.left_stick_y; // now it is forward
+## change | right | times minus one
+@start
+- double power = gamepad1.left_stick_y;
++             double power = gamepad1.left_stick_y * -1;
+## change | right | zero minus the stick
+@start
+- double power = gamepad1.left_stick_y;
++             double power = 0 - gamepad1.left_stick_y;
+## change | right | a minus around the brackets
+@start
+- double power = gamepad1.left_stick_y;
++             double power = -(gamepad1.left_stick_y);
+## change | right | a minus on both motor lines
+@start
+- leftDrive.setPower(power);
++             leftDrive.setPower(-power);
+- rightDrive.setPower(power);
++             rightDrive.setPower(-power);
+## change | right | turns it around on the next line
+@start
+- double power = gamepad1.left_stick_y;
++             double power = gamepad1.left_stick_y;
++             power = -power;
+## change | right | two names, stick and power
+@start
+- double power = gamepad1.left_stick_y;
++             double stick = gamepad1.left_stick_y;
++             double power = -stick;
+## change | right | no name at all
+@start
+- double power = gamepad1.left_stick_y;
+- leftDrive.setPower(power);
+- rightDrive.setPower(power);
++             leftDrive.setPower(-gamepad1.left_stick_y);
++             rightDrive.setPower(-gamepad1.left_stick_y);
+## change | right | a bit slower too
+@start
+- double power = gamepad1.left_stick_y;
++             double power = -gamepad1.left_stick_y * 0.8;
+## change | right | float, and the right side first
+@start
+- double power = gamepad1.left_stick_y;
+- leftDrive.setPower(power);
+- rightDrive.setPower(power);
++             float speed = -gamepad1.left_stick_y;
++             rightDrive.setPower(speed);
++             leftDrive.setPower(speed);
+## change | mistake | changed nothing
+says: Put a minus in front of gamepad1.left_stick_y
+@start
+## change | mistake | a minus on the left motor only
+says: It turned 85 degrees.
+@start
+- leftDrive.setPower(power);
++             leftDrive.setPower(-power);
+## change | mistake | a minus on the right motor only
+says: It turned 85 degrees.
+@start
+- rightDrive.setPower(power);
++             rightDrive.setPower(-power);
+## change | mistake | a minus on all three lines
+says: It did not drive forward.
+@start
+- double power = gamepad1.left_stick_y;
++             double power = -gamepad1.left_stick_y;
+- leftDrive.setPower(power);
++             leftDrive.setPower(-power);
+- rightDrive.setPower(power);
++             rightDrive.setPower(-power);
+## change | mistake | the side to side stick
+says: The line should be: double power = -gamepad1
+@start
+- double power = gamepad1.left_stick_y;
++             double power = -gamepad1.left_stick_x;
+## change | mistake | the minus after the dot
+says: After a dot comes a name.
+@start
+- double power = gamepad1.left_stick_y;
++             double power = gamepad1.-left_stick_y;
+## change | mistake | the minus in front of the name
+says: A name has no minus.
+@start
+- double power = gamepad1.left_stick_y;
++             double -power = gamepad1.left_stick_y;
+## change | mistake | the minus at the end
+says: A minus goes in front of the number or the name, such as -0.3.
+@start
+- double power = gamepad1.left_stick_y;
++             double power = gamepad1.left_stick_y-;
+## change | mistake | lost the semicolon
+says: needs a semicolon at the end
+@start
+- double power = gamepad1.left_stick_y;
++             double power = -gamepad1.left_stick_y
+## change | mistake | minus one in place of a minus
+says: The wheels got a power below zero
+@start
+- double power = gamepad1.left_stick_y;
++             double power = gamepad1.left_stick_y - 1;
+## change | mistake | two minuses
+says: The wheels got a power below zero
+@start
+- double power = gamepad1.left_stick_y;
++             double power = - -gamepad1.left_stick_y;
+## change | mistake | minus and equals the other way around
+says: A new name gets its number with one = alone: double power =
+@start
+- double power = gamepad1.left_stick_y;
++             double power -= gamepad1.left_stick_y;
+## change | mistake | full power with no stick
+says: The wheels still had power after the driver let go.
+@start
+- double power = gamepad1.left_stick_y;
++             double power = 1;
+## change | mistake | takes the sign off with abs
+says: It went 120 cm with the stick pulled back.
+@start
+- double power = gamepad1.left_stick_y;
++             double power = Math.abs(gamepad1.left_stick_y);
+## change | mistake | a small p in the stick name
+says: Did you mean left_stick_y?
+@start
+- double power = gamepad1.left_stick_y;
++             double power = -gamepad1.left_Stick_y;
+## build | right | a name for each stick
+
+        while (opModeIsActive()) {
+            double left = -gamepad1.left_stick_y;
+            double right = -gamepad1.right_stick_y;
+            leftDrive.setPower(left);
+            rightDrive.setPower(right);
+        }
+    }
+}
+## build | right | minus on the motor lines
+
+        while (opModeIsActive()) {
+            double leftStick = gamepad1.left_stick_y;
+            double rightStick = gamepad1.right_stick_y;
+            leftDrive.setPower(-leftStick);
+            rightDrive.setPower(-rightStick);
+        }
+    }
+}
+## build | right | a method for both wheels
+
+        while (opModeIsActive()) {
+            tank(-gamepad1.left_stick_y, -gamepad1.right_stick_y);
+        }
+    }
+
+    private void tank(double left, double right) {
+        hardwareMap.get(DcMotor.class, "leftDrive").setPower(left);
+        hardwareMap.get(DcMotor.class, "rightDrive").setPower(right);
+    }
+}
+## build | right | shows the powers on the screen
+
+        while (opModeIsActive())
+        {
+            double l = gamepad1.left_stick_y * -1;
+            double r = gamepad1.right_stick_y * -1;
+
+            leftDrive.setPower(l);
+            rightDrive.setPower(r);
+
+            telemetry.addData("Left", l);
+            telemetry.addData("Right", r);
+            telemetry.update();
+        }
+    }
+}
+## build | right | the right line first
+@start
+- leftDrive.setPower(-gamepad1.left_stick_y);
+- // TODO: make the right wheels follow the right stick
++             rightDrive.setPower(-gamepad1.right_stick_y);
++             leftDrive.setPower(-gamepad1.left_stick_y);
+## build | right | zero minus the stick, and a note
+@start
+- // TODO: make the right wheels follow the right stick
++             // right wheels
++             rightDrive.setPower( 0 - gamepad1.right_stick_y );
+## build | right | a small push does nothing
+
+        while (opModeIsActive()) {
+            leftDrive.setPower(-gamepad1.left_stick_y);
+            if (Math.abs(gamepad1.right_stick_y) > 0.05) {
+                rightDrive.setPower(-gamepad1.right_stick_y);
+            } else {
+                rightDrive.setPower(0);
+            }
+        }
+    }
+}
+## build | right | slower with a constant
+
+        final double SPEED = 0.8;
+        while (opModeIsActive()) {
+            leftDrive.setPower(-gamepad1.left_stick_y * SPEED);
+            rightDrive.setPower(-gamepad1.right_stick_y * SPEED);
+        }
+    }
+}
+## build | right | names made before the loop
+
+        double left;
+        double right;
+        while (!isStopRequested() && opModeIsActive()) {
+            left = -gamepad1.left_stick_y;
+            right = -gamepad1.right_stick_y;
+            leftDrive.setPower(left);
+            rightDrive.setPower(right);
+            sleep(10);
+        }
+    }
+}
+## build | mistake | changed nothing
+says: Only the left wheels listen to a stick
+@start
+## build | mistake | forgot the minus
+says: Put a minus in front of gamepad1.right_stick_y
+@start
+- // TODO: make the right wheels follow the right stick
++             rightDrive.setPower(gamepad1.right_stick_y);
+## build | mistake | copied the line and changed only the motor
+says: No line reads right_stick_y
+@start
+- // TODO: make the right wheels follow the right stick
++             rightDrive.setPower(-gamepad1.left_stick_y);
+## build | mistake | copied the line and changed only the stick
+says: The right wheels did not move.
+@start
+- // TODO: make the right wheels follow the right stick
++             leftDrive.setPower(-gamepad1.right_stick_y);
+## build | mistake | the side to side stick
+says: right_stick_x is for side to side
+@start
+- // TODO: make the right wheels follow the right stick
++             rightDrive.setPower(-gamepad1.right_stick_x);
+## build | mistake | below the loop
+says: The right wheels did not move.
+@start
+- // TODO: make the right wheels follow the right stick
+- }
++         }
++         rightDrive.setPower(-gamepad1.right_stick_y);
+## build | mistake | above the loop
+says: The right wheels did not move.
+@start
+- while (opModeIsActive()) {
++         rightDrive.setPower(-gamepad1.right_stick_y);
++         while (opModeIsActive()) {
+- // TODO: make the right wheels follow the right stick
+## build | mistake | the sticks are swapped
+says: The right wheels did not move.
+@start
+- leftDrive.setPower(-gamepad1.left_stick_y);
+- // TODO: make the right wheels follow the right stick
++             leftDrive.setPower(-gamepad1.right_stick_y);
++             rightDrive.setPower(-gamepad1.left_stick_y);
+## build | mistake | full power with no stick
+says: No line reads right_stick_y
+@start
+- // TODO: make the right wheels follow the right stick
++             rightDrive.setPower(1);
+## build | mistake | the other gamepad
+says: With both sticks forward, the right wheels did not listen to the right stick.
+@start
+- // TODO: make the right wheels follow the right stick
++             rightDrive.setPower(-gamepad2.right_stick_y);
+## build | mistake | only one stick, for both sides
+says: Each side should follow its own stick
+@start
+- leftDrive.setPower(-gamepad1.left_stick_y);
+- // TODO: make the right wheels follow the right stick
++             double power = -gamepad1.right_stick_y;
++             leftDrive.setPower(power);
++             rightDrive.setPower(power);
+## build | mistake | lost the semicolon
+says: needs a semicolon at the end
+@start
+- // TODO: make the right wheels follow the right stick
++             rightDrive.setPower(-gamepad1.right_stick_y)
+## build | mistake | lost the last bracket
+says: has an opening ( that never closes
+@start
+- // TODO: make the right wheels follow the right stick
++             rightDrive.setPower(-gamepad1.right_stick_y;
+## build | mistake | setpower in small letters
+says: Did you mean setPower?
+@start
+- // TODO: make the right wheels follow the right stick
++             rightDrive.setpower(-gamepad1.right_stick_y);
+## build | mistake | rightStickY with no lines
+says: Did you mean right_stick_y?
+@start
+- // TODO: make the right wheels follow the right stick
++             rightDrive.setPower(-gamepad1.rightStickY);
+## build | mistake | forgot gamepad1
+says: Write gamepad1.
+@start
+- // TODO: make the right wheels follow the right stick
++             rightDrive.setPower(-right_stick_y);
+## build | mistake | left the two slashes in front
+says: Only the left wheels listen to a stick
+@start
+- // TODO: make the right wheels follow the right stick
++             // rightDrive.setPower(-gamepad1.right_stick_y);

@@ -1,0 +1,367 @@
+## change | right | the call between the two drives
+@solution
+## change | right | with this and a note
+@start
+- driveForward();
++         driveForward();
++         this.turnLeft(); // now face left
+## change | right | odd spacing
+@start
+- driveForward();
++         driveForward( ) ;
++   turnLeft ( ) ;
+## change | right | all four on one line
+@start
+- driveForward();
+- driveForward();
+- stopDriving();
++         driveForward(); turnLeft(); driveForward(); stopDriving();
+## change | right | a stop after every move
+@start
+- driveForward();
++         driveForward();
++         stopDriving();
++         turnLeft();
++         stopDriving();
+## change | right | a loop that turns once
+@start
+- driveForward();
+- driveForward();
++         for (int i = 0; i < 2; i++) {
++             driveForward();
++             if (i == 0) {
++                 turnLeft();
++             }
++         }
+## change | right | a message to the driver too
+@start
+- driveForward();
++         driveForward();
++         telemetry.addLine("Turning");
++         telemetry.update();
++         turnLeft();
+## change | right | the turn got a new name in both places
+@start
+- driveForward();
++         driveForward();
++         faceLeft();
+- void turnLeft() {
++     void faceLeft() {
+## change | right | a method for the whole trip
+@start
+- driveForward();
+- driveForward();
++         goToBox();
+- void driveForward() {
++     void goToBox() {
++         driveForward();
++         turnLeft();
++         driveForward();
++     }
++ 
++     void driveForward() {
+## change | mistake | nothing changed
+says: The code is the same as before.
+@start
+## change | mistake | the turn comes last
+says: Methods run in the order you call them.
+@start
+- stopDriving();
++         turnLeft();
++         stopDriving();
+## change | mistake | the turn comes first
+says: from the box
+@start
+- driveForward();
++         turnLeft();
++         driveForward();
+## change | mistake | two turns
+says: It ended 173 degrees from the way it started.
+@start
+- driveForward();
++         driveForward();
++         turnLeft();
++         turnLeft();
+## change | mistake | no brackets after the name
+says: turnLeft is a command, so it needs ( ) after it.
+@start
+- driveForward();
++         driveForward();
++         turnLeft;
+## change | mistake | no semicolon
+says: needs a semicolon at the end
+@start
+- driveForward();
++         driveForward();
++         turnLeft()
+## change | mistake | small l in turnLeft
+says: Did you mean turnLeft?
+@start
+- driveForward();
++         driveForward();
++         turnleft();
+## change | mistake | the turn took the place of a drive
+says: it did not drive to the left
+@start
+- driveForward();
+- driveForward();
++         driveForward();
++         turnLeft();
+## change | mistake | void in the call
+says: void is only for writing a method.
+@start
+- driveForward();
++         driveForward();
++         void turnLeft();
+## change | mistake | the call has a note mark in front
+says: The code is the same as before.
+@start
+- driveForward();
++         driveForward();
++         // turnLeft();
+## change | right | the call is inside driveForward
+@start
+- sleep(1000);
++         sleep(1000);
++         turnLeft();
+## build | right | the same three lines as the hint
+@solution
+## build | right | another name, written at the bottom
+@start
+- // TODO: call turnLeft
++         faceTheBox();
+- // TODO: write void turnLeft() { } here
+- rightDrive.setPower(0);
+- }
++         rightDrive.setPower(0);
++     }
++ 
++     private void faceTheBox()
++     {
++         rightDrive.setPower(0.3);
++         leftDrive.setPower(-0.3);
++         sleep(1250);
++     }
+## build | right | faster for less time
+@start
+- // TODO: call turnLeft
++         turnLeft();
+- // TODO: write void turnLeft() { } here
++     void turnLeft() {
++         leftDrive.setPower(-0.5);
++         rightDrive.setPower(0.5);
++         sleep(750);
++     }
+## build | right | stops before and after the turn
+@start
+- // TODO: call turnLeft
++         stopDriving();
++         turnLeft();
+- // TODO: write void turnLeft() { } here
++     public void turnLeft() {
++         // left wheels back, right wheels forward
++         leftDrive.setPower(-0.3);
++         rightDrive.setPower(0.3);
++         sleep(1250);
++         stopDriving();
++         sleep(200);
++     }
+## build | right | names for the power and the time
+@start
+- // TODO: call turnLeft
++         turnLeft();
+- // TODO: write void turnLeft() { } here
++     void turnLeft() {
++         double power = 0.3;
++         int time = 1250;
++         leftDrive.setPower(-power);
++         rightDrive.setPower(power);
++         sleep(time);
++     }
+## build | right | two half turns in a loop
+@start
+- // TODO: call turnLeft
++         turnLeft();
+- // TODO: write void turnLeft() { } here
++     void turnLeft() {
++         for (int i = 0; i < 2; i++) {
++             leftDrive.setPower(-0.3);
++             rightDrive.setPower(0.3);
++             sleep(625);
++         }
++     }
+## build | right | the method is told how long
+@start
+- // TODO: call turnLeft
++         turnLeft(1250);
+- // TODO: write void turnLeft() { } here
++     void turnLeft(int howLong) {
++         leftDrive.setPower(-0.3);
++         rightDrive.setPower(0.3);
++         sleep(howLong);
++     }
+## build | right | one method for powers, used by the turn
+@start
+- // TODO: call turnLeft
++         turnLeft();
+- // TODO: write void turnLeft() { } here
++     void turnLeft() {
++         setPowers(-0.3, 0.3);
++         sleep(1250);
++     }
++ 
++     void setPowers(double left, double right) {
++         leftDrive.setPower(left);
++         rightDrive.setPower(right);
++     }
+## build | right | slow turn, all on one line
+@start
+- // TODO: call turnLeft
++         turnLeft();
+- // TODO: write void turnLeft() { } here
++     void turnLeft(){leftDrive.setPower(-.25);rightDrive.setPower(.25);sleep(1500);}
+## build | right | three right turns make a left
+@start
+- // TODO: call turnLeft
++         for (int i = 0; i < 3; i++) {
++             turnRight();
++         }
+- // TODO: write void turnLeft() { } here
++     void turnRight() {
++         leftDrive.setPower(0.3);
++         rightDrive.setPower(-0.3);
++         sleep(1250);
++     }
+## build | own way | the turn is written out in the middle
+says: three lines get one name
+@start
+- // TODO: call turnLeft
++         leftDrive.setPower(-0.3);
++         rightDrive.setPower(0.3);
++         sleep(1250);
+## build | mistake | nothing changed
+says: There is no turn in this program yet.
+@start
+## build | mistake | written and never called
+says: is written, and no line calls it
+@solution
+- turnLeft();
+## build | mistake | called and never written
+says: Nobody has written turnLeft yet.
+@start
+- // TODO: call turnLeft
++         turnLeft();
+## build | mistake | the minus is on the right wheels
+says: It turned right.
+@solution
+- leftDrive.setPower(-0.3);
++         leftDrive.setPower(0.3);
+- rightDrive.setPower(0.3);
++         rightDrive.setPower(-0.3);
+## build | mistake | no minus at all
+says: It never turned.
+@solution
+- leftDrive.setPower(-0.3);
++         leftDrive.setPower(0.3);
+## build | mistake | half the time it needs
+says: A quarter turn is 90 degrees.
+@solution
+- sleep(1250);
++         sleep(600);
+## build | mistake | the time of a drive at double power
+says: It ended 144 degrees from the way it started.
+@solution
+- leftDrive.setPower(-0.3);
++         leftDrive.setPower(-0.5);
+- rightDrive.setPower(0.3);
++         rightDrive.setPower(0.5);
+- sleep(1250);
++         sleep(1250);
+## build | mistake | no sleep in the turn
+says: It never turned.
+@solution
+- sleep(1250);
+## build | mistake | sleep in seconds
+says: sleep counts in milliseconds.
+@solution
+- sleep(1250);
++         sleep(1.25);
+## build | mistake | one second written as 1
+says: It never turned.
+@solution
+- sleep(1250);
++         sleep(1);
+## build | mistake | the method is inside runOpMode
+says: Close the first method with a } before it.
+@start
+- // TODO: call turnLeft
++         turnLeft();
+- stopDriving();
++         stopDriving();
++ 
++         void turnLeft() {
++             leftDrive.setPower(-0.3);
++             rightDrive.setPower(0.3);
++             sleep(1250);
++         }
+## build | mistake | forgot void
+says: If it gives nothing back, write void: void turnLeft() {
+@solution
+- void turnLeft() {
++     turnLeft() {
+## build | mistake | no closing brace on the method
+says: never gets its closing }
+@start
+- // TODO: call turnLeft
++         turnLeft();
+- // TODO: write void turnLeft() { } here
++     void turnLeft() {
++         leftDrive.setPower(-0.3);
++         rightDrive.setPower(0.3);
++         sleep(1250);
+## build | mistake | the two names do not match
+says: Did you mean turnleft?
+@solution
+- void turnLeft() {
++     void turnleft() {
+## build | mistake | a ; after the name of the method
+says: Take it out, so the { } belongs to turnLeft.
+@solution
+- void turnLeft() {
++     void turnLeft(); {
+## build | mistake | called after both drives
+says: Methods run in the order you call them.
+@solution
+- turnLeft();
+- stopDriving();
++         turnLeft();
++         stopDriving();
+## build | mistake | only the right wheels turn it
+says: from the box
+@solution
+- leftDrive.setPower(-0.3);
++         leftDrive.setPower(0);
+- sleep(1250);
++         sleep(1000);
+## build | right | stopDriving was lost
+@solution
+- stopDriving();
+## build | mistake | turnLeft calls itself
+says: A method kept calling itself and never stopped.
+@solution
+- leftDrive.setPower(-0.3);
++         turnLeft();
++         leftDrive.setPower(-0.3);
+## build | mistake | turns twice
+says: It ended 173 degrees from the way it started.
+@solution
+- turnLeft();
++         turnLeft();
++         turnLeft();
+
+## build | right | asked for: a turn called driveForwardTurn
+@solution
+- turnLeft();
++         driveForwardTurn();
+- void turnLeft() {
++     void driveForwardTurn() {

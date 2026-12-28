@@ -46,6 +46,9 @@ export interface Goal {
   trial?: string;
   /** What to say when it is not met and no help fits. {factName} is filled in. */
   missed: string;
+  /** This goal is the lesson's idea, not the robot's job. A run that does the job without it works all the same,
+      and this is the one line that says why the idea is worth it. */
+  idea?: string;
 }
 
 export interface Help {
@@ -53,12 +56,12 @@ export interface Help {
   /** Only for the trial with this name. */
   trial?: string;
   when: When;
-  /** What the robot did and why, from the learner's own run. {factName} is filled in. */
+  /** What the robot did in this run. {factName} is filled in. */
   say: string;
+  /** Why, in general or as measured. Never a guess about what the learner was thinking. */
+  why?: string;
   /** What to try next. */
   attempt: string;
-  /** The idea to go back to, from ideas.json. */
-  idea?: string;
 }
 
 export interface Option { text: string; correct?: boolean; says: string }
@@ -74,6 +77,8 @@ export interface Activity {
   goals: Goal[];
   help: Help[];
   hints: string[];
+  /** The second hint names a line. This is some of what that line says, so the page can add its number and mark it. */
+  look?: string | null;
   trials?: Trial[];
   done: string;
 }
@@ -108,10 +113,17 @@ export interface ClubRun {
 export type Facts = Record<string, number | string | boolean>;
 
 export interface Verdict {
+  /** The robot did the job, and the lesson's idea was used. */
   passed: boolean;
-  goals: { label: string; met: boolean }[];
+  /** The robot did the job. When `passed` is false too, `idea` says what it was done without. */
+  works: boolean;
+  idea: string | null;
+  /** `met` is null when the program never got far enough to tell. */
+  goals: { label: string; met: boolean | null; idea: boolean }[];
+  /** What already went right, said first. */
+  right: string;
   /** The one thing to say, chosen from this lesson's help. Null when everything passed. */
-  help: { id: string; say: string; attempt: string; idea: string | null } | null;
+  help: { id: string; say: string; why: string | null; attempt: string } | null;
   /** What to say when it passed. */
   done: string;
   /** The trial to play back: the first that failed, or the first of all. */

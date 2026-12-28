@@ -1,4 +1,4 @@
-// gets: no-name
+// The robot does the job. The lesson had another way in mind.
 package org.firstinspires.ftc.teamcode;
 
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;

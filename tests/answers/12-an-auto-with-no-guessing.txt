@@ -1,0 +1,488 @@
+## change | right | a little closer
+@start
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 60) {
++         while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 12) {
+## change | right | twenty
+@start
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 60) {
++         while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 20) {
+## change | right | ten and a half
+@start
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 60) {
++         while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 10.5) {
+## change | right | at least 15
+@start
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 60) {
++         while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) >= 15) {
+## change | right | 60 less 45
+@start
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 60) {
++         while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 60 - 45) {
+## change | right | a quarter of 60
+@start
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 60) {
++         while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 60 / 4) {
+## change | right | a name for the gap
+@start
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 60) {
++         int gap = 15;
++         while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > gap) {
+## change | right | in inches
+@start
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 60) {
++         while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.INCH) > 6) {
+## change | right | the question turned around
+@start
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 60) {
++         while (opModeIsActive() && 15 < distanceSensor.getDistance(DistanceUnit.CM)) {
+## change | right | no spaces and a new note
+@start
+- // Drive into the zone until the wall is close.
++         // 60 was too far away
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 60) {
++      while(opModeIsActive()&&distanceSensor.getDistance(DistanceUnit.CM)>15){
+## change | mistake | changed nothing
+says: Change the 60 in the last loop
+@start
+## change | mistake | went the wrong way with the number
+says: Press Start again, and change only the 60 in the last loop.
+@start
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 60) {
++         while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 90) {
+## change | mistake | only a bit smaller
+says: The robot has to get closer
+@start
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 60) {
++         while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 50) {
+## change | mistake | a zero too many
+says: Press Start again, and change only the 60 in the last loop.
+@start
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 60) {
++         while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 150) {
+## change | mistake | changed the first loop
+says: Press Start again, and change only the 60 in the last loop.
+@start
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 95) {
++         while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 15) {
+## change | mistake | changed the turn
+says: It turned only 19 degrees.
+@start
+- while (opModeIsActive() && yaw < 88) {
++         while (opModeIsActive() && yaw < 15) {
+## change | mistake | changed the sign too
+says: Press Start again, and change only the 60 in the last loop.
+@start
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 60) {
++         while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) < 15) {
+## change | mistake | a semicolon after the question
+says: There is a ; right after while ( ) on line 44.
+@start
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 60) {
++         while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 15); {
+## change | mistake | lost the closing bracket
+says: has an opening ( that never closes
+@start
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 60) {
++         while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 15 {
+## change | mistake | lost the opening brace
+says: or add the { it was meant to close
+@start
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 60) {
++         while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 15)
+## change | mistake | wrote cm after the number
+says: Take out cm.
+@start
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 60) {
++         while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 15 cm) {
+## change | mistake | took the loop line out
+says: or add the { it was meant to close
+@start
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 60) {
+## build | right | asks the IMU in the question
+        imu.resetYaw();
+
+        while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 95) {
+            leftDrive.setPower(0.5);
+            rightDrive.setPower(0.5);
+        }
+
+        while (opModeIsActive() && imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES) < 88) {
+            leftDrive.setPower(-0.3);
+            rightDrive.setPower(0.3);
+        }
+
+        while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 15) {
+            leftDrive.setPower(0.4);
+            rightDrive.setPower(0.4);
+        }
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+## build | right | stops between the moves
+        imu.resetYaw();
+
+        while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 95) {
+            leftDrive.setPower(0.5);
+            rightDrive.setPower(0.5);
+        }
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+        sleep(300);
+
+        while (opModeIsActive() && yaw < 88) {
+            leftDrive.setPower(-0.3);
+            rightDrive.setPower(0.3);
+            yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
+        }
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+        sleep(300);
+
+        while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 15) {
+            leftDrive.setPower(0.4);
+            rightDrive.setPower(0.4);
+        }
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+## build | right | helper methods for each move
+        imu.resetYaw();
+        driveToWall(95, 0.5);
+        turnLeft(88);
+        driveToWall(15, 0.4);
+        power(0, 0);
+    }
+
+    void power(double left, double right) {
+        hardwareMap.get(DcMotor.class, "leftDrive").setPower(left);
+        hardwareMap.get(DcMotor.class, "rightDrive").setPower(right);
+    }
+
+    void driveToWall(double cm, double speed) {
+        DistanceSensor eyes = hardwareMap.get(DistanceSensor.class, "distanceSensor");
+        while (opModeIsActive() && eyes.getDistance(DistanceUnit.CM) > cm) {
+            power(speed, speed);
+        }
+    }
+
+    void turnLeft(double degrees) {
+        IMU gyro = hardwareMap.get(IMU.class, "imu");
+        while (opModeIsActive() && gyro.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES) < degrees) {
+            power(-0.3, 0.3);
+        }
+    }
+}
+## build | right | turns to 85 slowly and stops at 12
+        imu.resetYaw();
+
+        while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 95) {
+            leftDrive.setPower(0.5);
+            rightDrive.setPower(0.5);
+        }
+
+        while (opModeIsActive() && yaw < 85)
+        {
+            yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
+            leftDrive.setPower(-0.2);
+            rightDrive.setPower(0.2);
+        }
+
+        while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 12)
+        {
+            leftDrive.setPower(0.3);
+            rightDrive.setPower(0.3);
+        }
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+## build | right | a name for the distance
+        imu.resetYaw();
+
+        while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 95) {
+            leftDrive.setPower(0.5);
+            rightDrive.setPower(0.5);
+        }
+
+        while (opModeIsActive() && yaw < 88) {
+            leftDrive.setPower(-0.3);
+            rightDrive.setPower(0.3);
+            yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
+        }
+
+        double wall = distanceSensor.getDistance(DistanceUnit.CM);
+        while (opModeIsActive() && wall > 15) {
+            leftDrive.setPower(0.4);
+            rightDrive.setPower(0.4);
+            wall = distanceSensor.getDistance(DistanceUnit.CM);
+            telemetry.addData("Wall", wall);
+            telemetry.update();
+        }
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+## build | right | motors on once, loops that only look
+        imu.resetYaw();
+
+        while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 95) {
+            leftDrive.setPower(0.5);
+            rightDrive.setPower(0.5);
+        }
+
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+        while (opModeIsActive() && yaw < 88) {
+            yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
+        }
+
+        leftDrive.setPower(0.4);
+        rightDrive.setPower(0.4);
+        while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 15) {
+            idle();
+        }
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+## build | right | one loop with a step number
+        imu.resetYaw();
+        int step = 1;
+        while (opModeIsActive() && step < 4) {
+            double wall = distanceSensor.getDistance(DistanceUnit.CM);
+            yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
+            if (step == 1) {
+                leftDrive.setPower(0.5);
+                rightDrive.setPower(0.5);
+                if (wall <= 95) {
+                    step = 2;
+                }
+            } else if (step == 2) {
+                leftDrive.setPower(-0.3);
+                rightDrive.setPower(0.3);
+                if (yaw >= 88) {
+                    step = 3;
+                }
+            } else {
+                leftDrive.setPower(0.4);
+                rightDrive.setPower(0.4);
+                if (wall <= 15) {
+                    step = 4;
+                }
+            }
+        }
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+## build | right | fast, then slow into the zone
+        imu.resetYaw();
+
+        while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 95) {
+            leftDrive.setPower(0.5);
+            rightDrive.setPower(0.5);
+        }
+
+        while (opModeIsActive() && yaw < 88) {
+            leftDrive.setPower(-0.3);
+            rightDrive.setPower(0.3);
+            yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
+        }
+
+        while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 40) {
+            leftDrive.setPower(0.5);
+            rightDrive.setPower(0.5);
+        }
+        while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 15) {
+            leftDrive.setPower(0.2);
+            rightDrive.setPower(0.2);
+        }
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+## build | right | only the right wheels push in the turn
+        imu.resetYaw();
+
+        while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 95) {
+            leftDrive.setPower(0.5);
+            rightDrive.setPower(0.5);
+        }
+
+        while (opModeIsActive() && yaw < 88) {
+            leftDrive.setPower(0);
+            rightDrive.setPower(0.4);
+            yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
+        }
+
+        while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 15) {
+            leftDrive.setPower(0.4);
+            rightDrive.setPower(0.4);
+        }
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+## build | mistake | changed nothing
+says: Write the turning loop first
+@start
+## build | mistake | only the turn
+says: Nothing drove it forward after the turn
+@solution
+- // Drive into the zone until the wall is close.
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 15) {
+- leftDrive.setPower(0.4);
+- rightDrive.setPower(0.4);
+- }
+## build | mistake | only the last drive
+says: it has to turn before the last drive
+        imu.resetYaw();
+
+        while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 95) {
+            leftDrive.setPower(0.5);
+            rightDrive.setPower(0.5);
+        }
+
+        while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 15) {
+            leftDrive.setPower(0.4);
+            rightDrive.setPower(0.4);
+        }
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+## build | mistake | the last drive goes before the turn
+says: Nothing drove it forward after the turn
+@solution
+- // Turn left. It rolls on a little, so stop at 88.
++         while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 15) {
++             leftDrive.setPower(0.4);
++             rightDrive.setPower(0.4);
++         }
+- // Drive into the zone until the wall is close.
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 15) {
+- leftDrive.setPower(0.4);
+- rightDrive.setPower(0.4);
+- }
+## build | mistake | turns right
+says: Put the minus on the left wheels
+@solution
+- leftDrive.setPower(-0.3);
++             leftDrive.setPower(0.3);
+- rightDrive.setPower(0.3);
++             rightDrive.setPower(-0.3);
+## build | mistake | never reads yaw in the turn
+says: yaw never changed
+@solution
+- yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
+## build | mistake | forgot to stop at the end
+says: End with both powers set to 0
+@solution
+- leftDrive.setPower(0);
+- rightDrive.setPower(0);
+## build | mistake | copied the 95 as well
+says: Keep turning while yaw is less than 88.
+@solution
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 15) {
++         while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 95) {
+## build | mistake | the wall question is turned around
+says: Keep turning while yaw is less than 88.
+@solution
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 15) {
++         while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) < 15) {
+## build | right | cuts the corner, turns only to 45
+@solution
+- while (opModeIsActive() && yaw < 88) {
++         while (opModeIsActive() && yaw < 45) {
+## build | mistake | turns to 180
+says: Keep turning while yaw is less than 88.
+@solution
+- while (opModeIsActive() && yaw < 88) {
++         while (opModeIsActive() && yaw < 180) {
+## build | mistake | a semicolon after the turning question
+says: There is a ; right after while ( )
+@solution
+- while (opModeIsActive() && yaw < 88) {
++         while (opModeIsActive() && yaw < 88); {
+## build | mistake | if for the last drive
+says: Add a loop that drives until
+@solution
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 15) {
++         if (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 15) {
+## build | right | the right wheels keep the power from the turn
+@solution
+- // Drive into the zone until the wall is close.
++         // last
+- rightDrive.setPower(0.4);
+## build | own way | a sleep for the turn and the last drive
+says: A sleep of 1200 milliseconds ends one of the moves.
+        imu.resetYaw();
+
+        while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 95) {
+            leftDrive.setPower(0.5);
+            rightDrive.setPower(0.5);
+        }
+
+        leftDrive.setPower(-0.3);
+        rightDrive.setPower(0.3);
+        sleep(900);
+        leftDrive.setPower(0.4);
+        rightDrive.setPower(0.4);
+        sleep(1200);
+
+        leftDrive.setPower(0);
+        rightDrive.setPower(0);
+    }
+}
+## build | mistake | the turn is inside the first loop
+says: It stopped 195 cm from the zone with a full battery.
+@solution
+- rightDrive.setPower(0.5);
++             rightDrive.setPower(0.5);
+- }
+- // Turn left. It rolls on a little, so stop at 88.
+- yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
++             yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
+- }
++         }
++         }
+## build | mistake | no closing brace after the turn
+says: never gets its closing }
+@solution
+- yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
++             yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
+- }
+## build | mistake | a missing semicolon after the reading
+says: needs a semicolon at the end
+@solution
+- yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
++             yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES)
+## build | mistake | a small u in Distanceunit
+says: Did you mean DistanceUnit?
+@solution
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 15) {
++         while (opModeIsActive() && distanceSensor.getDistance(Distanceunit.CM) > 15) {
+## build | mistake | degrees with no AngleUnit
+says: Write AngleUnit.DEGREES
+@solution
+- yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
++             yaw = imu.getRobotYawPitchRollAngles().getYaw(DEGREES);
+## build | mistake | the loops go below the end of the program
+says: has an extra }
+@solution
+- while (opModeIsActive() && yaw < 88) {
++         }
++         while (opModeIsActive() && yaw < 88) {

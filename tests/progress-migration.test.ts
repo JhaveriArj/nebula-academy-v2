@@ -142,7 +142,7 @@ describe('a loaded file cannot do harm', () => {
   it('drops dates, steps and names it does not recognise', async () => {
     const { normalise } = await fresh();
     const file = normalise({ appearance: 'purple', learn: { passed: { 'make-it-move': '<img src=x>', nope: at(1) }, steps: { 'make-it-move': 99, 'turn-and-stop': 2 }, drafts: { 'make-it-move/other': 'x', 'make-it-move/build': 'y' }, lastOpened: 5 } });
-    expect(file.learn).toEqual({ passed: {}, steps: { 'turn-and-stop': 2 }, drafts: { 'make-it-move/build': 'y' }, lastOpened: null });
+    expect(file.learn).toEqual({ passed: {}, steps: { 'turn-and-stop': 2 }, drafts: { 'make-it-move/build': 'y' }, skipped: {}, lastOpened: null });
     expect(file.appearance).toBe('auto');
   });
 });
@@ -169,7 +169,7 @@ describe('a save made by the live site of 26 December 2026', () => {
     const live = (await import('./helpers/live-save.json')).default;
     put('v2', live);
     const store = await fresh();
-    const same = () => { const now = store.load(); for (const k of ['learn', 'lessons', 'drafts', 'bigType', 'appearance'] as const) expect(now[k], k).toEqual((live as unknown as Record<string, unknown>)[k]); };
+    const same = () => { const now = store.load(); for (const k of ['learn', 'lessons', 'drafts', 'bigType', 'appearance'] as const) expect(now[k], k).toEqual(k === 'learn' ? { ...live.learn, skipped: {} } : (live as unknown as Record<string, unknown>)[k]); };
     same();
     expect(store.learnPassedIds()).toEqual(Object.keys(live.learn.passed));
     const file = store.exportJson();

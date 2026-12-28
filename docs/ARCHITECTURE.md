@@ -248,13 +248,22 @@ runtime bundle is first-party apart from CodeMirror and Three.js: interpreter, s
 
 `content/learn/` holds the lessons and `src/club/` runs them. One run works like this:
 
-1. `client.ts` sends the code to a worker, which stops it if it never ends.
+1. `client.ts` sends the code to a worker, which stops it if it never ends. One worker waits ready, so a run starts at
+   once. If it does not answer, it is tried once more, and then the code runs on the page itself.
 2. `run.ts` compiles it with the Java interpreter and runs it against
    the simulator, recording the field 25 times a second and every line that ran, with the motor
    powers and named values at that moment. The same code always gives the same recording.
-3. `facts.ts` measures the run (how far, which way, where it ended, balls scored) and the code.
-   A lesson's goals are checks on those facts, so printing the right words passes nothing.
+3. `facts.ts` measures the run (how far, which way, where it ended, balls scored), and `ideas.ts` reads the parsed
+   program and the lines that ran: was a name used for the time, was the learner's method called. Only the robot
+   decides whether a job is done. A job done without the lesson's idea works too, and gets the idea in one line.
 4. If a goal is missed, the first entry in the lesson's `help` list whose `when` matches is shown.
+
+A tab can stay open while a new version of the site goes up. The files it asks for next are then gone. `src/fresh.ts`
+sees that the site has a new version, saves the learner's place in the history entry, loads the page once, and carries
+on in the same step. It never does this twice for one version. `npm run test:steady` does it with two real builds.
+
+`src/runtime/errorTranslator.ts` puts Java's messages in plain words. `lineSense.ts` looks at the line itself for the
+slips beginners make most: a unit after a number, a comma in a number, a missing dot, a name with no quotation marks.
 
 The page plays that recording back (`src/ui/club/playback.ts`), which is why slow motion can step
 backward: nothing is run again. `src/ui/club/stage.ts` shows a flat field at once and swaps in the

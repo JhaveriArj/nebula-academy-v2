@@ -28,7 +28,8 @@ address at all. `npm run test:online` reads what two real browsers send in a mat
 
 18 pages of the redesign, in a clean Chrome, with a lesson run and the arena and the booth opened: 132
 requests, all to this site. No cookies, no sessionStorage. localStorage holds `nebula.progress.v2`
-and `nebula.arena.v1` (arena settings, best scores and edited arena code). The booth page, and only that
+and `nebula.arena.v1` (arena settings, best scores and edited arena code). If a saved progress can no longer be
+read, a copy of it is kept as `nebula.progress.unread`, and Clear everything removes that too. The booth page, and only that
 page, adds a service worker, which keeps a copy of the site for bad Wi-Fi.
 
 ## Result, 2026-11-12, the older site

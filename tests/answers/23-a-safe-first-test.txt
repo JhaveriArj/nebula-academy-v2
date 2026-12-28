@@ -1,0 +1,324 @@
+## change | right | 0.2 and half a second
+@solution
+## change | right | the most that is allowed
+@start
+- leftDrive.setPower(1);
++         leftDrive.setPower(0.3);
+- rightDrive.setPower(1);
++         rightDrive.setPower(0.3);
+- sleep(2000);
++         sleep(1000);
+## change | right | no zero before the point
+@start
+- leftDrive.setPower(1);
++         leftDrive.setPower( .25 );
+- rightDrive.setPower(1);
++         rightDrive.setPower( .25 );
+- sleep(2000);
++         sleep( 750 );  // under a second
+## change | right | names at the top
+@start
+- leftDrive.setPower(1);
++         double power = 0.2;
++         int time = 600;
++         leftDrive.setPower(power);
+- rightDrive.setPower(1);
++         rightDrive.setPower(power);
+- sleep(2000);
++         sleep(time);
+## change | right | sums
+@start
+- leftDrive.setPower(1);
++         leftDrive.setPower(1 * 0.3);
+- rightDrive.setPower(1);
++         rightDrive.setPower(1 / 4.0);
+- sleep(2000);
++         sleep(2000 / 4);
+## change | right | backward and slow
+@start
+- leftDrive.setPower(1);
++         leftDrive.setPower(-0.2);
+- rightDrive.setPower(1);
++         rightDrive.setPower(-0.2);
+- sleep(2000);
++         sleep(500);
+## change | right | very slow
+@start
+- leftDrive.setPower(1);
++         leftDrive.setPower(0.1);
+- rightDrive.setPower(1);
++         rightDrive.setPower(0.1);
+- sleep(2000);
++         sleep(1000);
+## change | right | two short waits
+@start
+- leftDrive.setPower(1);
++         leftDrive.setPower(0.2);
+- rightDrive.setPower(1);
++         rightDrive.setPower(0.2);
+- sleep(2000);
++         sleep(300);
++         sleep(300);
+## change | right | a helper method for both wheels
+@start
+- leftDrive.setPower(1);
+- rightDrive.setPower(1);
+- sleep(2000);
+- leftDrive.setPower(0);
+- rightDrive.setPower(0);
+- }
++         both(leftDrive, rightDrive, 0.2);
++         sleep(500);
++         both(leftDrive, rightDrive, 0);
++     }
++ 
++     void both(DcMotor left, DcMotor right, double power) {
++         left.setPower(power);
++         right.setPower(power);
++     }
+## change | mistake | nothing changed
+says: It ran at full power again.
+@start
+## change | mistake | only the powers
+says: A short test is safer.
+@solution
+- sleep(500);
++         sleep(2000);
+## change | mistake | only the time
+says: The left side ran at 1 power.
+@start
+- sleep(2000);
++         sleep(500);
+## change | mistake | only the left power
+says: The right side ran at 1 power.
+@solution
+- rightDrive.setPower(0.2);
++         rightDrive.setPower(1);
+## change | mistake | half power
+says: That is too much for a first test.
+@solution
+- leftDrive.setPower(0.2);
++         leftDrive.setPower(0.5);
+- rightDrive.setPower(0.2);
++         rightDrive.setPower(0.5);
+## change | mistake | the point is missing
+says: That is too much for a first test.
+@solution
+- leftDrive.setPower(0.2);
++         leftDrive.setPower(3);
+- rightDrive.setPower(0.2);
++         rightDrive.setPower(3);
+## change | mistake | sleep in seconds
+says: That is too little to see.
+@solution
+- sleep(500);
++         sleep(1);
+## change | mistake | half a second written as 0.5
+says: sleep counts in milliseconds.
+@solution
+- sleep(500);
++         sleep(0.5);
+## change | mistake | the powers are 0
+says: That is too little to see.
+@solution
+- leftDrive.setPower(0.2);
++         leftDrive.setPower(0);
+- rightDrive.setPower(0.2);
++         rightDrive.setPower(0);
+## change | mistake | the zeros changed too
+says: A motor still had power when the code ended.
+@solution
+- leftDrive.setPower(0);
++         leftDrive.setPower(0.2);
+- rightDrive.setPower(0);
++         rightDrive.setPower(0.2);
+## change | mistake | the two stop lines deleted
+says: A motor still had power when the code ended.
+@solution
+- leftDrive.setPower(0);
+- rightDrive.setPower(0);
+## change | mistake | one bracket short
+says: has an opening ( that never closes
+@solution
+- leftDrive.setPower(0.2);
++         leftDrive.setPower(0.2;
+## change | mistake | a comma for the point
+says: was given 2 things to work with
+@solution
+- leftDrive.setPower(0.2);
++         leftDrive.setPower(0,2);
+## change | mistake | fast backward
+says: forward or backward
+@solution
+- leftDrive.setPower(0.2);
++         leftDrive.setPower(-1);
+- rightDrive.setPower(0.2);
++         rightDrive.setPower(-1);
+## build | right | the same three lines
+@solution
+## build | right | a little faster, with notes
+@start
+- // TODO: test the right motor the same way
++         // Right motor.
++         rightDrive.setPower(0.3);
++         sleep(400);
++         rightDrive.setPower(0.0);
+## build | right | names for the numbers
+@start
+- // TODO: test the right motor the same way
++         final double SLOW = 0.2;
++         int time = 500;
++         rightDrive.setPower(SLOW);
++         sleep(time);
++         rightDrive.setPower(0);
+## build | right | one method for both tests
+@start
+- leftDrive.setPower(0.2);
+- sleep(500);
+- leftDrive.setPower(0);
+- sleep(1000);
++         test(leftDrive);
++         sleep(1000);
+- // TODO: test the right motor the same way
+- }
++         test(rightDrive);
++     }
++ 
++     void test(DcMotor motor) {
++         motor.setPower(0.2);
++         sleep(500);
++         motor.setPower(0);
++     }
+## build | right | the right motor first
+@start
+- // Left motor.
++         rightDrive.setPower(0.2);
++         sleep(500);
++         rightDrive.setPower(0);
++         sleep(1000);
++ 
++         // Left motor.
+- // TODO: test the right motor the same way
+## build | right | a loop over both motors
+@start
+- leftDrive.setPower(0.2);
+- sleep(500);
+- leftDrive.setPower(0);
+- sleep(1000);
+- // TODO: test the right motor the same way
++         DcMotor[] motors = {leftDrive, rightDrive};
++         for (int i = 0; i < motors.length; i++) {
++             motors[i].setPower(0.2);
++             sleep(500);
++             motors[i].setPower(0);
++             sleep(1000);
++         }
+## build | right | says which motor on the screen
+@start
+- // TODO: test the right motor the same way
++         telemetry.addData("Testing", "rightDrive");
++         telemetry.update();
++         rightDrive.setPower( 0.2 );
++         sleep( 500 );
++         rightDrive.setPower( 0 );
+## build | right | right motor backward, then a rest
+@start
+- // TODO: test the right motor the same way
++         rightDrive.setPower(-0.2);
++         sleep(500);
++         rightDrive.setPower(0);
++         sleep(1000);
+## build | right | both set to 0 at the end
+@start
+- // TODO: test the right motor the same way
++         rightDrive.setPower(.2);
++         sleep(1000);
++         leftDrive.setPower(0);
++         rightDrive.setPower(0);
+## build | mistake | nothing changed
+says: There is no test for the right one yet.
+@start
+## build | mistake | never turned off
+says: A test should leave everything off.
+@solution
+- rightDrive.setPower(0);
+## build | mistake | the copied lines still say leftDrive
+says: The right motor never ran.
+@solution
+- rightDrive.setPower(0.2);
++         leftDrive.setPower(0.2);
+- rightDrive.setPower(0);
++         leftDrive.setPower(0);
+## build | mistake | the last copied line still says leftDrive
+says: End with rightDrive.setPower(0);
+@solution
+- rightDrive.setPower(0);
++         leftDrive.setPower(0);
+## build | mistake | full power
+says: The right motor ran at 1.
+@solution
+- rightDrive.setPower(0.2);
++         rightDrive.setPower(1);
+## build | mistake | both at the same time
+says: Both motors ran at the same time.
+@start
+- leftDrive.setPower(0.2);
++         leftDrive.setPower(0.2);
++         rightDrive.setPower(0.2);
+- leftDrive.setPower(0);
++         leftDrive.setPower(0);
++         rightDrive.setPower(0);
+- // TODO: test the right motor the same way
+## build | mistake | the left one is still on
+says: Stop leftDrive before you start rightDrive.
+@solution
+- leftDrive.setPower(0);
+- sleep(1000);
+- rightDrive.setPower(0);
++         rightDrive.setPower(0);
++         leftDrive.setPower(0);
+## build | mistake | no sleep between on and off
+says: The right motor never ran.
+@solution
+- rightDrive.setPower(0.2);
+- sleep(500);
++         rightDrive.setPower(0.2);
+## build | mistake | the left test was changed, not copied
+says: The left motor never ran.
+@start
+- leftDrive.setPower(0.2);
++         rightDrive.setPower(0.2);
+- leftDrive.setPower(0);
++         rightDrive.setPower(0);
+## build | mistake | rightdrive with a small d
+says: Did you mean rightDrive?
+@solution
+- rightDrive.setPower(0.2);
++         rightdrive.setPower(0.2);
+## build | mistake | no semicolon after sleep
+says: needs a semicolon at the end
+@solution
+- rightDrive.setPower(0.2);
+- sleep(500);
++         rightDrive.setPower(0.2);
++         sleep(500)
+## build | mistake | connects the motor again
+says: Each one needs its own name.
+@start
+- // TODO: test the right motor the same way
++         DcMotor rightDrive = hardwareMap.get(DcMotor.class, "rightDrive");
++         rightDrive.setPower(0.2);
++         sleep(500);
++         rightDrive.setPower(0);
+## build | mistake | power 2 in place of 0.2
+says: Use 0.2.
+@solution
+- rightDrive.setPower(0.2);
++         rightDrive.setPower(2);
+## build | mistake | sleep in seconds
+says: The right motor was on for 20 milliseconds.
+@solution
+- rightDrive.setPower(0.2);
+- sleep(500);
++         rightDrive.setPower(0.2);
++         sleep(1);

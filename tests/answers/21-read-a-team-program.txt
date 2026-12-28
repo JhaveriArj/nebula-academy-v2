@@ -1,0 +1,377 @@
+## change | right | the minus is gone
+@solution
+## change | right | a note says why
+@start
+- backLeft.setPower(-0.5);
++         backLeft.setPower( 0.5 );   // was -0.5, and the robot spun
+## change | right | a plus in its place
+@start
+- backLeft.setPower(-0.5);
++         backLeft.setPower(+0.50);
+## change | right | a name for the power
+@start
+- frontLeft.setPower(-0.5);
++         double p = 0.5;
++         frontLeft.setPower(-p);
+- frontRight.setPower(0.5);
++         frontRight.setPower(p);
+- backLeft.setPower(-0.5);
++         backLeft.setPower(p);
+- backRight.setPower(-0.5);
++         backRight.setPower(-p);
+## change | right | the four lines in another order
+@start
+- frontLeft.setPower(-0.5);
+- frontRight.setPower(0.5);
+- backLeft.setPower(-0.5);
+- backRight.setPower(-0.5);
++         frontRight.setPower(0.5);
++         backLeft.setPower(0.5);
++         frontLeft.setPower(-0.5);
++         backRight.setPower(-0.5);
+## change | right | copies the power of the wheel that goes the same way
+@start
+- backLeft.setPower(-0.5);
++         backLeft.setPower(frontRight.getPower());
+## change | right | one helper for four powers
+@start
+- frontLeft.setPower(-0.5);
+- frontRight.setPower(0.5);
+- backLeft.setPower(-0.5);
+- backRight.setPower(-0.5);
+- }
++         powers(-0.5, 0.5, 0.5, -0.5);
++     }
++ 
++     void powers(double fl, double fr, double bl, double br) {
++         frontLeft.setPower(fl);
++         frontRight.setPower(fr);
++         backLeft.setPower(bl);
++         backRight.setPower(br);
++     }
+## change | right | fixed on the next line
+@start
+- backLeft.setPower(-0.5);
++         backLeft.setPower(-0.5);
++         backLeft.setPower(0.5);
+## change | right | a sum
+@start
+- backLeft.setPower(-0.5);
++         backLeft.setPower(1 / 2.0);
+## change | mistake | nothing changed
+says: Compare the four signs in there
+@start
+## change | mistake | the wrong wheel
+says: To slide left, frontRight and backLeft go forward.
+@start
+- backRight.setPower(-0.5);
++         backRight.setPower(0.5);
+## change | mistake | slides to the right
+says: To slide left, frontRight and backLeft go forward.
+@start
+- frontLeft.setPower(-0.5);
++         frontLeft.setPower(0.5);
+- frontRight.setPower(0.5);
++         frontRight.setPower(-0.5);
+## change | mistake | all four forward
+says: The other two go backward.
+@start
+- frontLeft.setPower(-0.5);
++         frontLeft.setPower(0.5);
+- backLeft.setPower(-0.5);
++         backLeft.setPower(0.5);
+- backRight.setPower(-0.5);
++         backRight.setPower(0.5);
+## change | mistake | the sign in driveForward
+says: The launching worked before.
+@start
+- backLeft.setPower(0.5);
++         backLeft.setPower(-0.5);
+## change | mistake | the wheel set to 0
+says: from the LOADING ZONE
+@start
+- backLeft.setPower(-0.5);
++         backLeft.setPower(0);
+## change | mistake | the point went with the minus
+says: from the LOADING ZONE
+@start
+- backLeft.setPower(-0.5);
++         backLeft.setPower(05);
+## change | mistake | the slide time changed
+says: from the LOADING ZONE
+@start
+- int slideTime = 2100;
++     int slideTime = 4200;
+## change | mistake | the line deleted
+says: from the LOADING ZONE
+@start
+- backLeft.setPower(-0.5);
+## change | mistake | no semicolon
+says: needs a semicolon at the end
+@start
+- backLeft.setPower(-0.5);
++         backLeft.setPower(0.5)
+## change | mistake | a comma for the point
+says: was given 2 things to work with
+@start
+- backLeft.setPower(-0.5);
++         backLeft.setPower(0,5);
+## change | mistake | an extra minus on the feeder line
+says: The launching worked before.
+@solution
+- pollenServo.setPower(1);
++                 pollenServo.setPower(-1);
+## build | right | the six lines
+@solution
+## build | right | another name, and brackets on their own lines
+@start
+- // TODO: call park
++         goToLoadingZone();
+- // TODO: write void park() { } here
++     private void goToLoadingZone()
++     {
++         // over
++         slideLeft();
++         sleep(slideTime);
++         stopDriving();
++         // up
++         driveForward();
++         sleep(forwardTime);
++         stopDriving();
++     }
+## build | right | no stop between the two moves
+@start
+- // TODO: call park
++         park();
+- // TODO: write void park() { } here
++     void park() {
++         slideLeft();
++         sleep(slideTime);
++         driveForward();
++         sleep(forwardTime);
++         stopDriving();
++     }
+## build | right | the numbers typed in the method
+@start
+- // TODO: call park
++         park();
+- // TODO: write void park() { } here
++     void park() {
++         slideLeft();
++         sleep(2100);
++         stopDriving();
++         driveForward();
++         sleep(3700);
++         stopDriving();
++     }
+## build | right | one method for each move
+@start
+- // TODO: call park
++         park();
+- // TODO: write void park() { } here
++     void park() {
++         goOver();
++         goUp();
++     }
++ 
++     void goOver() {
++         slideLeft();
++         sleep(slideTime);
++         stopDriving();
++     }
++ 
++     void goUp() {
++         driveForward();
++         sleep(forwardTime);
++         stopDriving();
++     }
+## build | right | park is told the two times
+@start
+- // TODO: call park
++         park(slideTime, forwardTime);
+- // TODO: write void park() { } here
++     void park(int over, int up) {
++         slideLeft();
++         sleep(over);
++         stopDriving();
++         driveForward();
++         sleep(up);
++         stopDriving();
++     }
+## build | right | the drive in two halves
+@start
+- // TODO: call park
++         park();
+- // TODO: write void park() { } here
++     void park() {
++         slideLeft();
++         sleep(slideTime);
++         stopDriving();
++         for (int i = 0; i < 2; i++) {
++             driveForward();
++             sleep(forwardTime / 2);
++         }
++         stopDriving();
++     }
+## build | right | the lines go straight into runOpMode
+@start
+- // TODO: call park
++         slideLeft();
++         sleep(slideTime);
++         stopDriving();
++         driveForward();
++         sleep(forwardTime);
++         stopDriving();
+## build | right | written at the end of the file, with a message
+@start
+- // TODO: call park
++         park();
+- // TODO: write void park() { } here
+- pollenServo = hardwareMap.get(CRServo.class, "pollenServo");
+- }
++         pollenServo = hardwareMap.get(CRServo.class, "pollenServo");
++     }
++ 
++     void park() {
++         telemetry.addLine("Parking");
++         telemetry.update();
++         slideLeft();
++         sleep(slideTime);
++         stopDriving();
++         driveForward();
++         sleep(forwardTime);
++         stopDriving();
++     }
+## build | right | launchPollen calls park at its end
+@solution
+- park();
+- flywheelPollen2.setVelocity(0);
++         flywheelPollen2.setVelocity(0);
++         park();
+## build | mistake | nothing changed
+says: Nothing in the program parks it yet.
+@start
+## build | mistake | written and never called
+says: park is written, and no line calls it.
+@solution
+- park();
+## build | mistake | called and never written
+says: Nobody has written park yet.
+@start
+- // TODO: call park
++         park();
+## build | mistake | park comes before the launch
+says: Call park after launchPollen.
+@solution
+- launchPollen();
+- park();
++         park();
++         launchPollen();
+## build | mistake | no sleep after the slide
+says: It hardly went left.
+@solution
+- slideLeft();
+- sleep(slideTime);
++         slideLeft();
+## build | mistake | only the slide
+says: Parking has two moves: over, then up.
+@start
+- // TODO: call park
++         park();
+- // TODO: write void park() { } here
++     void park() {
++         slideLeft();
++         sleep(slideTime);
++         stopDriving();
++     }
+## build | mistake | only the drive
+says: It hardly went left.
+@solution
+- slideLeft();
+- sleep(slideTime);
+## build | mistake | the two times swapped
+says: from the zone
+@solution
+- sleep(slideTime);
++         sleep(forwardTime);
+- sleep(forwardTime);
++         sleep(slideTime);
+## build | mistake | the drive comes with the slide
+says: from the zone
+@solution
+- slideLeft();
+- sleep(slideTime);
+- stopDriving();
+- driveForward();
+- sleep(forwardTime);
++         slideLeft();
++         driveForward();
++         sleep(slideTime);
++         sleep(forwardTime);
+## build | mistake | slideTime with a small t
+says: Did you mean slideTime?
+@solution
+- sleep(slideTime);
++         sleep(slidetime);
+## build | mistake | sleep has the time in seconds
+says: from the zone
+@solution
+- sleep(slideTime);
++         sleep(2);
+- sleep(forwardTime);
++         sleep(4);
+## build | mistake | no closing brace on park
+says: never gets its closing }
+@start
+- // TODO: call park
++         park();
+- // TODO: write void park() { } here
++     void park() {
++         slideLeft();
++         sleep(slideTime);
++         stopDriving();
+## build | mistake | no brackets after the names
+says: slideLeft is a command, so it needs ( ) after it.
+@solution
+- slideLeft();
++         slideLeft;
+## build | mistake | park calls itself
+says: A method kept calling itself and never stopped.
+@start
+- // TODO: call park
++         park();
+- // TODO: write void park() { } here
++     void park() {
++         park();
++         slideLeft();
++         sleep(slideTime);
++         stopDriving();
++     }
+## build | mistake | park never stops sliding, a loop with no end
+says: It was still going when the time ran out.
+@start
+- // TODO: call park
++         park();
+- // TODO: write void park() { } here
++     void park() {
++         while (opModeIsActive()) {
++             slideLeft();
++         }
++         driveForward();
++         sleep(forwardTime);
++         stopDriving();
++     }
+## build | mistake | the slide twice
+says: from the zone
+@start
+- // TODO: call park
++         park();
+- // TODO: write void park() { } here
++     void park() {
++         slideLeft();
++         sleep(slideTime);
++         stopDriving();
++         slideLeft();
++         sleep(forwardTime);
++         stopDriving();
++     }

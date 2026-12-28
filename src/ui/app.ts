@@ -1,3 +1,4 @@
+import { bring, tryAgain } from '../fresh';
 import { el, mount } from './dom';
 import { applyLook, createHeader } from './header';
 import { siteFooter } from './footer';
@@ -60,9 +61,9 @@ export function startApp(root: HTMLElement): void {
         }
         const ticket = ++renderTicket;
         mount(outlet, el('p', { class: 'loading', role: 'status', text: route.name === 'learn' ? 'Opening the lesson' : route.name === 'drive' ? 'Opening the arena' : 'Opening the field' }));
-        void (route.name === 'learn' ? import('./learn/lessonPage').then((m) => m.learnLessonPage(route.param!))
-          : route.name === 'drive' ? import('./arena/page').then((m) => m.arenaPage(route.param))
-          : import('./club/match').then((m) => m.matchPage())
+        void (route.name === 'learn' ? bring(() => import('./learn/lessonPage').then((m) => m.learnLessonPage(route.param!)))
+          : route.name === 'drive' ? bring(() => import('./arena/page')).then((m) => m.arenaPage(route.param))
+          : bring(() => import('./club/match')).then((m) => m.matchPage())
         ).then((page) => {
           if (ticket !== renderTicket) { page.dispatchEvent(new CustomEvent('nebula:leave')); return; }
           mount(outlet, page);
@@ -71,7 +72,7 @@ export function startApp(root: HTMLElement): void {
         }).catch(() => {
           if (ticket !== renderTicket) return;
           mount(outlet, plainPage('This page did not load', 'The connection may have dropped for a moment. Your progress is safe in this browser.',
-            el('button', { type: 'button', class: 'btn btn-go', text: 'Try again', onclick: () => render(parseHash(location.hash)) })));
+            el('button', { type: 'button', class: 'btn btn-go', text: 'Try again', onclick: () => void tryAgain(() => render(parseHash(location.hash))) })));
         });
         break;
       }
@@ -110,8 +111,8 @@ export function startApp(root: HTMLElement): void {
       case 'booth': {
         const ticket = ++renderTicket;
         mount(outlet, el('p', { class: 'loading', role: 'status', text: 'Getting the robot ready' }));
-        void import('./booth/booth').then((m) => { if (ticket === renderTicket) mount(outlet, m.boothPage()); }).catch(() => {
-          if (ticket === renderTicket) mount(outlet, plainPage('This page did not load', 'The connection may have dropped for a moment.', el('button', { type: 'button', class: 'btn btn-go', text: 'Try again', onclick: () => render(parseHash(location.hash)) })));
+        void bring(() => import('./booth/booth')).then((m) => { if (ticket === renderTicket) mount(outlet, m.boothPage()); }).catch(() => {
+          if (ticket === renderTicket) mount(outlet, plainPage('This page did not load', 'The connection may have dropped for a moment.', el('button', { type: 'button', class: 'btn btn-go', text: 'Try again', onclick: () => void tryAgain(() => render(parseHash(location.hash))) })));
         });
         break;
       }
@@ -151,7 +152,6 @@ export function startApp(root: HTMLElement): void {
   const idle = (globalThis as { requestIdleCallback?: (cb: () => void) => void }).requestIdleCallback
     ?? ((cb: () => void) => setTimeout(cb, 1500));
   idle(() => void import('./learn/lessonPage').catch(() => undefined));
-  // A kid in a class: send any passes made while offline, and notice if they were removed.
   dropOldKeys();
 }
 

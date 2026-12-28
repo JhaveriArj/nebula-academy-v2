@@ -67,7 +67,7 @@
       "gt": 0
      }
     },
-    "missed": "{shotsIn} balls landed in the HIVE. It needs three."
+    "missed": "Balls in the HIVE: {shotsIn}. It needs three."
    },
    {
     "label": "It parks in the LOADING ZONE",
@@ -77,25 +77,17 @@
     "missed": "It did not end in the LOADING ZONE."
    },
    {
-    "label": "You changed one line",
+    "label": "You kept the change small",
     "when": {
-     "linesChanged": 1
+     "linesChanged": {
+      "lt": 4
+     }
     },
-    "missed": "You changed {linesChanged} lines."
+    "missed": "You changed {linesChanged} lines.",
+    "idea": "You changed {linesChanged} lines. Other people use this file, and a small change is quicker for them to check."
    }
   ],
   "help": [
-   {
-    "id": "error",
-    "when": {
-     "error": {
-      "has": "."
-     }
-    },
-    "say": "Java stopped at line {errorLine}, so the robot never started.",
-    "why": "Something besides the number changed.",
-    "attempt": "Press Start again, then change only the 26."
-   },
    {
     "id": "same",
     "when": {
@@ -106,40 +98,43 @@
     "attempt": "Change the 26 at the top of the file."
    },
    {
-    "id": "more",
-    "when": {
-     "linesChanged": {
-      "gt": 1
-     }
-    },
-    "say": "You changed {linesChanged} lines.",
-    "why": "Then you cannot tell which change did it.",
-    "attempt": "Press Start again, and change only launchSeconds."
-   },
-   {
     "id": "few",
     "when": {
      "tips": 0
     },
-    "say": "The HIVE stayed up.",
-    "why": "There was no time for three balls.",
-    "attempt": "Try 7."
+    "say": "Balls in the HIVE: {shotsIn}. It needs three.",
+    "why": "There was not enough time to launch them.",
+    "attempt": "Make launchSeconds bigger. Try 7."
+   },
+   {
+    "id": "moved",
+    "when": {
+     "parked": false,
+     "seconds": {
+      "lt": 29
+     }
+    },
+    "say": "It had time left, but stopped {missCm} cm from the LOADING ZONE.",
+    "why": "A move changed.",
+    "attempt": "Press Start again, and change only launchSeconds."
    },
    {
     "id": "late",
     "when": {
      "parked": false
     },
-    "say": "Time ran out before it parked.",
-    "why": "It launched for too long.",
-    "attempt": "Try 7."
+    "say": "It launched well, and stopped {missCm} cm from the LOADING ZONE.",
+    "why": "The match ended before it got there.",
+    "attempt": "Make launchSeconds smaller. Try 7."
    }
   ],
   "hints": [
-   "Three balls take about six seconds.",
-   "Parking takes about seven."
+   "The whole match is 30 seconds. Launching and parking have to share it.",
+   "Change the 26 after launchSeconds, at the top of the file.",
+   "Try 7. Three balls take about six seconds, and parking takes about seven, so both fit."
   ],
-  "done": "{shotsIn} balls and a parked robot, for {points} points."
+  "done": "{shotsIn} balls and a parked robot, for {points} points.",
+  "look": "launchSeconds ="
  },
  "build": {
   "title": "Finish the job",
@@ -162,7 +157,7 @@
       "gt": 0
      }
     },
-    "missed": "{shotsIn} balls landed in the HIVE. It needs three."
+    "missed": "Balls in the HIVE: {shotsIn}. It needs three."
    },
    {
     "label": "It parks with both batteries",
@@ -175,24 +170,14 @@
     "label": "You left the rest of the file alone",
     "when": {
      "linesChanged": {
-      "lt": 10
+      "lt": 16
      }
     },
-    "missed": "You changed {linesChanged} lines. This job needs about five."
+    "missed": "You changed {linesChanged} lines. This job needs about five.",
+    "idea": "You changed {linesChanged} lines. Other people use this file, and a small change is quicker for them to check."
    }
   ],
   "help": [
-   {
-    "id": "error",
-    "when": {
-     "error": {
-      "has": "."
-     }
-    },
-    "say": "Java stopped at line {errorLine}, so the robot never started.",
-    "why": "A name or a bracket is not right.",
-    "attempt": "Undo your last change, and do it again in smaller pieces."
-   },
    {
     "id": "same",
     "when": {
@@ -203,15 +188,15 @@
     "attempt": "Start with the first one. Find void launchPollen()."
    },
    {
-    "id": "rest",
+    "id": "stray",
     "when": {
-     "linesChanged": {
-      "gt": 9
+     "emptyIf": {
+      "gt": 0
      }
     },
-    "say": "It changed {linesChanged} lines.",
-    "why": "Other people use this file, and each change is one more thing to check.",
-    "attempt": "Press Start again, and change only launchPollen and forwardTime."
+    "say": "There is a ; right after if ( ) on line {emptyIf}.",
+    "why": "That ends the if there. The lines below it run whatever the answer is.",
+    "attempt": "Take out that ; and leave the {."
    },
    {
     "id": "short",
@@ -220,33 +205,53 @@
       "gt": 0
      }
     },
-    "say": "{shotsShort} balls fell short.",
-    "why": "The feeder runs before the flywheels are ready.",
-    "attempt": "In launchPollen, ask if (flywheelPollen.getVelocity() > 1900) before the feeder runs."
+    "say": "{shotsShort} balls fell short with {trialName}.",
+    "why": "They left before the flywheels were fast enough.",
+    "attempt": "In launchPollen, ask if (flywheelPollen.getVelocity() > 1900) before the feeder runs, and stop the feeder in the else."
+   },
+   {
+    "id": "no-question",
+    "when": {
+     "shots": 0
+    },
+    "say": "With {trialName}, nothing launched.",
+    "why": "The answer to the question about speed was never yes, or the feeder never ran.",
+    "attempt": "Ask inside the while loop, so the speed is new each time: if (flywheelPollen.getVelocity() > 1900)"
    },
    {
     "id": "no-tip",
     "when": {
      "tips": 0
     },
-    "say": "With {trialName}, the HIVE did not tip.",
-    "why": "Not enough balls got there.",
+    "say": "With {trialName}, Balls in the HIVE: {shotsIn}. It needs three.",
+    "why": "{shots} balls left the robot.",
     "attempt": "Keep launchSeconds at 7, and the question at 1900."
    },
    {
     "id": "not-parked",
+    "trial": "a tired battery",
     "when": {
      "parked": false
     },
-    "say": "With {trialName}, it did not reach the LOADING ZONE.",
+    "say": "With {trialName}, it stopped {missCm} cm from the LOADING ZONE.",
     "why": "A tired battery makes the same time cover less floor.",
     "attempt": "Make forwardTime longer. Try 3700."
+   },
+   {
+    "id": "not-parked-full",
+    "trial": "a full battery",
+    "when": {
+     "parked": false
+    },
+    "say": "With {trialName}, it stopped {missCm} cm from the LOADING ZONE.",
+    "why": "The parking moves or their times do not fit.",
+    "attempt": "Put slideTime back to 2100, and set forwardTime to 3700."
    }
   ],
   "hints": [
-   "Do one problem, press Run, then do the other.",
-   "The first one is in launchPollen. You wrote that if in lesson 16.",
-   "The second one is a number at the top: forwardTime."
+   "There are two problems. Fix one, press Run, then fix the other.",
+   "The first is in launchPollen. The feeder line needs an if around it, like in lesson 16. The second is a number at the top: forwardTime.",
+   "Put the feeder in if (flywheelPollen.getVelocity() > 1900) { } with an else that sets it to 0. Then change forwardTime from 3000 to 3700."
   ],
   "done": "Two small changes, tested with two batteries. That is a real team job.",
   "small": {
@@ -256,17 +261,6 @@
    "done": "One number did it. Now make both changes in your own code.",
    "help": [
     {
-     "id": "error",
-     "when": {
-      "error": {
-       "has": "."
-      }
-     },
-     "say": "Java stopped at line {errorLine}, so the robot never started.",
-     "why": "Something besides the number changed.",
-     "attempt": "Press Start again, then change only the number."
-    },
-    {
      "id": "same",
      "when": {
       "unchanged": true
@@ -274,33 +268,14 @@
      "say": "With a tired battery, it stopped short.",
      "why": "The code is the same as before.",
      "attempt": "Change forwardTime to 3700."
-    },
-    {
-     "id": "rest",
-     "when": {
-      "linesChanged": {
-       "gt": 9
-      }
-     },
-     "say": "It changed {linesChanged} lines.",
-     "why": "Other people use this file, and each change is one more thing to check.",
-     "attempt": "Press Start again, and change only launchPollen and forwardTime."
-    },
-    {
-     "id": "not-parked",
-     "when": {
-      "parked": false
-     },
-     "say": "With {trialName}, it did not reach the LOADING ZONE.",
-     "why": "A tired battery makes the same time cover less floor.",
-     "attempt": "Make forwardTime longer. Try 3700."
     }
    ]
   },
   "worked": {
    "code": "worked.java",
    "says": "This program feeds only when the flywheel is over 1900, then stops the feeder. It slides over first, and never parks."
-  }
+  },
+  "look": "pollenServo.setPower(1)"
  },
  "end": {
   "learned": "You just learned to change a team program without breaking it.",
@@ -345,7 +320,7 @@
         "gt": 0
        }
       },
-      "missed": "{shotsIn} balls landed in the HIVE. It needs three."
+      "missed": "Balls in the HIVE: {shotsIn}. It needs three."
      },
      {
       "label": "It parks in the LOADING ZONE",
@@ -355,27 +330,17 @@
       "missed": "It did not end in the LOADING ZONE."
      },
      {
-      "label": "You changed two lines",
+      "label": "You kept the change small",
       "when": {
        "linesChanged": {
-        "lt": 3
+        "lt": 5
        }
       },
-      "missed": "You changed {linesChanged} lines."
+      "missed": "You changed {linesChanged} lines.",
+      "idea": "You changed {linesChanged} lines. Other people use this file, and a small change is quicker for them to check."
      }
     ],
     "help": [
-     {
-      "id": "error",
-      "when": {
-       "error": {
-        "has": "."
-       }
-      },
-      "say": "Java stopped at line {errorLine}, so the robot never started.",
-      "why": "A bracket, a comma or a quotation mark is missing.",
-      "attempt": "Write: telemetry.addData(\"Step\", \"park\");"
-     },
      {
       "id": "same",
       "when": {
@@ -388,22 +353,31 @@
      {
       "id": "no-update",
       "when": {
-       "code": {
-        "lacks": "telemetry\\.update"
+       "screenCalls": {
+        "lacks": "update"
        }
       },
       "say": "The screen stayed blank.",
-      "why": "The line is ready, and nobody sent it.",
-      "attempt": "Add telemetry.update(); under it."
+      "why": "No update ran, and update is what sends a line to the screen.",
+      "attempt": "Add telemetry.update(); under the addData line."
+     },
+     {
+      "id": "word",
+      "when": {
+       "screenText": {
+        "lacks": "park"
+       }
+      },
+      "say": "The screen does not say park.",
+      "why": "What it shows is something else.",
+      "attempt": "Write telemetry.addData(\"Step\", \"park\"); at the top of park."
      },
      {
       "id": "other",
-      "when": {
-       "error": ""
-      },
-      "say": "The job is not quite done.",
-      "why": "The word is different, or more than two lines changed.",
-      "attempt": "Add two lines at the top of park, and leave the rest."
+      "when": {},
+      "say": "The launching or the parking changed.",
+      "why": "They both worked before.",
+      "attempt": "Press Start again, and add only two lines at the top of park."
      }
     ],
     "hints": [

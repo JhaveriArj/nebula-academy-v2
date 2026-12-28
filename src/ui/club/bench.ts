@@ -200,7 +200,12 @@ export function createBench(options: {
   }
 
   let shownKey = '';
+  /** The result comes even if something goes wrong while the run is being drawn. */
   function paint(m: Moment): void {
+    try { draw(m); } catch (e) { console.warn('Nebula could not draw this moment.', e); }
+    if (m.ended && onEnd) { const done = onEnd; setEnd(null); done(); }
+  }
+  function draw(m: Moment): void {
     moment = m;
     stage.show(m.frame, m.path);
     screen.show(m.frame);
@@ -223,7 +228,6 @@ export function createBench(options: {
       count.textContent = m.index < 0 ? 'Before the first line' : m.ended ? 'The program has ended' : total > 80 ? `${(m.frame.t / 1000).toFixed(1)} seconds in` : `Step ${m.index + 1} of ${total}`;
       mount(readout, ...reading(m, code.getCode()));
     }
-    if (m.ended && onEnd) { const done = onEnd; setEnd(null); done(); }
   }
 
   mount(says, nothingYet);
