@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { HostSide } from '../src/net/host';
-import { picksOf, roundOf } from '../src/net/setup';
+import { picksOf, ROUND } from '../src/net/setup';
 import { ARCADE, AUTO_IDS, DRIVE_IDS, fair, type Pick, type Play } from '../src/net/talk';
 import { packPads, readPads, readShot } from '../src/net/wire';
 import { STOCK } from '../src/sim/arena/builds';
@@ -14,7 +14,7 @@ const pick: Pick = { spec: STOCK.quick, auto: 'one', drive: 'standard' }, play: 
 async function shot(): Promise<ArrayBuffer> {
   let out: ArrayBuffer | null = null;
   const side = new HostSide(1, (b) => { out = b; }), g = createGame(await loadPhysics(), { event() {}, count() {}, phase() {}, over() {}, broke() {}, tick() { side.after(g); } });
-  g.begin(roundOf(play), picksOf(play), undefined, 3);
+  g.begin(ROUND, picksOf(play), undefined, 3);
   for (let i = 0; i < 40; i++) { g.advance(100, emptyGamepad()); side.frame(g, i * 100, false); }
   g.free();
   return out!;
@@ -25,7 +25,7 @@ const numbers = (v: unknown): number[] => (typeof v === 'number' ? [v] : typeof 
 
 describe('messages of a match', () => {
   it('has every preset that the site has, and no other', () => { expect([...AUTO_IDS].sort()).toEqual(AUTOS.map((a) => a.id).sort()); expect([...DRIVE_IDS].sort()).toEqual(DRIVING.map((d) => d.id).sort()); });
-  it('plays Arcade with the three robots as they come', () => {
+  it('brings no robot of its own to Showdown', () => {
     expect(fair('arcade', { ...pick, spec: { ...STOCK.steady, ballast: 6 } }).spec).toEqual(STOCK.steady);
     for (const make of Object.keys(STOCK) as (keyof typeof STOCK)[]) expect(ARCADE).toContain(fair('arcade', { ...pick, spec: STOCK[make] }).spec.make);
   });

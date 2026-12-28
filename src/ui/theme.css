@@ -76,6 +76,9 @@
   /* The signs and paint on the arena's robots */
   --sign-red: #C4161C; --sign-blue: #1546C0;
   --paint-orange: #D9591C; --paint-teal: #12807E; --paint-yellow: #E0AD12; --paint-white: #E6E7E4; --paint-green: #2F7F3E; --paint-violet: #64439A; --paint-steel: #8C959C; --paint-black: #1D1F22;
+  /* Showdown: paint, rings and words that read from across a room. */
+  --showdown-red: #E8202C; --showdown-blue: #1C63FF; --showdown-red-lit: #FF5A52; --showdown-blue-lit: #58A8FF; --showdown-gold: #FFC93C;
+  --power-magnet: #FF6F9C; --power-shield: #7FE0B5; --power-mega: #FFB03C; --power-freeze: #A9E4FF;
   --piece-red: #D8303E;
   --piece-blue: #2F74E8;
   --field-mark: #FF6B2C;

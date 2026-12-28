@@ -3,7 +3,7 @@ import type { Plan, Stage } from './stage';
 
 /* What every screen of the arena may ask the page for. */
 
-export type Section = 'hub' | 'play' | 'practice' | 'garage' | 'lab';
+export type Section = 'hub' | 'play' | 'showdown' | 'practice' | 'garage' | 'lab';
 /** How much of the window a screen takes. The field shows in the rest. */
 export type Size = 'hub' | 'side' | 'wide' | 'lab' | 'results';
 export interface Playing {
@@ -34,6 +34,8 @@ export interface Ctx {
   settings(): void;
   /** Shows the field with nobody playing. */
   backdrop(): void;
+  /** Takes away the sheet and everything that was open, to show something of its own over the field. */
+  clear(): void;
   /** Java that was recorded, on its way to the Code Lab. */
   recorded: string | null;
   /** What the Code Lab opens with. */

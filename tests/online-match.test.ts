@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PadLine } from '../src/net/host';
-import type { Kind, Play } from '../src/net/talk';
+import type { Play } from '../src/net/talk';
 import { STOCK } from '../src/sim/arena/builds';
 import { emptyGamepad } from '../src/sim/simulation';
 import { match, rest } from './helpers/online';
@@ -8,14 +8,17 @@ import { match, rest } from './helpers/online';
 /* A whole online match with both ends here, over a network that is slow, uneven and loses messages.
    scripts/test-online.mjs does the same with two real browsers and the real server. */
 
-const play = (kind: Kind, n = 1): Play => ({ n, seed: 5, kind, host: { spec: STOCK.quick, auto: 'one', drive: 'standard' }, guest: { spec: STOCK.steady, auto: 'two', drive: 'standard' } });
+const play = (n = 1): Play => ({ n, seed: 5, kind: 'match', host: { spec: STOCK.quick, auto: 'one', drive: 'standard' }, guest: { spec: STOCK.steady, auto: 'two', drive: 'standard' } });
+
+/** Seconds until people drive: the count, 30 of auto and the 8 between. */
+const START = 43;
 
 describe('an online match', () => {
   it('moves your own robot at once, however far away the match is', async () => {
     const pushed = { at: 0, moved: 0, x: 0, z: 0 };
-    const m = await match(play('arcade'), { ms: 200, lost: 0 }, { host: () => rest(), guest: (t) => (t > 5 ? { ...rest(), left_stick_y: -1 } : rest()) }, 5.6, (t, _, g) => { const { x, z } = g.arena.me; if (t <= 5) Object.assign(pushed, { at: t, x, z }); else if (!pushed.moved && Math.hypot(x - pushed.x, z - pushed.z) > 0.01) pushed.moved = t; });
+    const m = await match(play(), { ms: 200, lost: 0 }, { host: () => rest(), guest: (t) => (t > START ? { ...rest(), left_stick_y: -1 } : rest()) }, START + 0.6, (t, _, g) => { const { x, z } = g.arena.me; if (t <= START) Object.assign(pushed, { at: t, x, z }); else if (!pushed.moved && Math.hypot(x - pushed.x, z - pushed.z) > 0.01) pushed.moved = t; });
     // The way there and back takes 400 ms. The robot has moved a centimetre long before that.
-    expect(pushed.moved).toBeGreaterThan(5);
+    expect(pushed.moved).toBeGreaterThan(START);
     expect((pushed.moved - pushed.at) * 1000).toBeLessThan(170);
     m.free();
   });

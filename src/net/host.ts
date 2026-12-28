@@ -1,5 +1,4 @@
 import type { Game } from '../sim/arena/game';
-import type { BattleEvent } from '../sim/arena/battle';
 import type { ArenaEvent } from '../sim/arena/world';
 import { emptyGamepad, type GamepadState } from '../sim/simulation';
 import { packShot, type Pads, type Shot } from './wire';
@@ -73,7 +72,7 @@ export class HostSide {
   finish(g: Game): void { this.final = packShot(this.shot(g, false, true)); this.sentAt = -1e9; }
 
   shot(g: Game, held: boolean, done: boolean): Shot {
-    const { arena: a, round: r } = g, { battle: b } = a, now = a.show();
+    const { arena: a, round: r } = g, now = a.show();
     const hive = (w: 'red' | 'blue') => ({ phi: a.hives[w].phi, far: a.hives[w].raised === 'far', tips: a.hives[w].tips, moving: a.hives[w].moving });
     const robot = (n: 0 | 1): Shot['robots'][0] => { const o = a.robots[n]!, s = now.robots[n]!; return { x: o.x, y: s.y, z: o.z, heading: o.heading, q: o.q, vx: o.vx, vz: o.vz, turning: o.turning, flywheel: o.flywheel, intake: o.intake, arm: o.arm, turret: o.turret, stun: o.perk.stun, atWall: o.atWall }; };
     return {
@@ -81,7 +80,6 @@ export class HostSide {
       hives: { red: hive('red'), blue: hive('blue') }, robots: [robot(0), robot(1)],
       balls: a.balls.map((o, i) => { const claw = a.robots.findIndex((x) => x.claw === o); return { at: claw >= 0 ? 'claw' as const : o.at, in: claw >= 0 ? claw * 8 : Math.max(0, now.inside[i]!), flying: !!o.shot, x: o.p.x, y: o.p.y, z: o.p.z }; }),
       score: a.score(), sent: { ...a.referee.sent }, calls: { count: a.referee.calls.length, last: a.referee.calls.slice(-8) }, events: { count: this.count, last: this.events },
-      battle: b && { clock: b.clock, red: b.red, blue: b.blue, waiting: b.waiting && { power: b.waiting.power, x: b.waiting.x, z: b.waiting.z }, events: { count: b.all.length, last: b.all.slice(-6) as BattleEvent[] } },
     };
   }
 }

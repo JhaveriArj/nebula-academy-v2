@@ -10,7 +10,7 @@ export interface Route {
 }
 
 /** The arena's own sections. Any other word after #/drive/ is a lesson. */
-const ARENA_PLACES = ['play', 'practice', 'garage', 'lab'];
+const ARENA_PLACES = ['play', 'showdown', 'practice', 'garage', 'lab'];
 
 export function parseHash(hash: string): Route {
   const path = hash.replace(/^#\/?/, '').replace(/\/+$/, '');

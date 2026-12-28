@@ -1,6 +1,5 @@
 import { emptyGamepad, type GamepadState } from '../sim/simulation';
 import type { ArenaEvent } from '../sim/arena/world';
-import type { BattleEvent, Fighter, Power } from '../sim/arena/battle';
 import type { Call, Level, RuleId } from '../sim/arena/rules';
 import type { Points } from '../sim/arena/score';
 import type { Alliance } from '../sim/biobuzz';
@@ -10,7 +9,7 @@ import { LIMITS, TAG } from './talk';
    sends what its driver did with the controls. Every number has a size, so a value is always within limits, and one
    that is too short, too long or odd is thrown away whole. Each piece stands alone: if one is lost, the next has it all. */
 
-class Out {
+export class Out {
   private readonly v = new DataView(new ArrayBuffer(LIMITS.wire));
   private at = 0;
   u8(n: number): void { this.v.setUint8(this.at, Math.max(0, Math.min(255, Math.round(n) || 0))); this.at += 1; }
@@ -19,7 +18,7 @@ class Out {
   i16(n: number): void { this.v.setInt16(this.at, Math.max(-32767, Math.min(32767, Math.round(n) || 0))); this.at += 2; }
   done(): ArrayBuffer { return this.v.buffer.slice(0, this.at) as ArrayBuffer; }
 }
-class In {
+export class In {
   private readonly v: DataView;
   private at = 0;
   constructor(b: ArrayBuffer) { this.v = new DataView(b); }
@@ -36,13 +35,11 @@ class In {
 /** Tenths of a millimetre: 3.27 m each way, and the field is 1.8 m from its middle to its wall. */
 const M = 1e4, TURN = 1e4, SPIN = 1e3, V = 4e3;
 const SIDES = ['red', 'blue'] as const;
-const POWERS: readonly (Power | null)[] = [null, 'speed', 'shield', 'magnet', 'mega'];
 const EVENTS: readonly ArenaEvent['kind'][] = ['pickup', 'launch', 'in', 'miss', 'tip', 'hit', 'bump', 'spit', 'back', 'drop', 'jam', 'place', 'flower', 'nectar', 'fell', 'up'];
 const INTO = [undefined, 'robot', 'hive', 'flower', 'wall'] as const;
 const WHY = [undefined, 'slow', 'fast', 'close', 'left', 'right', 'side', 'out'] as const;
 const RULES: readonly RuleId[] = ['G402', 'G407', 'G408', 'G409', 'G410', 'G417', 'G418', 'G420', 'G421', 'G426', 'G427'];
 const LEVELS: readonly Level[] = ['warning', 'card', 'minor', 'major'];
-const FIGHTS: readonly BattleEvent['kind'][] = ['power', 'took', 'hit', 'stun', 'last', 'blocked'];
 
 export interface RobotShot { x: number; y: number; z: number; heading: number; q: { x: number; y: number; z: number; w: number }; vx: number; vz: number; turning: number; flywheel: number; intake: number; arm: number; turret: number; stun: number; atWall: boolean }
 /** A ball: on the field, in a robot, beside the field, or in a robot's claw. `in` is the robot times 8 plus its place in line. */
@@ -56,12 +53,10 @@ export interface Shot {
   score: Record<Alliance, Points>; sent: Record<Alliance, number>;
   /** Every call so far, and the last few of them. */ calls: { count: number; last: Call[] };
   events: { count: number; last: ArenaEvent[] };
-  battle: null | { clock: number; red: Fighter; blue: Fighter; waiting: { power: Power; x: number; z: number } | null; events: { count: number; last: BattleEvent[] } };
 }
-const MOST = { balls: 96, calls: 8, events: 24, fights: 6 };
+const MOST = { balls: 96, calls: 8, events: 24 };
 const POINTS = ['tips', 'tipPoints', 'cell', 'garden', 'park', 'nectar', 'flower', 'fouls', 'total'] as const;
 const AUTO = ['leave', 'tips', 'park', 'total'] as const;
-const FIGHTER = ['tips', 'balls', 'hits', 'stunned', 'took', 'mega'] as const;
 const BALL_AT = ['free', 'held', 'stock', 'claw'] as const;
 const bits = (...all: boolean[]): number => all.reduce((n, b, i) => n | (b ? 1 << i : 0), 0);
 
@@ -85,15 +80,7 @@ export function packShot(s: Shot): ArrayBuffer {
   const calls = s.calls.last.slice(-MOST.calls);
   o.u8(s.calls.count); o.u8(calls.length);
   for (const c of calls) { o.u16(c.t * 50); o.u8(RULES.indexOf(c.rule)); o.u8(LEVELS.indexOf(c.level)); o.u8(SIDES.indexOf(c.who)); o.i8(c.by); }
-  o.u8(s.battle ? 1 : 0);
-  if (s.battle) {
-    const b = s.battle, fights = b.events.last.slice(-MOST.fights);
-    o.u16(b.clock * 200);
-    for (const w of SIDES) { const f = b[w]; o.u16(f.points); for (const k of FIGHTER) o.u8(f[k]); o.u8(POWERS.indexOf(f.power)); o.u8(f.powerS * 20); o.u8(f.safeS * 20); }
-    o.u8(POWERS.indexOf(b.waiting?.power ?? null)); o.i16((b.waiting?.x ?? 0) * M); o.i16((b.waiting?.z ?? 0) * M);
-    o.u16(b.events.count); o.u8(fights.length);
-    for (const e of fights) { o.u16(e.t * 50); o.u8(FIGHTS.indexOf(e.kind)); o.i16(e.at.x * M); o.i16(e.at.z * M); o.u8(e.who ? 1 + SIDES.indexOf(e.who) : 0); o.u8(POWERS.indexOf(e.power ?? null)); o.u8((e.force ?? 0) * 40); o.u8(e.balls ?? 0); }
-  }
+  o.u8(0); // Where the fights of the old Arcade were.
   const events = s.events.last.slice(-MOST.events);
   o.u16(s.events.count); o.u8(events.length);
   for (const e of events) {
@@ -129,20 +116,14 @@ export function readShot(raw: ArrayBuffer): Shot | null {
     };
     const score = { red: side('red'), blue: side('blue') };
     const callCount = i.u8(), calls: Call[] = Array.from({ length: i.upTo(MOST.calls) }, () => ({ t: i.u16() / 50, rule: i.of(RULES), level: i.of(LEVELS), who: i.of(SIDES), by: Math.max(-1, Math.min(1, i.i8())) }));
-    let battle: Shot['battle'] = null;
-    if (i.upTo(1)) {
-      const clockS = i.u16() / 200, fighter = (): Fighter => { const points = i.u16(), all = Object.fromEntries(FIGHTER.map((k) => [k, i.u8()])); return { points, ...all, power: i.of(POWERS), powerS: i.u8() / 20, safeS: i.u8() / 20 } as unknown as Fighter; };
-      const red = fighter(), blue = fighter(), power = i.of(POWERS), x = i.i16() / M, z = i.i16() / M, total = i.u16();
-      const last: BattleEvent[] = Array.from({ length: i.upTo(MOST.fights) }, () => { const t = i.u16() / 50, kind = i.of(FIGHTS), at = { x: i.i16() / M, z: i.i16() / M }, who = i.of([undefined, ...SIDES]), p = i.of(POWERS); return { t, kind, at, ...(who ? { who } : {}), ...(p ? { power: p } : {}), force: i.u8() / 40, balls: i.u8() }; });
-      battle = { clock: clockS, red, blue, waiting: power && { power, x, z }, events: { count: total, last } };
-    }
+    i.upTo(0);
     const eventCount = i.u16(), events: ArenaEvent[] = Array.from({ length: i.upTo(MOST.events) }, () => {
       const kind = i.of(EVENTS), at = { x: i.i16() / M, y: i.i16() / M, z: i.i16() / M }, b = i.u8(), who = [undefined, 'red', 'blue'][b & 3] as Alliance | undefined, by = ((b >> 2) & 3) - 1, other = ((b >> 4) & 3) - 1, force = i.u8() / 255, c = i.u8(), ball = i.u8(), flower = i.u8(), into = INTO[c & 7], why = WHY[c >> 3];
       if (by > 1 || other > 1 || (ball !== 255 && ball >= count) || (flower !== 255 && flower > 3)) throw new RangeError('event');
       return { kind, at, ...(who ? { who } : {}), ...(by >= 0 ? { by } : {}), ...(other >= 0 ? { other } : {}), ...(force ? { force } : {}), ...(into ? { into } : {}), ...(why ? { why: why as NonNullable<ArenaEvent['why']> } : {}), ...(ball === 255 ? {} : { ball }), ...(flower === 255 ? {} : { flower }), ...(b & 64 ? { moving: true } : {}) };
     });
     if (!i.end || robots.some((r) => Math.abs(r.x) > 2.2 || Math.abs(r.z) > 2.2)) return null;
-    return { n, tick, ack, ready, clock, over: on(0), done: on(1), held: on(2), halted: on(3), hives, robots, balls, score, sent, calls: { count: callCount, last: calls }, events: { count: eventCount, last: events }, battle };
+    return { n, tick, ack, ready, clock, over: on(0), done: on(1), held: on(2), halted: on(3), hives, robots, balls, score, sent, calls: { count: callCount, last: calls }, events: { count: eventCount, last: events } };
   } catch { return null; }
 }
 

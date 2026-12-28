@@ -313,10 +313,11 @@ What is where in the arena:
 - `physics.ts` is the field, balls and robots. `rules.ts` is the referee, `score.ts` the points, and `story.ts` notes when
   each point came. None of them draws or needs a browser, and none uses `Math.random`: one step is always 1/50 second,
   and the same seed and the same keys give the same match.
-- `battle.ts` is Battle, our own rules on the same engine: points, hits, power-ups, and `TUNE`, the small changes that keep
-  the three robots even. It runs only when a round asks for it, so an official match never sees it. After changing it, run
-  `BATTLES=300 npx vitest run tests/battle.test.ts`: each robot must win 45 to 55 percent. `ui/arena/battleView.ts` draws
-  it and `battleCard.ts` holds its words.
+- `battle.ts` is the old Arcade. Showdown took its place and no button opens it. It stays because somebody may have saved a
+  match file from it, and that file must still open. An official match never uses it.
+- Showdown is a game of its own and shares only the drawing: `src/sim/showdown/` is its rules, `src/ui/arena/showdown/` its
+  screens, and `src/net/showdown.ts` its online match. `docs/SHOWDOWN.md` says how it works and how to change it. It borrows
+  the picture through `stage.lend()`, and the real match stands still while it does.
 - `src/sim/arena/game.ts` steps it all, runs the 30 second auto and the 8 second gap, and keeps the whole match:
   the picture, the sticks, each motor's power and the line that last set it. `look.ts` shows them
   ("Why did it do that?") and plays them back. A saved video is made in the browser and sent nowhere.

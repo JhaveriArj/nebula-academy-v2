@@ -22,6 +22,21 @@ button is hidden, and a link with a code in it says that online matches are not 
 A freeze on the wire, a hidden page or a dropped connection stops the match for both for up to 15 seconds. After that
 it ends, and nobody loses.
 
+## Showdown online
+
+`src/net/showdown.ts` has both ends. The first browser runs the game, 60 times a second, and thirty times a second sends
+where everything is (under 900 bytes) with the last 24 things that happened. The second shows that a little late. It moves
+its own robot at once with the same `drive()` as the game, and each time word comes it starts from there and plays its own
+later presses again. A whole best of three is one game to the server. Each player has a camera of their own.
+
+There is no slow motion or freeze online, because the two games must keep the same time.
+
+**The server did not have to change.** It passes on only words it knows, so Showdown uses words that were there before: the
+kind is `arcade`, the robot is one of the four driving presets, and the feel is one of the five auto presets. `pickFor()`
+writes them and `fighterOf()` and `feelOf()` read them.
+
+A preview address is not in `SITES`, so an online match is refused there. `npm run test:online` plays one on this computer.
+
 ## What it will not do
 
 | Rule | Where |
@@ -42,7 +57,7 @@ does not try to stop it.
 ## Trying it on one computer
 
 No account is needed. Run `npm install` in `server/` once, then `npm run test:online`. It starts the server program,
-builds the site to talk to it, and plays Arcade in two real Chromes at 50, 100 and 200 ms each way with 2% of messages
+builds the site to talk to it, and plays Showdown in two real Chromes at 50, 100 and 200 ms each way with 2% of messages
 lost. To play by hand:
 
     cd server && npx wrangler dev --port 8787 --var SITES:http://localhost:5173

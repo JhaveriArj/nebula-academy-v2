@@ -7,7 +7,7 @@ import { button } from '../parts';
 import { ROUNDS } from '../menu';
 import { robotNow, robotWords } from '../setup';
 
-/* The first screen: four places to go, and Play is the big one. */
+/* The first screen: five places to go. Play and Showdown are the big ones. */
 
 export function hub(c: Ctx): void {
   c.backdrop();
@@ -17,6 +17,7 @@ export function hub(c: Ctx): void {
     el('header', { class: 'hub-top' }, el('h1', { text: 'BIOBUZZ driver practice' }), el('p', { text: 'Drive a robot through this season’s FTC game.' })),
     el('nav', { class: 'ways', 'aria-label': 'Arena' },
       way('play', 'Play', 'A whole match, 2 against 2', true),
+      way('showdown', 'Showdown', 'Party game for two. Not FTC rules', true),
       way('practice', 'Practice', s.days[today.day] === undefined ? `Today: ${drill.name}` : 'Drills and free drive'),
       way('garage', 'Garage', `${robotWords(robotNow().make).name}, ${robotWords(robotNow().make).role.toLowerCase()}`),
       way('lab', 'Code Lab', 'Write Java and test it')),

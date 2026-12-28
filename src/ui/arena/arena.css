@@ -437,17 +437,7 @@ button.look-line:hover { background: var(--sky-line); }
 
 .look-pick { display: flex; align-items: center; gap: var(--s-2); font-weight: 650; }
 .look-pick[hidden] { display: none; }
-/* ---------------------------------------------------------------- battle */
 
-.arena-fun { color: var(--sky-ink-2); }
-.battle-rules { display: grid; gap: var(--s-1); margin: var(--s-3) 0 var(--s-4); padding-inline-start: 1.2em; list-style: disc; }
-.battle-rules ~ h3 { margin: var(--s-5) 0 var(--s-2); }
-.battle-powers { display: grid; margin: 0; }
-.battle-powers > div { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: var(--s-1) var(--s-4); padding: var(--s-3) 0; border-top: 1px solid var(--sky-line); }
-@media (max-width: 520px) { .battle-powers > div { grid-template-columns: minmax(0, 1fr); } }
-.battle-powers dt { font-weight: 700; }
-.battle-powers dd { margin: 0; }
-.battle-powers dd span { color: var(--sky-ink-2); }
 
 .arena-points :is(th, td) { padding: var(--s-2) 0; border-top: 1px solid var(--sky-line); text-align: end; }
 .arena-points thead :is(th, td) { border: 0; }

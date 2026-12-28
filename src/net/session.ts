@@ -1,11 +1,11 @@
 import { Link, type Quality, type Socket } from './link';
-import { ARCADE, fair, LIMITS, type Kind, type Pick, type Play, type Say, type Why } from './talk';
+import { fair, LIMITS, type Kind, type Pick, type Play, type Say, type Why } from './talk';
 import { readPads, readShot, type Pads, type Shot } from './wire';
 
 /* Two people in one room, from "Ready" to the last rematch. Each browser says all of its own side again every half
    second, and whenever it changes, so nothing depends on one message getting through. */
 
-export interface Heard { shot?: (s: Shot) => void; pads?: (p: Pads) => void }
+export interface Heard { shot?: (s: Shot) => void; /** A moment of Showdown, still as bytes. */ moment?: (b: ArrayBuffer) => void; pads?: (p: Pads) => void }
 const AGAIN_MS = 500, COUNT_S = 3;
 /** Nothing from the friend for this long, and the match waits for them. Milliseconds. */
 const QUIET = 2600;
@@ -35,7 +35,7 @@ export class Session {
     this.link = new Link(server, code, {
       changed: () => { if (this.link.state === 'over') { this.end(this.link.why ?? 'gone'); return; } if (this.link.friend) this.say(); on.changed(); },
       talk: (t) => { if (t.t === 'say') this.told(t); },
-      piece: (b) => { if (this.link.role === 'host') { const p = readPads(b); if (p) this.heard.pads?.(p); } else { const s = readShot(b); if (s) this.heard.shot?.(s); } },
+      piece: (b) => { if (this.link.role === 'host') { const p = readPads(b); if (p) this.heard.pads?.(p); } else if (this.kind === 'arcade') this.heard.moment?.(b); else { const s = readShot(b); if (s) this.heard.shot?.(s); } },
     }, make, now);
     this.timer = setInterval(() => { this.say(); on.changed(); }, AGAIN_MS);
   }
@@ -117,4 +117,3 @@ export class Session {
     this.on.over(why);
   }
 }
-export const isFast = (make: string): boolean => (ARCADE as readonly string[]).includes(make);

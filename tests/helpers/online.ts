@@ -4,7 +4,7 @@ import { emptyGamepad, type GamepadState } from '../../src/sim/simulation';
 import { driveJava, autoJava } from '../../src/ui/arena/presets';
 import { createMirror } from '../../src/net/guest';
 import { HostSide } from '../../src/net/host';
-import { picksOf, roundOf } from '../../src/net/setup';
+import { picksOf, ROUND } from '../../src/net/setup';
 import type { Play } from '../../src/net/talk';
 import { readPads, readShot } from '../../src/net/wire';
 
@@ -26,7 +26,7 @@ export async function match(play: Play, net: { ms: number; rough?: number; lost:
   const p = picksOf(play), java = (who: 'host' | 'guest') => driveJava(play[who].drive, play[who].spec);
   for (const wrong of [host.run(java('host')), host.setAuto(autoJava(play.host.auto)), host.setSecond(java('guest')), host.setAuto2(autoJava(play.guest.auto))]) if (wrong) throw new Error(wrong.headline);
   host.slide(true); host.careful(true); host.help2({ careful: true, slide: true });
-  host.begin(roundOf(play), p, undefined, play.seed);
+  host.begin(ROUND, p, undefined, play.seed);
   const guest = createMirror(R, { event(e) { if (e.kind !== 'hit') events.guest++; }, count() {}, phase() {}, broke() {}, over() { guestOver = true; } }, play, { drive: java('guest'), careful: true, slide: true }, put('host'), () => now);
   const seen: Seen[] = [];
   const FRAME = 1000 / 60;
@@ -40,7 +40,7 @@ export async function match(play: Play, net: { ms: number; rough?: number; lost:
     each?.(now / 1000, host, guest);
   }
   const score = { host: host.arena.score(), guest: guest.arena.score() };
-  const out = { calls: { host: host.arena.referee.calls.map((c) => c.rule), guest: guest.arena.referee.calls.map((c) => c.rule) }, seen, score, over, guestOver, bytes, perSecond: sent / (now / 1000), moved: guest.moved, events, battle: { host: host.arena.battle, guest: guest.arena.battle } };
+  const out = { calls: { host: host.arena.referee.calls.map((c) => c.rule), guest: guest.arena.referee.calls.map((c) => c.rule) }, seen, score, over, guestOver, bytes, perSecond: sent / (now / 1000), moved: guest.moved, events };
   return { ...out, free() { guest.free(); host.free(); } };
 }
 export const rest = emptyGamepad;

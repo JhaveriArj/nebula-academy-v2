@@ -13,15 +13,17 @@ import { invited } from './screens/duel';
 import { play } from './screens/play';
 import { practice, recordedScreen } from './screens/practice';
 import { settingsBody } from './screens/settings';
-import { createStage, type Stage } from './stage';
+import { createStage, type Plan, type Stage } from './stage';
 
 /* The arena, full screen. One field stays open behind every section, so going from one to another is quick.
    Play, Practice, the Garage and the Code Lab each have an address, and Back works between them. */
 
-const SECTIONS: readonly Section[] = ['play', 'practice', 'garage', 'lab'];
-const TITLES: Record<Section, string> = { hub: 'Arena', play: 'Play', practice: 'Practice', garage: 'Garage', lab: 'Code Lab' };
+const SECTIONS: readonly Section[] = ['play', 'showdown', 'practice', 'garage', 'lab'];
+const TITLES: Record<Section, string> = { hub: 'Arena', play: 'Play', showdown: 'Showdown', practice: 'Practice', garage: 'Garage', lab: 'Code Lab' };
 const sectionOf = (param: string | null): Section => (param === null ? 'hub' : param.startsWith('join-') ? 'play' : SECTIONS.find((s) => s === param) ?? 'lab');
 
+/** A match nobody plays, behind the menus. */
+const SHOW: Plan = { mode: 'show', id: 'show', picks: { make: 'round', make2: 'quick', level: 'hard' }, drive: '', help: false, slide: true };
 /** The code in a link that a friend sent. */
 const inviteIn = (param: string | null): string | null => (param?.startsWith('join-') ? param.slice(5) : null);
 
@@ -61,7 +63,8 @@ export async function arenaPage(param: string | null = null): Promise<HTMLElemen
     tape(t, done) { clean(); hideSheet(); playing = null; tapeOver = done; stage.watch(t); },
     ask(title, body, ...buttons) { card(title, [typeof body === 'string' ? el('p', { text: body }) : body], ...buttons); },
     settings() { card('Settings', [settingsBody(stage)], { text: 'Done', main: true }); },
-    backdrop() { if (!begun || stage.plan.mode !== 'show') stage.begin({ mode: 'show', id: 'show', picks: { make: 'round', make2: 'quick', level: 'hard' }, drive: '', help: false, slide: true }); begun = true; },
+    backdrop() { if (!begun || stage.plan.mode !== 'show') stage.begin({ ...SHOW }); begun = true; },
+    clear() { clean(); playing = null; hideSheet(); },
     leave(f) { leaving.push(f); },
   };
   function hideSheet(): void { sheet.hidden = true; sheet.replaceChildren(); page.classList.remove('has-sheet'); stage.room(''); }
@@ -77,7 +80,7 @@ export async function arenaPage(param: string | null = null): Promise<HTMLElemen
 
   function pause(): void {
     if (dialog.open) return;
-    if (now === 'lab') return;
+    if (now === 'lab' || now === 'showdown') return;
     if (playing?.plan.net) {
       const p = playing;
       card('The match goes on', [el('p', { text: 'An online match cannot be paused, because your friend is still playing.' }), el('div', { class: 'row' }, button('Settings', () => card('Settings', [settingsBody(stage)], { text: 'Back to the match', main: true })))], { text: 'Carry on', main: true }, { text: p.quit.text, go: p.quit.go });
@@ -114,7 +117,12 @@ export async function arenaPage(param: string | null = null): Promise<HTMLElemen
     now = to;
     page.dataset.section = to;
     document.title = `${TITLES[to]} · Nebula Academy`;
-    if (to === 'hub') hub(ctx); else if (to === 'play') { if (invite) invited(ctx, invite); else play(ctx); } else if (to === 'practice') practice(ctx); else if (to === 'garage') garage(ctx); else lab().open(lesson);
+    if (to === 'hub') hub(ctx); else if (to === 'showdown') openShowdown(); else if (to === 'play') { if (invite) invited(ctx, invite); else play(ctx); } else if (to === 'practice') practice(ctx); else if (to === 'garage') garage(ctx); else lab().open(lesson);
+  }
+  /** Showdown is loaded when somebody opens it. */
+  function openShowdown(): void {
+    clean(); playing = null; hideSheet(); stage.begin({ ...SHOW });
+    void import('./showdown').then((m) => { if (!gone && now === 'showdown') m.showdown(ctx); }).catch(() => ctx.ask('Showdown did not load', 'Check your connection and try again.', { text: 'OK', go: () => ctx.go('hub'), main: true }));
   }
   const lessonOf = async (p: string | null) => (p && lessonFor(p) ? loadLearn(p) : null);
   page.addEventListener('nebula:route', (e) => {

@@ -144,3 +144,8 @@ Three stills with the same light, field and cameras:
 - The friend's own robot moves at once. With 200 ms each way and 2% of messages lost, no picture moved it more than 4 cm beyond its own speed, and both screens ended with the same score.
 - Found on the way: after a bump, the friend's robot could fall over in the small world that moves it early, while the real one stood. It now stands up again with the real one.
 - 80 matches between computer robots gave the same scores as before.
+
+### Showdown (December 28, 2026)
+- Showdown takes the place of Arcade: a party game for two at one screen. Its rules, robots, three feels and numbers are in `docs/SHOWDOWN.md`.
+- The real match, its physics, its points and Learn are as they were.
+- Old Arcade match files still open.

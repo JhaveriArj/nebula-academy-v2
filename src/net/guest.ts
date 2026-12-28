@@ -1,12 +1,11 @@
 import { createGame, type Game } from '../sim/arena/game';
-import { TUNE, type BattleEvent } from '../sim/arena/battle';
 import { Round, type Phase } from '../sim/arena/rounds';
 import type { Call } from '../sim/arena/rules';
 import type { Points } from '../sim/arena/score';
 import type { Alliance } from '../sim/biobuzz';
 import { emptyGamepad, type GamepadState } from '../sim/simulation';
 import { Arena, wrap, type ArenaEvent, type Shown } from '../sim/arena/world';
-import { roundOf, turned } from './setup';
+import { ROUND, turned } from './setup';
 import type { Play } from './talk';
 import { packPads, PADS_EACH, tidyPad, type BallShot, type RobotShot, type Shot } from './wire';
 
@@ -45,13 +44,13 @@ export interface Mirror extends Game {
 }
 
 export function createMirror(rapier: R, on: On, play: Play, java: { drive: string; careful: boolean; slide: boolean }, send: (b: ArrayBuffer) => void, clock: () => number = () => performance.now()): Mirror {
-  const id = roundOf(play), arena = new Told(rapier, turned(play)), round = new Round(id), me = arena.me, them = arena.robots[1]!;
+  const id = ROUND, arena = new Told(rapier, turned(play)), round = new Round(id), me = arena.me, them = arena.robots[1]!;
   let shots: Shot[] = [], newest: Shot | null = null, shown: Shot | null = null, heardAt = clock();
   /** The match's time that is on the screen. */
   let at = 0, last = clock();
   /** How far the match's clock is ahead of this one, for each message of the last few seconds. */
   let samples: { t: number; ahead: number }[] = [];
-  let phase: Phase = round.phase, count = 99, events = 0, fights = 0, called = 0, over = false;
+  let phase: Phase = round.phase, count = 99, events = 0, called = 0, over = false;
   /* Your own robot's small world. */
   let own: Game | null = null, tick = -1, spare = 0, lastAck = -1, was: Place | null = null, wheels = [0, 0, 0, 0];
   const past = new Map<number, Place>(), pads: GamepadState[] = [], moved: number[] = [];
@@ -101,13 +100,12 @@ export function createMirror(rapier: R, on: On, play: Play, java: { drive: strin
     shift(dx, dz, turnBy, (r.vx - then.vx) * 0.5, (r.vz - then.vz) * 0.5);
   }
   function drive(pad: GamepadState): void {
-    const g = own!, r = g.arena.me, o = g.arena.robots[1]!, d = shown && shown.robots[0], b = newest?.battle;
+    const g = own!, o = g.arena.robots[1]!, d = shown && shown.robots[0];
     if (d) {
       // The other robot is where the screen shows it, so what you bump into is what you see.
       o.body.setTranslation({ x: them.x, y: d.y, z: them.z }, true); o.body.setLinvel({ x: them.vx, y: 0, z: them.vz }, true);
       o.body.setRotation({ x: 0, y: Math.sin(them.heading / 2), z: 0, w: Math.cos(them.heading / 2) }, true); o.body.setAngvel({ x: 0, y: them.turning, z: 0 }, true);
     }
-    if (b) { r.perk.drive = (TUNE as Record<string, { drive: number }>)[r.make]!.drive * (b.blue.power === 'speed' ? 1.4 : 1); r.perk.stun = newest!.robots[1].stun; }
     was = placeOf(g);
     g.advance(20, pad);
     tick++;
@@ -136,12 +134,6 @@ export function createMirror(rapier: R, on: On, play: Play, java: { drive: strin
       if (b.at === 'claw') r.claw = ball; else if (b.at === 'held') r.held[b.in & 7] = ball;
     });
     for (const r of arena.robots) r.held = r.held.filter(Boolean);
-    if (s.battle && arena.battle) {
-      const a = arena.battle;
-      a.clock = s.battle.clock; Object.assign(a.red, s.battle.red); Object.assign(a.blue, s.battle.blue); a.waiting = s.battle.waiting && { ...s.battle.waiting, since: 0 };
-      const { count: n, last: all } = s.battle.events;
-      a.now = all.slice(Math.max(0, all.length - Math.max(0, n - fights))) as BattleEvent[]; a.all.push(...a.now); fights = Math.max(fights, n);
-    }
     const fresh = Math.min(s.events.last.length, s.events.count - events);
     if (fresh > 0) for (const e of s.events.last.slice(-fresh)) on.event({ ...e, ...(e.by === undefined ? {} : { by: flip(e.by) }), ...(e.other === undefined ? {} : { other: flip(e.other) }) } as ArenaEvent);
     events = Math.max(events, s.events.count);
@@ -184,10 +176,10 @@ export function createMirror(rapier: R, on: On, play: Play, java: { drive: strin
       roll(i, v, ball.radius);
       balls.set([v.x, v.y, v.z, turn[i * 4]!, turn[i * 4 + 1]!, turn[i * 4 + 2]!, turn[i * 4 + 3]!], i * 7);
     }
-    const hives = { red: lerp(a.hives.red.phi, b.hives.red.phi, k), blue: lerp(a.hives.blue.phi, b.hives.blue.phi, k) }, { battle } = arena;
+    const hives = { red: lerp(a.hives.red.phi, b.hives.red.phi, k), blue: lerp(a.hives.blue.phi, b.hives.blue.phi, k) };
     const robots = [you, host].map((v, m) => ({ x: v.x, z: v.z, heading: wrap(v.heading), wheels: m ? [...theirWheels] : wheels, flywheel: v.flywheel, intake: v.intake, held: arena.robots[m]!.held.length, turret: v.turret, y: v.y - arena.robots[m]!.build.weightUp * upright(v), q: v.q, arm: v.arm, stun: v.stun }));
     arena.timeS = at;
-    return { t: at, robots, hives, balls, inside, flying, events: [], ...(battle ? { battle: { waiting: battle.waiting && { power: battle.waiting.power, x: battle.waiting.x, z: battle.waiting.z }, worn: arena.robots.map((o) => ({ power: battle.of(o).power, safe: battle.of(o).safeS > 0 })), now: battle.now } } : {}) };
+    return { t: at, robots, hives, balls, inside, flying, events: [] };
   }
   /** Near enough for wheels nobody is counting: four of them on slanted rollers. */
   function spin(w: number[], r: RobotShot | Place & { turning: number }, size: number, dt: number): void {

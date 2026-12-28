@@ -12,7 +12,6 @@ import { emptyGamepad, type GamepadState, type SimOptions } from '../../sim/simu
 import { BATTLE } from '../../sim/arena/battle';
 import { el } from '../dom';
 import { lowerLevel, saved as quality } from '../three/capable';
-import { battleSays } from './battleCard';
 import { controlRows, namesFor } from './controls';
 import { createHands } from './hands';
 import { createHud } from './hud';
@@ -20,13 +19,13 @@ import { createLook } from './look';
 import { noCounts, ruleWords, secs, type Counts } from './menu';
 import { jobsOf } from './reads';
 import { createSound } from './sound';
-import { CAMERAS, createView, type CameraName } from './view';
+import { CAMERAS, createView, type CameraName, type Cast, type View } from './view';
 
 /* The field, the robots, the sound and the display. Every section of the arena shares this one stage, so moving
    between them loads nothing twice. The page tells it what to play, and it says when that is over. */
 
 /** `show` is a match nobody plays, behind the menus. `garage` is a close look at one robot. */
-export type Mode = 'show' | 'garage' | 'play' | 'arcade' | 'practice' | 'lab';
+export type Mode = 'show' | 'garage' | 'play' | 'practice' | 'lab';
 export interface Plan {
   mode: Mode; id: RoundId; picks: Picks; change?: Setup; seed?: number;
   /** The Java for each part, for you and for player 2. */
@@ -59,11 +58,16 @@ export interface NetPlay {
   hide(yes: boolean): void;
   help2: { careful: boolean; slide: boolean };
 }
-export const CAMERA_NAMES: Record<CameraName, string> = { driver: 'Driver station', chase: 'Behind the robot', eye: 'On the robot', top: 'From above', wide: 'Wide view', free: 'Free', film: 'Moving', garage: 'Garage', show: 'Field' };
+export const CAMERA_NAMES: Record<CameraName, string> = { driver: 'Driver station', chase: 'Behind the robot', eye: 'On the robot', top: 'From above', wide: 'Wide view', free: 'Free', film: 'Moving', garage: 'Garage', show: 'Field', party: 'Showdown' };
 export const clock = (s: number): string => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
+/** Showdown runs on this stage's field, sound and picture, with its own rules, camera and hands. */
+export interface Guest { cast: Cast; frame(at: number, ms: number): void }
 export interface Stage {
   element: HTMLElement;
+  /** Lends the field to Showdown, or takes it back. */
+  lend(g: Guest | null): void;
+  readonly view: View;
   readonly game: Game;
   readonly plan: Plan;
   begin(plan: Plan): string | null;
@@ -129,7 +133,7 @@ export async function createStage(on: {
 
   const light = isLight();
   if (light) { lowerLevel(); quality.scale = Math.min(quality.scale, 0.8); }
-  const [rapier, view] = await Promise.all([loadPhysics(), createView(host, () => game.arena, () => hud.say('This computer is slow at 3D, so the picture is at its lowest detail.', 6000), light)]);
+  const [rapier, view] = await Promise.all([loadPhysics(), createView(host, () => lent?.cast ?? game.arena, () => hud.say('This computer is slow at 3D, so the picture is at its lowest detail.', 6000), light)]);
   const events: Parameters<typeof createGame>[1] = {
     event: happened, phase: changed, broke: on.broke, tick: watch,
     over() { if (plan.mode === 'show') { restart = performance.now() + 5000; return; } if (plan.id === 'full') sound.play('row'); on.over(); },
@@ -138,9 +142,10 @@ export async function createStage(on: {
   const local = createGame(rapier, events);
   /** The match on the screen: this browser's own, or a mirror of one that a friend's browser runs. */
   let game: Game = local;
+  let lent: Guest | null = null;
   let restart = 0;
 
-  const live = () => plan.mode !== 'show' && plan.mode !== 'garage';
+  const live = () => !lent && plan.mode !== 'show' && plan.mode !== 'garage';
   /** Two people at this computer. */
   const two = () => !plan.net && (hasTwo(plan.id) || !!plan.picks.two);
   const listening = () => live() && !paused && !on.editing() && !look.open && plan.hands !== false && !watching;
@@ -159,7 +164,7 @@ export async function createStage(on: {
   const focus = () => host.focus({ preventScroll: true });
 
   /* ---------------------------------------------------------------- what happens */
-  const chatty = () => plan.mode === 'practice' || plan.mode === 'lab' || plan.mode === 'arcade';
+  const chatty = () => plan.mode === 'practice' || plan.mode === 'lab';
   function happened(e: ArenaEvent): void {
     view.happened(e);
     if (plan.mode === 'show') return;
@@ -218,22 +223,11 @@ export async function createStage(on: {
       view.foul(c.who);
     }
   }
-  function fight(): void {
-    const { battle } = game.arena;
-    if (!battle) { fought = 0; return; }
-    for (; fought < battle.all.length; fought++) {
-      const e = battle.all[fought]!, said = battleSays(e, two(), plan.net ? game.arena.me.who : 'red', plan.net ? 'Your friend' : 'Blue');
-      view.fought(e);
-      if (said) { hud.say(said.text, e.kind === 'power' ? 2600 : 2000, said.tone); if (said.shout) hud.shout(said.shout); }
-      sound.play(e.kind === 'power' || e.kind === 'took' ? e.kind : e.kind === 'stun' ? 'smash' : e.kind === 'last' ? 'open' : 'crash');
-      if (e.kind === 'hit' || e.kind === 'stun') { hands.rumble(e.kind === 'stun' ? 1 : 0.5, 200); if (two()) hands2.rumble(e.kind === 'stun' ? 1 : 0.5, 200); }
-    }
-  }
 
   /* ---------------------------------------------------------------- beginning */
-  let heard = 0, fought = 0, passed = 0, lastCount = 99, flowersWere = false, cones = 0, howKind = '', moved = false, howUntil = Infinity, lines = '';
+  let heard = 0, passed = 0, lastCount = 99, flowersWere = false, cones = 0, howKind = '', moved = false, howUntil = Infinity, lines = '';
   function fresh(): void {
-    heard = fought = passed = cones = 0; lastCount = 99; flowersWere = false; howKind = ''; moved = false; howUntil = Infinity; lines = ''; askedAt = -9999; looked = 0; aimUntil.fill(0);
+    heard = passed = cones = 0; lastCount = 99; flowersWere = false; howKind = ''; moved = false; howUntil = Infinity; lines = ''; askedAt = -9999; looked = 0; aimUntil.fill(0);
     stats = new Watcher(); counts = noCounts(); track = []; slowed = false; restart = 0; steps = 0;
     hud.clear(); look.stop();
     const { mode, id } = plan, official = game.arena.referee.rules === 'official';
@@ -246,7 +240,7 @@ export async function createStage(on: {
     setCamera(); view.cut();
   }
   function setCamera(): void {
-    const name = plan.mode === 'show' ? 'show' : plan.mode === 'garage' ? 'garage' : isBattle(plan.id) ? (two() ? 'chase' : 'chase') : plan.camera ?? cameraSaved();
+    const name = plan.mode === 'show' ? 'show' : plan.mode === 'garage' ? 'garage' : isBattle(plan.id) ? 'chase' : plan.camera ?? cameraSaved();
     view.camera(name, 0); view.camera(name === 'free' && two() ? 'driver' : name, 1);
   }
   function begin(next: Plan): string | null {
@@ -289,6 +283,7 @@ export async function createStage(on: {
     raf = requestAnimationFrame(frame);
     const ms = Math.max(0, at - last);
     last = at;
+    if (lent) { lent.frame(at, Math.min(100, ms)); return; }
     if (restart && at > restart) { begin({ ...plan }); return; }
     const held = plan.net?.frame(game, at) ?? null, mirrored = game !== local;
     const pad = padNow = hands.read(), still = !!held || paused || on.editing() || look.open || (stepping && !steps) || plan.mode === 'garage';
@@ -321,7 +316,7 @@ export async function createStage(on: {
     if (done) for (const who of ['red', 'blue'] as const) total[who] = arena.battle ? arena.battle[who].points : arena.score()[who].total;
     view.mood({ count: live() && !old && isMatch(r.id) && game.ready > 0, late: live() && isMatch(r.id) && r.phase === 'driver' && !r.over && r.left <= 60, over: done, winner: total.red === total.blue ? null : total.red > total.blue ? 'red' : 'blue' });
     if (!live()) { hud.tags([]); return; }
-    if (!old) { fight(); if (arena.referee.rules === 'official') hearCalls(); }
+    if (!old && arena.referee.rules === 'official') hearCalls();
 
     if (r.passed > passed) { passed = r.passed; sound.play('gate'); hands.rumble(0.3, 80); }
     if (r.cones > cones) { cones = r.cones; hud.say('You touched a cone. 1 second added.', 1500, 'bad'); sound.play('crash'); }
@@ -403,7 +398,8 @@ export async function createStage(on: {
   wants();
 
   return {
-    element, sound, hud, hands, begin, focus,
+    element, sound, hud, hands, begin, focus, view,
+    lend(g) { lent = g; element.dataset.mode = g ? 'showdown' : plan.mode; sound.follow([], true); if (!g) { restart = 0; setCamera(); wants(); } view.cut(); },
     get game() { return game; }, get plan() { return plan; }, get watching() { return watching; },
     get stats() { return stats; }, get counts() { return counts; }, get track() { return track; }, get slowed() { return slowed; },
     get paused() { return paused; }, set paused(yes) { paused = yes; if (!yes) { hands.keysChanged(); howKind = ''; focus(); } },

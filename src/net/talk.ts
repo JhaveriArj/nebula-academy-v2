@@ -28,9 +28,10 @@ export const LIMITS = {
 
 export const AUTO_IDS = ['park', 'one', 'two', 'collect', 'none'] as const;
 export const DRIVE_IDS = ['beginner', 'standard', 'pro', 'field'] as const;
-/** The robots Arcade is fair with. */
+/** The robots that may be named beside a Showdown. Which robot plays it is in `drive`: see showdown.ts. */
 export const ARCADE = ['quick', 'steady', 'turret'] as const satisfies readonly Make[];
 export const REACTIONS = ['thumb', 'star', 'wow', 'smile'] as const;
+/** 'arcade' is Showdown. The word is older than the game, and the server passes on only words it knows. */
 export type Kind = 'match' | 'arcade';
 
 /** What a player brings: a robot, and which of our own two programs. */
@@ -62,7 +63,7 @@ function readPick(raw: unknown): Pick | null {
   const p = thing(raw), spec = p && readRobot(p.spec), auto = p && one(p.auto, AUTO_IDS), drive = p && one(p.drive, DRIVE_IDS);
   return spec && auto && drive ? { spec, auto, drive } : null;
 }
-/** Arcade is only fair with its own robots, as they come. */
+/** Nobody brings a robot of their own to Showdown. */
 export const fair = (kind: Kind, p: Pick): Pick => (kind === 'match' ? p : { ...p, spec: STOCK[one(p.spec.make, ARCADE) ?? 'quick'] });
 
 const SEED = 1_000_000, GAMES = 200;

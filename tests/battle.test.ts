@@ -1,5 +1,4 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import words from '../content/arena/arena.json';
 import { BATTLE, FIGHTERS, PADS, POWERS, type Power } from '../src/sim/arena/battle';
 import { type Make } from '../src/sim/arena/builds';
 import type { R } from '../src/sim/arena/hive';
@@ -66,7 +65,6 @@ describe('Battle: power-ups', () => {
     const far = (p: Power | null) => { const a = face(2.6, 'steady', 'quick'); if (p) give(a, 'red', p); run(a, 0.9, 0.6); return 1.4 - a.me.z; };
     expect(far('speed')).toBeGreaterThan(far(null) * 1.15);
   });
-  it('each has a name, says what it does, and says how to beat it', () => { expect(words.battle.powers.map((p) => p.id)).toEqual(POWERS); for (const p of words.battle.powers) expect(p.does && p.counter).toBeTruthy(); });
 });
 
 describe('Battle: points', () => {
@@ -84,7 +82,6 @@ describe('Battle: points', () => {
     while (a.battle!.red.balls === 0 && a.timeS < 20) a.tick(wheels(0), still);
     expect(a.battle!.red.points).toBe(BATTLE.ball * BATTLE.megaTimes);
   });
-  it('says it is not the FTC game', () => { expect(words.battle.fun).toBe('Arcade is for fun. These are not FTC rules.'); expect(words.modes.find((m) => m.id === 'battle')!.says).toContain(words.battle.fun); });
 });
 
 /* 300 computer battles are run by hand before a change to TUNE. BATTLES=300 npx vitest run tests/battle.test.ts */

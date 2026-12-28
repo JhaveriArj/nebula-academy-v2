@@ -1,11 +1,8 @@
-import type { BattleEvent, Power } from '../../sim/arena/battle';
-import words from '../../../content/arena/arena.json';
-import { createBattleLook, POWER_COLOR } from './battleView';
 import * as THREE from 'three';
 import type { Alliance, PieceKind } from '../../sim/biobuzz';
 import type { V3 } from '../../sim/arena/hive';
-import { STOCK, type Make } from '../../sim/arena/builds';
-import { wrap, type Arena, type ArenaEvent, type Shown } from '../../sim/arena/world';
+import { STOCK, type Make, type Spec } from '../../sim/arena/builds';
+import { wrap, type ArenaEvent, type Shown } from '../../sim/arena/world';
 import { prefersReducedMotion } from '../dom';
 import { contactShadow, createPainter, dispose, drawn, fit, makeRenderer, model, softDot } from '../three/base';
 import { dress, loadGrain } from '../three/materials';
@@ -21,8 +18,25 @@ import { makeStation, MIRRORED, type Mood, type ScreenFacts, type Side } from '.
    The field, the robots and the balls look real, and are always the clearest things in the picture. Round them
    is a station in space (station.ts), whose lights follow the match. */
 
-export type CameraName = 'driver' | 'chase' | 'eye' | 'top' | 'wide' | 'free' | 'film' | 'garage' | 'show';
+export type CameraName = 'driver' | 'chase' | 'eye' | 'top' | 'wide' | 'free' | 'film' | 'garage' | 'show' | 'party';
 export const CAMERAS: readonly CameraName[] = ['driver', 'chase', 'eye', 'top', 'wide', 'free'];
+
+/** Who and what is on the field. A match has this, and so has Showdown. */
+export interface Cast {
+  robots: readonly { who: Alliance; spec: Spec; /** A paint of its own, as a CSS color name from theme.css. */ tint?: string }[];
+  me: { who: Alliance };
+  balls: readonly { kind: PieceKind; radius: number }[];
+  /** How many times their real size the balls are drawn. */
+  big?: number;
+}
+/** What Showdown adds to the picture: its own things on the field, its own camera, and its own light. */
+export interface Party {
+  group: THREE.Object3D;
+  tick(m: { at: readonly { x: number; z: number; heading: number; speed: number }[]; bodies: readonly Bot[]; dt: number; time: number; calm: boolean }): void;
+  shot(person: 0 | 1, aspect: number, dt: number, jump: boolean): { eye: V3; look: V3; fov: number };
+  /** How bright the lamps are, and the color they turn to. */
+  light: { dim: number; color: THREE.Color; mix: number };
+}
 
 export interface Extras {
   /** The path a ball would take, for each person driving. Only when it would go in. */
@@ -48,8 +62,10 @@ export interface View {
   foul(who: Side): void;
   show(a: Shown, b: Shown, k: number, extras: Extras): void;
   happened(e: ArenaEvent): void;
-  /** Something in Arcade. */
-  fought(e: BattleEvent): void;
+  /** Lends the picture to Showdown, or takes it back. */
+  party(p: Party | null): void;
+  /** Sparks at a place on the field. */
+  sparks(at: V3, count: number, speed: number, color: THREE.Color, up?: number): void;
   camera(name: CameraName, person?: 0 | 1): void;
   /** Less shaking and flashing. */
   calm(on: boolean): void;
@@ -80,17 +96,18 @@ const turnTo = (a: number, b: number, k: number) => a + wrap(b - a) * k;
 const FOCUS: Partial<Record<CameraName, [soft: number, focus: number]>> = { garage: [0.0035, 1.2] };
 
 /** Anything drawn with this fades where it stands between the camera and the robot, or in front of the HIVE being aimed at. */
-const seen = { uRobot: { value: new THREE.Vector3(0, 0, 3) }, uFade: { value: 1 }, uWide: { value: 1 }, uHive: { value: new THREE.Vector3(0, 0, 3) }, uClear: { value: 0 }, uNear: { value: 0.55 } };
+const seen = { uRobot: { value: new THREE.Vector3(0, 0, 3) }, uFade: { value: 1 }, uWide: { value: 1 }, uHive: { value: new THREE.Vector3(0, 0, 3) }, uClear: { value: 0 }, uNear: { value: 0.55 }, /** A second robot that nothing may hide. Its third number is 0 when there is none. */ uOther: { value: new THREE.Vector3() } };
 const hidden = seen.uWide;
 function seeThrough(material: THREE.Material, wide: number): void {
   material.transparent = true;
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, seen);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uRobot, uHive; uniform float uFade, uWide, uClear, uNear;')
+      .replace('#include <common>', '#include <common>\nuniform vec3 uRobot, uHive, uOther; uniform float uFade, uWide, uClear, uNear;')
       .replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
         { float deep = vViewPosition.z; vec2 off = -vViewPosition.xy / deep - uRobot.xy / uRobot.z;
           float hide = (1.0 - smoothstep(${(wide * 0.55).toFixed(2)} * uWide, ${wide.toFixed(2)} * uWide, length(off))) * smoothstep(0.02, 0.3, uRobot.z - 0.22 - deep);
+          if (uOther.z > 0.0) { vec2 o = -vViewPosition.xy / deep - uOther.xy / uOther.z; hide = max(hide, (1.0 - smoothstep(${(wide * 0.55).toFixed(2)} * uWide, ${wide.toFixed(2)} * uWide, length(o))) * smoothstep(0.02, 0.3, uOther.z - 0.22 - deep)); }
           hide = max(hide, 1.0 - smoothstep(uNear, uNear * 1.8, deep)) * uFade;
           // The raised CELL itself keeps most of its paint, even where it stands in front of the robot.
           vec3 on = vec3(-vViewPosition.xy, deep) - uHive;
@@ -103,7 +120,7 @@ function seeThrough(material: THREE.Material, wide: number): void {
   material.customProgramCacheKey = () => `see-${wide}`;
 }
 
-export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp: () => void, light = false): Promise<View> {
+export async function createView(host: HTMLElement, arena: () => Cast, onGiveUp: () => void, light = false): Promise<View> {
   let calm = prefersReducedMotion();
   const renderer = makeRenderer(host);
   // The curve a camera uses: bright things roll off softly instead of turning into flat colour.
@@ -149,7 +166,7 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
   world.add(key, cool, warm, station.group, field.scene);
   for (const l of [key, cool, warm]) l.layers.enable(MIRRORED);
   let guests: Guests | null = null;
-  const battle = createBattleLook(world, (text) => nameTag(text), Object.fromEntries(words.battle.powers.map((p) => [p.id, p.name])) as Record<Power, string>);
+  let party: Party | null = null;
 
   const hives: Record<Alliance, THREE.Object3D | undefined> = { red: field.scene.getObjectByName('hive_red'), blue: field.scene.getObjectByName('hive_blue') };
   const mats = new Set<THREE.Material>();
@@ -162,16 +179,16 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
   let bodies: Bot[] = [], cast = '';
   /** Puts the right robots on the field. */
   function castRobots(): void {
-    const { robots } = arena(), key = robots.map((r) => r.who + JSON.stringify(r.spec)).join();
+    const { robots } = arena(), key = robots.map((r) => r.who + (r.tint ?? '') + JSON.stringify(r.spec)).join();
     if (key === cast) return;
     cast = key;
     for (const b of built) b.body.root.visible = false;
     const used = new Set<Bot>();
     bodies = robots.map((r) => {
-      const k = r.who + JSON.stringify(r.spec);
+      const k = r.who + (r.tint ?? '') + JSON.stringify(r.spec);
       let found = built.find((b) => b.key === k && !used.has(b.body));
       if (!found) {
-        const bot = makeBot(robotModel, r.who, r.spec, (m) => seeThrough(m, 0.4));
+        const bot = makeBot(robotModel, r.who, r.spec, (m) => seeThrough(m, 0.4), r.tint);
         world.add(bot.root);
         // The dark under it, which is what makes it stand on the floor.
         const under = contactShadow(0.4, 0.42, 0.85);
@@ -231,7 +248,7 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
   world.add(blobs);
   const dotSize = { value: 100 };
 
-  /* ---- sparks, in Arcade */
+  /* ---- sparks, in Showdown */
   const SPARKS = 320;
   const sparkAt = new Float32Array(SPARKS * 3), sparkLook = new Float32Array(SPARKS * 4);
   const sparkRun = Array.from({ length: SPARKS }, () => ({ v: new THREE.Vector3(), left: 0, life: 1 }));
@@ -290,13 +307,13 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
 
   /* ---- cameras. Each person has one. */
   type At = { x: number; z: number; heading: number; speed: number };
-  interface Rig { person: 0 | 1; name: CameraName; camera: THREE.PerspectiveCamera; fresh: boolean; turn: number; up: number; near: number; /** What is moving smoothly to where the shot wants it, and how fast it moves. */ soft: Record<'far' | 'high' | 'turn' | 'tilt' | 'fov', [at: number, speed: number]>; hive: THREE.Vector3; clear: number; block: number; eye: THREE.Vector3; look: THREE.Vector3; fov: number; robot: THREE.Vector3; /** Where the robot is, a moment late. */ robotAt: THREE.Vector3; fade: number; wide: number }
-  const rigs = ([0, 1] as const).map((person): Rig => ({ person, name: person ? 'chase' : 'driver', camera: new THREE.PerspectiveCamera(52, 1, 0.06, 700), fresh: true, turn: 0, up: 0, near: 0, soft: { far: [1.4, 0], high: [1.1, 0], turn: [0, 0], tilt: [0, 0], fov: [55, 0] }, hive: new THREE.Vector3(0, 0, 3), clear: 0, block: 0, eye: new THREE.Vector3(), look: new THREE.Vector3(), fov: 52, robot: new THREE.Vector3(0, 0, 3), robotAt: new THREE.Vector3(), fade: 1, wide: 1 })) as [Rig, Rig];
+  interface Rig { person: 0 | 1; name: CameraName; camera: THREE.PerspectiveCamera; fresh: boolean; turn: number; up: number; near: number; /** What is moving smoothly to where the shot wants it, and how fast it moves. */ soft: Record<'far' | 'high' | 'turn' | 'tilt' | 'fov', [at: number, speed: number]>; hive: THREE.Vector3; clear: number; block: number; eye: THREE.Vector3; look: THREE.Vector3; other: THREE.Vector3; fov: number; robot: THREE.Vector3; /** Where the robot is, a moment late. */ robotAt: THREE.Vector3; fade: number; wide: number }
+  const rigs = ([0, 1] as const).map((person): Rig => ({ person, name: person ? 'chase' : 'driver', camera: new THREE.PerspectiveCamera(52, 1, 0.06, 700), fresh: true, turn: 0, up: 0, near: 0, soft: { far: [1.4, 0], high: [1.1, 0], turn: [0, 0], tilt: [0, 0], fov: [55, 0] }, hive: new THREE.Vector3(0, 0, 3), clear: 0, block: 0, eye: new THREE.Vector3(), look: new THREE.Vector3(), other: new THREE.Vector3(), fov: 52, robot: new THREE.Vector3(0, 0, 3), robotAt: new THREE.Vector3(), fade: 1, wide: 1 })) as [Rig, Rig];
   const camera = rigs[0].camera;
   let split = false, kick = 0, spin = 0;
   /** The free camera: how far round, how high, how far away, and what it looks at. */
   const loose = { round: 0.7, high: 0.42, far: 3.4 };
-  const looks = () => rigs.slice(0, split ? 2 : 1).map((r, i) => ({ camera: r.camera, x: split ? i / 2 : 0, w: split ? 0.5 : 1, before: () => { seen.uRobot.value.copy(r.robot); seen.uFade.value = r.fade; hidden.value = r.wide; seen.uHive.value.copy(r.hive); seen.uClear.value = r.clear; seen.uNear.value = r.name === 'eye' ? 0.2 : 0.55; } }));
+  const looks = () => rigs.slice(0, split ? 2 : 1).map((r, i) => ({ camera: r.camera, x: split ? i / 2 : 0, w: split ? 0.5 : 1, before: () => { seen.uRobot.value.copy(r.robot); seen.uOther.value.copy(r.other); seen.uFade.value = r.fade; hidden.value = r.wide; seen.uHive.value.copy(r.hive); seen.uClear.value = r.clear; seen.uNear.value = r.name === 'eye' ? 0.2 : 0.55; } }));
   /** Draws the floor's mirror before the picture. What is see-through for the player is solid in there. */
   const mirror = () => { const one = split || away ? null : rigs[0].camera, was = seen.uFade.value, wasClear = seen.uClear.value; station.mirror(renderer, world, one, () => { seen.uFade.value = seen.uClear.value = 0; }, () => { seen.uFade.value = was; seen.uClear.value = wasClear; }); };
   const painter = createPainter(renderer, world, camera, onGiveUp, { strength: 0.03, radius: 0.2, above: 1.6, lines: 300, dots: 2_600_000, /* On a sharp screen a dot is too small for its steps to show. */ samples: devicePixelRatio >= 1.5 ? 2 : 4, light: true, film: true, depth: true, most: 16, shadowsLast: true, looks });
@@ -344,7 +361,13 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
     rig.up = lerp(rig.up, aiming ? 1 : 0, ease(4.5));
     /** The shots under the score bar look up a little, so the middle of what you can see is the middle of the picture. */
     let lift = safe.top - safe.bottom * 0.5;
-    if (rig.name === 'driver') {
+    rig.other.set(0, 0, 0);
+    if (rig.name === 'party' && party) {
+      const shot = party.shot(rig.person, wide, dt, jump);
+      rig.eye.set(shot.eye.x, shot.eye.y, shot.eye.z); rig.look.set(shot.look.x, shot.look.y, shot.look.z);
+      rig.fov = shot.fov; lift = 0;
+      rig.wide = 0.62 / Math.max(1, Math.hypot(shot.eye.x - x, shot.eye.y, shot.eye.z - z));
+    } else if (rig.name === 'driver') {
       // Between the field and the desks at the end, a little lower than a grown-up's eyes. The head follows the robot.
       const shot = driverShot({ x, z, heading, who, lean: lean[who] }, lens, taste, aiming), here = follow(rig, shot, shot.turn, Math.abs(shot.eye.x), dt, jump);
       rig.eye.set(side * here.far, here.high, shot.eye.z);
@@ -431,6 +454,8 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
     // The shader works in the camera's own view, with depth counted forward.
     const seenAt = new THREE.Vector3(x, 0.18, z).applyMatrix4(camera.matrixWorldInverse);
     rig.robot.set(seenAt.x, seenAt.y, -seenAt.z);
+    const them = rig.name === 'party' ? at[1 - rig.person] : null;
+    if (them) { p3b.set(them.x, 0.18, them.z).applyMatrix4(camera.matrixWorldInverse); rig.other.set(p3b.x, p3b.y, -p3b.z); }
     // What stands in front of the raised CELL fades too, while it is being aimed at.
     const cell = raisedCell(who, lean[who]), mid = seenAt.set(0, 0, 0);
     for (const c of cell) mid.add(p3.set(c.x, c.y, c.z));
@@ -501,14 +526,14 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
       for (const who of ['red', 'blue'] as const) if (hives[who]) hives[who].rotation.x = lerp(a.hives[who], b.hives[who], k);
 
       /* Balls. One that was just picked up rides the roller into the robot. */
-      const list = arena().balls;
+      const list = arena().balls, big = arena().big ?? 1;
       const n: Record<PieceKind, number> = { pollen: 0, nectarRed: 0, nectarBlue: 0 };
       let dark = 0;
       for (let i = 0; i < list.length; i++) {
         const ball = list[i]!, B = b.balls, A = a.balls.length === B.length ? a.balls : B, o = i * 7;
         const { mesh, base } = balls.get(ball.kind)!;
         const inside = B[o + 1]! < -0.5;
-        one.setScalar(1);
+        one.setScalar(inside ? 1 : big);
         if (inside) {
           if (A[o + 1]! > -0.5) taken.set(i, time);
           const since = (time - (taken.get(i) ?? -9)) / 0.32;
@@ -523,8 +548,8 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
           const from = A[o + 1]! < -0.5 ? B : A;
           p3.set(lerp(from[o]!, B[o]!, k), lerp(from[o + 1]!, B[o + 1]!, k), lerp(from[o + 2]!, B[o + 2]!, k));
           q.set(B[o + 3]!, B[o + 4]!, B[o + 5]!, B[o + 6]!);
-          const up = p3.y - ball.radius;
-          if (up < 0.22 && dark < 128) { const w = ball.radius * (2.1 + up * 9) * (1 - up / 0.24); blobs.setMatrixAt(dark++, m.makeScale(w, 1, w).setPosition(p3.x, 0.0035, p3.z)); }
+          const up = p3.y - ball.radius * big;
+          if (up < 0.22 && dark < 128) { const w = ball.radius * big * (2.1 + up * 9) * (1 - up / 0.24); blobs.setMatrixAt(dark++, m.makeScale(w, 1, w).setPosition(p3.x, 0.0035, p3.z)); }
         }
         mesh.setMatrixAt(n[ball.kind]++, m.compose(p3, q, one).multiply(base));
       }
@@ -570,7 +595,7 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
       });
       for (let i = extras.gates.length; i < gates.length; i++) gates[i]!.root.visible = false;
 
-      battle.show(b, at, bodies, time, calm);
+      party?.tick({ at, bodies, dt, time, calm });
       kick *= Math.exp(-dt * 7);
       for (const who of ['red', 'blue'] as const) lean[who] = lerp(a.hives[who], b.hives[who], k);
       for (const r of split ? rigs : [rigs[0]]) aimCamera(r, at, !!extras.aiming[r.person], lean, dt);
@@ -584,19 +609,13 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
       const { level } = station, dim = inShop ? 1 : level.rig;
       key.intensity = inShop ? 2.6 : KEY * dim; world.environmentIntensity = ROOM * (inShop ? 0.95 : 0.5 + 0.5 * dim);
       key.color.copy(WHITE).lerp(WARM, inShop ? 0 : level.warm * 0.45);
+      if (party && !inShop) { const { light: l } = party; key.intensity *= l.dim; world.environmentIntensity *= 0.35 + 0.65 * l.dim; key.color.lerp(l.color, l.mix); }
       if (guests && !inShop) guests.tick(dt, time, { x: me.x, z: me.z }, rig.camera, rig.name === 'show' || rig.name === 'wide' ? null : p3c.set(me.x, 0.2, me.z).clone(), rig.clear > 0.5 ? new THREE.Vector3(arena().me.who === 'red' ? -0.32 : 0.32, 1.45, -Math.sign(lean[arena().me.who]) * 0.27) : null);
       painter.soften(split ? 0 : soft, focus);
       if (sized) { mirror(); painter.draw(); }
     },
-    fought(e) {
-      const c = new THREE.Color(e.power ? POWER_COLOR[e.power] : 0xffc890), at = { x: e.at.x, y: 0.25, z: e.at.z };
-      if (e.kind === 'took') burst(at, 34, 1.4, c);
-      if (e.kind === 'blocked') burst(at, 24, 1.6, new THREE.Color(POWER_COLOR.shield));
-      if (e.kind !== 'hit' && e.kind !== 'stun') return;
-      const big = e.kind === 'stun';
-      burst(at, big ? 90 : 36, big ? 2.6 : 1.8, c);
-      kick = Math.max(kick, big ? 2.2 : 1.1);
-    },
+    party(p) { if (party) party.group.removeFromParent(); party = p; if (p) world.add(p.group); },
+    sparks(at, count, speed, color, up) { burst(at, count, speed, color, up); },
     happened(e) {
       if (e.kind === 'tip') { const who = e.who ?? arena().robots[e.by ?? 0]?.who ?? 'red'; station.pulse(who); guests?.tip(who); kick = Math.max(kick, 0.5); }
       else if (e.kind === 'bump') kick = Math.max(kick, (e.force ?? 0) * 0.8);
@@ -636,17 +655,3 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
     destroy() { gone = true; unfit(); station.destroy(); dispose(world, renderer); },
   };
 }
-
-function nameTag(text: string): THREE.Texture {
-  const c = document.createElement('canvas');
-  c.width = 256; c.height = 64;
-  const g = c.getContext('2d')!;
-  g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--sky').trim();
-  g.beginPath(); g.roundRect(8, 6, 240, 52, 10); g.fill();
-  g.fillStyle = 'rgb(255 255 255)'; g.font = `750 36px ${getComputedStyle(document.documentElement).getPropertyValue('--face')}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText(text, 128, 34);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-
