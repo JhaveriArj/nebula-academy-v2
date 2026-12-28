@@ -45,6 +45,10 @@ interface Saved {
   spec: unknown; spec2: unknown; builds: { name: string; spec: unknown }[];
   /** Which button on a controller does each job, by its number, and how the sticks feel. */
   pad: Partial<Record<PadButton, number>>; feel: Feel;
+  /** How high and how far away the cameras are. 1 is the usual. */
+  camHigh: number; camFar: number;
+  /** How big the score bar is. */
+  bar: 'small' | 'large';
   /** Show the path of a ball when it would go in. */
   line: boolean;
   /** `light` is for a slower computer. */
@@ -78,7 +82,7 @@ export const PAGE_KEYS: readonly string[] = ['c', 'm', 'v', 'p', 'n', 'h', 'Esca
 /** Takes only known fields of the right kind, so an edited save cannot break the page. */
 export function readArena(raw: unknown): Saved {
   const out: Saved = { camera: 'chase', muted: false, volume: 0.8, code: null, auto: null, turret: null, second: { code: null, turret: null }, calm: false, best: {}, keys: {}, fixes: {}, fixed: [], make: 'quick', make2: 'steady', level: 'easy', partner: 'own', slide: true, help: true, met: false, ghosts: {}, lessons: {}, cup: 0, cups: 0, half: false,
-    view: 'driver', side: 'red', place: 'corner', floor: false, size: 2, style: 'mixed', ask: false, autoPick: 'one', drivePick: 'standard', autoPick2: 'one', drivePick2: 'standard', mine: [], spec: null, spec2: null, builds: [], pad: {}, feel: { ...FIRST_FEEL }, line: true, picture: 'auto', event: null, trophies: 0, days: {} };
+    view: 'driver', side: 'red', place: 'corner', floor: false, size: 2, style: 'mixed', ask: false, autoPick: 'one', drivePick: 'standard', autoPick2: 'one', drivePick2: 'standard', mine: [], spec: null, spec2: null, builds: [], pad: {}, feel: { ...FIRST_FEEL }, camHigh: 1, camFar: 1, bar: 'small', line: true, picture: 'auto', event: null, trophies: 0, days: {} };
   if (typeof raw !== 'object' || raw === null) return out;
   const from = raw as Record<string, unknown>, { camera, best, keys, fixes, fixed } = from;
   const each = (of: unknown): [string, unknown][] => (typeof of === 'object' && of !== null ? Object.entries(of) : []);
@@ -100,6 +104,8 @@ export function readArena(raw: unknown): Saved {
   if (from.side === 'blue') out.side = 'blue';
   if (from.size === 0 || from.size === 1) out.size = from.size;
   if (from.picture === 'full' || from.picture === 'light') out.picture = from.picture;
+  if (from.bar === 'large') out.bar = 'large';
+  for (const k of ['camHigh', 'camFar'] as const) if (typeof from[k] === 'number' && (from[k] as number) >= 0.7 && (from[k] as number) <= 1.5) out[k] = from[k] as number;
   out.line = from.line !== false;
   out.floor = from.floor === true;
   out.ask = from.ask === true;

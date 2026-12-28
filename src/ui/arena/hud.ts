@@ -23,7 +23,14 @@ export interface Hud {
   hint(text: string, why?: string): void;
   /** The controls, until they have been used. */
   keys(rows: readonly (readonly [string, string])[]): void;
-  hideKeys(): void;
+  showKeys(on: boolean): void;
+  readonly keysOn: boolean;
+  /** How big the score bar is. */
+  size(bar: 'small' | 'large'): void;
+  /** How much of the top and the bottom the bar, the buttons and the ball counter take, in parts of the height. */
+  covers(): { top: number; bottom: number };
+  /** Puts the box of controls and the messages in the corner where they cover none of these places, in parts of the screen. */
+  dodge(places: readonly { x0: number; y0: number; x1: number; y1: number }[]): void;
   tags(all: readonly Tag[]): void;
   screen(lines: readonly { key: string; value: string }[]): void;
   sendKey(name: string): void;
@@ -48,7 +55,9 @@ export function createHud(on: { camera(): void; pause(): void; send(): void }): 
   const says = el('p', { class: 'hud-say' }), shouts = el('div', { class: 'hud-shout', 'aria-hidden': 'true' }), calls = el('ol', { class: 'hud-calls', 'aria-label': 'Referee' });
   const next = el('strong'), why = el('span'), hint = el('p', { class: 'hud-hint', hidden: true }, next, why), keys = el('dl', { class: 'hud-keys', hidden: true });
   const tagRow = el('div', { class: 'hud-tags', 'aria-hidden': 'true' }), readout = el('dl', { class: 'hud-screen', 'aria-label': 'The driver’s screen', hidden: true }), aloud = el('p', { class: 'visually-hidden', role: 'status' });
-  const element = el('div', { class: 'hud' }, tagRow, bar, readout, calls, says, shouts, hint, keys, foot, foot2, tools, aloud);
+  const corner = el('div', { class: 'hud-corner' }, calls, says, readout, keys);
+  const element = el('div', { class: 'hud' }, tagRow, corner, bar, shouts, hint, foot, foot2, tools, aloud);
+  const shown = (n: HTMLElement) => !n.hidden && n.offsetParent !== null;
   let sayUntil = 0, shoutUntil = 0, was = '';
   const callAt = new Map<HTMLElement, number>(), marks: HTMLElement[] = [];
   const set = (node: HTMLElement, text: string) => { if (node.textContent !== text) node.textContent = text; };
@@ -80,7 +89,29 @@ export function createHud(on: { camera(): void; pause(): void; send(): void }): 
     },
     hint(text, because = '') { hint.hidden = !text; set(next, text); set(why, because); },
     keys(rows) { mount(keys, ...rows.map(([k, what]) => el('div', {}, el('dt', { text: k }), el('dd', { text: what })))); keys.hidden = false; keys.classList.remove('is-off'); },
-    hideKeys() { keys.classList.add('is-off'); },
+    showKeys(on) { keys.classList.toggle('is-off', !on); },
+    get keysOn() { return !keys.hidden && !keys.classList.contains('is-off'); },
+    size(size) { element.dataset.bar = size; },
+    covers() {
+      const h = element.clientHeight, at = element.getBoundingClientRect().top;
+      let top = 0, bottom = h;
+      if (!h) return { top: 0, bottom: 0 };
+      for (const n of [bar, tools, foot, hint]) {
+        if (!shown(n)) continue;
+        const b = n.getBoundingClientRect(), y0 = b.top - at, y1 = b.bottom - at;
+        if (y0 + y1 < h) top = Math.max(top, y1); else bottom = Math.min(bottom, y0);
+      }
+      return { top: top / h, bottom: 1 - bottom / h };
+    },
+    dodge(places) {
+      const box = element.getBoundingClientRect(), all = [...corner.children].filter((n) => shown(n as HTMLElement) && !n.classList.contains('is-off') && n.childElementCount + (n.textContent ?? '').length > 0).map((n) => n.getBoundingClientRect());
+      if (!all.length || !box.width) return;
+      const w = Math.max(...all.map((b) => b.width)), y0 = Math.min(...all.map((b) => b.top)) - box.top, y1 = Math.max(...all.map((b) => b.bottom)) - box.top, gap = 12, right = corner.classList.contains('is-right');
+      // How much of what matters a box in this corner would hide.
+      const hides = (onRight: boolean) => { const x0 = onRight ? box.width - gap - w : gap; return places.reduce((sum, p) => sum + Math.max(0, Math.min(x0 + w, p.x1 * box.width) - Math.max(x0, p.x0 * box.width)) * Math.max(0, Math.min(y1, p.y1 * box.height) - Math.max(y0, p.y0 * box.height)), 0); };
+      const here = hides(right);
+      if (here > 0 && hides(!right) < here) corner.classList.toggle('is-right', !right);
+    },
     tags(all) {
       all.forEach((t, i) => {
         const tag = marks[i] ??= tagRow.appendChild(el('span', { class: 'hud-tag' }));

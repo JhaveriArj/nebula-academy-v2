@@ -25,6 +25,9 @@ export function settingsBody(stage: Stage): HTMLElement {
     mount(box, tabs(), body);
     if (tab === 'view') mount(body,
       select('Camera', CAMERAS.map((id) => ({ id, name: CAMERA_NAMES[id] })), (CAMERAS.find((x) => x === s.view) ?? 'driver') as CameraName, (view) => set({ view })),
+      slider('Camera height', 0.7, 1.5, 0.05, s.camHigh, (camHigh) => set({ camHigh }), (v) => `${Math.round(v * 100)}%`),
+      slider('Camera distance', 0.7, 1.5, 0.05, s.camFar, (camFar) => set({ camFar }), (v) => `${Math.round(v * 100)}%`),
+      choice<'small' | 'large'>('Score bar', [{ id: 'small', name: 'Small' }, { id: 'large', name: 'Large' }], () => arenaSaved().bar, (bar) => set({ bar })),
       choice<'auto' | 'full' | 'light'>('Picture', [{ id: 'auto', name: 'Automatic', says: 'Starts with the full picture and takes detail away if this computer is slow.' }, { id: 'full', name: 'Full', says: 'Every shadow and reflection.' }, { id: 'light', name: 'Light', says: 'For Chromebooks and older computers. Leave the arena and come back to change it.' }], () => arenaSaved().picture, (picture) => set({ picture }), { says: true }),
       slider('Volume', 0, 1, 0.05, s.volume, (volume) => set({ volume, muted: volume === 0 }), (v) => `${Math.round(v * 100)}%`),
       toggle('Sound', '', () => !arenaSaved().muted, (on) => set({ muted: !on })),

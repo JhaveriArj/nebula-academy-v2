@@ -292,6 +292,10 @@ In the last 10 seconds of a match, `Round.parking` puts the green ring on the LO
 
 What is where in the arena:
 
+- `src/ui/arena/frame.ts` works out where the Driver station and Behind the robot cameras stand. While you hold a ball or
+  launch, it moves back, up and wider only as far as it takes to get the raised HIVE and your robot between the score bar and
+  the ball counter. It draws nothing, so `tests/arena-camera.test.ts` can ask it about 40 places on every screen size, and
+  `npm run test:browser` asks the same of the real page. `view.ts` moves the camera there on a soft spring.
 - `src/sim/arena/world.ts` holds any number of robots. A robot is driven by Java through a `Plant` (`seat(n)`
   for a second player) or by a `Mind`, a function that looks at the field and says what the wheels do.
   A blue robot's program measures the field from the blue wall, so the same Java works on both sides.

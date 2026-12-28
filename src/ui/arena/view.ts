@@ -10,6 +10,7 @@ import { prefersReducedMotion } from '../dom';
 import { contactShadow, createPainter, dispose, drawn, fit, makeRenderer, model, softDot } from '../three/base';
 import { dress, loadGrain } from '../three/materials';
 import { makeBot, type Bot } from './bots';
+import { blocked, chaseShot, driverShot, onScreen, raisedCell, robotSpace, under, type Shot, type Taste } from './frame';
 import { makeGuests, type Guests } from './guests';
 import { planetWay } from './space';
 import { makeStation, MIRRORED, type Mood, type ScreenFacts, type Side } from './station';
@@ -33,8 +34,8 @@ export interface Extras {
   /** A tall cone to turn to or go to. */
   post: { x: number; z: number } | null;
   ghost: { make: Make; x: number; z: number; heading: number } | null;
-  /** 0 to 1: tips the camera up to show where the ball will go. */
-  look: number;
+  /** For each person: they hold a ball or are launching, so their raised HIVE has to be in the picture. */
+  aiming: readonly boolean[];
   /** Two people, each with a camera. */
   split: boolean;
 }
@@ -52,6 +53,12 @@ export interface View {
   camera(name: CameraName, person?: 0 | 1): void;
   /** Less shaking and flashing. */
   calm(on: boolean): void;
+  /** How much of the top and bottom the score bar and the ball counter cover, in parts of the height. */
+  clear(top: number, bottom: number): void;
+  /** How high and how far away the player likes the cameras. */
+  taste(t: Taste): void;
+  /** The parts of the screen that nothing should cover: each person's robot with the floor round it, and the raised HIVE while they aim. */
+  busy(): { x0: number; y0: number; x1: number; y1: number }[];
   /** Where the top of robot n is on the screen, in parts of its width and height, as this person sees it. */
   above(n: number, person?: 0 | 1): { x: number; y: number; far: number } | null;
   /** How far a place on the field is from the camera, and which side: -1 is left. */
@@ -72,19 +79,24 @@ const turnTo = (a: number, b: number, k: number) => a + wrap(b - a) * k;
 /** How soft the far background is, and from how many metres. Only up close in the workshop, where a real lens would do it. */
 const FOCUS: Partial<Record<CameraName, [soft: number, focus: number]>> = { garage: [0.0035, 1.2] };
 
-/** Anything drawn with this fades where it stands between the camera and the robot. */
-const seen = { uRobot: { value: new THREE.Vector3(0, 0, 3) }, uFade: { value: 1 }, uWide: { value: 1 } };
+/** Anything drawn with this fades where it stands between the camera and the robot, or in front of the HIVE being aimed at. */
+const seen = { uRobot: { value: new THREE.Vector3(0, 0, 3) }, uFade: { value: 1 }, uWide: { value: 1 }, uHive: { value: new THREE.Vector3(0, 0, 3) }, uClear: { value: 0 }, uNear: { value: 0.55 } };
 const hidden = seen.uWide;
 function seeThrough(material: THREE.Material, wide: number): void {
   material.transparent = true;
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, seen);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uRobot; uniform float uFade, uWide;')
+      .replace('#include <common>', '#include <common>\nuniform vec3 uRobot, uHive; uniform float uFade, uWide, uClear, uNear;')
       .replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
         { float deep = vViewPosition.z; vec2 off = -vViewPosition.xy / deep - uRobot.xy / uRobot.z;
           float hide = (1.0 - smoothstep(${(wide * 0.55).toFixed(2)} * uWide, ${wide.toFixed(2)} * uWide, length(off))) * smoothstep(0.02, 0.3, uRobot.z - 0.22 - deep);
-          hide = max(hide, 1.0 - smoothstep(0.55, 1.0, deep)) * uFade;
+          hide = max(hide, 1.0 - smoothstep(uNear, uNear * 1.8, deep)) * uFade;
+          // The raised CELL itself keeps most of its paint, even where it stands in front of the robot.
+          vec3 on = vec3(-vViewPosition.xy, deep) - uHive;
+          hide *= 1.0 - 0.7 * uClear * (1.0 - smoothstep(0.38, 0.5, length(on)));
+          vec2 past = -vViewPosition.xy / deep - uHive.xy / uHive.z;
+          hide = max(hide, (1.0 - smoothstep(0.34, 0.44, length(past) * uHive.z)) * smoothstep(0.0, 0.25, uHive.z - 0.5 - deep) * uClear);
           diffuseColor.a *= 1.0 - 0.86 * hide;
           if (diffuseColor.a < 0.01) discard; }`);
   };
@@ -278,58 +290,88 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
 
   /* ---- cameras. Each person has one. */
   type At = { x: number; z: number; heading: number; speed: number };
-  interface Rig { person: 0 | 1; name: CameraName; camera: THREE.PerspectiveCamera; fresh: boolean; turn: number; up: number; near: number; eye: THREE.Vector3; look: THREE.Vector3; fov: number; robot: THREE.Vector3; fade: number; wide: number }
-  const rigs = ([0, 1] as const).map((person): Rig => ({ person, name: person ? 'chase' : 'driver', camera: new THREE.PerspectiveCamera(52, 1, 0.06, 700), fresh: true, turn: 0, up: 0, near: 0, eye: new THREE.Vector3(), look: new THREE.Vector3(), fov: 52, robot: new THREE.Vector3(0, 0, 3), fade: 1, wide: 1 })) as [Rig, Rig];
+  interface Rig { person: 0 | 1; name: CameraName; camera: THREE.PerspectiveCamera; fresh: boolean; turn: number; up: number; near: number; /** What is moving smoothly to where the shot wants it, and how fast it moves. */ soft: Record<'far' | 'high' | 'turn' | 'tilt' | 'fov', [at: number, speed: number]>; hive: THREE.Vector3; clear: number; block: number; eye: THREE.Vector3; look: THREE.Vector3; fov: number; robot: THREE.Vector3; /** Where the robot is, a moment late. */ robotAt: THREE.Vector3; fade: number; wide: number }
+  const rigs = ([0, 1] as const).map((person): Rig => ({ person, name: person ? 'chase' : 'driver', camera: new THREE.PerspectiveCamera(52, 1, 0.06, 700), fresh: true, turn: 0, up: 0, near: 0, soft: { far: [1.4, 0], high: [1.1, 0], turn: [0, 0], tilt: [0, 0], fov: [55, 0] }, hive: new THREE.Vector3(0, 0, 3), clear: 0, block: 0, eye: new THREE.Vector3(), look: new THREE.Vector3(), fov: 52, robot: new THREE.Vector3(0, 0, 3), robotAt: new THREE.Vector3(), fade: 1, wide: 1 })) as [Rig, Rig];
   const camera = rigs[0].camera;
   let split = false, kick = 0, spin = 0;
   /** The free camera: how far round, how high, how far away, and what it looks at. */
   const loose = { round: 0.7, high: 0.42, far: 3.4 };
-  const looks = () => rigs.slice(0, split ? 2 : 1).map((r, i) => ({ camera: r.camera, x: split ? i / 2 : 0, w: split ? 0.5 : 1, before: () => { seen.uRobot.value.copy(r.robot); seen.uFade.value = r.fade; hidden.value = r.wide; } }));
+  const looks = () => rigs.slice(0, split ? 2 : 1).map((r, i) => ({ camera: r.camera, x: split ? i / 2 : 0, w: split ? 0.5 : 1, before: () => { seen.uRobot.value.copy(r.robot); seen.uFade.value = r.fade; hidden.value = r.wide; seen.uHive.value.copy(r.hive); seen.uClear.value = r.clear; seen.uNear.value = r.name === 'eye' ? 0.2 : 0.55; } }));
   /** Draws the floor's mirror before the picture. What is see-through for the player is solid in there. */
-  const mirror = () => { const one = split || away ? null : rigs[0].camera, was = seen.uFade.value; station.mirror(renderer, world, one, () => { seen.uFade.value = 0; }, () => { seen.uFade.value = was; }); };
+  const mirror = () => { const one = split || away ? null : rigs[0].camera, was = seen.uFade.value, wasClear = seen.uClear.value; station.mirror(renderer, world, one, () => { seen.uFade.value = seen.uClear.value = 0; }, () => { seen.uFade.value = was; seen.uClear.value = wasClear; }); };
   const painter = createPainter(renderer, world, camera, onGiveUp, { strength: 0.03, radius: 0.2, above: 1.6, lines: 300, dots: 2_600_000, /* On a sharp screen a dot is too small for its steps to show. */ samples: devicePixelRatio >= 1.5 ? 2 : 4, light: true, film: true, depth: true, most: 16, shadowsLast: true, looks });
-  let rigSize = { w: 1, h: 1 };
-  if (new URLSearchParams(location.search).has('watch')) Object.assign(globalThis, { nebulaView: { renderer, world, camera, painter, THREE, foul: (who: 'red' | 'blue') => guests?.foul(who) } });
+  /** How each HIVE leans in the picture now, and who is aiming at theirs. */
+  const lean = { red: Math.PI / 6, blue: -Math.PI / 6 };
+  let aimed: readonly boolean[] = [];
+  let rigSize = { w: 1, h: 1 }, safe = { top: 0, bottom: 0 }, taste: Taste = { high: 1, far: 1 };
+  if (new URLSearchParams(location.search).has('watch')) Object.assign(globalThis, { nebulaView: {
+    /** For the browser test: a camera set down for a robot in this place, and where that puts the corners of the raised CELL and the robot. */
+    try(name: CameraName, person: 0 | 1, me: At, tilt: number) {
+      const rig = rigs[person], who = (arena().robots[person] ?? arena().me).who, spread = [me, me] as const, spot = (v: V3) => { p3.set(v.x, v.y, v.z).project(rig.camera); return { x: ((split ? person / 2 : 0) + ((p3.x + 1) / 2) * (split ? 0.5 : 1)) * rigSize.w, y: ((1 - p3.y) / 2) * rigSize.h, ahead: p3.z < 1 }; };
+      rig.name = name; rig.fresh = true;
+      aimCamera(rig, spread, true, { red: tilt, blue: tilt }, 0.02);
+      return { cell: raisedCell(who, tilt).map(spot), robot: robotSpace(me.x, me.z, me.heading).map(spot) };
+    },
+    renderer, world, camera, painter, THREE, foul: (who: 'red' | 'blue') => guests?.foul(who) } });
 
-  function aimCamera(rig: Rig, at: readonly At[], tip: number, dt: number): void {
+  /** Moves one number toward where it should be like a weight on a soft spring: no jolt at the start and no bounce at the end. */
+  function settle(one: [number, number], to: number, rate: number, dt: number, jump: boolean): number {
+    if (jump) { one[0] = to; one[1] = 0; return to; }
+    const x = one[0] - to, push = (one[1] + rate * x) * dt, k = Math.exp(-rate * dt);
+    one[1] = (one[1] - rate * push) * k; one[0] = to + (x + push) * k;
+    return one[0];
+  }
+  /** Moves the rig toward a shot. `back` is how far behind the robot the camera is, along `along`. */
+  function follow(rig: Rig, shot: Shot, own: number, far: number, dt: number, jump: boolean): { far: number; high: number } {
+    const { soft } = rig, rate = calm ? 3.5 : 5.5, turn = own + wrap(shot.turn - own), was = soft.turn[0];
+    soft.turn[0] = turn + wrap(was - turn);
+    rig.fov = settle(soft.fov, shot.fov, rate, dt, jump);
+    settle(soft.turn, turn, rate, dt, jump); settle(soft.tilt, shot.tilt, rate + 1.5, dt, jump);
+    return { far: settle(soft.far, far, rate, dt, jump), high: settle(soft.high, shot.eye.y, rate, dt, jump) };
+  }
+  const facing = (rig: Rig, turn: number, tilt: number) => rig.look.set(rig.eye.x - Math.sin(turn) * Math.cos(tilt), rig.eye.y + Math.sin(tilt), rig.eye.z - Math.cos(turn) * Math.cos(tilt));
+
+  function aimCamera(rig: Rig, at: readonly At[], aiming: boolean, lean: Record<Alliance, number>, dt: number): void {
     const { camera } = rig, me = at[rig.person] ?? at[0]!, { x, z, heading, speed } = me;
-    const side = (arena().robots[rig.person] ?? arena().me).who === 'red' ? -1 : 1;
+    const who = (arena().robots[rig.person] ?? arena().me).who, side = who === 'red' ? -1 : 1;
     const jump = rig.fresh;
     rig.fresh = false;
     const ease = (rate: number) => (jump ? 1 : 1 - Math.exp(-dt * rate));
-    const wide = rigSize.w * (split ? 0.5 : 1) / rigSize.h, narrow = Math.max(1, 1.25 / wide);
+    const wide = rigSize.w * (split ? 0.5 : 1) / rigSize.h, narrow = Math.max(1, 1.25 / wide), lens = { aspect: wide, ...safe };
     if (Math.abs(camera.aspect - wide) > 0.001) { camera.aspect = wide; camera.updateProjectionMatrix(); }
     camera.up.set(0, 1, 0);
     rig.fade = 1; rig.wide = 1;
+    rig.up = lerp(rig.up, aiming ? 1 : 0, ease(4.5));
+    /** The shots under the score bar look up a little, so the middle of what you can see is the middle of the picture. */
+    let lift = safe.top - safe.bottom * 0.5;
     if (rig.name === 'driver') {
       // Between the field and the desks at the end, a little lower than a grown-up's eyes. The head follows the robot.
-      rig.eye.set(side * (2.74 + (narrow - 1) * 1.0), 1.4 + (narrow - 1) * 0.6, side * -0.1);
-      const toward = new THREE.Vector3(lerp(side * 0.25, x, 0.42), 0.4, lerp(0, z, 0.45));
-      rig.look.lerp(toward, ease(3.2));
-      rig.fov = lerp(rig.fov, 57 + Math.max(0, 0.95 - Math.abs(side * 2.74 - x) * 0.5) * 17, ease(3));
-      rig.fade = 0.8;
-      rig.wide = 0.62;
+      const shot = driverShot({ x, z, heading, who, lean: lean[who] }, lens, taste, aiming), here = follow(rig, shot, shot.turn, Math.abs(shot.eye.x), dt, jump);
+      rig.eye.set(side * here.far, here.high, shot.eye.z);
+      facing(rig, rig.soft.turn[0], rig.soft.tilt[0]);
+      rig.fade = 0.8; rig.wide = 0.62; lift = 0;
     } else if (rig.name === 'chase') {
+      const was = rig.turn;
       rig.turn = turnTo(rig.turn, heading, ease(calm ? 14 : 6.5));
-      const fx = -Math.sin(rig.turn), fz = -Math.cos(rig.turn);
-      rig.up = lerp(rig.up, tip, ease(4.5));
+      rig.soft.turn[0] += wrap(rig.turn - was);
       // Near the HIVE the camera goes up and looks down, so the HIVE is not in the way of the robot or the floor.
-      const deep = Math.max(0, 1 - Math.max(Math.abs(x) - 0.6, Math.abs(z) - 0.55, 0) / 0.75);
-      rig.near = lerp(rig.near, deep * (1 - tip), ease(3));
-      const n = rig.near;
-      const far = (1.42 + rig.up * 0.5 - n * 0.34) * narrow;
-      rig.eye.lerp(new THREE.Vector3(x - fx * far, (1.12 - rig.up * 0.12 + n * 0.75) * Math.sqrt(narrow), z - fz * far), ease(13));
-      rig.look.lerp(new THREE.Vector3(x + fx * (0.72 - n * 0.35), 0.3 + rig.up * 0.42 - n * 0.22, z + fz * (0.72 - n * 0.35)), ease(16));
-      rig.fov = lerp(rig.fov, 54 + (calm ? 0 : Math.min(1, speed / 2.2) * 5), ease(4));
-      rig.wide = lerp(1, 1.7, n);
+      const deep = under(x, z);
+      rig.near = lerp(rig.near, deep, ease(3));
+      const shot = chaseShot({ x, z, heading, who, lean: lean[who], turn: rig.turn, near: rig.near, speed: calm ? 0 : Math.min(1, speed / 2.2) }, lens, taste, aiming || deep > 0.35);
+      const here = follow(rig, shot, rig.turn, Math.hypot(shot.eye.x - x, shot.eye.z - z), dt, jump);
+      rig.robotAt.lerp(p3.set(x, 0, z), ease(15));
+      rig.eye.set(rig.robotAt.x + Math.sin(rig.turn) * here.far, here.high, rig.robotAt.z + Math.cos(rig.turn) * here.far);
+      facing(rig, rig.soft.turn[0], rig.soft.tilt[0]);
+      rig.wide = lerp(1, 1.5, rig.near); lift = 0;
     } else if (rig.name === 'eye') {
-      // Fixed to the front of the robot, so it turns when the robot does.
+      // Fixed to the front of the robot, so it turns when the robot does. With a FLOWER or the wall right ahead it backs off and rises.
       const fx = -Math.sin(heading), fz = -Math.cos(heading);
-      rig.eye.set(x + fx * 0.17, 0.44, z + fz * 0.17);
-      rig.look.set(x + fx * 1.6, 0.44 + tip * 0.42, z + fz * 1.6);
+      const n = rig.block = lerp(rig.block, blocked(x, z, heading), ease(5)), on = 0.17 - n * 0.95, up = 0.44 + n * 0.62;
+      rig.eye.set(x + fx * on, up, z + fz * on);
+      rig.look.set(x + fx * (on + 1.43), up + rig.up * 0.42 * (1 - n * 0.5) - n * 0.42, z + fz * (on + 1.43));
       rig.turn = heading;
       rig.fov = lerp(rig.fov, 68, ease(8));
-      rig.fade = 0;
+      rig.fade = Math.min(1, n * 2);
     } else if (rig.name === 'wide') {
       // On the walkway round the deck, with a long lens that follows play.
       rig.eye.set(-1.45, 2.2, 6.2);
@@ -344,7 +386,7 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
       rig.eye.set(x + Math.sin(spin) * far, wide > 1.2 ? 0.42 : 0.55, z + Math.cos(spin) * far);
       rig.look.set(x - Math.cos(spin) * off, wide > 1.2 ? 0.27 : 0.1, z + Math.sin(spin) * off);
       rig.fov = 50;
-      rig.fade = 0;
+      rig.fade = 0; lift = 0;
     } else if (rig.name === 'show') {
       // Behind the menus: a slow look across the whole field.
       if (jump) spin = -0.42;
@@ -352,7 +394,7 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
       rig.eye.set(Math.sin(spin) * 4.3, 1.75, Math.cos(spin) * 4.3);
       rig.look.lerp(new THREE.Vector3(wide > 1.2 ? -0.75 : 0, 0.45, 0), ease(2));
       rig.fov = 40 * Math.min(1.6, narrow);
-      rig.fade = 0;
+      rig.fade = 0; lift = 0;
     } else if (rig.name === 'free') {
       rig.look.lerp(new THREE.Vector3(x * 0.6, 0.3, z * 0.6), ease(3));
       const flat = Math.cos(loose.high) * loose.far * narrow;
@@ -369,9 +411,11 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
       rig.fade = 0.5;
     } else {
       // From the roof, with your own end at the bottom of the picture.
-      rig.eye.set(side * -0.001, 5.3 * Math.max(1, 1.02 / wide), 0);
-      rig.look.set(0, 0, 0);
-      rig.fov = 42;
+      // The whole field, between the score bar and the ball counter.
+      const tall = Math.max(3.95 / Math.max(0.5, 1 - safe.top - safe.bottom), 4.1 / wide), off = -side * ((safe.top - safe.bottom) / 2) * tall;
+      rig.eye.set(off + side * -0.001, tall / 2 / Math.tan(0.3665) + 0.1, 0);
+      rig.look.set(off, 0, 0);
+      rig.fov = 42; lift = 0;
       camera.up.set(-side, 0, 0);
     }
     camera.position.copy(rig.eye);
@@ -381,11 +425,18 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
       camera.position.y += Math.sin(t * 73 + 1) * 0.014 * kick;
     }
     camera.lookAt(rig.look);
+    if (lift) camera.rotateX(Math.atan(lift * Math.tan((rig.fov * Math.PI) / 360)));
     if (Math.abs(camera.fov - rig.fov) > 0.02) { camera.fov = rig.fov; camera.updateProjectionMatrix(); }
     camera.updateMatrixWorld();
     // The shader works in the camera's own view, with depth counted forward.
     const seenAt = new THREE.Vector3(x, 0.18, z).applyMatrix4(camera.matrixWorldInverse);
     rig.robot.set(seenAt.x, seenAt.y, -seenAt.z);
+    // What stands in front of the raised CELL fades too, while it is being aimed at.
+    const cell = raisedCell(who, lean[who]), mid = seenAt.set(0, 0, 0);
+    for (const c of cell) mid.add(p3.set(c.x, c.y, c.z));
+    mid.divideScalar(cell.length).applyMatrix4(camera.matrixWorldInverse);
+    rig.hive.set(mid.x, mid.y, Math.max(0.6, -mid.z));
+    rig.clear = (rig.name === 'driver' || rig.name === 'chase') && mid.z < -0.6 ? rig.up : 0;
   }
   /* Drag to look round with the free camera, and pinch or scroll to go nearer. */
   const fingers = new Map<number, { x: number; y: number }>();
@@ -521,7 +572,9 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
 
       battle.show(b, at, bodies, time, calm);
       kick *= Math.exp(-dt * 7);
-      for (const r of split ? rigs : [rigs[0]]) aimCamera(r, at, extras.look, dt);
+      for (const who of ['red', 'blue'] as const) lean[who] = lerp(a.hives[who], b.hives[who], k);
+      for (const r of split ? rigs : [rigs[0]]) aimCamera(r, at, !!extras.aiming[r.person], lean, dt);
+      aimed = extras.aiming;
       const rig = rigs[0], [soft, focus] = FOCUS[rig.name] ?? [0, 4.4];
       station.tick(dt, time, rig.camera.position, rig.camera.getWorldDirection(p3c));
       // The workshop is the same station, one door along. Only the robot goes there.
@@ -531,7 +584,7 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
       const { level } = station, dim = inShop ? 1 : level.rig;
       key.intensity = inShop ? 2.6 : KEY * dim; world.environmentIntensity = ROOM * (inShop ? 0.95 : 0.5 + 0.5 * dim);
       key.color.copy(WHITE).lerp(WARM, inShop ? 0 : level.warm * 0.45);
-      if (guests && !inShop) guests.tick(dt, time, { x: me.x, z: me.z }, rig.camera, rig.name === 'show' || rig.name === 'wide' ? null : p3c.set(me.x, 0.2, me.z).clone());
+      if (guests && !inShop) guests.tick(dt, time, { x: me.x, z: me.z }, rig.camera, rig.name === 'show' || rig.name === 'wide' ? null : p3c.set(me.x, 0.2, me.z).clone(), rig.clear > 0.5 ? new THREE.Vector3(arena().me.who === 'red' ? -0.32 : 0.32, 1.45, -Math.sign(lean[arena().me.who]) * 0.27) : null);
       painter.soften(split ? 0 : soft, focus);
       if (sized) { mirror(); painter.draw(); }
     },
@@ -549,6 +602,19 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
       else if (e.kind === 'bump') kick = Math.max(kick, (e.force ?? 0) * 0.8);
     },
     camera(next, person = 0) { rigs[person].name = next; rigs[person].fresh = true; canvas.style.touchAction = isFree() ? 'none' : ''; },
+    clear(top, bottom) { safe = { top, bottom }; },
+    taste(t) { taste = t; },
+    busy() {
+      return (split ? rigs : [rigs[0]]).flatMap((rig) => {
+        const p = places[rig.person], who = (arena().robots[rig.person] ?? arena().me).who, dir = rig.camera.getWorldDirection(p3), from = split ? rig.person / 2 : 0, w = split ? 0.5 : 1;
+        if (!p) return [];
+        const shot: Shot = { eye: rig.camera.position, turn: Math.atan2(-dir.x, -dir.z), tilt: Math.asin(Math.max(-1, Math.min(1, dir.y))), fov: rig.camera.fov, fits: true };
+        return [robotSpace(p.x, p.z, p.heading), ...(aimed[rig.person] ? [raisedCell(who, lean[who])] : [])].map((all) => {
+          const q = all.map((v) => onScreen(shot, rig.camera.aspect, v)), xs = q.map((v) => Math.max(0, Math.min(1, v.x))), ys = q.map((v) => Math.max(0, Math.min(1, v.y)));
+          return { x0: from + Math.min(...xs) * w, x1: from + Math.max(...xs) * w, y0: Math.min(...ys), y1: Math.max(...ys) };
+        });
+      });
+    },
     calm(on) { calm = on || prefersReducedMotion(); station.calm(calm); guests?.calm(calm); },
     above(n, person = 0) {
       const p = places[n], cam = rigs[person].camera;

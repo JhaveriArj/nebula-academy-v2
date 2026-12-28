@@ -131,3 +131,9 @@ Three stills with the same light, field and cameras:
 - Speed was measured on one Mac. At full detail on a sharp 1440x900 screen it held 60 pictures a second for 20 seconds with none late. With the screen's limit off it draws about 70 a second there and at 1920x1080, and 240 with the lighter picture at 1366x768. No school Chromebook has run it.
 - The station opens in about 0.92 seconds on that Mac. The gym took 0.98.
 
+### Seeing the HIVE (December 27, 2026)
+- The score bar is 43 pixels tall on a laptop and was 66. Settings has a Large one. The messages, the referee's calls and the controls share a corner at the bottom, and change sides when your robot is there.
+- While you hold a ball or press Space, Driver station and Behind the robot keep your raised HIVE and your robot between the bar and the ball counter. They back away, rise, tilt and widen on a soft spring. Checked from 40 places, both sides, each end up, five screen sizes, two bar sizes.
+- With your back to the HIVE, the camera behind the robot backs off past the HIVE along the same line. It never swings round to the front, because then left and right would swap.
+- On the robot, the camera backs off and rises when a FLOWER or the wall is right ahead.
+- Settings: camera height, camera distance, score bar size. H hides or shows the controls.

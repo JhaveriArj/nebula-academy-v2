@@ -16,7 +16,7 @@ export interface Guests {
   foul(who: Side): void;
   tip(who: Side): void;
   over(winner: Side | null): void;
-  tick(dt: number, time: number, look: { x: number; z: number }, camera: THREE.Camera, own: THREE.Vector3 | null): void;
+  tick(dt: number, time: number, look: { x: number; z: number }, camera: THREE.Camera, own: THREE.Vector3 | null, /** The HIVE being aimed at. */ aim?: THREE.Vector3 | null): void;
   calm(on: boolean): void;
 }
 
@@ -137,9 +137,14 @@ export async function makeGuests(renderer: THREE.WebGLRenderer, scene: THREE.Sce
     tip(who) { cheer = 2.2; cheerWho = who; },
     over(winner) { won = winner; },
     calm(on) { calm = on || prefersReducedMotion(); },
-    tick(dt, time, look, camera, robot) {
+    tick(dt, time, look, camera, robot, aim) {
       nebula(dt, time, look, camera);
       camera.getWorldPosition(eye);
+      // Nor does Nebula. A camera that backs into the corner is where Nebula stands.
+      const inWay = (at: THREE.Vector3, to: THREE.Vector3 | null | undefined, wide: number) => { if (!to) return false; away.subVectors(to, eye); const far = away.length(), v = mine.subVectors(at, eye), k = v.dot(away) / far; return k > 0 && k < far && Math.sqrt(Math.max(0, v.lengthSq() - k * k)) < wide; };
+      spot.set(at.x, at.y + 0.45, at.z);
+      const hide = spot.distanceTo(eye) < 0.9 || inWay(spot, robot, 0.5) || inWay(spot, aim, 0.5);
+      actor.group.visible = plate.visible = sign.visible = !hide;
       for (const d of drones) {
         d.root.visible = !calm;
         if (calm) continue;
@@ -150,10 +155,7 @@ export async function makeGuests(renderer: THREE.WebGLRenderer, scene: THREE.Sce
         d.root.rotation.set(0, Math.atan2(d.root.position.x - d.face.x, d.root.position.z - d.face.z), Math.sign(d.go) * 0.07, 'YXZ');
         for (const f of d.fans) f.rotation.y += dt * 23;
         // Never in front of anybody's eyes, or between them and their robot.
-        const near = d.root.position.distanceTo(eye);
-        let blocks = near < 1.5;
-        if (robot) { away.subVectors(robot, eye); const far = away.length(), k = mine.subVectors(d.root.position, eye).dot(away) / far; blocks ||= k > 0 && k < far && Math.sqrt(Math.max(0, near * near - k * k)) < 0.75; }
-        d.root.visible = !blocks;
+        d.root.visible = !(d.root.position.distanceTo(eye) < 1.5 || inWay(d.root.position, robot, 0.75) || inWay(d.root.position, aim, 0.75));
       }
     },
   };

@@ -91,7 +91,7 @@ export async function boothArena(onGiveUp: () => void): Promise<BoothArena> {
     const { arena } = game, me = arena.me, todo = whatNext(arena), spot = launchSpot(arena);
     const ring = driving && todo !== 'collect' && todo !== 'tipping' ? { ...spot, on: Math.hypot(me.x - spot.x, me.z - spot.z) < 0.35 } : null;
     const path = driving && me.held.length && todo !== 'tipping' ? arena.aim(me) : null;
-    view.show(a, b, k, { aim: [path?.goes ? path.points : null], spot: ring, gates: [], post: null, ghost: null, split: false, look: driving && (todo === 'launch' || todo === 'tipping') ? (pad.right_trigger > 0.2 ? 1 : 0.6) : 0 });
+    view.show(a, b, k, { aim: [path?.goes ? path.points : null], spot: ring, gates: [], post: null, ghost: null, split: false, aiming: [driving && (me.held.length > 0 || pad.right_trigger > 0.2)] });
     const s = arena.score(), board = `${s.red.total}|${s.blue.total}`;
     if (board !== shown) { shown = board; view.board({ red: s.red.total, blue: s.blue.total, clock: '★', title: 'Nebula Academy', note: 'Tip the HIVE' }); }
     sound.follow([{ robot: b.robots[0]!, speed: Math.hypot(me.vx, me.vz), far: 1.6, side: 0 }], !driving);

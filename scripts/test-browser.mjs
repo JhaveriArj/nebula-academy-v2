@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-/* Opens the built site in real Chrome and fails if the page shakes, the field goes blank, or
-   playback is choppy. Run `npm run build` first, then `npm run test:browser`.
+/* global nebulaArena, nebulaView */
+/* Opens the built site in real Chrome and fails if the page shakes, the field goes blank, playback is
+   choppy, or words on the screen cover the HIVE you are aiming at. Run `npm run build` first, then `npm run test:browser`.
 
    It needs a true 2x window with scrollbars that take up space. Chrome's emulated screens round
    sizes differently and hide the scrollbars, and both of those hide the bugs this looks for.
@@ -124,8 +125,56 @@ async function run(name, hash, scale, visible = false) {
   } catch (e) { fail(e.message.split('\n')[0]); } finally { await browser.close(); }
 }
 
-await Promise.all([run('scored run', '#/drive/scored-run', 2), run('lesson 1', '#/learn/make-it-move', 2), run('scored run', '#/drive/scored-run', 1)]);
+/** The raised HIVE, your robot and the floor round it, from forty places in the two cameras people drive with. Nothing on the
+    page may cover them: not the score bar, the buttons, the ball counter or the box of controls. */
+async function hives() {
+  const browser = await puppeteer.launch({ executablePath: chrome, headless: true, args: ['--use-angle=metal', '--enable-gpu', '--mute-audio'] });
+  let looked = 0;
+  try {
+    const [page] = await browser.pages();
+    page.on('pageerror', (e) => problems.push(`hives: error: ${e.message}`));
+    await page.setViewport({ width: 1366, height: 768 });
+    await page.evaluateOnNewDocument(() => localStorage.setItem('nebula.arena.v1', JSON.stringify({ met: true, picture: 'light' })));
+    await page.goto(`${site}?watch#/drive/play`, { waitUntil: 'load' });
+    await page.waitForSelector('.arena.is-ready', { timeout: 60_000 });
+    for (const [width, height, two] of [[1280, 720], [1366, 768], [1920, 1080], [2240, 1138], [1366, 768, true]]) for (const bar of ['small', 'large']) for (const who of two ? ['red'] : ['red', 'blue']) {
+      await page.setViewport({ width, height });
+      await page.evaluate(({ who, two, bar }) => {
+        const { stage, ctx } = nebulaArena;
+        ctx.play({ plan: { mode: 'practice', id: two ? 'versus' : 'free', picks: { make: 'quick', make2: 'steady', level: 'easy' }, drive: '', help: true, slide: true, change: { who, preload: 4 } }, over() {}, quit: { text: '', go() {} } });
+        stage.hud.size(bar);
+      }, { who, two: !!two, bar });
+      await wait(450);
+      const r = await page.evaluate(({ two, bar }) => {
+        const { stage } = nebulaArena, { hud } = stage, bad = new Set(), most = { small: [56, 60], large: [74, 60] }[bar];
+        const boxes = () => [...document.querySelectorAll('.hud-bar, .hud-tools, .hud-foot, .hud-corner > *')].filter((e) => !e.hidden && e.offsetParent && !e.classList.contains('is-off') && e.textContent).map((e) => [e.className, e.getBoundingClientRect()]);
+        const c = hud.covers();
+        if (c.top * innerHeight > most[0] || c.bottom * innerHeight > most[1]) bad.add(`the page covers ${Math.round(c.top * innerHeight)} px at the top and ${Math.round(c.bottom * innerHeight)} at the bottom. tests/arena-camera.test.ts reckons with ${most}`);
+        let n = 0;
+        for (const camera of ['driver', 'chase']) for (const end of [1, -1]) for (let i = 0; i < 40; i++) for (const person of two ? [0, 1] : [0]) {
+          const x = -1.54 + (i % 8) * 0.44, z = -1.54 + Math.floor(i / 8) * 0.77, blue = nebulaArena.arena.robots[person].who === 'blue', heading = Math.atan2(-((blue ? 0.32 : -0.32) - x), -(end * 0.3 - z));
+          const seen = nebulaView.try(camera, person, { x, z, heading, speed: 0 }, (-end * Math.PI) / 6), rect = (p) => ({ x0: Math.min(...p.map((q) => q.x)) / innerWidth, x1: Math.max(...p.map((q) => q.x)) / innerWidth, y0: Math.min(...p.map((q) => q.y)) / innerHeight, y1: Math.max(...p.map((q) => q.y)) / innerHeight });
+          hud.dodge([rect(seen.cell), rect(seen.robot)]);
+          const from = two && person ? innerWidth / 2 : 0, to = two && !person ? innerWidth / 2 : innerWidth, on = boxes();
+          for (const [name, all] of [['HIVE', seen.cell], ['robot', seen.robot]]) for (const p of all) {
+            const hit = !p.ahead || p.x < from || p.x > to || p.y < 0 || p.y > innerHeight ? 'the edge of the picture' : on.find(([, b]) => p.x > b.left && p.x < b.right && p.y > b.top && p.y < b.bottom)?.[0];
+            if (hit) bad.add(`${camera}: ${hit} is over the ${name}, with the robot at ${x.toFixed(2)}, ${z.toFixed(2)}`);
+          }
+          n++;
+        }
+        return { bad: [...bad], n };
+      }, { two: !!two, bar });
+      looked += r.n;
+      problems.push(...r.bad.map((b) => `hives ${width}x${height}${two ? ' split' : ''}, ${who}, ${bar} bar, ${b}`));
+    }
+    console.log(`hives: ${looked} pictures looked at.`);
+  } catch (e) { problems.push(`hives: ${e.message.split('\n')[0]}`); } finally { await browser.close(); }
+}
+
+if (process.argv[2] === 'hives') await hives(); else {
+await Promise.all([run('scored run', '#/drive/scored-run', 2), run('lesson 1', '#/learn/make-it-move', 2), run('scored run', '#/drive/scored-run', 1), hives()]);
 await run('playback', '#/drive/scored-run', 2, true); // Alone, so the others do not slow it down.
+}
 await server?.close();
 if (problems.length) {
   console.error(`\ntest:browser found ${problems.length} problems:\n${problems.slice(0, 40).map((p) => `  ${p}`).join('\n')}`);

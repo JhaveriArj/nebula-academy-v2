@@ -52,5 +52,5 @@ export function moreRows(kind: HandKind, jobs: Jobs): Row[] {
   if (kind === 'touch') return [];
   const keys = arenaKeys(), b = (c: 'a' | 'b' | 'x' | 'y' | 'left_bumper' | 'right_bumper') => (kind === 'keys' ? keyName(keys[c][0]!) : PADS[kind][c]);
   const code: Row[] = ours(jobs) ? [[b('a'), 'Hold to lift the arm', ['a']], [b('b'), 'Let go of the ball', ['b']], [b('y'), 'Robot drive or field drive', ['y']], [b('x'), 'Aim help on or off', ['x']], [b('right_bumper'), 'Pick-up on or off', ['right_bumper']], [b('left_bumper'), 'Spit out a ball', ['left_bumper']]] : [];
-  return [...code, ...(kind === 'keys' ? [['N', 'Send in a NECTAR'], ['C', 'Change camera'], ['M', 'Sound on or off'], ['Esc', 'Pause']] as Row[] : [['D-pad up', 'Send in a NECTAR'], [PADS[kind].view, 'Change camera'], [PADS[kind].menu, 'Pause']] as Row[])];
+  return [...code, ...(kind === 'keys' ? [['N', 'Send in a NECTAR'], ['C', 'Change camera'], ['H', 'Hide or show the controls'], ['M', 'Sound on or off'], ['Esc', 'Pause']] as Row[] : [['D-pad up', 'Send in a NECTAR'], [PADS[kind].view, 'Change camera'], [PADS[kind].menu, 'Pause']] as Row[])];
 }

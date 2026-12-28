@@ -209,7 +209,7 @@ export async function createStage(on: {
   /* ---------------------------------------------------------------- beginning */
   let heard = 0, fought = 0, passed = 0, lastCount = 99, flowersWere = false, cones = 0, howKind = '', moved = false, howUntil = Infinity, lines = '';
   function fresh(): void {
-    heard = fought = passed = cones = 0; lastCount = 99; flowersWere = false; howKind = ''; moved = false; howUntil = Infinity; lines = ''; askedAt = -9999;
+    heard = fought = passed = cones = 0; lastCount = 99; flowersWere = false; howKind = ''; moved = false; howUntil = Infinity; lines = ''; askedAt = -9999; looked = 0; aimUntil.fill(0);
     stats = new Watcher(); counts = noCounts(); track = []; slowed = false; restart = 0; steps = 0;
     hud.clear(); look.stop();
     const { mode, id } = plan, official = game.arena.referee.rules === 'official';
@@ -247,7 +247,9 @@ export async function createStage(on: {
 
   /* ---------------------------------------------------------------- every picture */
   const TWO_KEYS = [['Player 1', ''], ['W A S D', 'Drive and slide'], ['Q E', 'Turn'], ['Space', 'Hold to launch'], ['Player 2', 'Or a controller'], ['↑ ← ↓ →', 'Drive and slide'], [', .', 'Turn'], ['/', 'Hold to launch']] as const;
-  let padNow = emptyGamepad(), raf = 0, last = performance.now();
+  let padNow = emptyGamepad(), raf = 0, last = performance.now(), looked = 0;
+  /** Until when each person counts as aiming. It outlasts the last ball by a moment, so you see it go in. */
+  const aimUntil = [0, 0];
   function frame(at: number): void {
     raf = requestAnimationFrame(frame);
     const ms = Math.max(0, at - last);
@@ -266,16 +268,19 @@ export async function createStage(on: {
     const flower = hinting && r.id === 'plant' ? flowerFor(arena) : null;
     if (isDrill(r.id) && r.running && !r.over && r.clock >= (track.length / 3) * GHOST_S && track.length < 3000) track.push(Math.round(me.x * 1000), Math.round(me.z * 1000), Math.round(me.heading * 1000));
     const path = (n: number) => { const o = arena.robots[n]; if (!o || !driving || !arenaSaved().line || !o.held.length || o.arm > 0.1 || arena.hives[o.who].moving) return null; const aim = arena.aim(o); return aim.goes ? aim.points : null; };
+    [pad, pad2].forEach((p, n) => { if ((b.robots[n]?.held ?? 0) > 0 || (!old && (p?.right_trigger ?? 0) > 0.2)) aimUntil[n] = at + 1200; });
     view.show(a, b, k, {
       aim: [path(0), two() ? path(1) : null],
       spot: marks?.ring && (plan.mode === 'practice' || plan.mode === 'lab') ? marks.ring : spot ? { ...spot, on: Math.hypot(me.x - spot.x, me.z - spot.z) < 0.35 } : null,
       gates: marks?.gates ?? [], post: marks?.post ?? (flower && Math.hypot(flower.x - me.x, flower.z - me.z) > 0.95 ? flower : null),
-      ghost: ghostNow(), look: driving && (todo === 'launch' || todo === 'tipping') && !marks!.gates.length ? (pad.right_trigger > 0.2 ? 1 : 0.6) : 0,
+      ghost: ghostNow(), aiming: aimUntil.map((until) => live() && !marks?.gates.length && at < until),
       split: live() && two() && !old,
     });
     sound.follow(arena.robots.map((o, n) => ({ robot: b.robots[n]!, speed: old ? 0 : Math.hypot(o.vx, o.vz), ...view.hear(o.x, o.z) })).sort((p, q) => p.far - q.far), still || plan.mode === 'show' || !!old);
     on.frame?.();
     hud.tick(at);
+    // Four times a second is often enough to see what the words on the screen cover.
+    if (at > looked) { looked = at + 250; const c = hud.covers(); view.clear(c.top, c.bottom); hud.dodge(view.busy()); }
     const total = { red: 0, blue: 0 }, done = live() && !old && r.over && isMatch(r.id);
     if (done) for (const who of ['red', 'blue'] as const) total[who] = arena.battle ? arena.battle[who].points : arena.score()[who].total;
     view.mood({ count: live() && !old && isMatch(r.id) && game.ready > 0, late: live() && isMatch(r.id) && r.phase === 'driver' && !r.over && r.left <= 60, over: done, winner: total.red === total.blue ? null : total.red > total.blue ? 'red' : 'blue' });
@@ -310,11 +315,11 @@ export async function createStage(on: {
       howKind = kind;
       element.classList.toggle('is-touch', kind === 'touch');
       hud.sendKey(kind === 'touch' ? '' : namesFor(kind, jobs).send);
-      if (plan.hands !== false && !watching) hud.keys((two() ? TWO_KEYS : controlRows(kind, jobs, false, official)).map(([key, what]) => [key, what] as const));
+      if (plan.hands !== false && !watching) hud.keys([...(two() ? TWO_KEYS : controlRows(kind, jobs, false, official)).map(([key, what]) => [key, what] as const), ...(kind === 'keys' ? [['H', 'Show or hide'] as const] : [])]);
       moved = false; howUntil = Infinity;
     }
-    if (!moved && !still && hands.busy() && r.phase === 'driver') { moved = true; howUntil = at + 5000; }
-    if (at > howUntil) hud.hideKeys();
+    if (!moved && !still && hands.busy() && r.phase === 'driver') { moved = true; howUntil = at + 4000; }
+    if (at > howUntil) { hud.showKeys(false); howUntil = Infinity; }
   }
   /** No name over a robot that fills the picture. */
   function tagAt(n: number): { x: number; y: number } | null { const p = view.above(n); return p && p.far > 1.75 ? p : null; }
@@ -352,12 +357,13 @@ export async function createStage(on: {
     if (e.repeat || paused) return;
     const k = e.key.toLowerCase(), used = Object.values(arenaKeys()).some((all) => all.includes(k));
     if (used) return;
-    if (k === 'n') sendNectar(); else if (k === 'c') turnCamera(); else if (k === 'm') { saveArena({ muted: !arenaSaved().muted }); sound.mute(arenaSaved().muted); hud.say(arenaSaved().muted ? 'Sound is off' : 'Sound is on', 1200); }
+    if (k === 'n') sendNectar(); else if (k === 'h') { moved = true; howUntil = Infinity; hud.showKeys(!hud.keysOn); } else if (k === 'c') turnCamera(); else if (k === 'm') { saveArena({ muted: !arenaSaved().muted }); sound.mute(arenaSaved().muted); hud.say(arenaSaved().muted ? 'Sound is off' : 'Sound is on', 1200); }
   };
   const down = () => sound.wake(), hide = () => { if (document.hidden && live() && plan.mode !== 'lab' && !paused && !look.open && !game.round.over) on.pause(); };
   addEventListener('keydown', key); addEventListener('pointerdown', down); document.addEventListener('visibilitychange', hide);
   hands.onMenu(() => { if (live()) on.pause(); }); hands.onCamera(() => { if (live() && !paused) turnCamera(); }); hands.onSend(sendNectar);
-  view.calm(arenaSaved().calm);
+  const wants = () => { const s = arenaSaved(); view.calm(s.calm); view.taste({ high: s.camHigh, far: s.camFar }); hud.size(s.bar); looked = 0; };
+  wants();
 
   return {
     element, sound, hud, hands, begin, focus,
@@ -377,7 +383,7 @@ export async function createStage(on: {
     replay(list, film, speed) { if (list.length < 25) { hud.say('Drive a little first. Then you can look back.', 2200); return false; } element.classList.add('is-looking'); look.start(list, film, speed); return true; },
     get replaying() { return look.open; }, stopReplay: () => look.stop(),
     camera: turnCamera,
-    settings() { sound.mute(arenaSaved().muted); sound.volume(arenaSaved().volume); view.calm(arenaSaved().calm); hands.keysChanged(); howKind = ''; if (live()) setCamera(); },
+    settings() { sound.mute(arenaSaved().muted); sound.volume(arenaSaved().volume); wants(); hands.keysChanged(); howKind = ''; if (live()) setCamera(); },
     room(right) { element.style.marginRight = right; },
     async ready() { if (gone) return; last = performance.now(); raf = requestAnimationFrame(frame); await view.ready(); },
     destroy() {
