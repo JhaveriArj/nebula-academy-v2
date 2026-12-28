@@ -9,6 +9,7 @@ import { button } from './parts';
 import { garage } from './screens/garage';
 import { hub } from './screens/hub';
 import { createLab } from './screens/lab';
+import { invited } from './screens/duel';
 import { play } from './screens/play';
 import { practice, recordedScreen } from './screens/practice';
 import { settingsBody } from './screens/settings';
@@ -19,7 +20,10 @@ import { createStage, type Stage } from './stage';
 
 const SECTIONS: readonly Section[] = ['play', 'practice', 'garage', 'lab'];
 const TITLES: Record<Section, string> = { hub: 'Arena', play: 'Play', practice: 'Practice', garage: 'Garage', lab: 'Code Lab' };
-const sectionOf = (param: string | null): Section => (param === null ? 'hub' : SECTIONS.find((s) => s === param) ?? 'lab');
+const sectionOf = (param: string | null): Section => (param === null ? 'hub' : param.startsWith('join-') ? 'play' : SECTIONS.find((s) => s === param) ?? 'lab');
+
+/** The code in a link that a friend sent. */
+const inviteIn = (param: string | null): string | null => (param?.startsWith('join-') ? param.slice(5) : null);
 
 /** `param` is a section, or a lesson whose finished program opens in the Code Lab. */
 export async function arenaPage(param: string | null = null): Promise<HTMLElement> {
@@ -37,7 +41,7 @@ export async function arenaPage(param: string | null = null): Promise<HTMLElemen
 
   const clean = () => { const all = leaving; leaving = []; for (const f of all) f(); };
   const ctx: Ctx = {
-    get stage() { return stage; }, recorded: null, open: null,
+    get stage() { return stage; }, recorded: null, open: null, online: null,
     go(to) { const hash = to === 'hub' ? '#/drive' : `#/drive/${to}`; if (location.hash !== hash) history.pushState(null, '', hash); enter(to); },
     sheet(size, name, ...nodes) {
       clean(); playing = null;
@@ -74,6 +78,11 @@ export async function arenaPage(param: string | null = null): Promise<HTMLElemen
   function pause(): void {
     if (dialog.open) return;
     if (now === 'lab') return;
+    if (playing?.plan.net) {
+      const p = playing;
+      card('The match goes on', [el('p', { text: 'An online match cannot be paused, because your friend is still playing.' }), el('div', { class: 'row' }, button('Settings', () => card('Settings', [settingsBody(stage)], { text: 'Back to the match', main: true })))], { text: 'Carry on', main: true }, { text: p.quit.text, go: p.quit.go });
+      return;
+    }
     stage.paused = true;
     const p = playing, hands = stage.hands, kind = hands.kind(), rows = [...controlRows(kind, hands.now, false, true), ...moreRows(kind, hands.now)].filter(([k], i, all) => all.findIndex(([o]) => o === k) === i), tip = stage.game.tip;
     const slow = p?.plan.mode === 'practice' ? button(stage.pace < 1 ? 'Full speed' : 'Half speed', () => { stage.pace = stage.pace < 1 ? 1 : 0.5; dialog.close(); }) : null;
@@ -95,7 +104,8 @@ export async function arenaPage(param: string | null = null): Promise<HTMLElemen
   } catch (e) { page.dispatchEvent(new CustomEvent('nebula:leave')); throw e; }
   mount(page, stage.element, sheet, dialog, loading, el('p', { class: 'arena-turn', text: 'Turn your phone sideways to drive.' }));
 
-  function enter(to: Section, lesson: Awaited<ReturnType<typeof loadLearn>> | null = null): void {
+  function enter(to: Section, lesson: Awaited<ReturnType<typeof loadLearn>> | null = null, invite: string | null = null): void {
+    ctx.online?.(); ctx.online = null;
     if (dialog.open) dialog.close();
     if (stage.replaying) stage.stopReplay();
     if (now === 'lab' && to !== 'lab') theLab?.close();
@@ -104,17 +114,17 @@ export async function arenaPage(param: string | null = null): Promise<HTMLElemen
     now = to;
     page.dataset.section = to;
     document.title = `${TITLES[to]} · Nebula Academy`;
-    if (to === 'hub') hub(ctx); else if (to === 'play') play(ctx); else if (to === 'practice') practice(ctx); else if (to === 'garage') garage(ctx); else lab().open(lesson);
+    if (to === 'hub') hub(ctx); else if (to === 'play') { if (invite) invited(ctx, invite); else play(ctx); } else if (to === 'practice') practice(ctx); else if (to === 'garage') garage(ctx); else lab().open(lesson);
   }
   const lessonOf = async (p: string | null) => (p && lessonFor(p) ? loadLearn(p) : null);
   page.addEventListener('nebula:route', (e) => {
     const to = (e as CustomEvent<string | null>).detail;
     e.preventDefault();
-    void lessonOf(to).then((l) => { if (!gone) enter(sectionOf(to), l); });
+    void lessonOf(to).then((l) => { if (!gone) enter(sectionOf(to), l, inviteIn(to)); });
   });
-  page.addEventListener('nebula:leave', () => { if (gone) return; gone = true; clean(); theLab?.destroy(); stage.destroy(); });
+  page.addEventListener('nebula:leave', () => { if (gone) return; gone = true; ctx.online?.(); clean(); theLab?.destroy(); stage.destroy(); });
   const lesson = await lessonOf(param);
-  requestAnimationFrame(() => { if (gone) return; enter(sectionOf(param), lesson); void stage.ready().then(() => { loading.remove(); page.classList.add('is-ready'); }); });
+  requestAnimationFrame(() => { if (gone) return; enter(sectionOf(param), lesson, inviteIn(param)); void stage.ready().then(() => { loading.remove(); page.classList.add('is-ready'); }); });
   if (new URLSearchParams(location.search).has('watch')) Object.assign(globalThis, { nebulaArena: { stage, ctx, get game() { return stage.game; }, get arena() { return stage.game.arena; } } });
   return page;
 }

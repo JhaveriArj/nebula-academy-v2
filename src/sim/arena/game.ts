@@ -74,8 +74,10 @@ export interface Game {
   setAuto2(source: string): FriendlyError | null;
   /** Help holds a ball until it can go in. */
   careful(on: boolean): void;
+  /** The second player's own help, when it is not the same as the first player's. */
+  help2(help: { careful: boolean; slide: boolean } | null): void;
   /** Moves the clock on and says what to draw: a is before now, b is after, and k is how far between. */
-  advance(ms: number, pad: GamepadState, pad2?: GamepadState): { a: Shown; b: Shown; k: number };
+  advance(ms: number, pad: GamepadState, pad2?: GamepadState | (() => GamepadState)): { a: Shown; b: Shown; k: number };
   free(): void;
 }
 
@@ -110,7 +112,7 @@ export function createGame(R: Rapier, on: {
   let frames: Shown[] = [arena.show()];
   let past: Moment[] = [], tip: Moment[] = [], tipAt = -1;
   let now = 0, ready = 0, settle = -1;
-  let done = false, touched = false, help = false, slideHelp = true, phase: Phase = 'driver';
+  let done = false, touched = false, help = false, slideHelp = true, aid2: { careful: boolean; slide: boolean } | null = null, phase: Phase = 'driver';
 
   /* Which line last changed each motor. A statement is known to have changed one when the next begins. */
   let power: Moment['power'] = {}, line: Moment['line'] = {}, running = 0;
@@ -173,7 +175,7 @@ export function createGame(R: Rapier, on: {
     if (to === 'driver') { arena.halted = false; if (!arena.me.mind) open(one, driver); if (two) open(two, second || driver); setCareful(); }
     on.phase(to);
   }
-  function setCareful(): void { arena.me.careful = help && phase === 'driver'; arena.me.slide = slideHelp; if (two) { arena.robots[two.n]!.careful = help; arena.robots[two.n]!.slide = slideHelp; } }
+  function setCareful(): void { arena.me.careful = help && phase === 'driver'; arena.me.slide = slideHelp; if (two) { arena.robots[two.n]!.careful = aid2?.careful ?? help; arena.robots[two.n]!.slide = aid2?.slide ?? slideHelp; } }
 
   function start(id: RoundId, picks: Picks, change: Setup | undefined, seed: number): void {
     one.session?.finish(); two?.session?.finish();
@@ -268,6 +270,7 @@ export function createGame(R: Rapier, on: {
     setSecond(text) { const wrong = check(text); if (!wrong) second = text; return wrong; },
     setAuto2(text) { const wrong = check(text); if (!wrong) auto2 = text; return wrong; },
     careful(on) { help = on; if (tick > 0) tape.deeds.push({ at: tick, careful: on }); else tape.help = on; setCareful(); },
+    help2(to) { aid2 = to; setCareful(); },
     advance(ms, pad, pad2) {
       if (ready > 0) {
         const was = Math.ceil(ready);
@@ -280,7 +283,7 @@ export function createGame(R: Rapier, on: {
       now += Math.min(100, ms) / 1000;
       while (arena.timeS < now - 1e-9) {
         if (round.over && !isMatch(round.id)) { now = arena.timeS; break; }
-        oneTick(pad, pad2);
+        oneTick(pad, typeof pad2 === 'function' ? pad2() : pad2);
         if (playing && tick >= playing.ticks && !round.over) { playing = null; on.over(); break; }
       }
       let i = frames.findIndex((f) => f.t > now);

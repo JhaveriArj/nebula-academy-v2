@@ -27,7 +27,7 @@ export function resultOf(c: Ctx): Result {
   return { red: side('red'), blue: side('blue') };
 }
 
-export function matchResults(c: Ctx, on: { plan: Plan; back: () => void; again?: () => void; tape?: Tape; /** In an event: what comes after. */ next?: { text: string; go: () => void }; title?: string }): void {
+export function matchResults(c: Ctx, on: { plan: Plan; back: () => void; again?: () => void; tape?: Tape; /** In an event: what comes after. */ next?: { text: string; go: () => void }; title?: string; /** How a best of three stands. */ line?: string; /** Another way on, beside `next`. */ change?: { text: string; go: () => void } }): void {
   const { stage } = c, { game, sound, stats, plan } = stage, s = game.arena.score(), rank = rankingOf(s), us = game.arena.me.who, them = us === 'red' ? 'blue' as const : 'red' as const, tape = on.tape ?? game.tape();
   const alone = plan.picks.size === 0, two = !!plan.picks.two;
   const lines = LINES.filter((l) => l.of(s.red) || l.of(s.blue)), cell = (w: Alliance) => el('td', { class: `is-${w}` });
@@ -69,9 +69,10 @@ export function matchResults(c: Ctx, on: { plan: Plan; back: () => void; again?:
     const says = (words.advice as Record<string, string>)[lesson]!.replace('{n}', String(Math.round(num[lesson] ?? 0))).replace('{of}', String(shots.length));
     const fact = (name: string, value: string) => el('div', {}, el('dt', { text: name }), el('dd', { text: value }));
     mount(after,
+      on.line ? el('p', { text: on.line }) : null,
       why.length ? el('p', { text: `Bonus ranking points. ${why.join('. ')}.` }) : null,
       on.tape ? null : el('p', { text: `${best ? 'Your best score in this browser.' : was ? `Your best score is ${was}.` : ''}${game.arena.referee.soft ? ` ${words.official.soft}` : ''}` }),
-      el('div', { class: 'row' }, on.next ? button(on.next.text, on.next.go, true) : on.again ? button(on.tape ? 'Watch it again' : 'Play again', on.again, true) : null, button('Watch the replay', () => c.watch(game.past, 1)), button('Save this match', () => saveFile(`nebula-match-${s.red.total}-${s.blue.total}.json`, JSON.stringify(tape))), on.next ? null : button('Back to Play', on.back)),
+      el('div', { class: 'row' }, on.next ? button(on.next.text, on.next.go, true) : on.again ? button(on.tape ? 'Watch it again' : 'Play again', on.again, true) : null, button('Watch the replay', () => c.watch(game.past, 1)), button('Save this match', () => saveFile(`nebula-match-${s.red.total}-${s.blue.total}.json`, JSON.stringify(tape))), on.change ? button(on.change.text, on.change.go) : null, on.next ? null : button('Back to Play', on.back)),
       on.tape ? null : el('section', { class: 'advice' }, el('h2', { text: 'Practice this next' }), el('p', { text: says }), on.next ? null : button(`Drill: ${drill.name}`, () => { c.go('practice'); startDrill(c, drill.id); })),
       el('section', {}, el('h2', { text: 'Your robot' }),
         el('dl', { class: 'facts' }, fact('Trips', String(n.cycles.length)), fact('Average trip', n.cycles.length ? `${mean(n.cycles).toFixed(1)} s` : 'None'), fact('Quickest trip', n.cycles.length ? `${Math.min(...n.cycles).toFixed(1)} s` : 'None'), fact('Shots in', `${went} of ${shots.length}`), fact('Standing still', `${Math.round(n.still)} s`), fact('Pushing on things', `${Math.round(n.blocked)} s`), fact('Drove', `${Math.round(n.metres)} m`), fact('Top speed', `${n.top.toFixed(1)} m/s`)),

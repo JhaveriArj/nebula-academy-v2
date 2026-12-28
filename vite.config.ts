@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
+import server from './src/net/server.json' with { type: 'json' };
 
 // Vercel serves the site from its own domain's root. GitHub Pages serves this project from
 // /<repo>/. NEBULA_BASE overrides either (for a custom domain, say).
@@ -11,6 +12,9 @@ const base = process.env.NEBULA_BASE ?? (process.env.VERCEL ? '/' : '/nebula-aca
    (docs/SECURITY-HEADERS.md says what that costs and why). Build only: the dev server needs its
    own inline scripts and a websocket. Scripts run only from this site, plus each inline script by
    its hash; nothing loads from anywhere else. */
+/* The one address outside this site that a page may ever talk to, for a match with an online friend. Empty means none. */
+const online = process.env.VITE_ONLINE || server.address;
+
 function securityMeta() {
   return {
     name: 'nebula-security-meta',
@@ -27,7 +31,7 @@ function securityMeta() {
         "style-src 'self' 'unsafe-inline'",
         "img-src 'self' data:",
         "font-src 'self'",
-        "connect-src 'self'",
+        `connect-src 'self'${online ? ` ${online}` : ''}`,
         "worker-src 'self'",
         "object-src 'none'",
         "base-uri 'self'",

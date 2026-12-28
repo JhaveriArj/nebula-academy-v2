@@ -13,6 +13,7 @@ import { fieldMap, pathOf, type Path } from '../fieldMap';
 import { button, choice, filePick, select, toggle, top } from '../parts';
 import { choices, javaFor, matchPlan, needsFloor, picked, picksNow, placeNow, programs, robotNow, robotWords, setRobot } from '../setup';
 import type { Plan } from '../stage';
+import { duelBand } from './duel';
 import { eventScreen } from './event';
 import { matchResults } from './results';
 
@@ -25,8 +26,8 @@ let kind: Kind = 'match', people: Two = 'no';
 export function play(c: Ctx): void {
   c.backdrop();
   const go = (to: Kind) => { kind = to; play(c); };
-  const tabs = el('nav', { class: 'tabs', 'aria-label': 'Ways to play' }, ...([['match', 'Match'], ['event', 'Event'], ['arcade', 'Arcade']] as const).map(([id, name]) => el('button', { type: 'button', text: name, ...(kind === id ? { 'aria-current': 'page' } : {}), onclick: () => go(id) })));
-  const head = top('Play', { text: 'Back', go: () => c.go('hub') }, tabs);
+  const tabs = el('nav', { class: 'tabs', 'aria-label': 'Ways to play' }, ...([['match', 'Set up a match'], ['event', 'Event'], ['arcade', 'Arcade']] as const).map(([id, name]) => el('button', { type: 'button', text: name, ...(kind === id ? { 'aria-current': 'page' } : {}), onclick: () => go(id) })));
+  const head = el('div', { class: 'play-top' }, top('Play', { text: 'Back', go: () => c.go('hub') }), duelBand(c), tabs);
   if (kind === 'event') eventScreen(c, head, () => play(c)); else if (kind === 'arcade') arcade(c, head); else match(c, head);
 }
 

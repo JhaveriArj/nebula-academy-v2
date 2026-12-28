@@ -38,6 +38,8 @@ export interface Ctx {
   recorded: string | null;
   /** What the Code Lab opens with. */
   open: { program: string } | null;
+  /** Leaves the online room, when there is one. */
+  online: (() => void) | null;
   /** Runs once, when this screen goes away. */
   leave(f: () => void): void;
 }

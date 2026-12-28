@@ -21,3 +21,7 @@ art/scenes/__pycache__/
 *.blend1
 art/renders/*.raw.glb
 art/renders/groups.json
+
+# Cloudflare local tool
+.wrangler/
+.dev.vars*

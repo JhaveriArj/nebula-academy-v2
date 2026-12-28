@@ -1,3 +1,4 @@
+import server from '../src/net/server.json';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -110,7 +111,7 @@ describe('the security policy', () => {
     const inline = [...readFileSync('index.html', 'utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1]!).digest('base64')}'`);
     expect(policy).toContain(`script-src 'self' 'wasm-unsafe-eval' ${inline.join(' ')};`);
     expect(policy).toMatch(/^default-src 'self';/);
-    expect(policy).toContain("connect-src 'self';");
+    expect(policy).toContain(`connect-src 'self'${server.address ? ` ${server.address}` : ''};`);
     expect(policy).not.toMatch(/https?:|\*/);
   });
 });

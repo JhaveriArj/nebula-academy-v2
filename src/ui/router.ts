@@ -16,6 +16,8 @@ export function parseHash(hash: string): Route {
   const path = hash.replace(/^#\/?/, '').replace(/\/+$/, '');
   if (!path) return { name: 'home', param: null };
   const [head, tail] = path.split('/');
+  // A link that a friend sent to one match. The code is not checked here, and nothing is sent anywhere until a button is pressed.
+  if (head === 'drive' && /^join-[A-Za-z0-9]{6}$/.test(tail ?? '')) return { name: 'drive', param: tail! };
   switch (head) {
     // Addresses from before the one course. currentHash gives the new ones.
     case 'club':

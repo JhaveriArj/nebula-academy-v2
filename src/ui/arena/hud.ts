@@ -34,16 +34,25 @@ export interface Hud {
   tags(all: readonly Tag[]): void;
   screen(lines: readonly { key: string; value: string }[]): void;
   sendKey(name: string): void;
+  /** An online match: who is who, the buttons for it, and how good the connection is. */
+  online(on: { red: string; blue: string } | null): void;
+  link(quality: 'good' | 'ok' | 'poor'): void;
+  /** A picture the friend sent, or one of your own. */
+  reaction(which: number, mine: boolean): void;
   tick(now: number): void;
   clear(): void;
 }
 
-export function createHud(on: { camera(): void; pause(): void; send(): void }): Hud {
+/** The only things one player can say to another, drawn in src/ui/icons.ts. */
+export const REACTION_NAMES = ['a thumbs up', 'a star', 'a surprised face', 'a smile'] as const;
+
+export function createHud(on: { camera(): void; pause(): void; send(): void; react(which: number): void }): Hud {
   const num = () => el('strong', { text: '0' }), small = () => el('span', { class: 'hud-small' });
   const parts = { red: { total: num(), tips: small(), fouls: small() }, blue: { total: num(), tips: small(), fouls: small() } };
-  const side = (who: Alliance, name: string) => el('div', { class: `hud-side is-${who}` }, el('span', { class: 'hud-name', text: name }), parts[who].total, el('span', { class: 'hud-extra' }, parts[who].tips, parts[who].fouls));
+  const names = { red: el('span', { class: 'hud-name', text: 'Red' }), blue: el('span', { class: 'hud-name', text: 'Blue' }) };
+  const side = (who: Alliance) => el('div', { class: `hud-side is-${who}` }, names[who], parts[who].total, el('span', { class: 'hud-extra' }, parts[who].tips, parts[who].fouls));
   const time = el('strong'), part = el('span');
-  const bar = el('div', { class: 'hud-bar' }, side('red', 'Red'), el('div', { class: 'hud-time' }, time, part), side('blue', 'Blue'));
+  const bar = el('div', { class: 'hud-bar' }, side('red'), el('div', { class: 'hud-time' }, time, part), side('blue'));
   const pips = (n = 4) => Array.from({ length: n }, () => el('i'));
   const mine = pips(), theirs = pips(), balls = el('span', { class: 'hud-pips', role: 'img' }, ...mine), balls2 = el('span', { class: 'hud-pips is-second', role: 'img' }, ...theirs);
   const nectar = el('span', { class: 'hud-nectar' }), sendKey = el('kbd');
@@ -51,14 +60,18 @@ export function createHud(on: { camera(): void; pause(): void; send(): void }): 
   const foot = el('div', { class: 'hud-foot' }, el('div', { class: 'hud-held' }, el('span', { text: 'Balls' }), balls), nectar, send), foot2 = el('div', { class: 'hud-foot is-second' }, el('div', { class: 'hud-held' }, el('span', { text: 'Balls' }), balls2));
   const tool = (name: string, key: string, art: string, onclick: () => void) => el('button', { type: 'button', class: 'hud-tool', onclick }, icon(art, 20), el('span', { text: name }), el('kbd', { text: key }));
   const camera = tool('Camera', 'C', 'camera', () => on.camera()), pause = tool('Pause', 'Esc', 'pause', () => on.pause());
-  const tools = el('div', { class: 'hud-tools' }, camera, pause);
+  const line = el('span', { class: 'hud-link', role: 'status', hidden: true });
+  const faces = el('div', { class: 'hud-faces', hidden: true }, ...REACTION_NAMES.map((name, i) => el('button', { type: 'button', class: 'hud-face', 'aria-label': `Send ${name}`, onclick: () => { faces.hidden = true; on.react(i); } }, icon(`react-${i}`, 30), el('kbd', { text: String(i + 5) }))));
+  const react = tool('React', '5 to 8', 'react-3', () => { faces.hidden = !faces.hidden; });
+  react.hidden = true;
+  const shownFace = el('div', { class: 'hud-shown', 'aria-hidden': 'true', hidden: true }), tools = el('div', { class: 'hud-tools' }, shownFace, line, react, camera, pause, faces);
   const says = el('p', { class: 'hud-say' }), shouts = el('div', { class: 'hud-shout', 'aria-hidden': 'true' }), calls = el('ol', { class: 'hud-calls', 'aria-label': 'Referee' });
   const next = el('strong'), why = el('span'), hint = el('p', { class: 'hud-hint', hidden: true }, next, why), keys = el('dl', { class: 'hud-keys', hidden: true });
   const tagRow = el('div', { class: 'hud-tags', 'aria-hidden': 'true' }), readout = el('dl', { class: 'hud-screen', 'aria-label': 'The driver’s screen', hidden: true }), aloud = el('p', { class: 'visually-hidden', role: 'status' });
   const corner = el('div', { class: 'hud-corner' }, calls, says, readout, keys);
   const element = el('div', { class: 'hud' }, tagRow, corner, bar, shouts, hint, foot, foot2, tools, aloud);
   const shown = (n: HTMLElement) => !n.hidden && n.offsetParent !== null;
-  let sayUntil = 0, shoutUntil = 0, was = '';
+  let sayUntil = 0, shoutUntil = 0, faceUntil = 0, was = '';
   const callAt = new Map<HTMLElement, number>(), marks: HTMLElement[] = [];
   const set = (node: HTMLElement, text: string) => { if (node.textContent !== text) node.textContent = text; };
   const count = (n: number, of: string) => `${n} ${of}${n === 1 ? '' : 's'}`;
@@ -124,7 +137,18 @@ export function createHud(on: { camera(): void; pause(): void; send(): void }): 
     },
     screen(lines) { readout.hidden = !lines.length; mount(readout, ...lines.slice(0, 7).map((l) => el('div', {}, el('dt', { text: l.key }), el('dd', { text: l.value })))); },
     sendKey(name) { set(sendKey, name); },
+    online(on) {
+      set(names.red, on?.red ?? 'Red'); set(names.blue, on?.blue ?? 'Blue');
+      element.classList.toggle('is-online', !!on); line.hidden = react.hidden = !on; faces.hidden = shownFace.hidden = true;
+    },
+    link(q) { const text = { good: 'Good', ok: 'OK', poor: 'Poor' }[q]; if (line.dataset.is === q) return; line.dataset.is = q; mount(line, el('i'), el('i'), el('i'), el('span', { text })); line.setAttribute('aria-label', `Connection: ${text}`); },
+    reaction(which, mine) {
+      mount(shownFace, icon(`react-${which}`, 32), el('b', { text: mine ? 'You' : 'Friend' }));
+      shownFace.hidden = false; faceUntil = performance.now() + 2200;
+      if (!mine) aloud.textContent = `Your friend sent ${REACTION_NAMES[which]!}`;
+    },
     tick(now) {
+      if (faceUntil && now > faceUntil) { shownFace.hidden = true; faceUntil = 0; }
       if (sayUntil && now > sayUntil) { says.classList.remove('is-on'); sayUntil = 0; }
       if (shoutUntil && now > shoutUntil) { shouts.classList.remove('is-on'); shoutUntil = 0; }
       for (const [row, end] of callAt) if (now > end) { row.remove(); callAt.delete(row); }

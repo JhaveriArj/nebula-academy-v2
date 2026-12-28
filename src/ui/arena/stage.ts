@@ -8,7 +8,7 @@ import { Recorder, RECORD_S } from '../../sim/arena/record';
 import { flowerFor, hasTwo, isBattle, isDrill, isMatch, isTimed, launchSpot, whatNext, type Phase, type Picks, type RoundId } from '../../sim/arena/rounds';
 import { Watcher } from '../../sim/arena/stats';
 import { loadPhysics, type ArenaEvent, type Setup } from '../../sim/arena/world';
-import { emptyGamepad, type SimOptions } from '../../sim/simulation';
+import { emptyGamepad, type GamepadState, type SimOptions } from '../../sim/simulation';
 import { BATTLE } from '../../sim/arena/battle';
 import { el } from '../dom';
 import { lowerLevel, saved as quality } from '../three/capable';
@@ -41,6 +41,23 @@ export interface Plan {
   ghost?: Ghost | null;
   /** Keep what you drive, to turn it into an auto. */
   record?: true;
+  /** The other player is in another browser. */
+  net?: NetPlay;
+}
+/** What an online match needs from src/net, which is only loaded for one. */
+export interface NetPlay {
+  /** This browser shows a match that the other one runs. */
+  mirror: ((rapier: Parameters<typeof createGame>[0], on: Parameters<typeof createGame>[1]) => Game) | null;
+  /** The friend's controls for the next tick, then what to do after it. */
+  pad(g: Game): GamepadState;
+  after(g: Game): void;
+  /** Every picture. It says why the match stands still, or null. */
+  frame(g: Game, at: number): string | null;
+  quality(): 'good' | 'ok' | 'poor';
+  react(which: number): boolean;
+  /** This page is hidden, or shown again. */
+  hide(yes: boolean): void;
+  help2: { careful: boolean; slide: boolean };
 }
 export const CAMERA_NAMES: Record<CameraName, string> = { driver: 'Driver station', chase: 'Behind the robot', eye: 'On the robot', top: 'From above', wide: 'Wide view', free: 'Free', film: 'Moving', garage: 'Garage', show: 'Field' };
 export const clock = (s: number): string => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -103,7 +120,7 @@ export async function createStage(on: {
   frame?(): void;
 }): Promise<Stage> {
   const host = el('div', { class: 'arena-stage', tabindex: '-1', role: 'group', 'aria-label': 'The field. Drive with the keyboard, a controller or touch.' });
-  const hud = createHud({ camera: () => turnCamera(), pause: () => on.pause(), send: () => { sendNectar(); focus(); } });
+  const hud = createHud({ camera: () => turnCamera(), pause: () => on.pause(), send: () => { sendNectar(); focus(); }, react: (n) => { react(n); focus(); } });
   const element = el('div', { class: 'arena-main' }, host, hud.element);
   const sound = createSound(arenaSaved().muted, arenaSaved().volume);
   let plan: Plan = { mode: 'show', id: 'show', picks: { make: 'round', make2: 'quick', level: 'hard' }, drive: '', help: false, slide: true };
@@ -113,15 +130,19 @@ export async function createStage(on: {
   const light = isLight();
   if (light) { lowerLevel(); quality.scale = Math.min(quality.scale, 0.8); }
   const [rapier, view] = await Promise.all([loadPhysics(), createView(host, () => game.arena, () => hud.say('This computer is slow at 3D, so the picture is at its lowest detail.', 6000), light)]);
-  const game = createGame(rapier, {
+  const events: Parameters<typeof createGame>[1] = {
     event: happened, phase: changed, broke: on.broke, tick: watch,
     over() { if (plan.mode === 'show') { restart = performance.now() + 5000; return; } if (plan.id === 'full') sound.play('row'); on.over(); },
     count(n) { if (plan.mode === 'show') return; if (n > 0) { hud.shout(String(n)); sound.play('count'); } else { hud.shout('Go'); sound.play('go'); } },
-  });
+  };
+  const local = createGame(rapier, events);
+  /** The match on the screen: this browser's own, or a mirror of one that a friend's browser runs. */
+  let game: Game = local;
   let restart = 0;
 
   const live = () => plan.mode !== 'show' && plan.mode !== 'garage';
-  const two = () => hasTwo(plan.id) || !!plan.picks.two;
+  /** Two people at this computer. */
+  const two = () => !plan.net && (hasTwo(plan.id) || !!plan.picks.two);
   const listening = () => live() && !paused && !on.editing() && !look.open && plan.hands !== false && !watching;
   const padCount = () => (typeof navigator.getGamepads === 'function' ? [...navigator.getGamepads()].filter((p) => p?.connected && p.buttons.length > 9).length : 0);
   let jobs = jobsOf('');
@@ -168,10 +189,13 @@ export async function createStage(on: {
     if (p === 'driver') { sound.play('go'); hud.shout('Drive', 900); lastCount = 99; }
   }
   function watch(): void {
+    plan.net?.after(game);
     stats.after(game.arena, game.round.phase, padNow.right_trigger > 0.2, 0.02);
     if (recorder) { recorder.watch(game.arena); if (game.arena.timeS >= RECORD_S) finishRecording(); }
   }
   function finishRecording(): void { if (!recorder) return; const lines = recorder.plan(); recorder = null; queueMicrotask(() => on.recorded(lines)); }
+
+  function react(which: number): void { if (plan.net?.react(which)) hud.reaction(which, true); }
 
   let askedAt = -9999;
   /** Asks the person beside the field for a NECTAR. The second press sends one that is still locked. */
@@ -188,7 +212,7 @@ export async function createStage(on: {
     const { calls, soft } = game.arena.referee, us = game.arena.me.who;
     for (; heard < calls.length; heard++) {
       const c = calls[heard]!, points = soft ? 0 : c.level === 'minor' ? season.fouls.minor : c.level === 'major' ? season.fouls.major : 0, side = c.who === 'red' ? 'Red' : 'Blue', other = c.who === 'red' ? 'Blue' : 'Red';
-      const by = c.by === 0 ? 'You' : c.by < 0 ? `${side}’s human player` : two() && c.by === 1 ? 'Player 2' : c.who === us ? 'Your partner' : `A ${side.toLowerCase()} robot`;
+      const by = c.by === 0 ? 'You' : c.by < 0 ? `${side}’s human player` : plan.net ? 'Your friend' : two() && c.by === 1 ? 'Player 2' : c.who === us ? 'Your partner' : `A ${side.toLowerCase()} robot`;
       hud.call(c.who, `${by}: ${{ warning: 'warning', card: 'yellow card', minor: 'minor foul', major: 'major foul' }[c.level]}`, `${ruleWords(c.rule).name}. Rule ${c.rule}.`, points ? `${other} +${points}` : '');
       sound.play('foul');
       view.foul(c.who);
@@ -198,7 +222,7 @@ export async function createStage(on: {
     const { battle } = game.arena;
     if (!battle) { fought = 0; return; }
     for (; fought < battle.all.length; fought++) {
-      const e = battle.all[fought]!, said = battleSays(e, two());
+      const e = battle.all[fought]!, said = battleSays(e, two(), plan.net ? game.arena.me.who : 'red', plan.net ? 'Your friend' : 'Blue');
       view.fought(e);
       if (said) { hud.say(said.text, e.kind === 'power' ? 2600 : 2000, said.tone); if (said.shout) hud.shout(said.shout); }
       sound.play(e.kind === 'power' || e.kind === 'took' ? e.kind : e.kind === 'stun' ? 'smash' : e.kind === 'last' ? 'open' : 'crash');
@@ -215,6 +239,8 @@ export async function createStage(on: {
     const { mode, id } = plan, official = game.arena.referee.rules === 'official';
     element.dataset.mode = mode;
     hud.dress({ sides: !isDrill(id) || id === 'endgame', score: live() && (isMatch(id) || isDrill(id) || id === 'rush' || id === 'free' || !!recorder), foot: live() && !plan.lesson, send: official && id !== 'defense' && id !== 'pin' && (!!plan.picks.ask || !isMatch(id)) && !watching && !recorder, two: live() && two(), tools: live() && mode !== 'lab', camera: true });
+    const mine = game.arena.me.who === 'red';
+    hud.online(plan.net ? { red: mine ? 'You' : 'Friend', blue: mine ? 'Friend' : 'You' } : null);
     hands.arm(official); hands.keysChanged(); hands2.keysChanged();
     element.classList.toggle('is-watching', plan.hands === false || !!watching);
     setCamera(); view.cut();
@@ -226,6 +252,15 @@ export async function createStage(on: {
   function begin(next: Plan): string | null {
     plan = next; watching = null; paused = false; stepping = false;
     recorder = next.record ? new Recorder() : null;
+    if (game !== local) game.free();
+    game = local;
+    if (next.net?.mirror) {
+      game = next.net.mirror(rapier, events);
+      jobs = jobsOf(next.drive); hands.jobs(jobs);
+      fresh(); hud.shout('3'); sound.play('count'); focus();
+      return null;
+    }
+    game.help2(next.net?.help2 ?? null);
     game.lesson(next.lesson ?? null);
     const wrong = game.run(next.drive || BLANK) ?? (next.auto ? game.setAuto(next.auto) : null) ?? (next.drive2 ? game.setSecond(next.drive2) : null) ?? (next.auto2 ? game.setAuto2(next.auto2) : null);
     game.slide(next.slide); game.careful(next.help);
@@ -255,10 +290,11 @@ export async function createStage(on: {
     const ms = Math.max(0, at - last);
     last = at;
     if (restart && at > restart) { begin({ ...plan }); return; }
-    const pad = padNow = hands.read(), still = paused || on.editing() || look.open || (stepping && !steps) || plan.mode === 'garage';
-    const pad2 = two() ? hands2.read() : undefined, speedup = plan.mode === 'garage' ? 1 : pace;
+    const held = plan.net?.frame(game, at) ?? null, mirrored = game !== local;
+    const pad = padNow = hands.read(), still = !!held || paused || on.editing() || look.open || (stepping && !steps) || plan.mode === 'garage';
+    const pad2 = two() ? hands2.read() : undefined, theirs = plan.net && !mirrored ? () => plan.net!.pad(game) : pad2, speedup = plan.mode === 'garage' ? 1 : pace;
     slowed ||= pace < 1 && !still;
-    let now = game.advance(plan.mode === 'garage' ? 0 : still ? 0 : stepping ? 20 : ms * speedup, still ? emptyGamepad() : pad, pad2);
+    let now = game.advance(plan.mode === 'garage' ? 0 : still && !mirrored ? 0 : stepping ? 20 : ms * speedup, still ? emptyGamepad() : pad, theirs);
     if (stepping && steps > 0) { steps--; while (steps > 0) { now = game.advance(20, pad, pad2); steps--; } }
     const old = look.frame(ms), { a, b, k } = old ?? now, { arena, round: r } = game, me = arena.me;
     const driving = live() && !old && r.phase === 'driver' && !r.over;
@@ -304,8 +340,9 @@ export async function createStage(on: {
     const facts = { red: of('red'), blue: of('blue'), time, part };
     hud.facts({ ...facts, late: timed && r.phase === 'driver' && r.left <= 20 && !r.over, held: me.held.length, held2: two() ? arena.robots[1]!.held.length : null, nectar: official && r.phase === 'driver' && r.id !== 'defense' && r.id !== 'pin' ? { left: referee.stock(me.who), open: referee.unlocked(me.who) } : null });
     view.board({ red: facts.red.total, blue: facts.blue.total, clock: time, title: part, note: '' });
-    hud.tags(old || r.phase === 'auto' && false ? [] : arena.robots.map((o, n) => ({ text: n === 0 ? (two() ? 'P1' : 'You') : two() && n === 1 ? 'P2' : o.who === me.who && isMatch(r.id) ? 'Partner' : '', mine: n === 0, at: tagAt(n) })));
-    hud.hint(hinting || (plan.mode === 'practice' && r.id === 'first') ? hintNow(todo) : '');
+    hud.tags(old || r.phase === 'auto' && false ? [] : arena.robots.map((o, n) => ({ text: n === 0 ? (two() ? 'P1' : 'You') : plan.net ? 'Friend' : two() && n === 1 ? 'P2' : o.who === me.who && isMatch(r.id) ? 'Partner' : '', mine: n === 0, at: tagAt(n) })));
+    if (plan.net) hud.link(plan.net.quality());
+    hud.hint(plan.net ? held ?? '' : hinting || (plan.mode === 'practice' && r.id === 'first') ? hintNow(todo) : '');
 
     /* What the program says, in the Code Lab. */
     if (plan.mode === 'lab') { const all = game.telemetry(), text = all.map((l) => l.key + l.value).join('|'); if (text !== lines) { lines = text; hud.screen(all); } }
@@ -357,9 +394,9 @@ export async function createStage(on: {
     if (e.repeat || paused) return;
     const k = e.key.toLowerCase(), used = Object.values(arenaKeys()).some((all) => all.includes(k));
     if (used) return;
-    if (k === 'n') sendNectar(); else if (k === 'h') { moved = true; howUntil = Infinity; hud.showKeys(!hud.keysOn); } else if (k === 'c') turnCamera(); else if (k === 'm') { saveArena({ muted: !arenaSaved().muted }); sound.mute(arenaSaved().muted); hud.say(arenaSaved().muted ? 'Sound is off' : 'Sound is on', 1200); }
+    if (plan.net && '5678'.includes(k)) react(Number(k) - 5); else if (k === 'n') sendNectar(); else if (k === 'h') { moved = true; howUntil = Infinity; hud.showKeys(!hud.keysOn); } else if (k === 'c') turnCamera(); else if (k === 'm') { saveArena({ muted: !arenaSaved().muted }); sound.mute(arenaSaved().muted); hud.say(arenaSaved().muted ? 'Sound is off' : 'Sound is on', 1200); }
   };
-  const down = () => sound.wake(), hide = () => { if (document.hidden && live() && plan.mode !== 'lab' && !paused && !look.open && !game.round.over) on.pause(); };
+  const down = () => sound.wake(), hide = () => { if (plan.net) { plan.net.hide(document.hidden); return; } if (document.hidden && live() && plan.mode !== 'lab' && !paused && !look.open && !game.round.over) on.pause(); };
   addEventListener('keydown', key); addEventListener('pointerdown', down); document.addEventListener('visibilitychange', hide);
   hands.onMenu(() => { if (live()) on.pause(); }); hands.onCamera(() => { if (live() && !paused) turnCamera(); }); hands.onSend(sendNectar);
   const wants = () => { const s = arenaSaved(); view.calm(s.calm); view.taste({ high: s.camHigh, far: s.camFar }); hud.size(s.bar); looked = 0; };
@@ -374,6 +411,8 @@ export async function createStage(on: {
     get stepping() { return stepping; }, set stepping(yes) { stepping = yes; steps = 0; },
     step(n) { stepping = true; steps += n; },
     watch(tape) {
+      if (game !== local) game.free();
+      game = local;
       watching = tape; recorder = null; paused = stepping = false;
       plan = { mode: 'play', id: tape.id, picks: tape.picks, drive: tape.code, help: tape.help, slide: tape.slide, hands: false };
       game.lesson(null); game.play(tape); jobs = jobsOf(tape.code); fresh();
@@ -389,7 +428,7 @@ export async function createStage(on: {
     destroy() {
       gone = true; cancelAnimationFrame(raf);
       removeEventListener('keydown', key); removeEventListener('pointerdown', down); document.removeEventListener('visibilitychange', hide);
-      look.stop(); hands.destroy(); hands2.destroy(); sound.destroy(); view.destroy(); game.free();
+      look.stop(); hands.destroy(); hands2.destroy(); sound.destroy(); view.destroy(); if (game !== local) game.free(); local.free();
     },
   };
 }

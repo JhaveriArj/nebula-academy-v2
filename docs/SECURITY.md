@@ -1,8 +1,10 @@
 # Security review
 
 What Nebula is, for an attacker: a static site (HTML, CSS, JavaScript and art) on Vercel, with
-no server code of its own, no accounts, no cookies and no logins. Kids' progress is in their own
-browser. Nothing is sent anywhere. Headers are in
+no accounts, no cookies and no logins. Kids' progress is in their own browser. Nothing is sent
+anywhere, with one exception: a match with an online friend, which goes through a small program at
+Cloudflare ([ONLINE.md](ONLINE.md) has its rules and what each one stops). That part is off while the
+address in `src/net/server.json` is empty. Headers are in
 [SECURITY-HEADERS.md](SECURITY-HEADERS.md).
 
 Reviewed 2026-11-14 against a list of well-known attacks. "Does not apply" means the thing the
@@ -16,7 +18,9 @@ attack needs is not there, not that it was waved away.
 | SAML bypass, nOAuth email spoofing, 2FA code replay | Sign-in | **Do not apply.** There is no sign-in of any kind: no SSO, no OAuth, no email, no 2FA. |
 | XXE (XML external entities) | XML parsing | **Does not apply.** Nothing parses XML. SVG art is static files, never parsed from user input. |
 | Padding oracle | Encryption | **Does not apply.** Nebula decrypts nothing. |
-| HTTP request smuggling, HTTP/2 Rapid Reset | Web servers | **Do not apply to our code.** Nebula runs no server; Vercel and GitHub answer the requests. |
+| HTTP request smuggling, HTTP/2 Rapid Reset | Web servers | **Do not apply to our code.** Vercel, GitHub and Cloudflare answer the requests. Our own server program only sees finished ones. |
 | Web cache poisoning | Vercel's CDN | **Not exploitable.** Every response is a fixed file; nothing reflects a header or query into a page, and only content-hashed `/assets/*` are cached long. |
-| WebSocket hijacking | WebSockets | **Does not apply.** Nebula opens no WebSockets; the CSP's `connect-src` allows only this site. |
+| WebSocket hijacking | WebSockets | **Handled.** One screen opens a WebSocket. The server refuses any page that is not ours (`Origin`), there is no cookie to ride on, and the CSP's `connect-src` allows this site and that one address. A script outside a browser can fake its origin, so every limit in ONLINE.md also holds without it. |
+| Messages from the other player | An online match | **Treated as hostile, twice.** The server and the browser both read each message with the same strict reader: known fields, known ids and numbers inside their limits are copied into a new object, and all else ends the room. No text from a player exists, so there is nothing to put into a page. Tests are in `online-room.test.ts` and `online-wire.test.ts`. |
+| Guessing a code | An online match | **Not worth trying.** There are about 887 million codes. A code lives 10 minutes, lets in one person and says the same thing whether it is wrong, used or over. One address gets 12 tries a minute. |
 

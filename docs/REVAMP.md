@@ -137,3 +137,10 @@ Three stills with the same light, field and cameras:
 - With your back to the HIVE, the camera behind the robot backs off past the HIVE along the same line. It never swings round to the front, because then left and right would swap.
 - On the robot, the camera backs off and rises when a FLOWER or the wall is right ahead.
 - Settings: camera height, camera distance, score bar size. H hides or shows the controls.
+
+### 1v1, and a friend online (December 27, 2026)
+- 1v1 is the big choice at the top of Play: Computer or Same computer, a real match or Arcade, one match or best of three, with a Rematch.
+- Online friend is built and tested on one computer. Its button stays hidden until the server runs. `docs/ONLINE.md` has the rules, the limits and the steps.
+- The friend's own robot moves at once. With 200 ms each way and 2% of messages lost, no picture moved it more than 4 cm beyond its own speed, and both screens ended with the same score.
+- Found on the way: after a bump, the friend's robot could fall over in the small world that moves it early, while the real one stood. It now stands up again with the real one.
+- 80 matches between computer robots gave the same scores as before.

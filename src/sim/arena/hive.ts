@@ -82,6 +82,9 @@ export class Hive {
     this.body.addTorque({ x: torque, y: 0, z: 0 }, true);
   }
 
+  /** Shows what another computer worked out, in an online match. Nothing here is simulated then. */
+  told(phi: number, far: boolean, tips: number, moving: boolean): void { this.phi = phi; this.stable = far ? 1 : -1; this.tips = tips; this.omega = moving ? 1 : 0; this.rest = 100; }
+
   /** Reads the new angle. True when it has just settled on its other side. */
   after(): boolean {
     const q = this.body.rotation();

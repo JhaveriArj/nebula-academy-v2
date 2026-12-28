@@ -17,6 +17,13 @@ npm run test:privacy` checks the live site. By hand:
    `#/mentor`, a mentor sheet, `#/about`), scroll the home page to the end,
    run lesson 1, and record every request, cookie and storage key.
 
+## Online friend, 2026-12-27
+
+The one part that talks to a server of ours. It is off, and its button hidden, while `src/net/server.json` has no
+address. What it sends is listed on the Privacy page and defined in `src/net/talk.ts` and `src/net/wire.ts`. How it was
+checked: `npm run test:privacy` opens every page, including Play and a link with a code in it, and allows no outside
+address at all. `npm run test:online` reads what two real browsers send in a match and fails if there is any Java in it.
+
 ## Result, 2026-12-25
 
 18 pages of the redesign, in a clean Chrome, with a lesson run and the arena and the booth opened: 132

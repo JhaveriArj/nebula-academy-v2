@@ -120,6 +120,8 @@ export interface Picks {
   side?: Alliance; place?: Place;
   /** The first balls lie on the floor in front of the robot. */
   floor?: boolean;
+  /** The same for the second player, on the other side. */
+  floor2?: boolean;
   /** How many robots each side has. 0 is only you. */
   size?: 0 | 1 | 2;
   /** Two people at this computer. */
@@ -145,7 +147,7 @@ export function readPicks(raw: unknown): Picks | null {
   put('spec', readSpec(p.spec)); put('spec2', readSpec(p.spec2));
   put('side', one(p.side, ['red', 'blue'] as const)); put('place', one(p.place, PLACES)); put('size', one(p.size, [0, 1, 2] as const));
   put('two', one(p.two, ['with', 'against'] as const)); put('style', one(p.style, STYLES));
-  for (const k of ['floor', 'ask', 'noFouls'] as const) if (p[k] === true) out[k] = true;
+  for (const k of ['floor', 'floor2', 'ask', 'noFouls'] as const) if (p[k] === true) out[k] = true;
   if (Array.isArray(p.crew) && p.crew.length === 3) { const c = p.crew.map(crewOf); if (c.every((x) => x)) out.crew = c as [Crew, Crew, Crew]; }
   return out;
 }
@@ -182,7 +184,7 @@ function official(picks: Picks, spec: Spec, spec2: Spec): Everything {
   // Your partner is as good as Medium, or as Hard on the two harder levels.
   const others: Entry[] = [];
   if (size === 2) others.push(two === 'with' ? enter(spec2, side, beside) : crew ? enter(crew[0].spec, side, beside, mind(crew[0].level, 7, crew[0].role)) : enter(pick(2), side, beside, mind(level === 'hard' || level === 'expert' ? 'hard' : 'medium', 7, partner)));
-  if (size >= 1) others.push(two === 'against' ? enter(spec2, them, 'corner') : crew ? enter(crew[1].spec, them, 'corner', mind(crew[1].level, 1, crew[1].role)) : enter(pick(0), them, 'corner', mind(level, 1, roles[0])));
+  if (size >= 1) others.push(two === 'against' ? { ...enter(spec2, them, 'corner'), ...(picks.floor2 ? { floor: true } : {}) } : crew ? enter(crew[1].spec, them, 'corner', mind(crew[1].level, 1, crew[1].role)) : enter(pick(0), them, 'corner', mind(level, 1, roles[0])));
   if (size === 2) others.push(crew ? enter(crew[2].spec, them, 'near', mind(crew[2].level, 2, crew[2].role)) : enter(pick(1), them, 'near', mind(level, 2, roles[1])));
   // The second player is always robot 1, so their program has the same seat in every match.
   if (two === 'against') others.sort((p, q) => Number(p.mind !== undefined) - Number(q.mind !== undefined));

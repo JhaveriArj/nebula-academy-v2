@@ -316,6 +316,13 @@ What is where in the arena:
 Keys, programs, robot, level, ghosts, fixed programs and best scores are in `nebula.arena.v1` in this browser. They are not in the
 progress file.
 
+### 1v1 and online
+
+`screens/duel.ts` is the big choice at the top of Play: Computer, Same computer, Online friend. A best of three is
+counted there. `screens/online.ts` and `src/net/` load only when Online friend is pressed. The stage takes a
+`plan.net` with a few hooks, and shows either its own game or a mirror of one that another browser runs. See
+[ONLINE.md](ONLINE.md). `server/` is a separate package with its own `node_modules`, so the site does not carry it.
+
 ## Keeping 3D fast
 
 `src/ui/three/base.ts` times the graphics chip and the page's own frames. When a scene drops under 30
