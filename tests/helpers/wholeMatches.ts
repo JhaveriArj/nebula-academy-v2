@@ -20,6 +20,7 @@ export function wholeMatches(kind: Kind): void {
     const m = await match(play(kind), net, { host: hands(1), guest: hands(2) }, 170);
     expect([m.over, m.guestOver]).toEqual([true, true]);
     expect(m.score.guest).toEqual(m.score.host);
+    expect(m.calls.guest).toEqual(m.calls.host);
     expect(m.score.host.red.total + m.score.host.blue.total).toBeGreaterThan(0);
     if (kind === 'arcade') for (const w of ['red', 'blue'] as const) for (const k of ['points', 'tips', 'balls', 'hits', 'took'] as const) expect(m.battle.guest![w][k]).toBe(m.battle.host![w][k]);
     expect(Math.max(...jumps(m))).toBeLessThan(5);

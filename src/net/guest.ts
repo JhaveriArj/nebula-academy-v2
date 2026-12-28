@@ -51,7 +51,7 @@ export function createMirror(rapier: R, on: On, play: Play, java: { drive: strin
   let at = 0, last = clock();
   /** How far the match's clock is ahead of this one, for each message of the last few seconds. */
   let samples: { t: number; ahead: number }[] = [];
-  let phase: Phase = round.phase, count = 99, events = 0, fights = 0, over = false;
+  let phase: Phase = round.phase, count = 99, events = 0, fights = 0, called = 0, over = false;
   /* Your own robot's small world. */
   let own: Game | null = null, tick = -1, spare = 0, lastAck = -1, was: Place | null = null, wheels = [0, 0, 0, 0];
   const past = new Map<number, Place>(), pads: GamepadState[] = [], moved: number[] = [];
@@ -123,7 +123,9 @@ export function createMirror(rapier: R, on: On, play: Play, java: { drive: strin
     arena.told = s.score;
     const ref = arena.referee;
     ref.phase = round.phase; ref.left = round.left; Object.assign(ref.sent, s.sent);
-    for (let i = ref.calls.length; i < s.calls.count; i++) { const c = s.calls.last[s.calls.last.length - (s.calls.count - i)]; if (c) ref.calls.push({ ...c, by: c.by < 0 ? c.by : flip(c.by) } as Call); else break; }
+    const missed = Math.min(s.calls.last.length, s.calls.count - called);
+    if (missed > 0) for (const c of s.calls.last.slice(-missed)) ref.calls.push({ ...c, by: c.by < 0 ? c.by : flip(c.by) } as Call);
+    called = Math.max(called, s.calls.count);
     for (const w of ['red', 'blue'] as const) arena.hives[w].told(s.hives[w].phi, s.hives[w].far, s.hives[w].tips, s.hives[w].moving);
     for (const r of arena.robots) { r.held = []; r.claw = null; }
     s.balls.forEach((b, i) => {

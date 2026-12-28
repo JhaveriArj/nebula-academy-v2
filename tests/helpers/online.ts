@@ -40,7 +40,7 @@ export async function match(play: Play, net: { ms: number; rough?: number; lost:
     each?.(now / 1000, host, guest);
   }
   const score = { host: host.arena.score(), guest: guest.arena.score() };
-  const out = { seen, score, over, guestOver, bytes, perSecond: sent / (now / 1000), moved: guest.moved, events, battle: { host: host.arena.battle, guest: guest.arena.battle } };
+  const out = { calls: { host: host.arena.referee.calls.map((c) => c.rule), guest: guest.arena.referee.calls.map((c) => c.rule) }, seen, score, over, guestOver, bytes, perSecond: sent / (now / 1000), moved: guest.moved, events, battle: { host: host.arena.battle, guest: guest.arena.battle } };
   return { ...out, free() { guest.free(); host.free(); } };
 }
 export const rest = emptyGamepad;

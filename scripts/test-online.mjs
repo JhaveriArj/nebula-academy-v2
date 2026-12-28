@@ -16,12 +16,12 @@ import { build, preview } from 'vite';
 const chrome = process.env.CHROME ?? ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium'].find(existsSync);
 const words = process.argv.slice(2), delays = words.filter((w) => /^\d+$/.test(w)).map(Number), kind = words.includes('match') ? 'match' : 'arcade', full = words.includes('full'), film = process.env.FILM;
 if (!delays.length) delays.push(50, 100, 200);
-const wait = (ms) => new Promise((r) => setTimeout(r, ms)), port = 8790 + Math.floor(Math.random() * 100), sitePort = port + 200;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms)), port = 20_000 + Math.floor(Math.random() * 9000), sitePort = port + 10_000;
 process.env.VITE_ONLINE = `ws://localhost:${port}`;
 const outDir = mkdtempSync(join(tmpdir(), 'nebula-online-'));
 await build({ logLevel: 'error', build: { outDir, emptyOutDir: true } });
 const web = await preview({ logLevel: 'error', build: { outDir }, preview: { port: sitePort, strictPort: true } }), site = web.resolvedUrls.local[0];
-const server = spawn('npx', ['wrangler', 'dev', '--local', '--port', String(port), '--inspector-port', String(port + 400), '--var', `SITES:${new URL(site).origin}`], { cwd: 'server', stdio: ['ignore', 'pipe', 'pipe'], detached: true });
+const server = spawn('npx', ['wrangler', 'dev', '--local', '--port', String(port), '--inspector-port', String(port + 20_000), '--persist-to', join(outDir, 'server'), '--var', `SITES:${new URL(site).origin}`], { cwd: 'server', stdio: ['ignore', 'pipe', 'pipe'], detached: true });
 let log = '';
 await new Promise((ok, no) => { const hear = (d) => { log += d; if (/Ready on/.test(log)) ok(); }; server.stdout.on('data', hear); server.stderr.on('data', hear); server.on('exit', () => no(new Error(log))); setTimeout(() => no(new Error(`The server did not start.\n${log}`)), 40_000).unref(); });
 
