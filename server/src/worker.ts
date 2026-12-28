@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { CLOSED, CODE_LETTERS, CODE_LONG, readCode } from '../../src/net/talk';
-import { Door, MINUTE } from './door';
+import { Door, home, MINUTE } from './door';
 import { Room, type Wire } from './room';
 
 /* The one small server for "Online friend". It pairs two browsers and passes messages between them. It has no
@@ -45,7 +45,7 @@ export default {
     if (!env.SITES.split(',').includes(request.headers.get('Origin') ?? '')) return new Response('Not from here', { status: 403 });
     if (version !== 'v1' || more !== undefined) return no('code');
     // Used only as a name to count under, for a minute, in memory. It is never written down.
-    const who = request.headers.get('CF-Connecting-IP') ?? 'none';
+    const who = home(request.headers.get('CF-Connecting-IP') ?? 'none');
     try {
       if (what === 'new' && !given) {
         if (!await allowed(env, 'make', who)) return no('slow');

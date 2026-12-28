@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Door } from '../server/src/door';
+import { Door, home } from '../server/src/door';
 import { Room, type Wire } from '../server/src/room';
 import { STOCK } from '../src/sim/arena/builds';
 import { CLOSED, CODE_LETTERS, LIMITS, readCode, readTalk, readTold, TAG, type Say } from '../src/net/talk';
@@ -104,6 +104,15 @@ describe('too many tries', () => {
     const d = new Door(), tries = (now: number, n: number) => Array.from({ length: n }, () => d.knock(now, 12)).filter(Boolean).length;
     expect(tries(0, 8)).toBe(8); expect(tries(30_000, 90)).toBe(4); expect(tries(59_999, 5)).toBe(0);
     expect(tries(60_000, 90)).toBe(8); expect(tries(500_000, 90)).toBe(12);
+  });
+});
+
+describe('one home', () => {
+  it('counts as one, however many addresses it has', () => {
+    for (const a of ['2001:db8:1:2:aaaa:bbbb:cccc:dddd', '2001:0db8:0001:0002::7', '2001:DB8:1:2:1::']) expect(home(a), a).toBe('2001:db8:1:2');
+    expect(home('2001:db8::7')).toBe('2001:db8:0:0'); expect(home('::1')).toBe('0:0:0:0');
+    expect(home('2001:db8:1:3::7')).not.toBe(home('2001:db8:1:2::7'));
+    expect([home('203.0.113.9'), home('203.0.113.10'), home('::ffff:203.0.113.9'), home('none')]).toEqual(['203.0.113.9', '203.0.113.10', '::ffff:203.0.113.9', 'none']);
   });
 });
 

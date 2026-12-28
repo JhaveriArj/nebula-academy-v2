@@ -27,7 +27,7 @@ it ends, and nobody loses.
 | Rule | Where |
 |---|---|
 | Only our own site may connect | `Origin` list, `SITES` in `server/wrangler.jsonc` |
-| 6 new rooms and 12 tries at a code a minute for one address, 30 new rooms a minute for everybody | `server/src/door.ts` counts exactly, in memory, for a minute. The `ratelimits` in `wrangler.jsonc` stand in front of it. They are loose: on the real server they let about 80 quick guesses through. |
+| 6 new rooms and 12 tries at a code a minute for one address, 30 new rooms a minute for everybody | `server/src/door.ts` counts exactly, in memory, for a minute, and counts a whole home as one. The `ratelimits` in `wrangler.jsonc` stand in front of it. They are loose: on the real server they let about 80 quick guesses through. |
 | A code lets in one friend, once, and dies after 10 minutes. A wrong, used and old code get the same answer. | `server/src/room.ts` |
 | A room ends after 10 quiet minutes, 40 minutes in all, or when either player leaves. Rematches happen inside it. | `room.ts` |
 | Coming back needs a secret key that only that browser was given | `room.ts` |
