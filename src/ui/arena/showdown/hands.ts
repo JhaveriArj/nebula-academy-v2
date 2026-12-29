@@ -17,7 +17,7 @@ const KEYS: Record<'left' | 'right', Record<Way | Job, readonly string[]>> = {
 /** What to draw for each button. The shapes are for a controller that has shapes on it. */
 export interface Names { move: string; launch: string; boost: string; power: string }
 const NAMES: Record<'left' | 'right' | 'touch' | PadKind, Names> = {
-  left: { move: 'W A S D', launch: 'F', boost: 'G', power: 'H' }, right: { move: '← ↑ ↓ →', launch: '/', boost: '.', power: ',' }, touch: { move: 'Stick', launch: '1', boost: '2', power: '3' },
+  left: { move: 'W A S D', launch: 'F', boost: 'G', power: 'H' }, right: { move: '← ↑ ↓ →', launch: '/', boost: '.', power: ',' }, touch: { move: 'Stick', launch: '', boost: '', power: '' },
   xbox: { move: 'Stick', launch: 'A', boost: 'X', power: 'Y' }, logitech: { move: 'Stick', launch: 'A', boost: 'X', power: 'Y' }, playstation: { move: 'Stick', launch: '✕', boost: '□', power: '△' },
 };
 const JOBS: readonly Job[] = ['launch', 'boost', 'power'];

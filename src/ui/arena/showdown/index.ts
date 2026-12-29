@@ -11,7 +11,7 @@ import type { Ctx } from '../ctx';
 import type { Guest } from '../stage';
 import { castOf, Frames } from './frames';
 import { createHolding, type Device, type Holding, type Names } from './hands';
-import { createPartyHud, type Item, type Seat } from './hud';
+import { art, createPartyHud, fingers, type Item, type Seat } from './hud';
 import { createLook, lit } from './look';
 import { createPartySound, type PartySound } from './sound';
 
@@ -51,6 +51,9 @@ export function showdown(c: Ctx, net: PartyNet | null = null): void {
   const cpu = () => SIDES.find((s) => chairs[s]?.device === 'cpu') ?? null;
 
   const hud = createPartyHud({
+    // One pair of thumbs is one player. The other side is for a controller, a keyboard or the computer.
+    join(s) { if (fingers()) { if (SIDES.some((x) => chairs[x]?.device === 'touch')) return; chairs[s] = { device: 'touch', fighter: kept.fighter[s], ready: false }; count = null; recast(); } else mouse(s);
+      sound.play('join', s === 'red' ? -0.5 : 0.5); },
     step: (s, by) => { mouse(s); turn(s, by); }, accept: (s) => { mouse(s); accept(s); }, skill(k) { kept.skill = k; const s = SIDES.find((x) => chairs[x]); if (s && !chairs[s]!.ready) accept(s); }, feel, pause, leave,
     split() { kept.split = !kept.split; look.own(net ? net.end.side : kept.split && !cpu() ? 'split' : 'shared'); }, isSplit: () => kept.split,
     online: SERVER && !net ? () => { const go = online; go(); } : null,
@@ -118,10 +121,10 @@ export function showdown(c: Ctx, net: PartyNet | null = null): void {
     SIDES.forEach((s, n) => { const o = game.bots[s]; o.x = n ? 0.62 : -0.62; o.z = 1.02; o.heading = (calm() ? 0.6 : spin * 0.9) + (n ? 0.4 : 2.4); o.vx = o.vz = 0; });
     const seat = (s: Side): Seat => {
       const p = chairs[s], title = s === 'red' ? 'P1' : 'P2', keep = SIDES.some((x) => chairs[x]?.kept);
-      return p ? { state: p.kept ? 'kept' : p.ready ? 'ready' : 'picking', fighter: p.fighter, names: p.device === 'cpu' ? null : hands.names(p.device), title, says: p.kept ? (kept.streak?.side === s ? `${kept.streak.n} ${kept.streak.n === 1 ? 'win' : 'wins in a row'}` : 'Stays') : 'Ready' }
-        : { state: 'empty', fighter: kept.fighter[s], names: null, title, says: keep ? 'Next player: press a button' : 'Press a button to join' };
+      return p ? { state: p.kept ? 'kept' : p.ready ? 'ready' : 'picking', fighter: p.fighter, names: p.device === 'cpu' || p.device === 'touch' ? null : hands.names(p.device), title, says: p.kept ? (kept.streak?.side === s ? `${kept.streak.n} ${kept.streak.n === 1 ? 'win' : 'wins in a row'}` : 'Stays') : 'Ready' }
+        : { state: 'empty', fighter: kept.fighter[s], names: null, title, says: keep ? 'Next player: press a button' : fingers() && !SIDES.some((x) => chairs[x]) ? 'Tap to join' : 'Press a button to join' };
     };
-    hud.seats({ red: seat('red'), blue: seat('blue') }, { skill: kept.skill, count: count === null ? null : Math.ceil(count), feel: kept.feel, keep: SIDES.some((x) => chairs[x]?.kept), note: count !== null ? 'Playing the computer. Press a button to join instead.' : !SIDES.some((s) => chairs[s]) ? 'Keyboard: F for player 1, / for player 2. Controller: A.' : '' });
+    hud.seats({ red: seat('red'), blue: seat('blue') }, { skill: kept.skill, count: count === null ? null : Math.ceil(count), feel: kept.feel, keep: SIDES.some((x) => chairs[x]?.kept), note: count !== null ? 'Playing the computer. Press a button to join instead.' : !SIDES.some((s) => chairs[s]) ? (fingers() ? '' : 'Keyboard: F for player 1, / for player 2. Controller: A.') : '' });
   }
 
   /* ---------------------------------------------------------------- the match */
@@ -356,7 +359,7 @@ function createTouch(h: Holding, used: () => void): HTMLElement {
   for (const n of ['pointerup', 'pointercancel'] as const) stick.addEventListener(n, () => { h.touch.x = h.touch.z = 0; thumb.style.translate = ''; });
   const holds = document.createElement('div'); holds.className = 'sd-holds';
   for (const [job, text] of [['power', 'Power'], ['boost', 'Boost'], ['launch', 'Launch']] as const) {
-    const b = document.createElement('button'); b.type = 'button'; b.className = `sd-hold is-${job}`; b.textContent = text;
+    const b = document.createElement('button'); b.type = 'button'; b.className = `sd-hold is-${job}`; b.append(art(job, 26), text);
     b.addEventListener('pointerdown', (e) => { b.setPointerCapture(e.pointerId); used(); h.touch[job] = true; e.preventDefault(); });
     for (const n of ['pointerup', 'pointercancel'] as const) b.addEventListener(n, () => { h.touch[job] = false; });
     b.addEventListener('contextmenu', (e) => e.preventDefault());

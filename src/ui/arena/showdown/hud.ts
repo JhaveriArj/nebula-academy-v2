@@ -36,7 +36,10 @@ export interface PartyHud {
   clear(): void;
 }
 
-export interface HudAsks { step(s: Side, by: number): void; accept(s: Side): void; skill(k: Skill): void; feel(f: FeelId): void; pause(): void; leave(): void; split(): void; online: (() => void) | null; isSplit(): boolean }
+/** Fingers only: no mouse and no trackpad. */
+export const fingers = (): boolean => matchMedia('(pointer: coarse) and (not (any-pointer: fine))').matches;
+
+export interface HudAsks { join(s: Side): void; step(s: Side, by: number): void; accept(s: Side): void; skill(k: Skill): void; feel(f: FeelId): void; pause(): void; leave(): void; split(): void; online: (() => void) | null; isSplit(): boolean }
 
 export function createPartyHud(ask: HudAsks): PartyHud {
   const side = (s: Side) => {
@@ -61,7 +64,7 @@ export function createPartyHud(ask: HudAsks): PartyHud {
     const open = seat.state === 'picking';
     return [
       el('p', { class: 'sd-who', text: seat.title }),
-      seat.state === 'empty' || seat.state === 'closed' ? el('p', { class: 'sd-press', text: seat.says ?? 'Press a button to join' }) : el('div', { class: 'sd-robot' },
+      seat.state === 'empty' ? el('button', { type: 'button', class: 'sd-press', text: seat.says ?? 'Press a button to join', onclick: () => ask.join(s) }) : seat.state === 'closed' ? el('p', { class: 'sd-press', text: seat.says ?? '' }) : el('div', { class: 'sd-robot' },
         el('div', { class: 'sd-pick' }, open ? turn(-1, 'Robot before') : null, el('h2', { text: f.name }), open ? turn(1, 'Next robot') : null),
         el('p', { class: 'sd-good' }, art('yes', 26), f.good), el('p', { class: 'sd-bad' }, art('no', 26), f.bad),
         el('div', { class: 'sd-dots', 'aria-hidden': 'true' }, ...FIGHTERS.map((x) => el('i', { class: x === seat.fighter ? 'is-on' : '' }))),
@@ -119,7 +122,7 @@ export function createPartyHud(ask: HudAsks): PartyHud {
       o.style.left = `${p.x * 100}%`; o.style.top = `${p.y * 100}%`;
       if (key === chipKey[s]) return;
       chipKey[s] = key;
-      mount(o, word ? el('strong', { text: word }) : null, names ? el('span', {}, ...(['launch', 'boost', 'power'] as const).map((j) => el('span', { class: lit === j ? 'is-lit' : '' }, el('kbd', { text: names[j] }), art(j, 26)))) : null);
+      mount(o, word ? el('strong', { text: word }) : null, names ? el('span', {}, ...(['launch', 'boost', 'power'] as const).map((j) => el('span', { class: lit === j ? 'is-lit' : '' }, names[j] ? el('kbd', { text: names[j] }) : null, art(j, 26)))) : null);
     },
     menu(title, says = '', list = [], tone = null) {
       menu.hidden = title === null; items = [];

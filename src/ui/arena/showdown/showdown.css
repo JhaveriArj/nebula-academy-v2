@@ -70,7 +70,7 @@
 .sd-half > * { margin: 0; }
 .sd-half[data-state='empty'] { background: linear-gradient(color-mix(in srgb, var(--sky) 45%, transparent), color-mix(in srgb, var(--deep) 45%, var(--sky))); }
 .sd-who { padding: 0 18px; border-radius: 10px; background: var(--deep); font-size: clamp(1.6rem, 3cqw, 2.8rem); font-weight: 900; line-height: 1.3; }
-.sd-press { max-width: 12ch; margin: 18px 0 11cqh; font-size: clamp(2rem, 4.4cqw, 4.2rem); font-weight: 850; line-height: 1.05; }
+.sd-press { max-width: 12ch; min-height: 48px; padding: 0; border: 0; background: none; color: inherit; font-family: inherit; margin: 18px 0 11cqh; font-size: clamp(2rem, 4.4cqw, 4.2rem); font-weight: 850; line-height: 1.05; }
 .sd-robot { display: grid; justify-items: center; gap: 4px; }
 .sd-robot > * { margin: 0; }
 .sd-pick { display: flex; align-items: center; gap: 14px; }
@@ -95,6 +95,26 @@
 .sd-foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 8px 16px; background: var(--sky); }
 .sd-feels { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 700; }
 
+button.sd-press { cursor: pointer; }
+/* All of an empty side can be pressed. */
+.sd-half:has(button.sd-press) { position: relative; }
+button.sd-press::after { content: ''; position: absolute; inset: 0; }
+@media (max-height: 520px) {
+  .sd-mid { inset-block-start: 6px; }
+  .sd-mid .sd-soft { display: none; }
+  .sd-press { margin: 10px 0 4cqh; }
+  .sd-foot { flex-wrap: nowrap; gap: 6px; padding: 6px 8px; overflow-x: auto; }
+  .sd-foot .btn { padding-inline: 10px; font-size: 0.875rem; white-space: nowrap; }
+  .sd-feels { flex-wrap: nowrap; gap: 6px; }
+  .sd-good, .sd-bad { font-size: 0.95rem; }
+  .sd-dots { display: none; }
+  /* The computer panel sits over the empty side, clear of the arrows. */
+  .sd-skill { margin-top: 0; padding: 6px 10px 10px; translate: 25cqw 0; }
+  .sd-join:has(.is-red[data-state='empty']) .sd-skill { translate: -25cqw 0; }
+  .arena .sd-pick h2 { font-size: 1.7rem; }
+  .sd-who { font-size: 1.3rem; }
+}
+
 /* Rematch, and Pause. */
 .sd-menu { top: 50%; right: clamp(16px, 7cqw, 120px); translate: 0 -50%; width: min(460px, 86cqw); padding: 26px; border-radius: 16px; background: color-mix(in srgb, var(--sky) 92%, transparent); border: 4px solid var(--c, var(--sky-line)); }
 .arena .sd-menu h2 { margin: 0; font-size: clamp(1.9rem, 3.4cqw, 2.9rem); font-weight: 900; line-height: 1.05; }
@@ -109,7 +129,7 @@
   .sd-stick { display: grid; place-items: center; width: 150px; height: 150px; border: 3px solid var(--sky-ink-2); border-radius: 50%; background: color-mix(in srgb, var(--sky) 60%, transparent); touch-action: none; }
   .sd-stick span { width: 62px; height: 62px; border-radius: 50%; background: var(--sky-ink); }
   .sd-holds { display: flex; gap: 10px; align-items: end; }
-  .sd-hold { width: 86px; height: 86px; border: 3px solid var(--sky-ink); border-radius: 50%; background: color-mix(in srgb, var(--sky) 70%, transparent); color: inherit; font: 800 1rem var(--face); touch-action: none; }
+  .sd-hold { display: grid; place-content: center; justify-items: center; width: 86px; height: 86px; border: 3px solid var(--sky-ink); border-radius: 50%; background: color-mix(in srgb, var(--sky) 70%, transparent); color: inherit; font: 800 1rem var(--face); touch-action: none; }
   .sd-hold.is-launch { width: 112px; height: 112px; background: var(--flare); color: var(--on-flare); }
   .sd-low { bottom: 180px; }
   .sd[data-show='join'] .sd-touch, .sd[data-show='none'] .sd-touch { display: none; }
