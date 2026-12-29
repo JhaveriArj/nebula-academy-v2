@@ -18,7 +18,7 @@ export function eventScreen(c: Ctx, head: HTMLElement, back: () => void): void {
   const e = readEvent(arenaSaved().event), show = (...nodes: (HTMLElement | null)[]) => { c.sheet('wide', data.name, head, el('div', { class: 'event' }, ...nodes)); };
   const notes = el('details', { class: 'arena-moments' }, el('summary', { text: 'What is simpler than a real event' }), el('ul', {}, ...data.simple.map((t) => el('li', { text: t }))));
   if (!e) {
-    show(el('h2', { text: data.name }), el('p', { text: `12 invented teams. You play ${ROUNDS_EACH} qualification matches with a different partner each time. The top 4 teams pick partners for the playoffs.` }), el('p', { text: `You bring ${robotWords(robotNow().make).name}, with ${picked('auto').name} and ${picked('drive').name}. You can change these between matches, on the Match page or in the Garage.` }), arenaSaved().trophies ? el('p', { text: `Events you have won: ${arenaSaved().trophies}` }) : null,
+    show(el('h2', { text: data.name }), el('p', { text: `12 invented teams. You play ${ROUNDS_EACH} qualification matches with a different partner each time. The top 4 teams pick partners for the playoffs.` }), el('p', { text: `You bring ${robotWords(robotNow().make).name}, with ${picked('auto').name} and ${picked('drive').name}. You can change these between matches, under Set up a match or in the Garage.` }), arenaSaved().trophies ? el('p', { text: `Events you have won: ${arenaSaved().trophies}` }) : null,
       el('div', { class: 'row' }, button('Start an event', () => { keep(newEvent(1 + Math.floor(Math.random() * 1e6))); back(); }, true)), notes);
     return;
   }

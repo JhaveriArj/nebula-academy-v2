@@ -26,7 +26,7 @@ export function play(c: Ctx): void {
   c.backdrop();
   const go = (to: Kind) => { kind = to; play(c); };
   const tabs = el('nav', { class: 'tabs', 'aria-label': 'Ways to play' }, ...([['match', 'Set up a match'], ['event', 'Event'], ['arcade', 'Arcade']] as const).map(([id, name]) => el('button', { type: 'button', text: name, ...(kind === id ? { 'aria-current': 'page' } : {}), onclick: () => go(id) })));
-  const head = el('div', { class: 'play-top' }, top('Play', { text: 'Back', go: () => c.go('hub') }), duelBand(c), tabs);
+  const head = el('div', { class: 'play-top' }, top('Play', { text: 'Back', go: () => c.go('hub') }), tabs, kind === 'arcade' ? null : duelBand(c));
   if (kind === 'event') eventScreen(c, head, () => play(c)); else if (kind === 'arcade') arcade(c, head); else match(c, head);
 }
 
@@ -94,7 +94,7 @@ async function openTape(c: Ctx, f: File): Promise<void> {
 export const fastPick = (label: string, second: boolean): HTMLElement => select(label, FAST.map((m) => ({ id: m, name: `${robotWords(m).name}: ${robotWords(m).role.toLowerCase()}` })), fastNow(second).make, (m) => saveArena(second ? { fast2: m } : { fast: m }));
 function arcade(c: Ctx, head: HTMLElement): void {
   const go = (who: 'computer' | 'same') => round(c, who, { kind: 'arcade', best: 3, red: 0, blue: 0, n: 1 });
-  const sheet = c.sheet('side', 'Arcade', head, isFun(), el('div', { class: 'settings-body' }, el('div', { class: 'pick-pair' }, fastPick('Your robot', false), fastPick('The other robot', true)), choice<Level>('The computer', words.levels as { id: Level; name: string }[], () => arenaSaved().level as Level, (level) => saveArena({ level }))), battleIntro(),
-    el('div', { class: 'sheet-foot' }, button('Play against the computer', () => go('computer'), true), button('Two players', () => go('same'))));
+  const sheet = c.sheet('wide', 'Arcade', head, isFun(), el('div', { class: 'settings-body' }, el('div', { class: 'pick-pair' }, fastPick('Your robot', false), fastPick('The other robot', true)), choice<Level>('The computer', words.levels as { id: Level; name: string }[], () => arenaSaved().level as Level, (level) => saveArena({ level }))), battleIntro(),
+    el('div', { class: 'sheet-foot is-pair' }, button('Play against the computer', () => go('computer'), true), button('Two players', () => go('same'))));
   sheet.classList.add('has-foot');
 }
