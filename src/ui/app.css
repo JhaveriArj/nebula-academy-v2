@@ -24,6 +24,8 @@
 .setting-name { margin-bottom: var(--s-2); font-weight: 650; font-size: var(--t-2); }
 .setting .quiet { margin-top: var(--s-2); }
 .picks { display: flex; gap: var(--s-1); }
+.setting-check { display: flex; align-items: center; gap: var(--s-3); min-height: var(--tap); font-weight: 650; font-size: var(--t-2); cursor: pointer; }
+.setting-check input { flex: none; width: 22px; height: 22px; accent-color: var(--flare); }
 .pick { display: inline-flex; align-items: center; justify-content: center; flex: 1; min-height: var(--tap); line-height: 1.2; color: inherit; padding: 0 var(--s-2); border: 1px solid var(--line-strong); border-radius: var(--radius); background: transparent; font-size: var(--t-2); cursor: pointer; }
 .pick[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--panel); font-weight: 650; }
 .menu-link { display: flex; align-items: center; min-height: 48px; color: var(--ink); font-weight: 600; text-decoration: none; }

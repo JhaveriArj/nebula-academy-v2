@@ -4,7 +4,8 @@ Learn FTC robot programming in Java. Real Java runs in the browser against a moc
 a virtual robot, so a beginner writes code, presses Run, and watches the robot drive. One course
 of 24 short lessons, mostly for ages 13 to 18, and a page where you drive the robot with your code.
 
-No accounts, no backend, no analytics. Progress lives in the browser's localStorage and can be
+No accounts and no tracking of people. The site counts how often each lesson is started and finished, with no
+name, ID or cookie (docs/COUNTING.md). Progress lives in the browser's localStorage and can be
 saved to a file and loaded on another computer.
 
 ## Run it

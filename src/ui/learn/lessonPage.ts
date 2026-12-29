@@ -4,6 +4,7 @@ import { fill } from '../../club/facts';
 import { explainIn } from '../../club/lines';
 import { mixed } from '../../club/order';
 import type { Activity, Facts, Option, Question, Trial, Verdict } from '../../club/types';
+import { answerShown, lessonFinished, lessonStarted } from '../../count/count';
 import { bring, remember, takePlace, type Place } from '../../fresh';
 import { course, learnHref, lessonFor, loadAnswer, loadLearn, loadLearnReview, type Loaded } from '../../learn/course';
 import type { Checklist, Task } from '../../learn/types';
@@ -13,6 +14,7 @@ import { el, mount, prefersReducedMotion } from '../dom';
 import { createDial } from './dial';
 import { goalList } from './goals';
 import { missed, nebula, won } from './nebula';
+import { partQuestions } from './questions';
 import { withWords } from './words';
 
 /* One lesson: Try it, Guess, Change, Build, Done. Straight to the robot, one idea at a time, and
@@ -266,6 +268,7 @@ function build({ stop, lesson, code, lines }: Loaded, review: { from: string; q:
       el('div', { class: 'task-next' }, button('Put it in my code', () => { swap(p, answer); mount(message, el('p', { class: 'note', text: 'The answer is in the code box. Press Run to watch it, or change a number first.' })); runButton.focus(); }, !v?.works), v?.works ? onwardFrom(p, 'Keep my way and go on') : null)));
     message.querySelector<HTMLElement>('h3')?.focus({ preventScroll: true });
     toMessage();
+    if (!v?.works) answerShown(stop.n, learnPassed(stop.id));
   }
 
   /** "Line 24. ", when the line the second hint is about is still in their code. */
@@ -301,6 +304,7 @@ function build({ stop, lesson, code, lines }: Loaded, review: { from: string; q:
         !after ? el('a', { class: 'btn btn-go', href: '#/what-i-can-do', text: 'Print what I can do' }) : null,
         after ? el('a', { class: 'btn btn-go', href: learnHref(after.id), text: `Next: ${after.title}` }) : el('a', { class: 'btn', href: '#/jobs', text: 'See the team jobs' }),
         el('a', { class: 'btn', href: '#/learn', text: 'All lessons' })),
+      stop.project ? partQuestions(stop.part, stop.n) : null,
       arena,
       end.list ? checklist(end.list) : null,
       end.stop ? el('section', { class: 'extra in-order', 'aria-label': end.stop.title }, el('h3', { text: end.stop.title }), el('ol', {}, ...end.stop.steps.map((s) => el('li', { text: s }))), el('p', { class: 'note', text: end.stop.note })) : null,
@@ -338,6 +342,7 @@ function build({ stop, lesson, code, lines }: Loaded, review: { from: string; q:
     const p = part;
     const activity: Activity = p ? taskOf(p) : step === 0 ? plain(lesson.tryIt.code, lesson.tryIt.trial) : plain(lesson.guess.code, lesson.guess.trial);
     busy = true;
+    lessonStarted(stop.n, learnPassed(stop.id));
     if (p) keep(p, bench.code.getCode());
     bench.reset();
     runButton.textContent = 'Running';
@@ -392,6 +397,7 @@ function build({ stop, lesson, code, lines }: Loaded, review: { from: string; q:
     const earned = p === 'build' && markLearnPassed(stop.id);
     paintSteps();
     if (earned) {
+      lessonFinished(stop.n);
       page.dispatchEvent(new CustomEvent('nebula:passed', { bubbles: true }));
       await celebrate();
       if (gone || part !== p) return;

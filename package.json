@@ -22,6 +22,7 @@
     "test:online": "node scripts/test-online.mjs",
     "test:steady": "node scripts/test-steady.mjs",
     "test:lessons": "node scripts/test-lessons.mjs",
+    "test:count": "node scripts/test-count.mjs",
     "test:words": "node scripts/test-words.mjs"
   },
   "dependencies": {

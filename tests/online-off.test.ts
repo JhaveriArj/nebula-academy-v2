@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import counter from '../src/count/server.json';
 import server from '../src/net/server.json';
 import { parseHash } from '../src/ui/router';
 
@@ -9,9 +10,9 @@ const { address } = server, read = (f: string) => readFileSync(f, 'utf8');
 
 describe('the address of the online server', () => {
   it('is empty, or one secure address and nothing more', () => { if (address) expect(address).toMatch(/^wss:\/\/[a-z0-9.-]+$/); });
-  it('is the only outside address in the security policy that Vercel sends', () => {
+  it('and the address of the lesson counter are the only outside ones in the security policy that Vercel sends', () => {
     const allowed = /connect-src ([^;]+);/.exec(read('vercel.json'))![1]!.trim().split(/\s+/);
-    expect(allowed).toEqual(["'self'", ...(address ? [address] : [])]);
+    expect(allowed).toEqual(["'self'", ...(address ? [address] : []), ...(counter.address ? [counter.address] : [])]);
   });
   it('and the Privacy page say the same about whether it is open', () => { expect(/not open yet/.test(read('content/privacy.md'))).toBe(!address); });
   it('is asked for in one place, so no other screen can connect', () => {

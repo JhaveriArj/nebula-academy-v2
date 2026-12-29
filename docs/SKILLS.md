@@ -99,7 +99,7 @@ machine without the env var; the project entry above takes precedence in this re
   account, no backend and no forms to protect; it also depends on a separate `cloudflare` skill it
   does not ship, and has no users yet (0 stars).
 - **enuno/claude-command-and-control → cloudflare-zaraz:** Zaraz loads third-party tags
-  (analytics, ad pixels, chat) at the edge. We load none and never will, so there is nothing for
+  (analytics, ad pixels, chat) at the edge. We load none of those and never will, so there is nothing for
   it to manage. The repo also has no license, so it cannot be reused.
 - **iMathieuB/publii-agent-toolkit → formulaire-contact-cloudflare:** a careful pattern (keeps no
   copy, honeypot, Turnstile, explicit consent), but it collects a name and an email address and

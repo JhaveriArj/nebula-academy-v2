@@ -61,7 +61,7 @@ export function progressPage(onChange: () => void): HTMLElement {
       status),
     el('section', { class: 'doc' },
       el('h2', { text: 'Start again' }),
-      el('p', { text: 'This clears everything the site saved in this browser: lessons, code, scores, settings and the offline copy the booth page made.' }),
+      el('p', { text: 'This clears everything the site saved in this browser: lessons, code, scores, settings and the offline copy the booth page made. If you chose "Don\'t count my lessons", that choice is kept.' }),
       el('div', { class: 'task-next' }, el('button', { type: 'button', class: 'btn', text: 'Clear everything', onclick: () => dialog.showModal() }))),
     dialog);
 }

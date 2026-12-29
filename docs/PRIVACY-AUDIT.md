@@ -17,9 +17,16 @@ npm run test:privacy` checks the live site. By hand:
    `#/mentor`, a mentor sheet, `#/about`), scroll the home page to the end,
    run lesson 1, and record every request, cookie and storage key.
 
+## Counting lessons, 2026-12-29
+
+The lesson counter is the one thing that is sent without a button for it. [COUNTING.md](COUNTING.md) has all of it, and
+`src/count/lines.ts` is every line that can be sent. How it is checked: `npm run test:privacy` shows this build to
+Chrome as if it were the live site, runs a lesson, and fails if anything is asked of any address but the counter's, or
+anything but one known line goes out. `npm run test:count` compares every total with what two browsers really did.
+
 ## Online friend, 2026-12-27
 
-The one part that talks to a server of ours. It is off, and its button hidden, while `src/net/server.json` has no
+The other part that talks to a server of ours. It is off, and its button hidden, while `src/net/server.json` has no
 address. What it sends is listed on the Privacy page and defined in `src/net/talk.ts` and `src/net/wire.ts`. How it was
 checked: `npm run test:privacy` opens every page, including Play and a link with a code in it, and allows no outside
 address at all. `npm run test:online` reads what two real browsers send in a match and fails if there is any Java in it.

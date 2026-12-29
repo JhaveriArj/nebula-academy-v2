@@ -1,5 +1,6 @@
 import { bring, tryAgain } from '../fresh';
 import { el, mount } from './dom';
+import { boothOpen, startCounting } from '../count/count';
 import { applyLook, createHeader } from './header';
 import { siteFooter } from './footer';
 import { dropOldKeys } from '../progress/clear';
@@ -109,6 +110,7 @@ export function startApp(root: HTMLElement): void {
         mount(outlet, joinPage());
         break;
       case 'booth': {
+        boothOpen();
         const ticket = ++renderTicket;
         mount(outlet, el('p', { class: 'loading', role: 'status', text: 'Getting the robot ready' }));
         void bring(() => import('./booth/booth')).then((m) => { if (ticket === renderTicket) mount(outlet, m.boothPage()); }).catch(() => {
@@ -153,6 +155,7 @@ export function startApp(root: HTMLElement): void {
     ?? ((cb: () => void) => setTimeout(cb, 1500));
   idle(() => void import('./learn/lessonPage').catch(() => undefined));
   dropOldKeys();
+  startCounting();
 }
 
 function plainPage(title: string, text: string, action: HTMLElement): HTMLElement {

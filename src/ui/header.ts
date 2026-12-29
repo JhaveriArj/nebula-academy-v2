@@ -1,4 +1,5 @@
 import { el } from './dom';
+import { askedNotTo, countingOff, setCountingOff } from '../count/count';
 import { course } from '../learn/course';
 import { getAppearance, getBigType, getDetail, getStill, learnPassedIds, setAppearance, setBigType, setDetail, setStill, type Appearance, type Detail } from '../progress/store';
 
@@ -18,6 +19,19 @@ export function createHeader(onQualityChange: () => void): Header {
     return el('div', { class: 'setting' }, el('p', { id, class: 'setting-name', text: label }), el('div', { class: 'picks', role: 'group', 'aria-labelledby': id }, ...buttons), note ? el('p', { class: 'quiet', text: note }) : null);
   }
 
+  /** The owner's own browser uses this too: docs/COUNTING.md. */
+  function countSwitch(): HTMLElement {
+    const box = el('input', { type: 'checkbox', onchange: () => { setCountingOff(box.checked); refresh(); } }) as HTMLInputElement, note = el('span');
+    redraw.push(() => {
+      const browser = askedNotTo();
+      box.checked = browser || countingOff();
+      box.disabled = browser;
+      note.textContent = browser ? 'Your browser asks sites not to track you, so nothing here is counted. ' : 'We add up how often each lesson is started and finished. No names, and no code. ';
+    });
+    return el('div', { class: 'setting' }, el('label', { class: 'setting-check' }, box, el('span', { text: "Don't count my lessons" })),
+      el('p', { class: 'quiet' }, note, el('a', { href: '#/privacy', text: 'What is counted', onclick: () => panel.hidePopover() })));
+  }
+
   const done = el('p', { class: 'setting-name' });
   redraw.push(() => { const n = learnPassedIds().length; done.textContent = n ? `${n} of ${course.lessons.length} lessons done` : 'Your progress'; });
 
@@ -27,6 +41,7 @@ export function createHeader(onQualityChange: () => void): Header {
     group('Text size', '', [['off', 'Normal'], ['on', 'Larger']], () => (getBigType() ? 'on' : 'off'), (v) => { setBigType(v === 'on'); applyLook(); }),
     group<Detail | 'pictures'>('3D quality', 'Auto measures your computer and picks. Pictures are the lightest work.', [['auto', 'Auto'], ['high', 'High'], ['medium', 'Medium'], ['pictures', 'Pictures']],
       () => (getStill() ? 'pictures' : getDetail()), (v) => { setStill(v === 'pictures'); if (v !== 'pictures') setDetail(v); onQualityChange(); }),
+    countSwitch(),
   );
 
   const links = LINKS.map(([label, href]) => el('a', { class: 'nav-link', href, text: label }));

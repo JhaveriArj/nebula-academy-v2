@@ -1,0 +1,17 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "nebula-counts",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // Nothing about a visit is written down.
+  "observability": { "enabled": false },
+  "vars": { "SITE": "https://www.nebula-academy.app" },
+  // NUMBERS_KEY, the password for My numbers, is a secret. It is typed into wrangler and is in no file. docs/COUNTING.md
+  "durable_objects": { "bindings": [{ "name": "TOTALS", "class_name": "Totals" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Totals"] }],
+  "ratelimits": [
+    { "name": "FLOOD", "namespace_id": "7201", "simple": { "limit": 240, "period": 60 } }
+  ]
+}

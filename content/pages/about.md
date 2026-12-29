@@ -8,7 +8,7 @@ Nebula Academy helps people who have never coded do real programming jobs on an 
 
 Nothing is locked. If you have coded before, a few questions on that page find the right place to start.
 
-There is no account. Your progress and your code stay in this browser. You can save them to a file on the [Progress page](#/progress) and load them on another computer.
+There is no account. Your progress and your code stay in this browser. The site counts how often each lesson is started and finished, without names, and you can [turn that off](#/privacy). You can save them to a file on the [Progress page](#/progress) and load them on another computer.
 
 ## Is it the same as a real robot?
 
