@@ -37,7 +37,7 @@ export function runClub(source: string, scene: Scene, starter = source, trial?: 
   const snap = (): SimFrame => (pad ? { ...sim.frame(), pad: { ...sim.gamepad1 } } : sim.frame());
   const frames: SimFrame[] = [snap()];
   const steps: Step[] = [];
-  const seen: Seen = { left: 0, right: 0, leftMs: 0, rightMs: 0, farthestCm: 0, widestCm: 0, firstTurn: 'none', stillMs: 0, intakeRan: false, intakeOut: false, startMs: 0, ran: [], atOnce: 0, spun: 0, screenDistance: false, screenSpeed: false };
+  const seen: Seen = { left: 0, right: 0, leftMs: 0, rightMs: 0, farthestCm: 0, widestCm: 0, firstTurn: 'none', stillMs: 0, intakeRan: false, intakeOut: false, startMs: 0, ran: [], atOnce: 0, spun: 0, crookedMs: 0, crooked: [0, 0], screenDistance: false, screenSpeed: false };
   const lines = new Set<number>(), answers = new Map<number, { yes: number; no: number }>(), waits: number[] = [], late: number[] = [];
   const wall = watcher(), wheel = watcher();
   let heading = at.start.headingDeg;
@@ -69,6 +69,9 @@ export function runClub(source: string, scene: Scene, starter = source, trial?: 
       wheel.see(Math.abs(s.motors.has('flywheelPollen') ? s.motorVelocity('flywheelPollen') : 0), shown, [1]);
       seen.left ||= s.motor(LEFT)?.power ?? 0;
       seen.right ||= s.motor(RIGHT)?.power ?? 0;
+      const l = s.motor(LEFT)?.power ?? 0, r = s.motor(RIGHT)?.power ?? 0;
+      // Neither straight nor a turn on the spot: one side does more, and nothing has a minus against it.
+      if (l * r >= 0 && Math.abs(l - r) > 0.05) { seen.crookedMs += 20; if (seen.crookedMs === 200) seen.crooked = [l, r]; }
       if (s.motor(LEFT)?.power) seen.leftMs += 20;
       if (s.motor(RIGHT)?.power) seen.rightMs += 20;
       seen.farthestCm = Math.max(seen.farthestCm, (at.start.x - s.pose.x) * Math.sin(facing) + (s.pose.y - at.start.y) * Math.cos(facing));
@@ -160,6 +163,7 @@ export function judge(source: string, scene: Scene, activity: Activity, starter:
   const problem = shown.run.error;
   let help = failed ? chooseHelp(goals.filter((g) => g.idea === undefined), activity.help, { ...shown.run.facts, trialName: shown.trial?.name ?? 'this run' }, shown.trial?.name) : null;
   // What Java says is always true of this run, so it is what the learner hears. A lesson can say more about a wait that is far too long.
+  if (help && !problem && shown.run.facts.notStarted) help = { id: 'no-start', say: `The loop on line ${String(shown.run.facts.notStarted)} never ran.`, why: 'opModeIsActive() says no until waitForStart() has run, and this code has no waitForStart();', attempt: 'Put waitForStart(); back, above the rest of your code.' };
   const ours = help && activity.help.find((h) => h.id === help!.id);
   if (help && problem && !(ours && 'waitSeconds' in ours.when)) help = { id: problem.kind === 'limit' ? 'limit' : 'error', say: problem.kind !== 'limit' && problem.line && !/line \d/i.test(problem.headline) ? `Line ${problem.line}: ${problem.headline}` : problem.headline, why: null, attempt: problem.fix ?? 'Compare that line with one that works.' };
   const list = goals.map((g, i) => ({ label: g.label, met: broke ? null : runs.every((r) => r.met[i]), idea: g.idea !== undefined }));

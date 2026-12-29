@@ -30,6 +30,7 @@ export interface Tape {
   nebula: 'match'; version: 1; id: RoundId; seed: number; picks: Picks; change?: Setup; help: boolean; slide: boolean;
   code: string; auto: string; second: string; /** The second player's autonomous program. */ auto2?: string;
   /** The second player's own help, and whether aim help held back throws that could not go in. */ help2?: { careful: boolean; slide: boolean }; guard?: true;
+  /** The second robot stops when its program ends. Older recordings were made when it rolled on. */ rests?: true;
   pads: PadNote[]; pads2: PadNote[]; deeds: Deed[]; ticks: number; result: { red: number; blue: number } | null;
 }
 /** How far back you can look, seconds. */
@@ -117,7 +118,7 @@ export function createGame(R: Rapier, on: {
   let frames: Shown[] = [arena.show()];
   let past: Moment[] = [], tip: Moment[] = [], tipAt = -1;
   let now = 0, ready = 0, settle = -1;
-  let done = false, touched = false, help = false, slideHelp = true, aid2: { careful: boolean; slide: boolean } | null = null, guard = false, phase: Phase = 'driver';
+  let done = false, touched = false, help = false, slideHelp = true, aid2: { careful: boolean; slide: boolean } | null = null, guard = false, rests = true, phase: Phase = 'driver';
 
   /* Which line last changed each motor. A statement is known to have changed one when the next begins. */
   let power: Moment['power'] = {}, line: Moment['line'] = {}, running = 0;
@@ -191,7 +192,7 @@ export function createGame(R: Rapier, on: {
     arena = new Arena(R, { ...setupFor(id, { ...picks, seed }), ...change, seed });
     round = new Round(id);
     phase = round.phase;
-    tape = { ...blankTape(id, seed, picks), ...(change ? { change } : {}), help, slide: slideHelp, code: driver, auto, second, ...(auto2 ? { auto2 } : {}), ...(aid2 ? { help2: aid2 } : {}), ...(guard ? { guard: true as const } : {}) };
+    tape = { ...blankTape(id, seed, picks), ...(change ? { change } : {}), help, slide: slideHelp, code: driver, auto, second, ...(auto2 ? { auto2 } : {}), ...(aid2 ? { help2: aid2 } : {}), ...(guard ? { guard: true as const } : {}), ...(rests ? { rests: true as const } : {}) };
     story = new Story();
     tick = padAt = pad2At = deedAt = 0; playPad = playPad2 = {}; lastPad = lastPad2 = '';
     one = newSeat(0);
@@ -229,6 +230,8 @@ export function createGame(R: Rapier, on: {
     if (guard) for (const n of [0, 1]) { const r = arena.robots[n]; if (r) r.guarded = phase === 'driver' && aimHelp(n); }
     Object.assign(one.sim.gamepad1, round.ease(pad));
     if (two?.session) { Object.assign(two.sim.gamepad1, pad2); if (!two.session.step()) close(two); }
+    // A program that has ended still has to tell the motors to stop.
+    else if (two && rests) two.sim.step();
     if (one.session) {
       if (!one.session.step()) { const why = close(one); if (phase === 'driver' || why) on.broke(why); }
     } else { one.sim.step(); snap(); }
@@ -249,14 +252,14 @@ export function createGame(R: Rapier, on: {
     get tip() { return tip; },
     telemetry: () => one.sim.telemetry.map((l) => ({ key: l.key, value: l.value })),
     begin(id, picks, change, seed = 1) {
-      playing = null; guard = false;
+      playing = null; guard = false; rests = true;
       start(id, picks, change, seed);
     },
     get items() { return story.items(arena); },
     get playing() { return playing !== null; },
     tape() { const s = arena.score(); return { ...tape, ticks: tick, result: { red: s.red.total, blue: s.blue.total } }; },
     play(t) {
-      driver = t.code; auto = t.auto; second = t.second; help = t.help; slideHelp = t.slide; aid2 = t.help2 ?? null; guard = t.guard === true;
+      driver = t.code; auto = t.auto; second = t.second; help = t.help; slideHelp = t.slide; aid2 = t.help2 ?? null; guard = t.guard === true; rests = t.rests === true;
       playing = t;
       start(t.id, t.picks, t.change, t.seed);
     },
@@ -325,7 +328,7 @@ export function readTape(raw: unknown): Tape | null {
   const { red, blue } = t.result ?? {} as { red?: number; blue?: number };
   const aid = t.help2 as { careful?: unknown; slide?: unknown } | undefined;
   // A changed start place is only for lessons and drills, which are not saved, so it is left out.
-  return { nebula: 'match', version: 1, id: t.id, seed: t.seed, picks, help: t.help === true, slide: t.slide !== false, code: t.code, auto: t.auto, second: t.second, ...(t.auto2 ? { auto2: t.auto2 } : {}), ...(typeof aid === 'object' && aid !== null ? { help2: { careful: aid.careful === true, slide: aid.slide !== false } } : {}), ...(t.guard === true ? { guard: true as const } : {}), pads: clean(t.pads), pads2: clean(t.pads2), deeds, ticks: t.ticks, result: Number.isFinite(red) && Number.isFinite(blue) ? { red: red!, blue: blue! } : null };
+  return { nebula: 'match', version: 1, id: t.id, seed: t.seed, picks, help: t.help === true, slide: t.slide !== false, code: t.code, auto: t.auto, second: t.second, ...(t.auto2 ? { auto2: t.auto2 } : {}), ...(typeof aid === 'object' && aid !== null ? { help2: { careful: aid.careful === true, slide: aid.slide !== false } } : {}), ...(t.guard === true ? { guard: true as const } : {}), ...(t.rests === true ? { rests: true as const } : {}), pads: clean(t.pads), pads2: clean(t.pads2), deeds, ticks: t.ticks, result: Number.isFinite(red) && Number.isFinite(blue) ? { red: red!, blue: blue! } : null };
 }
 
 const blankTape = (id: RoundId, seed: number, picks: Picks): Tape => ({ nebula: 'match', version: 1, id, seed, picks, help: false, slide: true, code: '', auto: '', second: '', pads: [], pads2: [], deeds: [], ticks: 0, result: null });

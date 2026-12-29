@@ -139,6 +139,7 @@ export function homePage(): HTMLElement {
     if (at > 0) places[at]!.scrollIntoView({ behavior: 'instant' });
     resized();
   };
+  const shorter = () => { if (low.matches && !gone && page.classList.contains('is-coming')) goFlat(); };
   if (live) {
     const begin = () => void import('../three/run/journey').then(({ createJourney }) => createJourney(sky, innerWidth < 700, goFlat, heard)).then((j) => {
       if (gone) { j.destroy(); return; }
@@ -149,12 +150,13 @@ export function homePage(): HTMLElement {
       if (posing()) return;
       setTimeout(() => { if (gone || !trip) return; trip.begin(); resized(); }, FADE_MS);
     }).catch(goFlat);
-    low.addEventListener('change', () => { if (low.matches && !gone && page.classList.contains('is-coming')) goFlat(); }, { once: true });
+    low.addEventListener('change', shorter);
     // The picture and the words get the whole connection to themselves at the start.
     void first.querySelector('img')!.decode().catch(() => undefined).then(() => { if (!gone) requestAnimationFrame(() => setTimeout(begin, 60)); });
   }
   requestAnimationFrame(resized);
   void document.fonts.ready.then(() => { if (!gone) resized(); });
-  page.addEventListener('nebula:leave', () => { gone = true; removeEventListener('scroll', follow); removeEventListener('resize', resized); trip?.destroy(); });
+  // The browser keeps every listener on the window's size, and with it this page and its 3D, until it is taken off.
+  page.addEventListener('nebula:leave', () => { gone = true; removeEventListener('scroll', follow); removeEventListener('resize', resized); low.removeEventListener('change', shorter); trip?.destroy(); trip = null; });
   return page;
 }

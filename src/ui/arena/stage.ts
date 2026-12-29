@@ -220,7 +220,7 @@ export async function createStage(on: {
     const { calls, soft } = game.arena.referee, us = game.arena.me.who;
     for (; heard < calls.length; heard++) {
       const c = calls[heard]!, points = soft ? 0 : c.level === 'minor' ? season.fouls.minor : c.level === 'major' ? season.fouls.major : 0, side = c.who === 'red' ? 'Red' : 'Blue', other = c.who === 'red' ? 'Blue' : 'Red';
-      const by = c.by === 0 ? 'You' : c.by < 0 ? `${side}’s human player` : plan.net ? 'Your friend' : two() && c.by === 1 ? 'You' : c.who === us ? 'Your partner' : `A ${side.toLowerCase()} robot`;
+      const by = two() && (c.by === 0 || c.by === 1) ? `Player ${c.by + 1}` : c.by === 0 ? 'You' : c.by < 0 ? `${side}’s human player` : plan.net ? 'Your friend' : c.who === us ? 'Your partner' : `A ${side.toLowerCase()} robot`;
       hud.call(c.who, `${by}: ${{ warning: 'warning', card: 'yellow card', minor: 'minor foul', major: 'major foul' }[c.level]}`, `${ruleWords(c.rule).name}. Rule ${c.rule}.`, points ? `${other} +${points}` : '', c.by === 1 || (c.by !== 0 && c.who !== us) ? 1 : 0);
       sound.play('foul');
       view.foul(c.who);
@@ -410,6 +410,8 @@ export async function createStage(on: {
     if (r.id === 'plant' || (r.id === 'endgame' && official && ['nectar', 'toFlower', 'lift', 'forward', 'drop', 'send'].includes(todo))) return fill(next[todo === 'collect' ? 'nectar' : todo]!);
     // Out of balls, or on the wrong side: that comes before what the drill is about.
     if (['cycle', 'spots', 'moving', 'defense', 'twice'].includes(r.id) && (todo === 'side' || todo === 'collect')) return fill(next[todo]!);
+    // These two begin with balls in the robot. Empty, or on the far side, there is something else to do first.
+    if (['tip', 'shots'].includes(r.id) && (todo === 'collect' || (todo === 'side' && me.z * arena.hives[me.who].way < 0))) return fill(next[todo]!);
     return fill(drill?.next ?? '');
   }
 

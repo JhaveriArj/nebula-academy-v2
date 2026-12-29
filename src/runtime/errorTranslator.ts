@@ -2,6 +2,7 @@ import { formatDiagnostic, type Diagnostic, type JavaThrow } from './java/diagno
 import type { MissingImport } from './java/imports';
 import { findBraceProblem } from './java/braces';
 import { readLine, readName } from './lineSense';
+import { ALL_NATIVE_CLASSES, nativeMethods } from '../ftc-mock/registry';
 import type { RunStopReason } from './java/interpreter';
 
 /* Turns a compiler diagnostic or a Java exception into something a nine-year-old can act
@@ -133,6 +134,13 @@ export function translateDiagnostic(d: Diagnostic, source: string): FriendlyErro
         fix: 'Check the line above for a missing semicolon or an extra bracket, because that is usually where this really begins.',
       };
 
+    case 'not.stmt': {
+      const two = /^\s*(\w+)\s*==\s*(.*)$/.exec(source.split('\n')[at - 1] ?? '');
+      return two
+        ? { ...base, headline: `Line ${at} has two = signs where it needs one.`, fix: `== asks a question. One = gives a name its number: ${two[1]} = ${two[2]}` }
+        : { ...base, headline: `Line ${at} does not tell the robot to do anything.`, fix: 'A line needs a command, such as sleep(500); or a name that gets a number, such as speed = 50;' };
+    }
+
     case 'class.expected':
       return {
         ...base,
@@ -147,15 +155,15 @@ export function translateDiagnostic(d: Diagnostic, source: string): FriendlyErro
       const symbol = d.symbol ?? 'that name';
       const known = readName(d, source);
       if (known) return { ...base, ...known };
-      const suggestion = suggest(symbol, source);
       const isMethod = /method/.test(what);
       const isClass = /class/.test(what);
+      const suggestion = suggest(symbol, source, isClass ? TYPE_WORDS : isMethod ? COMMANDS : []);
       const noun = isMethod ? 'a command called' : isClass ? 'a kind of thing called' : 'anything called';
       return {
         ...base,
         headline: `The robot does not know ${noun} ${symbol} on line ${at}.`,
         fix: suggestion
-          ? `Did you mean ${suggestion}? ${suggestion.toLowerCase() === symbol.toLowerCase() ? 'Java notices capital letters, so setPower and setpower are different names.' : 'The spelling has to match, letter by letter.'}`
+          ? `Did you mean ${suggestion}? ${suggestion.toLowerCase() === symbol.toLowerCase() ? `Java notices capital letters, so ${symbol} and ${suggestion} are different names.` : 'The spelling has to match, letter by letter.'}`
           : isMethod && lonely(symbol, source)
             ? new RegExp(`^\\s*${symbol}\\s*\\(\\s*\\)\\s*;`, 'm').test(source)
               ? `Nobody has written ${symbol} yet. Below the } that ends runOpMode, add: void ${symbol}() { } with its lines inside.`
@@ -439,12 +447,16 @@ function fixForTypes(found: string, expected: string): string {
 /** What a robot program can always use, even when this one does not have it yet. */
 const ROBOT_WORDS = ['sleep', 'waitForStart', 'opModeIsActive', 'getRuntime', 'setPower', 'setPosition', 'setVelocity', 'getVelocity', 'getCurrentPosition', 'getDistance', 'getRobotYawPitchRollAngles', 'getYaw', 'telemetry', 'addData', 'addLine', 'update', 'hardwareMap', 'gamepad1'];
 
+const TYPE_WORDS = ['int', 'double', 'boolean', 'String'];
+/** Every command a robot part has. */
+const COMMANDS = [...new Set(ALL_NATIVE_CLASSES.filter((c) => !c.fqn.startsWith('java.')).flatMap((c) => nativeMethods(c)).map((m) => m.name))];
+
 /** Closest identifier in the kid's own source, for "did you mean". */
-function suggest(symbol: string, source: string): string | null {
+function suggest(symbol: string, source: string, more: string[] = []): string | null {
   if (!symbol || symbol.length < 3) return null;
   // A word in a note or in quotation marks is not a name.
   const code = source.replace(/"(?:\\.|[^"\\\n])*"|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, ' ');
-  const names = new Set([...ROBOT_WORDS, ...(code.match(/[A-Za-z_$][A-Za-z0-9_$]*/g) ?? [])]);
+  const names = new Set([...ROBOT_WORDS, ...(code.match(/[A-Za-z_$][A-Za-z0-9_$]*/g) ?? []), ...more]);
   names.delete(symbol);
   let best: string | null = null;
   let bestScore = Infinity;

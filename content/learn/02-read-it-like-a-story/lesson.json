@@ -231,6 +231,17 @@
     "attempt": "Leave steps 1 and 2 as they were."
    },
    {
+    "id": "out-far",
+    "when": {
+     "farthestCm": {
+      "gt": 160
+     }
+    },
+    "say": "It got {farthestCm} cm ahead of its start.",
+    "why": "Step 1 takes it about 100 cm out.",
+    "attempt": "Leave steps 1 and 2 as they were."
+   },
+   {
     "id": "no-minus",
     "when": {
      "forwardCm": {

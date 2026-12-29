@@ -10,7 +10,7 @@ import type { Alliance } from '../../../sim/biobuzz';
 import { el, mount, prefersReducedMotion } from '../../dom';
 import type { Ctx } from '../ctx';
 import { fieldMap } from '../fieldMap';
-import { moments, ROUNDS, simplified } from '../menu';
+import { moments, ROUNDS, ruleWords, simplified } from '../menu';
 import { button, saveFile } from '../parts';
 import type { Plan } from '../stage';
 import { startDrill } from './practice';
@@ -63,10 +63,12 @@ export function matchResults(c: Ctx, on: { plan: Plan; back: () => void; again?:
   function detail(): void {
     const why = (['swarm', 'pollinator1', 'pollinator2'] as const).filter((k) => rank[us][k]).map((k) => words.points[k]), n = stats.now, shots = n.shots.filter((x) => x.in !== null), went = shots.filter((x) => x.in).length;
     const best = !on.tape && !two && !stage.slowed && offerBest('full', s[us].total, false), was = arenaSaved().best.full;
-    const fouls = game.arena.referee.calls.filter((k) => k.by === 0 && (k.level === 'minor' || k.level === 'major')).length;
-    const lesson = advise(n, { mine: { nectar: s[us].nectar, flower: s[us].flower, park: s[us].park, tips: s[us].tips }, fouls, size: (plan.picks.size ?? 2) }), drill = ROUNDS.find((r) => r.id === PRACTISE[lesson])!;
+    const called = game.arena.referee.calls.filter((k) => k.by === 0 && (k.level === 'minor' || k.level === 'major')), fouls = called.length, often = (id: string) => called.filter((k) => k.rule === id).length;
+    // The rule that was broken most is the one to talk about.
+    const worst = called.map((k) => k.rule).sort((p, q) => often(q) - often(p))[0];
+    const lesson = advise(n, { mine: { nectar: s[us].nectar, flower: s[us].flower, park: s[us].park, tips: s[us].tips }, fouls, size: (plan.picks.size ?? 2) }), drill = ROUNDS.find((r) => r.id === (lesson === 'fouls' && worst === 'G418' ? 'flower' : PRACTISE[lesson]))!;
     const num: Record<string, number> = { stand: n.still, stuck: n.blocked, miss: shots.length - went, aim: n.aiming, slow: mean(n.cycles), park: season.points.driver.park };
-    const says = (words.advice as Record<string, string>)[lesson]!.replace('{n}', String(Math.round(num[lesson] ?? 0))).replace('{of}', String(shots.length));
+    const says = (words.advice as Record<string, string>)[lesson]!.replace('{n}', String(Math.round(num[lesson] ?? 0))).replace('{of}', String(shots.length)).replace('{call}', worst ? ruleWords(worst).call : '');
     const fact = (name: string, value: string) => el('div', {}, el('dt', { text: name }), el('dd', { text: value }));
     mount(after,
       on.line ? el('p', { text: on.line }) : null,

@@ -706,6 +706,8 @@ class Parser {
 
     const expr = this.parseExpression();
     this.expectSemi();
+    // A question or a number on its own does nothing, and Java will not have it.
+    if ((expr.t === 'binary' && /^(?:[=!<>]=|[<>])$/.test(expr.op)) || expr.t === 'literal') this.error('not.stmt', 'not a statement', this.span(start));
     return { ...this.span(start), t: 'expr', expr };
   }
 

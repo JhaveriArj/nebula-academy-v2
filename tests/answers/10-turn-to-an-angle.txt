@@ -378,3 +378,31 @@ says: The loop on line 27 never ended.
 +             idle();
 +         }
 +         while (opModeIsActive() && yaw < 90) {
+
+## change | mistake | if where the while was
+says: Write while where you wrote if
+@solution
+- while (opModeIsActive() && yaw < 90) {
++         if (opModeIsActive() && yaw < 90) {
+
+## change | mistake | deleted waitForStart
+says: Put waitForStart(); back
+@solution
+- waitForStart();
+
+## change | mistake | two = signs for the new yaw
+says: One = gives a name its number: yaw = imu
+@solution
+- yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
++             yaw == imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
+
+## change | mistake | never reads yaw again
+says: yaw never changed
+@solution
+- yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
+
+## change | mistake | small letters in resetYaw
+says: Did you mean resetYaw?
+@solution
+- imu.resetYaw();
++         imu.resetyaw();

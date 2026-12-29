@@ -128,6 +128,15 @@
     "attempt": "Change the 20 inside if ( )."
    },
    {
+    "id": "crooked",
+    "when": {
+     "crooked": true
+    },
+    "say": "For a while, the left wheels had power {crookedLeft} and the right wheels had {crookedRight}.",
+    "why": "The side that does more drives around the other.",
+    "attempt": "To go straight, give both sides the same power. To turn, put a minus on one side."
+   },
+   {
     "id": "hit",
     "trial": "the wall close by",
     "when": {
@@ -254,6 +263,15 @@
     "say": "It drove into the wall.",
     "why": "The code reads the distance and never asks about it.",
     "attempt": "Put an if around the lines, with a question about distance."
+   },
+   {
+    "id": "crooked",
+    "when": {
+     "crooked": true
+    },
+    "say": "For a while, the left wheels had power {crookedLeft} and the right wheels had {crookedRight}.",
+    "why": "The side that does more drives around the other.",
+    "attempt": "To go straight, give both sides the same power. To turn, put a minus on one side."
    },
    {
     "id": "stray",

@@ -343,3 +343,14 @@ says: Keep going while the count is less than your number.
 @solution
 - while (opModeIsActive() && leftDrive.getCurrentPosition() < 1800) {
 +         while (opModeIsActive() && leftDrive.getCurrentPosition() < 18 / 100) {
+
+## change | mistake | if where the while was
+says: Write while where you wrote if
+@solution
+- while (opModeIsActive() && leftDrive.getCurrentPosition() < 1800) {
++         if (opModeIsActive() && leftDrive.getCurrentPosition() < 1800) {
+
+## change | mistake | deleted waitForStart
+says: Put waitForStart(); back
+@solution
+- waitForStart();

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* global nebulaArena, nebulaView */
 /* Opens the built site in real Chrome and fails if the page shakes, the field goes blank, playback is
-   choppy, or words on the screen cover the HIVE you are aiming at. Run `npm run build` first, then `npm run test:browser`.
+   choppy, words on the screen cover the HIVE you are aiming at, or a page you have left is still held in memory. Run `npm run build` first, then `npm run test:browser`.
 
    It needs a true 2x window with scrollbars that take up space. Chrome's emulated screens round
    sizes differently and hide the scrollbars, and both of those hide the bugs this looks for.
@@ -171,8 +171,34 @@ async function hives() {
   } catch (e) { problems.push(`hives: ${e.message.split('\n')[0]}`); } finally { await browser.close(); }
 }
 
-if (process.argv[2] === 'hives') await hives(); else {
+/** A page that has been left must be let go, with its 3D. Visits each one three times and counts what is still held. */
+async function letGo() {
+  const browser = await puppeteer.launch({ executablePath: chrome, headless: true, defaultViewport: { width: 1366, height: 768 }, args: ['--use-angle=metal', '--enable-gpu'] });
+  try {
+    const [page] = await browser.pages(), cdp = await page.createCDPSession();
+    const go = async (hash, ms) => { await page.evaluate((h) => { location.hash = h; }, hash); await wait(ms); };
+    // Nothing here may keep a handle on a part of the page: that would hold it too.
+    const held = async () => {
+      for (let i = 0; i < 3; i++) { await cdp.send('HeapProfiler.collectGarbage'); await wait(100); }
+      const { nodes, jsEventListeners } = await cdp.send('Memory.getDOMCounters');
+      return { nodes, jsEventListeners };
+    };
+    await page.goto(`${site}#/privacy`);
+    await wait(800);
+    for (const [name, hash, ms] of [['home page', '#/', 2500], ['lesson', '#/learn/make-it-move', 1500], ['arena', '#/drive/play', 3000]]) {
+      await go(hash, ms); await go('#/privacy', 600);
+      const before = await held();
+      for (let i = 0; i < 3; i++) { await go(hash, ms); await go('#/privacy', 600); }
+      const after = await held();
+      if (after.nodes > before.nodes + 60 || after.jsEventListeners > before.jsEventListeners + 10) problems.push(`the ${name} is not let go: ${JSON.stringify(before)}, and after 3 more visits ${JSON.stringify(after)}`);
+    }
+    console.log('pages let go: 3 looked at.');
+  } catch (e) { problems.push(`pages let go: ${e.message.split('\n')[0]}`); } finally { await browser.close(); }
+}
+
+if (process.argv[2] === 'hives') await hives(); else if (process.argv[2] === 'memory') await letGo(); else {
 await Promise.all([run('scored run', '#/drive/scored-run', 2), run('lesson 1', '#/learn/make-it-move', 2), run('scored run', '#/drive/scored-run', 1), hives()]);
+await letGo();
 await run('playback', '#/drive/scored-run', 2, true); // Alone, so the others do not slow it down.
 }
 await server?.close();

@@ -958,7 +958,7 @@
     "half": "You launched with a half-empty robot. Fill all 4 places each trip.",
     "slow": "Each trip took {n} seconds. Take a shorter way back to the balls.",
     "flowers": "You got no points from FLOWERS. They open in the last minute.",
-    "fouls": "You gave away fouls. Back off robots and HIVES sooner.",
+    "fouls": "You gave away fouls. {call}",
     "park": "You did not park. That is {n} points for each robot.",
     "tips": "A good match. More trips means more TIPS.",
     "none": "No balls left your robot. Fill it, then launch."

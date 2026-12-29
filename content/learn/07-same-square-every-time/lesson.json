@@ -102,6 +102,15 @@
     "attempt": "Change the number after turnTime =."
    },
    {
+    "id": "crooked",
+    "when": {
+     "crooked": true
+    },
+    "say": "For a while, the left wheels had power {crookedLeft} and the right wheels had {crookedRight}.",
+    "why": "The side that does more drives around the other.",
+    "attempt": "To go straight, give both sides the same power. To turn, put a minus on one side."
+   },
+   {
     "id": "side",
     "when": {
      "changedNames": "sideTime"
@@ -204,6 +213,15 @@
     "say": "It drove two sides and stopped, {movedCm} cm from its start.",
     "why": "Sides 3 and 4 have no code yet.",
     "attempt": "Copy side 2 twice, and fix the notes."
+   },
+   {
+    "id": "one-side",
+    "when": {
+     "crooked": true
+    },
+    "say": "For a while, the left wheels had power {crookedLeft} and the right wheels had {crookedRight}.",
+    "why": "The side that does more drives around the other.",
+    "attempt": "To go straight, give both sides the same power. To turn, put a minus on one side."
    },
    {
     "id": "no-turn",

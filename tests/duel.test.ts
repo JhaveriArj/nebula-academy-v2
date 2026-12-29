@@ -8,7 +8,7 @@ import { loadPhysics } from '../src/sim/arena/world';
 import { emptyGamepad } from '../src/sim/simulation';
 import { chaseShot, raisedCell, type Lens } from '../src/ui/arena/frame';
 import { battleSays } from '../src/ui/arena/battleCard';
-import { driveJava, type DriveId } from '../src/ui/arena/presets';
+import { autoJava, driveJava, type DriveId } from '../src/ui/arena/presets';
 
 /* 1v1: aim help that does not waste a ball, sides that can be swapped, and a HIVE that never fills half a screen. */
 
@@ -110,3 +110,27 @@ it('on half a screen, the raised HIVE never comes close to the camera while you 
   }
 });
 
+describe('the autonomous part of a 1v1', () => {
+  const auto = (side: 'red' | 'blue') => {
+    const g = createGame(R, quiet), drive = driveJava('standard', STOCK.quick);
+    expect(g.run(drive) ?? g.setSecond(drive) ?? g.setAuto(autoJava('one')) ?? g.setAuto2(autoJava('one'))).toBeNull();
+    g.begin('full', { make: 'quick', make2: 'quick', level: 'easy', side, two: 'against', size: 1, place: 'corner' }, undefined, 3);
+    for (let i = 0; i < 2500 && g.round.phase !== 'driver'; i++) g.advance(20, emptyGamepad(), emptyGamepad());
+    return g;
+  };
+  it.each(['red', 'blue'] as const)('gives both players the same points for the same program, with player 1 on %s', (side) => {
+    const g = auto(side), { red, blue } = g.arena.score();
+    expect(red.auto).toEqual(blue.auto);
+    expect(red.auto.leave).toBeGreaterThan(0);
+    expect(red.auto.park).toBeGreaterThan(0);
+    g.free();
+  });
+  it('a recording from before player 2’s robot stopped still plays as it was', () => {
+    const g = auto('red'), now = readTape(g.tape())!, { rests, ...old } = now;
+    expect(rests).toBe(true);
+    g.play({ ...old, ticks: 60_000 });
+    for (let i = 0; i < 2500 && g.round.phase !== 'driver'; i++) g.advance(20, emptyGamepad(), emptyGamepad());
+    expect(g.arena.score().blue.auto).toMatchObject({ leave: 0, park: 0 });
+    g.free();
+  });
+});

@@ -12,7 +12,7 @@ import type { Facts, Goal, Help, Scene, Test, When } from './types';
    program and what ran. They say which idea was used and what to look at, and never decide a job. */
 
 /** Things only visible while the program runs. */
-export interface Seen { left: number; right: number; leftMs: number; rightMs: number; farthestCm: number; widestCm: number; firstTurn: 'left' | 'right' | 'none'; stillMs: number; intakeRan: boolean; intakeOut: boolean; startMs: number; ran: string[]; atOnce: number; /** Every degree it turned, left as a plus. */ spun: number; /** The driver's screen kept showing the real number. */ screenDistance: boolean; screenSpeed: boolean }
+export interface Seen { left: number; right: number; leftMs: number; rightMs: number; farthestCm: number; widestCm: number; firstTurn: 'left' | 'right' | 'none'; stillMs: number; intakeRan: boolean; intakeOut: boolean; startMs: number; ran: string[]; atOnce: number; /** Every degree it turned, left as a plus. */ spun: number; crookedMs: number; crooked: [number, number]; /** The driver's screen kept showing the real number. */ screenDistance: boolean; screenSpeed: boolean }
 
 export function measure(run: RunResult, sim: Simulation, scene: Scene, source: string, starter: string, seen: Seen, ran: Ran): Facts {
   const { start, zone } = scene;
@@ -49,6 +49,10 @@ export function measure(run: RunResult, sim: Simulation, scene: Scene, source: s
     leftPower: seen.left,
     rightPower: seen.right,
     /** How long each side had power, in milliseconds. */
+    /** It had power on one side only, or more on one side, for long enough to see. And what each side had. */
+    crooked: seen.crookedMs >= 200,
+    crookedLeft: seen.crooked[0],
+    crookedRight: seen.crooked[1],
     leftMs: seen.leftMs,
     rightMs: seen.rightMs,
     /** How far ahead of the start it ever got, and its longest rest between two moves. */

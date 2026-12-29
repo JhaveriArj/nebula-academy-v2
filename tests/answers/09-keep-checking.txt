@@ -327,3 +327,14 @@ says: Use a smaller number in the question
 @solution
 - while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 30) {
 +         while (opModeIsActive() && (int) distanceSensor.getDistance(DistanceUnit.CM) > 31) {
+
+## change | mistake | if where the while was
+says: Write while where you wrote if
+@solution
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 30) {
++         if (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 30) {
+
+## change | mistake | deleted waitForStart
+says: Put waitForStart(); back
+@solution
+- waitForStart();

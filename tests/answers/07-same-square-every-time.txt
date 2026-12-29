@@ -860,3 +860,8 @@ says: lines at the very end
 
     }
 }
+
+## change | mistake | one side of the first drive is gone
+says: give both sides the same power
+@solution
+- leftDrive.setPower(0.5);

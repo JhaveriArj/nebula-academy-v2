@@ -105,6 +105,17 @@
     "attempt": "Find sleep(1000) and change the 1000."
    },
    {
+    "id": "percent",
+    "when": {
+     "askedPower": {
+      "gt": 1
+     }
+    },
+    "say": "It drove {forwardCm} cm. You asked for power {askedPower}.",
+    "why": "1 is already full power. A motor cannot do more than that.",
+    "attempt": "Use a number between 0 and 1, like 0.5."
+   },
+   {
     "id": "one-wheel",
     "when": {
      "turnedDeg": {

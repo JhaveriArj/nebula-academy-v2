@@ -387,3 +387,10 @@ says: The ( goes right after setPower, and the minus goes inside: setPower(-0.5)
 - // TODO: write two lines here
 +         leftDrive.setPower(0);
 +         rightDrive.setPower(0);
+
+## build | mistake | the first drive has two waits
+says: Leave steps 1 and 2 as they were
+@solution
+- sleep(2000);
++         sleep(2000);
++         sleep(2000);

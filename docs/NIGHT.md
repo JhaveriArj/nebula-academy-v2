@@ -6,12 +6,18 @@ Branch `1v1-polish`. Polish only: no new modes, robots, power-ups or redesigns. 
 
 1. **Play menu.** The 1v1 box now asks how wide its menu is, not the window, so its buttons are never crushed. The three tabs share one width and sit above the box, so they stay put. The box is hidden on the Arcade tab. "Play against the computer" and "Two players" are the same size. An online Arcade match starts from the 1v1 box on the other two tabs.
 2. **A new test, `npm run test:words`.** It opens every page and arena menu at five window sizes, with normal and larger text. It fails if words are cut off, overlap, or stick out of their button. On the version before fix 1 it finds 14 problems.
+3. **Screens.** The Settings card no longer runs off the right edge of a phone. With larger text, Menu no longer covers the site name on a phone. The keyboard page names what the keys do instead of "Hold Right trigger". "Try it in free drive" in the Garage starts free drive. Two-player results name the player they are about.
+4. **Drill hints.** "Tip" and "Shots" said "Back up a little" even with an empty robot or on the wrong side. They now say what is needed.
+5. **Player 2 was 8 points behind before a 1v1 even started.** When player 2's Auto program ended, their robot kept its last power and drove into the wall. It lost the points for leaving and parking, every time. Both players now get the same points for the same program, on either colour. Recordings saved before this still play as they were (`rests` in the tape).
+6. **Fouls.** With two players a call names Player 1 or Player 2 instead of "You". After a match, the advice is about the rule that was broken most, not always "robots and HIVES".
+7. **Learn's messages.** 4,600 small slips were typed into the answers of lessons 1 to 12 and every message was read. Fixed: `if` where `while` was, a missing `waitForStart()`, power on one side only, `50%`, the letter O for a zero, a space inside a name, a comma or nothing where a dot belongs, `doble`, `yaw ==`, and `time` with no type, which was called a command. Each is now a test in tests/answers.
+8. **The home page was never let go.** Each time you left it, its 3D stayed in memory: about 15 MB a visit. One forgotten listener kept it. `npm run test:browser` now visits the home page, a lesson and the arena three times each and fails if one is still held.
 
 ## To do
 
-- [ ] 2. Look at every screen
+- [x] 2. Look at every screen
 - [ ] 3. Play it
-- [ ] 4. Lessons 1 to 12 like a beginner
+- [x] 4. Lessons 1 to 12 like a beginner
 - [ ] 5. Make it solid
 
 ## Left for Arjun

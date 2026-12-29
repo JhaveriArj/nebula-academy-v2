@@ -27,6 +27,7 @@ export type DiagnosticCode =
   | 'expected'
   | 'illegal.start.of.expression'
   | 'illegal.start.of.type'
+  | 'not.stmt'
   | 'premature.eof'
   | 'class.expected'
   | 'unclosed.string.literal'
