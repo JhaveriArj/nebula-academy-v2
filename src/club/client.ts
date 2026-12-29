@@ -5,7 +5,7 @@ import type { ClubReply, ClubRequest } from './worker';
 import workerUrl from './worker.ts?worker&url';
 
 /* Runs learner code in a worker, so a loop that never ends cannot freeze the page. The interpreter
-   stops a runaway by itself in about two seconds; the limits here are for a worker that never answers.
+   stops a runaway by itself, by counting its steps, in about a second; the limits here are for a worker that never answers.
 
    A run always ends. If the worker's file is missing, the page looks for a new version of the site. If
    the worker still cannot be had, the program runs on the page itself, whose code is already here. */

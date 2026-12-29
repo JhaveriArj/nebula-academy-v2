@@ -14,7 +14,7 @@ export const MAX_STEPS = 6000;
 
 const LONGEST_WAIT_MS = 10_000;
 /** Real time, not robot time. A lesson's program needs a small part of this, and nobody should wait longer for an answer. */
-const LONGEST_RUN_MS = 2500;
+const LONGEST_RUN_MS = 4000;
 
 export function buildScene(scene: Scene, trial?: Trial): Simulation {
   return new Simulation({

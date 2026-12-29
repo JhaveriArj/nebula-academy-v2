@@ -12,6 +12,7 @@ Branch `1v1-polish`. Polish only: no new modes, robots, power-ups or redesigns. 
 6. **Fouls.** With two players a call names Player 1 or Player 2 instead of "You". After a match, the advice is about the rule that was broken most, not always "robots and HIVES".
 7. **Learn's messages.** 4,600 small slips were typed into the answers of lessons 1 to 12 and every message was read. Fixed: `if` where `while` was, a missing `waitForStart()`, power on one side only, `50%`, the letter O for a zero, a space inside a name, a comma or nothing where a dot belongs, `doble`, `yaw ==`, and `time` with no type, which was called a command. Each is now a test in tests/answers.
 8. **The home page was never let go.** Each time you left it, its 3D stayed in memory: about 15 MB a visit. One forgotten listener kept it. `npm run test:browser` now visits the home page, a lesson and the arena three times each and fails if one is still held.
+9. **More time for a slow computer.** A run was cut off after 2.5 seconds of real time and then said "the loop never finishes", even when the computer was only busy. It is 4 seconds now. Loops that never end are still caught within about a second, by counting steps.
 
 ## To do
 
