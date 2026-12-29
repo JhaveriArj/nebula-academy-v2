@@ -11,15 +11,18 @@ Branch `1v1-polish`. Polish only: no new modes, robots, power-ups or redesigns. 
 5. **Player 2 was 8 points behind before a 1v1 even started.** When player 2's Auto program ended, their robot kept its last power and drove into the wall. It lost the points for leaving and parking, every time. Both players now get the same points for the same program, on either colour. Recordings saved before this still play as they were (`rests` in the tape).
 6. **Fouls.** With two players a call names Player 1 or Player 2 instead of "You". After a match, the advice is about the rule that was broken most, not always "robots and HIVES".
 7. **Learn's messages.** 4,600 small slips were typed into the answers of lessons 1 to 12 and every message was read. Fixed: `if` where `while` was, a missing `waitForStart()`, power on one side only, `50%`, the letter O for a zero, a space inside a name, a comma or nothing where a dot belongs, `doble`, `yaw ==`, and `time` with no type, which was called a command. Each is now a test in tests/answers.
-8. **The home page was never let go.** Each time you left it, its 3D stayed in memory: about 15 MB a visit. One forgotten listener kept it. `npm run test:browser` now visits the home page, a lesson and the arena three times each and fails if one is still held.
+8. **The home page was never let go.** Each time you left it, its 3D stayed in memory: about 33 MB a visit. One forgotten listener kept it. `npm run test:browser` now visits the home page, a lesson and the arena three times each and fails if one is still held.
 9. **More time for a slow computer.** A run was cut off after 2.5 seconds of real time and then said "the loop never finishes", even when the computer was only busy. It is 4 seconds now. Loops that never end are still caught within about a second, by counting steps.
 
-## To do
+## Checked
 
-- [x] 2. Look at every screen
-- [ ] 3. Play it
-- [x] 4. Lessons 1 to 12 like a beginner
-- [ ] 5. Make it solid
+- Played with real key presses: 5 split-screen matches, 3 against the computer, 3 Arcade, every drill, one full event.
+- 30 minutes of switching between pages and matches: memory flat, frames about 17 ms, no errors. One harmless graphics warning in the console.
+- Pages load as fast as the live version.
+- Saved progress and a learner's own code survive a refresh and the update from the live version.
 
 ## Left for Arjun
 
+- Ramming a FLOWER costs 20 points each time after a warning. It decided some of the 1v1 matches played by the test script. The rule is as it was. Watch if new players find it harsh.
+- After a split-screen match, a thin strip of player 1's half shows beside the results. It covers nothing. Hiding it means changing the camera layout.
+- The two Auto programs can still differ by one TIP between players, because balls bounce differently.
