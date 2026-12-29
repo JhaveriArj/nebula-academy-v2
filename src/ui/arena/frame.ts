@@ -9,7 +9,7 @@ import type { Alliance } from '../../sim/biobuzz';
    A turn is like a robot's heading: 0 looks along -z, and more turns left. A tilt is up from level. */
 
 /** The picture, and the parts of it that the score bar and the ball counter cover, as parts of its height. */
-export interface Lens { aspect: number; top: number; bottom: number }
+export interface Lens { aspect: number; top: number; bottom: number; /** The nearest your raised HIVE may come while you aim, metres, so it never fills a small picture. */ clear?: number }
 /** How high and how far away the player likes the camera. 1 is where it starts. */
 export interface Taste { high: number; far: number }
 export interface Shot { eye: V3; turn: number; tilt: number; fov: number; /** Everything asked for is in the picture. */ fits: boolean }
@@ -107,9 +107,9 @@ export function chaseShot(me: Subject & { turn: number; /** 0 to 1: how much it 
   // Out past the desks it stays high enough to see over them.
   const from = (d: number, h: number) => ({ x: x - fx * d, y: Math.max(h, Math.min(1.1, (Math.abs(x - fx * d) - 2.3) * 1.8)), z: z - fz * d }), ahead = 0.72 - n * 0.35, look = { x: x + fx * ahead, y: 0.3 - n * 0.22, z: z + fz * ahead }, robot = robotSpace(x, z, me.heading);
   if (!aiming) { const eye = from(far, high); return include({ eye, ...towards(eye, look), fov }, robot, lens, 72); }
-  const all = [...robot, ...raisedCell(me.who, me.lean)];
+  const cell = raisedCell(me.who, me.lean), all = [...robot, ...cell], room = lens.clear ?? 0;
   // It backs away along the same line. Even with the HIVE behind the robot it never swings round to the front.
-  return least((d) => { const eye = from(d, high + (d - far) * 0.5); return include({ eye, ...towards(eye, look), fov }, all, lens, 66); }, far, far + 5);
+  return least((d) => { const eye = from(d, high + (d - far) * 0.5), s = include({ eye, ...towards(eye, look), fov }, all, lens, 66); return room && s.fits && cell.some((p) => Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z) < room) ? { ...s, fits: false } : s; }, far, far + 5);
 }
 
 /** The nearest place where everything fits. It fits everywhere further away, so halving the gap finds it. */

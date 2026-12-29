@@ -11,10 +11,9 @@ export const numbers = (t: string, more: Record<string, string | number> = {}): 
 export const powerWords = (p: Power) => say.powers.find((x) => x.id === p)!;
 export const isFun = (): HTMLElement => el('p', { class: 'arena-fun', text: say.fun });
 
-/** Before the first round: the rules, and each power-up with the way to beat it. */
-/** `rounds` is false where the screen says by itself how many matches there are. */
-export function battleIntro(picks: HTMLElement, rounds = true): HTMLElement {
-  return el('div', {}, isFun(), el('ul', { class: 'battle-rules' }, ...(rounds ? say.rules : say.rules.slice(0, -1)).map((t) => el('li', { text: numbers(t) }))), picks,
+/** The rules, and each power-up with the way to beat it, for whoever wants to read them first. `rounds` is false where the screen says by itself how many matches there are. */
+export function battleIntro(rounds = true): HTMLElement {
+  return el('details', { class: 'setup-more' }, el('summary', { text: 'How it works' }), isFun(), el('ul', { class: 'battle-rules' }, ...(rounds ? say.rules : say.rules.slice(0, -1)).map((t) => el('li', { text: numbers(t) }))),
     el('h3', { text: 'Power-ups, and how to beat them' }), el('dl', { class: 'battle-powers' }, ...say.powers.map((p) => el('div', {}, el('dt', { 'data-power': p.id, text: p.name }), el('dd', {}, `${p.does} `, el('span', { text: p.counter }))))));
 }
 
@@ -25,14 +24,14 @@ export function battleTable(b: Battle): HTMLElement {
 }
 const other = (w: Alliance): Alliance => (w === 'red' ? 'blue' : 'red');
 
-/** What to say about something that happened, and how it feels to player 1. Online, `us` is your own side. */
+/** What to say about something that happened to the player on this side. `two` is for half a screen: what only the other player did is said on their half. */
 export function battleSays(e: Battle['now'][number], two: boolean, us: Alliance = 'red', them = 'Blue'): { text: string; tone: 'good' | 'bad' | ''; shout?: string } | null {
-  const p = e.power ? powerWords(e.power).name : '', mine = e.who === us, name = (w: Alliance) => (w === us ? (two ? 'Player 1' : 'You') : two ? 'Player 2' : them), n = e.balls === 1 ? '1 ball' : `${e.balls ?? 0} balls`;
+  const p = e.power ? powerWords(e.power).name : '', mine = e.who === us, name = (w: Alliance) => (w === us ? 'You' : them), n = e.balls === 1 ? '1 ball' : `${e.balls ?? 0} balls`;
   if (e.kind === 'power') return { text: numbers(say.say.power, { power: p }), tone: '' };
+  if (two && !mine && (e.kind === 'took' || e.kind === 'blocked')) return null;
   if (e.kind === 'took') return { text: numbers(say.say.tookRed, { who: name(e.who!), power: p }), tone: mine ? 'good' : 'bad' };
   if (e.kind === 'last') return { text: say.say.last, tone: 'good', shout: 'DOUBLE' };
   if (e.kind === 'blocked') return { text: say.say.blocked, tone: mine ? 'good' : 'bad' };
-  if (two) return e.kind === 'stun' ? { text: `${name(other(e.who!))} stunned ${name(e.who!)}`, tone: '', shout: 'CRASH' } : e.balls ? { text: `${name(other(e.who!))} knocked ${n} out`, tone: '' } : null;
   if (e.kind === 'stun') return { text: mine ? say.say.stunYou : say.say.stunThem, tone: mine ? 'bad' : 'good', shout: 'CRASH' };
   return e.balls ? { text: numbers(mine ? say.say.hitYou : say.say.hitThem, { n }), tone: mine ? 'bad' : 'good' } : null;
 }

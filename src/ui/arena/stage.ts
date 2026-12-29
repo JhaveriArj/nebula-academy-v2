@@ -13,9 +13,9 @@ import { BATTLE } from '../../sim/arena/battle';
 import { el } from '../dom';
 import { lowerLevel, saved as quality } from '../three/capable';
 import { battleSays } from './battleCard';
-import { controlRows, namesFor } from './controls';
+import { controlRows, halfRows, namesFor } from './controls';
 import { createHands } from './hands';
-import { createHud } from './hud';
+import { createHud, type Half } from './hud';
 import { createLook } from './look';
 import { noCounts, ruleWords, secs, type Counts } from './menu';
 import { jobsOf } from './reads';
@@ -33,6 +33,8 @@ export interface Plan {
   drive: string; auto?: string; drive2?: string; auto2?: string;
   /** Hold a ball until it will go in, and slide along walls. */
   help: boolean; slide: boolean;
+  /** The same for player 2 at this computer, who picks their own driving. */
+  help2?: { careful: boolean; slide: boolean };
   lesson?: NonNullable<SimOptions['lesson']> & { count: boolean };
   /** Nobody touches the controls: a lesson's program drives by itself. */
   hands?: false;
@@ -143,6 +145,10 @@ export async function createStage(on: {
   const live = () => plan.mode !== 'show' && plan.mode !== 'garage';
   /** Two people at this computer. */
   const two = () => !plan.net && (hasTwo(plan.id) || !!plan.picks.two);
+  /** One robot on each side, with a person driving at least one. */
+  const duel = () => { const { robots } = game.arena; return live() && !watching && isMatch(plan.id) && robots.length === 2 && robots[0]!.who !== robots[1]!.who; };
+  /** The people at this computer, by the robot each one drives. */
+  const people = (): readonly Half[] => (two() ? [0, 1] : [0]);
   const listening = () => live() && !paused && !on.editing() && !look.open && plan.hands !== false && !watching;
   const padCount = () => (typeof navigator.getGamepads === 'function' ? [...navigator.getGamepads()].filter((p) => p?.connected && p.buttons.length > 9).length : 0);
   let jobs = jobsOf('');
@@ -170,18 +176,20 @@ export async function createStage(on: {
     if (mine && e.kind === 'launch') counts.launched++;
     if (mine && e.kind === 'in') counts.went++;
     if (mine && e.kind === 'miss' && e.why) counts.misses[e.why] = (counts.misses[e.why] ?? 0) + 1;
-    const feel = mine ? hands : e.by === 1 && two() ? hands2 : null;
+    const half: Half | null = mine ? 0 : e.by === 1 && two() ? 1 : null, feel = half === null ? null : half ? hands2 : hands;
     if (feel) {
       if (e.kind === 'launch') feel.rumble(0.5, 90); else if (e.kind === 'pickup') feel.rumble(0.18, 60); else if (e.kind === 'tip') feel.rumble(1, 420);
-      else if (e.kind === 'in' || e.kind === 'flower') feel.rumble(0.35, 110); else if (e.kind === 'bump') feel.rumble(Math.min(1, 0.3 + (e.force ?? 0)), 130);
+      else if (e.kind === 'in' || e.kind === 'flower') feel.rumble(0.35, 110); else if (e.kind === 'bump' && e.into !== 'robot') feel.rumble(Math.min(1, 0.3 + (e.force ?? 0)), 130);
     }
-    if (e.kind === 'fell') { hud.say(mine ? 'Your robot fell over. Somebody is standing it up.' : 'A robot fell over', 2600, 'bad'); return; }
-    if (e.kind === 'jam' && mine) { hud.say('Two balls are stuck in the pick-up for a moment', 1500, 'bad'); return; }
-    if (!chatty() || !mine) return;
-    if (e.kind === 'tip') hud.say(`TIP. ${game.arena.battle ? BATTLE.tip * (game.arena.battle.double ? 2 : 1) : season.points.driver.hiveTip} points`, 1800, 'good');
-    else if (e.kind === 'in') hud.say('In the HIVE', 900, 'good');
-    else if (e.kind === 'miss' && e.why) hud.say(`${words.misses[e.why]}. ${words.missFix[e.why]}`, 2300, 'bad');
-    else if (e.kind === 'flower') hud.say(game.arena.balls[e.ball!]!.kind === 'pollen' ? 'POLLEN is in the FLOWER' : 'NECTAR is in the FLOWER', 1500, 'good');
+    // Both robots in a hit feel it.
+    if (e.kind === 'bump' && e.into === 'robot') for (const n of people()) if (n === e.by || n === e.other) (n ? hands2 : hands).rumble(Math.min(1, 0.55 + (e.force ?? 0)), 220);
+    if (e.kind === 'fell') { hud.say(half !== null ? 'Your robot fell over. Somebody is standing it up.' : 'A robot fell over', 2600, 'bad', half ?? undefined); return; }
+    if (e.kind === 'jam' && half !== null) { hud.say('Two balls are stuck in the pick-up for a moment', 1500, 'bad', half); return; }
+    if (!chatty() || half === null) return;
+    if (e.kind === 'tip') hud.say(`TIP. ${game.arena.battle ? BATTLE.tip * (game.arena.battle.double ? 2 : 1) : season.points.driver.hiveTip} points`, 1800, 'good', half);
+    else if (e.kind === 'in') hud.say('In the HIVE', 900, 'good', half);
+    else if (e.kind === 'miss' && e.why) hud.say(`${words.misses[e.why]}. ${words.missFix[e.why]}`, 2300, 'bad', half);
+    else if (e.kind === 'flower') hud.say(game.arena.balls[e.ball!]!.kind === 'pollen' ? 'POLLEN is in the FLOWER' : 'NECTAR is in the FLOWER', 1500, 'good', half);
   }
   function changed(p: Phase): void {
     if (plan.mode === 'show') return;
@@ -204,16 +212,16 @@ export async function createStage(on: {
     if (referee.rules !== 'official' || !listening() || round.over || round.phase !== 'driver') return;
     const now = performance.now(), got = game.send(arena.me.who, now - askedAt < 4000);
     askedAt = got === 'locked' || got === 'blocked' ? now : -9999;
-    if (got === 'none') { hud.say(words.official.none, 1500); return; }
-    hud.say(words.official[got], got === 'sent' ? 1800 : 4000, got === 'sent' ? 'good' : 'bad');
+    if (got === 'none') { hud.say(words.official.none, 1500, '', 0); return; }
+    hud.say(words.official[got], got === 'sent' ? 1800 : 4000, got === 'sent' ? 'good' : 'bad', 0);
   }
   /** Shows what the referee called since the last look. */
   function hearCalls(): void {
     const { calls, soft } = game.arena.referee, us = game.arena.me.who;
     for (; heard < calls.length; heard++) {
       const c = calls[heard]!, points = soft ? 0 : c.level === 'minor' ? season.fouls.minor : c.level === 'major' ? season.fouls.major : 0, side = c.who === 'red' ? 'Red' : 'Blue', other = c.who === 'red' ? 'Blue' : 'Red';
-      const by = c.by === 0 ? 'You' : c.by < 0 ? `${side}’s human player` : plan.net ? 'Your friend' : two() && c.by === 1 ? 'Player 2' : c.who === us ? 'Your partner' : `A ${side.toLowerCase()} robot`;
-      hud.call(c.who, `${by}: ${{ warning: 'warning', card: 'yellow card', minor: 'minor foul', major: 'major foul' }[c.level]}`, `${ruleWords(c.rule).name}. Rule ${c.rule}.`, points ? `${other} +${points}` : '');
+      const by = c.by === 0 ? 'You' : c.by < 0 ? `${side}’s human player` : plan.net ? 'Your friend' : two() && c.by === 1 ? 'You' : c.who === us ? 'Your partner' : `A ${side.toLowerCase()} robot`;
+      hud.call(c.who, `${by}: ${{ warning: 'warning', card: 'yellow card', minor: 'minor foul', major: 'major foul' }[c.level]}`, `${ruleWords(c.rule).name}. Rule ${c.rule}.`, points ? `${other} +${points}` : '', c.by === 1 || (c.by !== 0 && c.who !== us) ? 1 : 0);
       sound.play('foul');
       view.foul(c.who);
     }
@@ -222,18 +230,27 @@ export async function createStage(on: {
     const { battle } = game.arena;
     if (!battle) { fought = 0; return; }
     for (; fought < battle.all.length; fought++) {
-      const e = battle.all[fought]!, said = battleSays(e, two(), plan.net ? game.arena.me.who : 'red', plan.net ? 'Your friend' : 'Blue');
+      const e = battle.all[fought]!;
       view.fought(e);
-      if (said) { hud.say(said.text, e.kind === 'power' ? 2600 : 2000, said.tone); if (said.shout) hud.shout(said.shout); }
+      for (const n of people()) {
+        const us = game.arena.robots[n]!.who, said = battleSays(e, two(), us, plan.net ? 'Your friend' : us === 'red' ? 'Blue' : 'Red');
+        if (!said) continue;
+        hud.say(said.text, e.kind === 'power' ? 2600 : 2000, said.tone, n);
+        if (said.shout) hud.shout(said.shout);
+      }
       sound.play(e.kind === 'power' || e.kind === 'took' ? e.kind : e.kind === 'stun' ? 'smash' : e.kind === 'last' ? 'open' : 'crash');
-      if (e.kind === 'hit' || e.kind === 'stun') { hands.rumble(e.kind === 'stun' ? 1 : 0.5, 200); if (two()) hands2.rumble(e.kind === 'stun' ? 1 : 0.5, 200); }
+      if (e.kind === 'hit' || e.kind === 'stun') { const [strong, ms] = e.kind === 'stun' ? [1, 380] as const : [0.75, 240] as const; hands.rumble(strong, ms); if (two()) hands2.rumble(strong, ms); }
     }
   }
 
   /* ---------------------------------------------------------------- beginning */
-  let heard = 0, fought = 0, passed = 0, lastCount = 99, flowersWere = false, cones = 0, howKind = '', moved = false, howUntil = Infinity, lines = '';
+  let heard = 0, fought = 0, passed = 0, lastCount = 99, flowersWere = false, cones = 0, howKind = '', lines = '';
+  /** The box of controls of each person: whether they have used them, and when it goes away. */
+  const how = [0, 1].map(() => ({ moved: false, until: Infinity }));
+  /** Since when each person has held Launch somewhere it cannot score from. */
+  const stuck = [0, 0];
   function fresh(): void {
-    heard = fought = passed = cones = 0; lastCount = 99; flowersWere = false; howKind = ''; moved = false; howUntil = Infinity; lines = ''; askedAt = -9999; looked = 0; aimUntil.fill(0);
+    heard = fought = passed = cones = 0; lastCount = 99; flowersWere = false; howKind = ''; for (const h of how) { h.moved = false; h.until = Infinity; } stuck.fill(0); lines = ''; askedAt = -9999; looked = 0; aimUntil.fill(0);
     stats = new Watcher(); counts = noCounts(); track = []; slowed = false; restart = 0; steps = 0;
     hud.clear(); look.stop();
     const { mode, id } = plan, official = game.arena.referee.rules === 'official';
@@ -260,12 +277,13 @@ export async function createStage(on: {
       fresh(); hud.shout('3'); sound.play('count'); focus();
       return null;
     }
-    game.help2(next.net?.help2 ?? null);
+    game.help2(next.net?.help2 ?? (two() ? next.help2 : null) ?? null);
     game.lesson(next.lesson ?? null);
     const wrong = game.run(next.drive || BLANK) ?? (next.auto ? game.setAuto(next.auto) : null) ?? (next.drive2 ? game.setSecond(next.drive2) : null) ?? (next.auto2 ? game.setAuto2(next.auto2) : null);
     game.slide(next.slide); game.careful(next.help);
     jobs = jobsOf(next.drive, !!next.lesson); hands.jobs(jobs);
     game.begin(next.id, next.picks, next.change, next.seed ?? 1 + Math.floor(Math.random() * 1e6));
+    game.guard(duel());
     fresh();
     if (game.ready > 0 && live()) { hud.shout('3'); sound.play('count'); }
     if (next.says) hud.say(next.says, 4200);
@@ -281,7 +299,6 @@ export async function createStage(on: {
   }
 
   /* ---------------------------------------------------------------- every picture */
-  const TWO_KEYS = [['Player 1', ''], ['W A S D', 'Drive and slide'], ['Q E', 'Turn'], ['Space', 'Hold to launch'], ['Player 2', 'Or a controller'], ['↑ ← ↓ →', 'Drive and slide'], [', .', 'Turn'], ['/', 'Hold to launch']] as const;
   let padNow = emptyGamepad(), raf = 0, last = performance.now(), looked = 0;
   /** Until when each person counts as aiming. It outlasts the last ball by a moment, so you see it go in. */
   const aimUntil = [0, 0];
@@ -310,7 +327,7 @@ export async function createStage(on: {
       spot: marks?.ring && (plan.mode === 'practice' || plan.mode === 'lab') ? marks.ring : spot ? { ...spot, on: Math.hypot(me.x - spot.x, me.z - spot.z) < 0.35 } : null,
       gates: marks?.gates ?? [], post: marks?.post ?? (flower && Math.hypot(flower.x - me.x, flower.z - me.z) > 0.95 ? flower : null),
       ghost: ghostNow(), aiming: aimUntil.map((until) => live() && !marks?.gates.length && at < until),
-      split: live() && two() && !old,
+      split: live() && two() && !old, team: duel() || (!!watching && arena.robots.length === 2),
     });
     sound.follow(arena.robots.map((o, n) => ({ robot: b.robots[n]!, speed: old ? 0 : Math.hypot(o.vx, o.vz), ...view.hear(o.x, o.z) })).sort((p, q) => p.far - q.far), still || plan.mode === 'show' || !!old);
     on.frame?.();
@@ -329,8 +346,16 @@ export async function createStage(on: {
     if (timed && !r.over && game.ready === 0 && !old) { const left = Math.ceil(r.left); if (left > 5) lastCount = 99; if (left <= 5 && left < lastCount && left > 0 && r.phase !== 'gap') { lastCount = left; sound.play('last'); } }
     const { referee } = arena, official = referee.rules === 'official';
     if (r.id === 'full' && referee.flowersOpen !== flowersWere) { flowersWere = referee.flowersOpen; if (flowersWere) { sound.play('open'); hud.shout('1:00', 1200); hud.say(words.official.open, 3500, 'good'); } }
-    const pin = still || !driving ? null : referee.pinLeft(0);
-    if (pin !== null) hud.say(`Back away. PIN foul in ${Math.ceil(pin)}`, 300, 'bad');
+    for (const n of people()) {
+      const pin = still || !driving ? null : referee.pinLeft(n), hold = (n ? pad2 : pad)?.[n ? 'right_trigger' : jobs.launch], o = arena.robots[n]!;
+      if (pin !== null) hud.say(`Back away. PIN foul in ${Math.ceil(pin)}`, 300, 'bad', n);
+      // Aim help keeps a ball that cannot go in, so it says why and which way to drive.
+      const why = driving && !still && duel() && Number(hold) > 0.2 && o.held.length && !arena.hives[o.who].moving && game.aimHelp(n) ? arena.cannot(o) : null;
+      if (!why) { stuck[n] = 0; hud.stop(n, null); continue; }
+      stuck[n] ||= at;
+      // Turning takes a moment, and only the wrong side is certain at once.
+      if (why === 'side' || at - stuck[n]! > 500) { const spot = launchSpot(arena, n), to = why === 'turn' ? { x: spot.x, z: 0 } : spot; hud.stop(n, words.cannot[why], view.way(n, to.x, to.z)); }
+    }
 
     /* The score bar. */
     const s = arena.score(), p = r.progress(), fouls = (who: 'red' | 'blue') => referee.calls.filter((c) => c.who === who && (c.level === 'minor' || c.level === 'major')).length;
@@ -340,26 +365,33 @@ export async function createStage(on: {
     const facts = { red: of('red'), blue: of('blue'), time, part };
     hud.facts({ ...facts, late: timed && r.phase === 'driver' && r.left <= 20 && !r.over, held: me.held.length, held2: two() ? arena.robots[1]!.held.length : null, nectar: official && r.phase === 'driver' && r.id !== 'defense' && r.id !== 'pin' ? { left: referee.stock(me.who), open: referee.unlocked(me.who) } : null });
     view.board({ red: facts.red.total, blue: facts.blue.total, clock: time, title: part, note: '' });
-    hud.tags(old || r.phase === 'auto' && false ? [] : arena.robots.map((o, n) => ({ text: n === 0 ? (two() ? 'P1' : 'You') : plan.net ? 'Friend' : two() && n === 1 ? 'P2' : o.who === me.who && isMatch(r.id) ? 'Partner' : '', mine: n === 0, at: tagAt(n) })));
+    const sides = duel();
+    hud.tags(old ? [] : people().flatMap((half) => arena.robots.map((o, n) => ({ text: n === 0 ? (two() ? 'P1' : 'You') : plan.net ? 'Friend' : two() && n === 1 ? 'P2' : o.who === me.who && isMatch(r.id) ? 'Partner' : '', mine: n === half, at: tagAt(n, half), ...(sides ? { who: o.who } : {}) }))));
     if (plan.net) hud.link(plan.net.quality());
     hud.hint(plan.net ? held ?? '' : hinting || (plan.mode === 'practice' && r.id === 'first') ? hintNow(todo) : '');
 
     /* What the program says, in the Code Lab. */
     if (plan.mode === 'lab') { const all = game.telemetry(), text = all.map((l) => l.key + l.value).join('|'); if (text !== lines) { lines = text; hud.screen(all); } }
-    /* The controls stay until they have been used for a few seconds. */
-    const kind = hands.kind();
-    if (kind !== howKind) {
-      howKind = kind;
+    /* The controls stay until they have been used for a moment. With two people, each has their own. */
+    const kind = hands.kind(), kinds = `${kind} ${two() ? hands2.kind() : ''}`;
+    if (kinds !== howKind) {
+      howKind = kinds;
       element.classList.toggle('is-touch', kind === 'touch');
       hud.sendKey(kind === 'touch' ? '' : namesFor(kind, jobs).send);
-      if (plan.hands !== false && !watching) hud.keys([...(two() ? TWO_KEYS : controlRows(kind, jobs, false, official)).map(([key, what]) => [key, what] as const), ...(kind === 'keys' ? [['H', 'Show or hide'] as const] : [])]);
-      moved = false; howUntil = Infinity;
+      if (plan.hands !== false && !watching) for (const n of people()) {
+        if (two()) hud.keys(halfRows(n, (n ? hands2 : hands).kind()), n, { text: `Player ${n + 1}`, who: arena.robots[n]!.who });
+        else hud.keys([...controlRows(kind, jobs, false, official).map(([key, what]) => [key, what] as const), ...(kind === 'keys' ? [['H', 'Show or hide'] as const] : [])]);
+        how[n]!.moved = false; how[n]!.until = Infinity;
+      }
     }
-    if (!moved && !still && hands.busy() && r.phase === 'driver') { moved = true; howUntil = at + 4000; }
-    if (at > howUntil) { hud.showKeys(false); howUntil = Infinity; }
+    for (const n of people()) {
+      const h = how[n]!;
+      if (!h.moved && !still && (n ? hands2 : hands).busy() && r.phase === 'driver' && game.ready === 0) { h.moved = true; h.until = at + (two() ? 1500 : 4000); }
+      if (at > h.until) { hud.showKeys(false, n); h.until = Infinity; }
+    }
   }
   /** No name over a robot that fills the picture. */
-  function tagAt(n: number): { x: number; y: number } | null { const p = view.above(n); return p && p.far > 1.75 ? p : null; }
+  function tagAt(n: number, half: Half): { x: number; y: number } | null { const p = view.above(n, half); return p && p.far > 1.75 ? p : null; }
   function ghostNow(): { make: Make; x: number; z: number; heading: number } | null {
     const g = plan.ghost?.at, r = game.round;
     if (!g || g.length < 6 || r.over || look.open || !live()) return null;
@@ -394,7 +426,7 @@ export async function createStage(on: {
     if (e.repeat || paused) return;
     const k = e.key.toLowerCase(), used = Object.values(arenaKeys()).some((all) => all.includes(k));
     if (used) return;
-    if (plan.net && '5678'.includes(k)) react(Number(k) - 5); else if (k === 'n') sendNectar(); else if (k === 'h') { moved = true; howUntil = Infinity; hud.showKeys(!hud.keysOn); } else if (k === 'c') turnCamera(); else if (k === 'm') { saveArena({ muted: !arenaSaved().muted }); sound.mute(arenaSaved().muted); hud.say(arenaSaved().muted ? 'Sound is off' : 'Sound is on', 1200); }
+    if (plan.net && '5678'.includes(k)) react(Number(k) - 5); else if (k === 'n') sendNectar(); else if (k === 'h') { for (const h of how) { h.moved = true; h.until = Infinity; } hud.showKeys(!hud.keysOn); } else if (k === 'c') turnCamera(); else if (k === 'm') { saveArena({ muted: !arenaSaved().muted }); sound.mute(arenaSaved().muted); hud.say(arenaSaved().muted ? 'Sound is off' : 'Sound is on', 1200); }
   };
   const down = () => sound.wake(), hide = () => { if (plan.net) { plan.net.hide(document.hidden); return; } if (document.hidden && live() && plan.mode !== 'lab' && !paused && !look.open && !game.round.over) on.pause(); };
   addEventListener('keydown', key); addEventListener('pointerdown', down); document.addEventListener('visibilitychange', hide);

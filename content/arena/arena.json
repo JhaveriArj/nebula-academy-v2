@@ -362,6 +362,11 @@
     "side": "Wrong side",
     "out": "It bounced out"
   },
+  "cannot": {
+    "side": "Wrong side. Drive round to the raised side.",
+    "near": "Too close to go in. Back up this way.",
+    "turn": "The launcher cannot reach behind the robot. Turn round."
+  },
   "missFix": {
     "slow": "The ball fell short.",
     "fast": "The ball went over.",

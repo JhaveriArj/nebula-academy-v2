@@ -116,6 +116,17 @@
     "attempt": "Take out that ; and put a { there."
    },
    {
+    "id": "endless",
+    "when": {
+     "endlessLoop": {
+      "gt": 0
+     }
+    },
+    "say": "The loop on line {endlessLoop} never ended.",
+    "why": "Its answer was yes until the time ran out, so the robot never got to the lines below it.",
+    "attempt": "Take out that loop. One loop is enough: keep turning while yaw is less than 90."
+   },
+   {
     "id": "flipped",
     "when": {
      "loopSkipped": {
@@ -267,6 +278,17 @@
     "say": "It turned {turnedDeg} degrees with {trialName}.",
     "why": "An if asks one time. After that, nothing is watching.",
     "attempt": "Write while where you wrote if."
+   },
+   {
+    "id": "endless",
+    "when": {
+     "endlessLoop": {
+      "gt": 0
+     }
+    },
+    "say": "The loop on line {endlessLoop} never ended.",
+    "why": "Its answer was yes until the time ran out, so the robot never got to the lines below it.",
+    "attempt": "Take out that loop. One loop is enough: keep turning while yaw is less than 90."
    },
    {
     "id": "flipped",

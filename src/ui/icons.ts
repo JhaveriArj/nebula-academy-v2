@@ -15,6 +15,7 @@ const PATHS: Record<string, string[]> = {
   waypoint: ['M12 5 a7 7 0 1 0 0.01 0 Z'],
   chart: ['M4 19 l5 -5 l4 2 l7 -9', 'M4 4 v16 h16'],
   back: ['M14.5 5.5 L8 12 l6.5 6.5'],
+  arrow: ['M12 20 V4.5', 'M5.5 11 L12 4.5 l6.5 6.5'],
   next: ['M9.5 5.5 L16 12 l-6.5 6.5'],
   export: ['M12 15.5 V4.5', 'M8 8.5 L12 4.5 l4 4', 'M5 15 v4.5 h14 V15'],
   import: ['M12 4.5 V15.5', 'M8 11.5 L12 15.5 l4 -4', 'M5 15 v4.5 h14 V15'],

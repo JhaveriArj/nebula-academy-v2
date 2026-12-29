@@ -209,7 +209,7 @@ export function createMirror(rapier: R, on: On, play: Play, java: { drive: strin
     arena, round, moved,
     get ready() { return shown?.ready ?? 3; }, get held() { return newest?.held ?? false; }, get quiet() { return clock() - heardAt; },
     past: [], tip: [], items: [], line: 0, playing: false, telemetry: () => [],
-    begin: none, play: none, slide: none, lesson: none, stop: none, careful: none, help2: none, run: () => null, setAuto: () => null, setSecond: () => null, setAuto2: () => null, send: () => 'locked',
+    begin: none, play: none, slide: none, lesson: none, stop: none, careful: none, help2: none, guard: none, aimHelp: () => own?.aimHelp(0) ?? false, run: () => null, setAuto: () => null, setSecond: () => null, setAuto2: () => null, send: () => 'locked',
     tape: () => { throw new Error('An online match is not saved.'); },
     heard(s) {
       if (s.n !== play.n % 256 || s.balls.length !== arena.balls.length) return;

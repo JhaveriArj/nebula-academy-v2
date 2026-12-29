@@ -353,3 +353,28 @@ says: Ask if yaw is less than 90
 @solution
 - while (opModeIsActive() && yaw < 90) {
 +         while (opModeIsActive() && yaw > -90) {
+## build | mistake | a loop that never ends before the turn
+says: The loop on line 27 never ended.
+@solution
+- while (opModeIsActive() && yaw < 90) {
++         while (opModeIsActive()) {
++             telemetry.addData("yaw", yaw);
++             telemetry.update();
++         }
++         while (opModeIsActive() && yaw < 90) {
+## build | mistake | waits for yaw to change before it turns
+says: The loop on line 27 never ended.
+@solution
+- while (opModeIsActive() && yaw < 90) {
++         while (opModeIsActive() && yaw < 90) {
++             yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
++         }
++         while (opModeIsActive() && yaw < 90) {
+## change | mistake | a loop that never ends before the turn
+says: The loop on line 27 never ended.
+@start
+- while (opModeIsActive() && yaw < 45) {
++         while (opModeIsActive()) {
++             idle();
++         }
++         while (opModeIsActive() && yaw < 90) {

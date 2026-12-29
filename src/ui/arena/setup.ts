@@ -14,6 +14,9 @@ export function robotNow(second = false): Spec {
   return spec && spec.make === make ? spec : STOCK[make];
 }
 export function setRobot(spec: Spec, second = false): void { saveArena(second ? { spec2: spec, make2: spec.make } : { spec, make: spec.make }); }
+/** The three robots that may play Arcade, which is fair only with them as they come. */
+export const FAST: readonly Make[] = ['quick', 'steady', 'turret'];
+export function fastNow(second = false): Spec { const s = arenaSaved(); return STOCK[FAST.find((m) => m === (second ? s.fast2 : s.fast)) ?? (second ? 'steady' : 'quick')]; }
 export const robotWords = (m: Make) => words.robots.find((r) => r.id === m)!;
 
 /** Every program that can be picked for a part of the match. The player's own ones come last. */
@@ -42,9 +45,9 @@ export function picksNow(): Picks {
   };
 }
 /** The programs and help that go with what is picked. */
-export function programs(): Pick<Plan, 'drive' | 'auto' | 'drive2' | 'auto2' | 'help' | 'slide'> {
-  const spec = robotNow(), spec2 = robotNow(true), drive = picked('drive'), mode = DRIVING.find((d) => d.id === drive.id);
-  return { drive: javaFor('drive', drive.id, spec), auto: javaFor('auto', picked('auto').id, spec), drive2: javaFor('drive', picked('drive', true).id, spec2), auto2: javaFor('auto', picked('auto', true).id, spec2), help: mode?.help ?? false, slide: mode?.slide ?? true };
+export function programs(spec = robotNow(), spec2 = robotNow(true)): Pick<Plan, 'drive' | 'auto' | 'drive2' | 'auto2' | 'help' | 'slide' | 'help2'> {
+  const drive = picked('drive'), drive2 = picked('drive', true), mode = DRIVING.find((d) => d.id === drive.id), mode2 = DRIVING.find((d) => d.id === drive2.id);
+  return { drive: javaFor('drive', drive.id, spec), auto: javaFor('auto', picked('auto').id, spec), drive2: javaFor('drive', drive2.id, spec2), auto2: javaFor('auto', picked('auto', true).id, spec2), help: mode?.help ?? false, slide: mode?.slide ?? true, help2: { careful: mode2?.help ?? false, slide: mode2?.slide ?? true } };
 }
 export const matchPlan = (two?: 'with' | 'against'): Plan => {
   const picks = picksNow();

@@ -1,4 +1,4 @@
-import { arenaKeys, tankKeys, type Control } from '../../progress/arenaStore';
+import { arenaKeys, LEFT_KEYS, RIGHT_KEYS, tankKeys, type Control } from '../../progress/arenaStore';
 import type { HandKind } from './hands';
 import { CONTROL_NAMES, keyName, type Jobs } from './reads';
 
@@ -22,6 +22,13 @@ export function namesFor(kind: HandKind, jobs: Jobs): Names {
   const k = (c: Control) => keyName(arenaKeys()[c][0]!);
   if (kind === 'keys') return { drive: `Hold ${k('left_up')}`, turn: `Hold ${k('right_right')}`, launch: keyName(arenaKeys().right_trigger[0]!), slow: keyName(arenaKeys().left_trigger[0]!), arm: k('a'), let: k('b'), send: 'N' };
   return { drive: 'Push the left stick up', turn: 'Push the right stick sideways', launch: PADS[kind][jobs.launch as 'a'], slow: PADS[kind][jobs.slow as 'a'], arm: PADS[kind].a, let: PADS[kind].b, send: 'D-pad up' };
+}
+
+/** For one of two people at this computer: three rows, small enough for half a screen. */
+export function halfRows(person: 0 | 1, kind: HandKind): [key: string, what: string][] {
+  if (kind !== 'keys' && kind !== 'touch') return [[PADS[kind].left, 'Drive'], [PADS[kind].right, 'Turn'], [PADS[kind].right_trigger, 'Hold to launch']];
+  const keys = person ? RIGHT_KEYS : LEFT_KEYS, k = (all: readonly Control[]) => all.map((c) => keyName(keys[c][0]!)).join(' ');
+  return [[k(LEFT), 'Drive'], [k(TURN), 'Turn'], [k(['right_trigger']), 'Hold to launch']];
 }
 
 /** The four things everybody needs, first. */

@@ -29,6 +29,7 @@ type Deed = { at: number } & ({ run: string } | { send: Alliance; anyway: boolea
 export interface Tape {
   nebula: 'match'; version: 1; id: RoundId; seed: number; picks: Picks; change?: Setup; help: boolean; slide: boolean;
   code: string; auto: string; second: string; /** The second player's autonomous program. */ auto2?: string;
+  /** The second player's own help, and whether aim help held back throws that could not go in. */ help2?: { careful: boolean; slide: boolean }; guard?: true;
   pads: PadNote[]; pads2: PadNote[]; deeds: Deed[]; ticks: number; result: { red: number; blue: number } | null;
 }
 /** How far back you can look, seconds. */
@@ -76,6 +77,10 @@ export interface Game {
   careful(on: boolean): void;
   /** The second player's own help, when it is not the same as the first player's. */
   help2(help: { careful: boolean; slide: boolean } | null): void;
+  /** In a 1v1, a robot whose program has aim help on does not throw a ball that cannot go in. Call it after `begin`. */
+  guard(on: boolean): void;
+  /** The program on robot n says that its aim help is on. */
+  aimHelp(n: number): boolean;
   /** Moves the clock on and says what to draw: a is before now, b is after, and k is how far between. */
   advance(ms: number, pad: GamepadState, pad2?: GamepadState | (() => GamepadState)): { a: Shown; b: Shown; k: number };
   free(): void;
@@ -112,7 +117,7 @@ export function createGame(R: Rapier, on: {
   let frames: Shown[] = [arena.show()];
   let past: Moment[] = [], tip: Moment[] = [], tipAt = -1;
   let now = 0, ready = 0, settle = -1;
-  let done = false, touched = false, help = false, slideHelp = true, aid2: { careful: boolean; slide: boolean } | null = null, phase: Phase = 'driver';
+  let done = false, touched = false, help = false, slideHelp = true, aid2: { careful: boolean; slide: boolean } | null = null, guard = false, phase: Phase = 'driver';
 
   /* Which line last changed each motor. A statement is known to have changed one when the next begins. */
   let power: Moment['power'] = {}, line: Moment['line'] = {}, running = 0;
@@ -177,13 +182,16 @@ export function createGame(R: Rapier, on: {
   }
   function setCareful(): void { arena.me.careful = help && phase === 'driver'; arena.me.slide = slideHelp; if (two) { arena.robots[two.n]!.careful = aid2?.careful ?? help; arena.robots[two.n]!.slide = aid2?.slide ?? slideHelp; } }
 
+  /** The drive programs say on the driver's screen whether aim help is on, and X changes it. */
+  const aimHelp = (n: number): boolean => [one, two].some((s) => s?.n === n && !!s.session && s.sim.telemetry.some((l) => l.key === 'Aim help' && l.value === 'on'));
+
   function start(id: RoundId, picks: Picks, change: Setup | undefined, seed: number): void {
     one.session?.finish(); two?.session?.finish();
     arena.free();
     arena = new Arena(R, { ...setupFor(id, { ...picks, seed }), ...change, seed });
     round = new Round(id);
     phase = round.phase;
-    tape = { ...blankTape(id, seed, picks), ...(change ? { change } : {}), help, slide: slideHelp, code: driver, auto, second, ...(auto2 ? { auto2 } : {}) };
+    tape = { ...blankTape(id, seed, picks), ...(change ? { change } : {}), help, slide: slideHelp, code: driver, auto, second, ...(auto2 ? { auto2 } : {}), ...(aid2 ? { help2: aid2 } : {}), ...(guard ? { guard: true as const } : {}) };
     story = new Story();
     tick = padAt = pad2At = deedAt = 0; playPad = playPad2 = {}; lastPad = lastPad2 = '';
     one = newSeat(0);
@@ -218,6 +226,7 @@ export function createGame(R: Rapier, on: {
     if (phase !== 'driver') pad = pad2 = emptyGamepad();
     touched ||= Object.values(pad).some((v) => (typeof v === 'number' ? Math.abs(v) > 0.1 : v));
     tick++;
+    if (guard) for (const n of [0, 1]) { const r = arena.robots[n]; if (r) r.guarded = phase === 'driver' && aimHelp(n); }
     Object.assign(one.sim.gamepad1, round.ease(pad));
     if (two?.session) { Object.assign(two.sim.gamepad1, pad2); if (!two.session.step()) close(two); }
     if (one.session) {
@@ -240,14 +249,14 @@ export function createGame(R: Rapier, on: {
     get tip() { return tip; },
     telemetry: () => one.sim.telemetry.map((l) => ({ key: l.key, value: l.value })),
     begin(id, picks, change, seed = 1) {
-      playing = null;
+      playing = null; guard = false;
       start(id, picks, change, seed);
     },
     get items() { return story.items(arena); },
     get playing() { return playing !== null; },
     tape() { const s = arena.score(); return { ...tape, ticks: tick, result: { red: s.red.total, blue: s.blue.total } }; },
     play(t) {
-      driver = t.code; auto = t.auto; second = t.second; help = t.help; slideHelp = t.slide;
+      driver = t.code; auto = t.auto; second = t.second; help = t.help; slideHelp = t.slide; aid2 = t.help2 ?? null; guard = t.guard === true;
       playing = t;
       start(t.id, t.picks, t.change, t.seed);
     },
@@ -271,6 +280,8 @@ export function createGame(R: Rapier, on: {
     setAuto2(text) { const wrong = check(text); if (!wrong) auto2 = text; return wrong; },
     careful(on) { help = on; if (tick > 0) tape.deeds.push({ at: tick, careful: on }); else tape.help = on; setCareful(); },
     help2(to) { aid2 = to; setCareful(); },
+    guard(on) { guard = on; if (on) tape.guard = true; else delete tape.guard; },
+    aimHelp,
     advance(ms, pad, pad2) {
       if (ready > 0) {
         const was = Math.ceil(ready);
@@ -312,8 +323,9 @@ export function readTape(raw: unknown): Tape | null {
   const clean = (p: PadNote[]): PadNote[] => p.map(([at, pad]) => [at, Object.fromEntries(Object.entries(pad).filter(([k, v]) => k in blank && typeof v === typeof blank[k] && (typeof v !== 'number' || Math.abs(v) <= 1)))]);
   const deeds = t.deeds.filter((d) => Number.isInteger(d?.at) && ('run' in d ? text(d.run) : 'send' in d ? d.send === 'red' || d.send === 'blue' : 'careful' in d));
   const { red, blue } = t.result ?? {} as { red?: number; blue?: number };
+  const aid = t.help2 as { careful?: unknown; slide?: unknown } | undefined;
   // A changed start place is only for lessons and drills, which are not saved, so it is left out.
-  return { nebula: 'match', version: 1, id: t.id, seed: t.seed, picks, help: t.help === true, slide: t.slide !== false, code: t.code, auto: t.auto, second: t.second, ...(t.auto2 ? { auto2: t.auto2 } : {}), pads: clean(t.pads), pads2: clean(t.pads2), deeds, ticks: t.ticks, result: Number.isFinite(red) && Number.isFinite(blue) ? { red: red!, blue: blue! } : null };
+  return { nebula: 'match', version: 1, id: t.id, seed: t.seed, picks, help: t.help === true, slide: t.slide !== false, code: t.code, auto: t.auto, second: t.second, ...(t.auto2 ? { auto2: t.auto2 } : {}), ...(typeof aid === 'object' && aid !== null ? { help2: { careful: aid.careful === true, slide: aid.slide !== false } } : {}), ...(t.guard === true ? { guard: true as const } : {}), pads: clean(t.pads), pads2: clean(t.pads2), deeds, ticks: t.ticks, result: Number.isFinite(red) && Number.isFinite(blue) ? { red: red!, blue: blue! } : null };
 }
 
 const blankTape = (id: RoundId, seed: number, picks: Picks): Tape => ({ nebula: 'match', version: 1, id, seed, picks, help: false, slide: true, code: '', auto: '', second: '', pads: [], pads2: [], deeds: [], ticks: 0, result: null });

@@ -38,7 +38,7 @@ export function runClub(source: string, scene: Scene, starter = source, trial?: 
   const frames: SimFrame[] = [snap()];
   const steps: Step[] = [];
   const seen: Seen = { left: 0, right: 0, leftMs: 0, rightMs: 0, farthestCm: 0, widestCm: 0, firstTurn: 'none', stillMs: 0, intakeRan: false, intakeOut: false, startMs: 0, ran: [], atOnce: 0, spun: 0, screenDistance: false, screenSpeed: false };
-  const lines = new Set<number>(), answers = new Map<number, { yes: number; no: number }>(), waits: number[] = [];
+  const lines = new Set<number>(), answers = new Map<number, { yes: number; no: number }>(), waits: number[] = [], late: number[] = [];
   const wall = watcher(), wheel = watcher();
   let heading = at.start.headingDeg;
   const facing = (at.start.headingDeg * Math.PI) / 180;
@@ -84,7 +84,7 @@ export function runClub(source: string, scene: Scene, starter = source, trial?: 
       if (++ticks % FRAME_EVERY === 0) frames.push(snap());
     },
     onWait: (ms) => { waits.push(ms); },
-    onAnswer: (line, yes) => { const n = answers.get(line) ?? { yes: 0, no: 0 }; n[yes ? 'yes' : 'no']++; answers.set(line, n); const step = asking.get(line); if (step) step.answer = yes; asking.delete(line); },
+    onAnswer: (line, yes) => { if (!yes && sim.timeMs >= periodMs) late.push(line); const n = answers.get(line) ?? { yes: 0, no: 0 }; n[yes ? 'yes' : 'no']++; answers.set(line, n); const step = asking.get(line); if (step) step.answer = yes; asking.delete(line); },
     onStatement: (line, vars) => {
       lines.add(line);
       if (steps.length >= MAX_STEPS) { stepsCut = true; return; }
@@ -106,7 +106,7 @@ export function runClub(source: string, scene: Scene, starter = source, trial?: 
   const error = firstProblem(run, sim, source);
   seen.screenDistance = wall.agrees();
   seen.screenSpeed = wheel.agrees();
-  const facts = measure(run, sim, at, source, starter, seen, { lines, answers, waits });
+  const facts = measure(run, sim, at, source, starter, seen, { lines, answers, waits, late });
   // The words name the same line that is marked in the code.
   if (error?.line) facts.errorLine = error.line;
   // A missing import is found by us, before the program is read.

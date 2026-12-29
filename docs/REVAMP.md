@@ -144,3 +144,14 @@ Three stills with the same light, field and cameras:
 - The friend's own robot moves at once. With 200 ms each way and 2% of messages lost, no picture moved it more than 4 cm beyond its own speed, and both screens ended with the same score.
 - Found on the way: after a bump, the friend's robot could fall over in the small world that moves it early, while the real one stood. It now stands up again with the real one.
 - 80 matches between computer robots gave the same scores as before.
+
+### 1v1, cleaned up (December 28, 2026, branch `1v1-polish`)
+Same robots, driving, physics, points and modes. What changed:
+- In a 1v1 every robot is painted in its side's colour, with a P1 or P2 tag on both halves. The Garage colours come back everywhere else.
+- On half a screen the camera keeps the raised HIVE at least 2 metres away while you aim, and a HIVE in front of your robot goes thin.
+- With aim help on, a ball stays in when the robot is on the wrong side or too close. The screen says why, with an arrow to the right place. Pro launches from anywhere. `Physics.cannot` decides, and it never stops a throw that would go in.
+- Messages, foul cards and the controls are on the half of the player they are about. The controls go away once that player drives. H shows them.
+- The last 1v1 is saved. Two presses start it: Same computer, Start. "Start the last one again" is one press. Arcade's rules are behind "How it works".
+- A hit has a lower thump, a small shake for the two robots in it, and a longer rumble. No shake with reduced motion.
+- Rematch is already selected when a match ends. "Swap sides" gives each player the other colour, and their wins go with them.
+- Ten whole matches with fixed hands, against the version before, ended with the same scores, calls, launches and places to a thousandth of a millimetre.

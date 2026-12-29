@@ -4,16 +4,15 @@ import { MAKES, STOCK, readSpec, type Make } from '../../../sim/arena/builds';
 import type { Level, Style } from '../../../sim/arena/rival';
 import { readTape } from '../../../sim/arena/game';
 import type { Partner } from '../../../sim/arena/rounds';
-import { BATTLE } from '../../../sim/arena/battle';
 import type { Alliance } from '../../../sim/biobuzz';
 import { el, mount } from '../../dom';
-import { battleIntro, battleTable, isFun } from '../battleCard';
+import { battleIntro, isFun } from '../battleCard';
 import type { Ctx } from '../ctx';
 import { fieldMap, pathOf, type Path } from '../fieldMap';
 import { button, choice, filePick, select, toggle, top } from '../parts';
-import { choices, javaFor, matchPlan, needsFloor, picked, picksNow, placeNow, programs, robotNow, robotWords, setRobot } from '../setup';
+import { choices, FAST, fastNow, javaFor, matchPlan, needsFloor, picked, picksNow, placeNow, robotNow, robotWords, setRobot } from '../setup';
 import type { Plan } from '../stage';
-import { duelBand } from './duel';
+import { duelBand, round } from './duel';
 import { eventScreen } from './event';
 import { matchResults } from './results';
 
@@ -91,31 +90,11 @@ async function openTape(c: Ctx, f: File): Promise<void> {
 }
 
 /* ---------------------------------------------------------------- Arcade */
-let bout = { red: 0, blue: 0, n: 1 };
-const FAST: readonly Make[] = ['quick', 'steady', 'turret'];
+/** One of the three robots for Arcade. */
+export const fastPick = (label: string, second: boolean): HTMLElement => select(label, FAST.map((m) => ({ id: m, name: `${robotWords(m).name}: ${robotWords(m).role.toLowerCase()}` })), fastNow(second).make, (m) => saveArena(second ? { fast2: m } : { fast: m }));
 function arcade(c: Ctx, head: HTMLElement): void {
-  if (!FAST.includes(robotNow().make)) setRobot(STOCK.quick);
-  if (!FAST.includes(robotNow(true).make)) setRobot(STOCK.steady, true);
-  const go = (two: boolean) => { bout = { red: 0, blue: 0, n: 1 }; fight(c, two); }, again = () => play(c);
-  const picks = el('div', { class: 'pick-pair' }, robotPick('Your robot', false, again, FAST), robotPick('The other robot', true, again, FAST));
-  const sheet = c.sheet('side', 'Arcade', head, battleIntro(el('div', { class: 'settings-body' }, picks, choice<Level>('The computer', words.levels as { id: Level; name: string }[], () => arenaSaved().level as Level, (level) => saveArena({ level })))),
-    el('div', { class: 'sheet-foot' }, button('Play against the computer', () => go(false), true), button('Two players', () => go(true))));
+  const go = (who: 'computer' | 'same') => round(c, who, { kind: 'arcade', best: 3, red: 0, blue: 0, n: 1 });
+  const sheet = c.sheet('side', 'Arcade', head, isFun(), el('div', { class: 'settings-body' }, el('div', { class: 'pick-pair' }, fastPick('Your robot', false), fastPick('The other robot', true)), choice<Level>('The computer', words.levels as { id: Level; name: string }[], () => arenaSaved().level as Level, (level) => saveArena({ level }))), battleIntro(),
+    el('div', { class: 'sheet-foot' }, button('Play against the computer', () => go('computer'), true), button('Two players', () => go('same'))));
   sheet.classList.add('has-foot');
-}
-function fight(c: Ctx, two: boolean): void {
-  const p = programs(), back = () => play(c), s = arenaSaved();
-  const plan: Plan = { mode: 'arcade', id: two ? 'battle2' : 'battle', picks: { make: robotNow().make, make2: robotNow(true).make, level: s.level as Level }, ...p, auto: undefined, auto2: undefined, says: `Round ${bout.n}. ${words.modes.find((m) => m.id === 'battle')!.says}` };
-  c.play({ plan, over: () => over(c, two), quit: { text: 'Leave Arcade', go: back }, again: () => fight(c, two) });
-}
-function over(c: Ctx, two: boolean): void {
-  const { game, sound } = c.stage, b = game.arena.battle!, won = b.red.points === b.blue.points ? null : b.red.points > b.blue.points ? 'red' as const : 'blue' as const;
-  const name = (w: Alliance) => (w === 'red' ? (two ? 'Player 1' : 'You') : two ? 'Player 2' : 'Blue'), wins = (w: Alliance) => `${name(w)} ${name(w) === 'You' ? 'win' : 'wins'}`;
-  if (won) bout[won]++;
-  const champion = bout.red >= BATTLE.wins ? 'red' as const : bout.blue >= BATTLE.wins ? 'blue' as const : null;
-  sound.play(champion === 'red' || (champion && two) ? 'medal' : 'end');
-  const big = b.all.filter((e) => e.kind === 'stun' || e.kind === 'hit').sort((p, q) => (q.force ?? 0) - (p.force ?? 0))[0];
-  c.sheet('side', 'Arcade results', el('h1', { text: champion ? `${wins(champion)} the game, ${Math.max(bout.red, bout.blue)} to ${Math.min(bout.red, bout.blue)}` : won ? `${wins(won)} round ${bout.n}` : `Round ${bout.n} is a draw, so play it again` }),
-    battleTable(b), champion ? null : el('p', { text: `Rounds won: ${name('red')} ${bout.red}, ${name('blue')} ${bout.blue}. First to ${BATTLE.wins} wins.` }), isFun(),
-    el('div', { class: 'row' }, champion ? button('Play again', () => { bout = { red: 0, blue: 0, n: 1 }; fight(c, two); }, true) : button(won ? `Play round ${bout.n + 1}` : 'Play it again', () => { if (won) bout.n++; fight(c, two); }, true),
-      big ? button('Watch the biggest hit', () => c.watch(game.past.filter((m) => m.shown.t > big.t - 1.6 && m.shown.t < big.t + 2.2), 0.25)) : null, button('Back to Play', () => play(c))));
 }
