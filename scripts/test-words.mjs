@@ -24,6 +24,8 @@ function look() {
   const short = (t) => { const s = t.trim().replace(/\s+/g, ' '); return `"${s.length > 48 ? `${s.slice(0, 48)}...` : s}"`; };
   const hides = (v) => v === 'hidden' || v === 'clip', scrolls = (v) => v === 'auto' || v === 'scroll';
   const BUTTON = 'button, a.btn, [role=button], summary, .tab, .pick, label.toggle';
+  // What stays put while the rest scrolls under it is a layer of its own.
+  const stays = (e) => { for (let a = e; a && a !== root; a = a.parentElement) if (a.matches('dialog, [popover], .hud > *') || ['fixed', 'sticky'].includes(getComputedStyle(a).position)) return a; return root; };
   const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   for (let n = walk.nextNode(); n; n = walk.nextNode()) {
     if (!n.data.trim()) continue;
@@ -36,7 +38,7 @@ function look() {
     const range = document.createRange(); range.selectNodeContents(n);
     const lines = [...range.getClientRects()].filter((r) => r.width > 1 && r.height > 1);
     if (!lines.length) continue;
-    const what = short(n.data), b = p.closest(BUTTON), layer = p.closest('dialog, [popover], .sheet-foot, .site-header, .lab-bar, .hud > *') ?? root;
+    const what = short(n.data), b = p.closest(BUTTON), layer = stays(p);
     let movesX = false;
     for (const r of lines) {
       let x = true, y = true;
@@ -136,7 +138,11 @@ async function step(page, what, name) {
   if (what.startsWith('press:')) {
     const ok = await page.evaluate((t) => { const b = [...(document.querySelector('dialog[open]') ?? document).querySelectorAll('button, summary')].find((o) => !o.disabled && o.checkVisibility() && o.textContent.trim().startsWith(t)); if (b?.tagName === 'SUMMARY') b.parentElement.open = true; else b?.click(); return !!b; }, what.slice(6));
     if (!ok) problems.add(`${name}: there is no "${what.slice(6)}" to press`);
-  } else if (what === 'end') await page.evaluate(() => { nebulaArena.game.round.clock = 9999; });
+  } else if (what === 'end') {
+    // A drill waits for the first push of the controls.
+    await wait(3500); await page.keyboard.down('w'); await wait(400); await page.keyboard.up('w');
+    await page.evaluate(() => { const { round } = nebulaArena.game; round.clock = 9999; });
+  }
   else if (what === 'pause') await page.keyboard.press('Escape');
   else if (what.startsWith('event:')) { await page.evaluate((e) => { const k = 'nebula.arena.v1'; localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) ?? '{}'), event: e })); }, EVENTS[what.slice(6)]); await page.reload({ waitUntil: 'load' }); await page.waitForSelector('.arena.is-ready', { timeout: 60_000 }); }
   await wait(what === 'wait' ? 5000 : what === 'end' ? 9500 : 500);

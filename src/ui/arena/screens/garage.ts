@@ -3,6 +3,7 @@ import { buildOf, GEARS, INTAKES, LAUNCHERS, MAKES, MOST_BALLAST, PAINTS, readSp
 import { el, mount } from '../../dom';
 import type { Ctx } from '../ctx';
 import { button, choice, slider, toggle, top } from '../parts';
+import { startDrill } from './practice';
 import { robotNow, robotWords, setRobot } from '../setup';
 
 /* The Garage: pick a robot, change its parts, and see what each change does to it. */
@@ -69,7 +70,7 @@ export function garage(c: Ctx): void {
   const paints = (label: string, now: Paint, set: (p: Paint) => void) => el('div', { class: 'choose', role: 'group', 'aria-label': label }, el('h3', { text: label }), el('div', { class: 'swatches' }, ...PAINTS.map((p) => el('button', { type: 'button', 'data-paint': p, 'aria-label': p, title: p, 'aria-pressed': String(p === now), onclick: () => set(p) }))));
   const sheet = c.sheet('side', 'Garage', top('Garage', { text: 'Back', go: () => c.go('hub') }), list, el('div', { class: 'garage-name' }, title, says), bars, parts, builds,
     el('p', { class: 'small', text: 'Speed and pushing are worked out from real motor numbers. Weights and how much shots spread are our guesses. Every robot here is our own design and starts inside the 18 inch limit.' }),
-    el('div', { class: 'sheet-foot' }, button('Try it in free drive', () => { c.go('practice'); }, true)));
+    el('div', { class: 'sheet-foot' }, button('Try it in free drive', () => { c.go('practice'); startDrill(c, 'free'); }, true)));
   sheet.classList.add('has-foot');
   paint();
 }

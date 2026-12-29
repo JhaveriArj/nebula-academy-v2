@@ -251,8 +251,8 @@ body[data-route='drive'] :is(.site-header, .site-footer) { display: none; }
 .toggle input { flex: none; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--flare); }
 .toggle span { display: grid; font-size: var(--t-2); }
 .toggle span span { color: var(--sky-ink-2); }
-.slider { display: grid; grid-template-columns: minmax(8rem, max-content) 1fr 4rem; align-items: center; gap: var(--s-3); min-height: var(--tap); font-size: var(--t-2); font-weight: 650; }
-.slider input { min-height: var(--tap); accent-color: var(--flare); }
+.slider { display: grid; grid-template-columns: minmax(0, 9.5rem) minmax(4rem, 1fr) 3.5rem; align-items: center; gap: var(--s-3); min-height: var(--tap); font-size: var(--t-2); font-weight: 650; }
+.slider input { width: 100%; min-width: 0; min-height: var(--tap); accent-color: var(--flare); }
 .slider output { font-variant-numeric: tabular-nums; text-align: end; }
 
 .setup { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-6); align-items: start; padding-bottom: var(--s-5); }
@@ -391,7 +391,7 @@ body[data-route='drive'] :is(.site-header, .site-footer) { display: none; }
 .arena-card::backdrop { background: color-mix(in srgb, var(--sky) 55%, transparent); }
 .arena-card > * + * { margin-top: var(--s-4); }
 .arena-card > h2 { font-size: var(--t-5); }
-.arena-settings, .settings-body { display: grid; gap: var(--s-4); }
+.arena-settings, .settings-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); }
 .keys { display: grid; grid-template-columns: 1fr 1fr; gap: 2px var(--s-5); margin: var(--s-2) 0 0; }
 .keys div { display: grid; grid-template-columns: 5.4rem 1fr; gap: var(--s-2); }
 .keys dt { font-weight: 700; }

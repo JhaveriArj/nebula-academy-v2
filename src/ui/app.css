@@ -503,6 +503,7 @@ a.pick { text-decoration: none; }
   .parts li { grid-template-columns: 1fr; gap: 0; }
 }
 @media (max-width: 380px) { .brand span { display: none; } }
+@media (max-width: 440px) { .head-button { padding-inline: var(--s-2); } :root[data-bigtype='on'] .brand span { display: none; } }
 @media (max-width: 899px) { .head-long { display: none; } }
 /* Nobody holding a phone needs to know which keys work the controls. */
 @media (max-width: 899px) and (pointer: coarse) { .drive .pad-keys, .pad-box .pad-keys { display: none; } }

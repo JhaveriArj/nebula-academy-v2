@@ -77,7 +77,7 @@ export const settled = (s: Series): boolean => s.best === 1 || Math.max(s.red, s
 export function seriesSays(s: Series, names: Record<Alliance, string>): { title: string | null; line: string | null; next: string } {
   if (s.best === 1) return { title: null, line: null, next: 'Rematch' };
   const { red, blue } = s, won = red > blue ? 'red' : 'blue', wins = names[won] === 'You' ? 'You win' : `${names[won]} wins`;
-  return settled(s) ? { title: `${wins} the best of three, ${Math.max(red, blue)} to ${Math.min(red, blue)}`, line: null, next: 'Rematch' } : { title: null, line: `Matches won: ${names.red} ${red}, ${names.blue} ${blue}. First to 2 wins.`, next: 'Next match' };
+  return settled(s) ? { title: `${wins} the best of three, ${Math.max(red, blue)} to ${Math.min(red, blue)}`, line: null, next: 'Rematch' } : { title: null, line: `${names.red}: ${red} won. ${names.blue}: ${blue} won. First to 2 wins.`, next: 'Next match' };
 }
 export const wonBy = (p: Record<Alliance, number>, names: Record<Alliance, string>): string => { const w = p.red === p.blue ? null : p.red > p.blue ? 'red' as const : 'blue' as const; return w ? (names[w] === 'You' ? 'You win' : `${names[w]} wins`) : 'A tie'; };
 
