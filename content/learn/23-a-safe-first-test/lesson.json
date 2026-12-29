@@ -405,6 +405,16 @@
    ],
    "note": "Your team may have more rules than these. Ask before your first test, and follow theirs."
   },
+  "stop": {
+   "title": "If the robot does something wrong",
+   "steps": [
+    "Press STOP on the Driver Station. Do not wait to see if the robot fixes itself.",
+    "If it keeps moving, turn off the robot's main power switch, but only if you can reach it safely. Never grab a moving robot or put a hand near its wheels.",
+    "If you cannot reach the switch safely, keep everyone back and call a mentor.",
+    "Do not run it again until you know why it happened."
+   ],
+   "note": "Before the first run, everyone should know where STOP and the main power switch are. If your team has its own steps, follow those."
+  },
   "practice": [
    {
     "title": "Say which motor it is",

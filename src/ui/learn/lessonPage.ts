@@ -303,6 +303,7 @@ function build({ stop, lesson, code, lines }: Loaded, review: { from: string; q:
         el('a', { class: 'btn', href: '#/learn', text: 'All lessons' })),
       arena,
       end.list ? checklist(end.list) : null,
+      end.stop ? el('section', { class: 'extra in-order', 'aria-label': end.stop.title }, el('h3', { text: end.stop.title }), el('ol', {}, ...end.stop.steps.map((s) => el('li', { text: s }))), el('p', { class: 'note', text: end.stop.note })) : null,
       ...end.practice.map((p, i) => el('section', { class: 'extra', 'aria-label': `Extra practice: ${p.title}` }, el('h3', { text: `Extra practice: ${p.title}` }), el('p', { text: p.card }),
         el('div', { class: 'task-next' }, button('Try it', () => openPart(`practice-${i}` as LearnPart))))));
   }

@@ -53,7 +53,7 @@ Every lesson has the same five, so nobody has to learn how a lesson works twice.
 4. **Build** (`build`): the learner writes the new part. `small` is the smaller step they get after two
    misses, and `worked` is the similar example they get after four.
 5. **Done** (`end`): what they learned, what they will use it for next, and extra practice. A `list` is
-   for jobs away from the screen.
+   for jobs away from the screen. `stop` is what to do, in order, when a real robot goes wrong.
 
 `end.arena` puts "Try it in the arena" under the end of the lesson. It runs the learner's own finished program at
 `#/drive/<id>`, on the arena's robot, geared down to lesson speed. `says` is the sentence beside the button, `next` is

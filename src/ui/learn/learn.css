@@ -55,6 +55,8 @@
 .learn-lesson .review { margin-bottom: var(--s-4); padding: var(--s-3) var(--s-4); border-radius: var(--radius); background: var(--inset); }
 .learn-lesson .review summary { min-height: var(--tap); display: flex; align-items: center; font-weight: 700; cursor: pointer; }
 .learn-lesson .task > .task-next { position: static; }
+.in-order ol { padding-inline-start: 1.6em; list-style: decimal; }
+.in-order li + li { margin-top: var(--s-2); }
 .ticks ul { padding: 0; list-style: none; }
 .ticks label { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: var(--s-3); min-height: var(--tap); padding: var(--s-1) 0; cursor: pointer; }
 .ticks input { width: 22px; height: 22px; accent-color: var(--flare); }
