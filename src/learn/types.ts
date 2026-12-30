@@ -57,7 +57,7 @@ export interface LearnLesson {
   guess: Question & { title: string; says: string; rows: { code: string; says: string }[]; code: string; trial?: Partial<Trial>; saw: string };
   change: Task;
   build: Task & { small: SmallerStep; worked: { code: string; says: string } };
-  end: { learned: string; next: string; list?: Checklist; /** What to do when a real robot goes wrong, in order. */ stop?: { title: string; steps: string[]; note: string }; practice: Practice[]; arena?: ArenaTry };
+  end: { learned: string; next: string; list?: Checklist; practice: Practice[]; arena?: ArenaTry };
   lines: LineNote[];
   /** Lines on show that a later lesson teaches, each with a short tag. */
   notYet?: LineNote[];
