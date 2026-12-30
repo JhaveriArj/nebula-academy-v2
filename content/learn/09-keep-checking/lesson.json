@@ -117,6 +117,16 @@
     "attempt": "Take out that ; and put a { there."
    },
    {
+    "id": "if",
+    "when": {
+     "usesLoop": false,
+     "usesIf": true
+    },
+    "say": "It stopped {wallAheadCm} cm from the wall. The target is 30.",
+    "why": "An if asks one time. After that, nothing is watching.",
+    "attempt": "Write while where you wrote if."
+   },
+   {
     "id": "flipped",
     "when": {
      "loopSkipped": {
@@ -126,6 +136,15 @@
     "say": "The loop on line {loopSkipped} never ran.",
     "why": "The answer to its question was no the first time.",
     "attempt": "Keep going while the distance is more than 30. That is the > sign."
+   },
+   {
+    "id": "crooked",
+    "when": {
+     "crooked": true
+    },
+    "say": "For a while, the left wheels had power {crookedLeft} and the right wheels had {crookedRight}.",
+    "why": "The side that does more drives around the other.",
+    "attempt": "To go straight, give both sides the same power. To turn, put a minus on one side."
    },
    {
     "id": "hit",

@@ -38,6 +38,8 @@ export function readLine(d: Diagnostic, source: string): Said | null {
   if (/=<|=>/.test(line)) return say(`Line ${at} has ${/=<|=>/.exec(line)![0]} on it.`, 'Java writes it <= or >=, with the = last.');
   if ((m = new RegExp(`(^|[^\\w.])(\\d[\\d._]*)\\s*(${UNITS})\\b`).exec(line))) return say(`Line ${at} has ${m[3]} after a number.`, `Take out ${m[3]}. Java wants only the number: ${m[2]}`);
   if ((m = /\b(\d+),(\d+)\b/.exec(line))) return say(`Line ${at} has a comma inside a number.`, m[2]!.length === 3 ? `Write ${m[1]}${m[2]}, with no comma.` : `Java writes a decimal with a point: ${m[1]}.${m[2]}`);
+  if (/\d\s*%\s*[);]/.test(line)) return say(`Line ${at} has a % after a number.`, /setPower/.test(line) ? 'Power goes from 0 to 1, so 50% is written 0.5.' : 'Take out the %. Java wants only the number.');
+  if ((m = /\bO(\.\d+)/i.exec(line))) return say(`Line ${at} has the letter O where a zero belongs.`, `Write 0${m[1]}, with the number 0.`);
   if (/[\w)]\s+x\s+[\w(]/.test(line) && !new RegExp(`${TYPES}\\s+x\\b`).test(source)) return say(`Line ${at} has an x where Java wants a *.`, 'Times is written *.');
   if ((m = /[\w)]\s+(and|or)\s+[\w(!]/.exec(line))) return say(`Line ${at} has the word ${m[1]}.`, 'Java writes and as &&, and or as ||.');
   if ((m = new RegExp(`\\b(${TYPES})\\s+-\\s*(\\w+)`).exec(line))) return say(`The new name on line ${at} has a minus in front.`, `A name has no minus. Put it after the = instead: ${m[1]} ${m[2]} = -`);
@@ -67,6 +69,7 @@ export function readLine(d: Diagnostic, source: string): Said | null {
   if (d.code === 'unsupported.feature' && /initializer/.test(d.message) && (m = /(\w+)\s*\([^)]*\)\s*;$/.exec(above.text))) return say(`There is a ; after the name of the method on line ${above.n}.`, `Take it out, so the { } belongs to ${m[1]}.`);
 
   if (count(line, ')') > count(line, '(')) return say(`Line ${at} has one ) too many.`, 'Count the ( and ) on this line. There should be one ) for every (.');
+  if (d.code === 'illegal.start.of.expression' && count(line, '(') > count(line, ')') && /;$/.test(text)) return say(`Line ${at} has an opening ( that never closes.`, 'Count the ( and ) on this line. There should be one ) for every (.');
   if (d.code === 'expected' && /<identifier>|<type>/.test(d.message) || d.code === 'class.expected' || d.code === 'illegal.start.of.type') {
     if ((m = /^(?:public\s+|private\s+)?(\w+)\s*\(([^)]*)\)\s*\{?$/.exec(text)) && !/^(?:if|while|for|switch)$/.test(m[1]!)) return say(`${m[1]} on line ${at} needs a word in front that says what it gives back.`, `If it gives nothing back, write void: void ${m[1]}(${m[2]}) {`);
     if ((m = new RegExp(`(?:void|${TYPES})\\s+(\\w+)\\s*\\(\\s*(\\w+)\\s*\\)`).exec(line))) return say(`${m[2]} on line ${at} needs a type in front.`, `Say what kind of thing it is: ${m[1]}(int ${m[2]})`);
@@ -76,6 +79,12 @@ export function readLine(d: Diagnostic, source: string): Said | null {
     const real = source.split('\n')[at - 1] ?? '', before = real.slice(0, d.column - 1).trimEnd(), word = /^(?:"[^"]*"|[\w.]+|\S)/.exec(real.slice(d.column - 1).trimStart())?.[0] ?? '';
     if (word.startsWith('"') || before.endsWith('"') || before.endsWith('.class')) return say(`A comma is missing before ${word} on line ${at}.`, 'Things inside the ( ) have a comma between them.');
     return say(word ? `Java did not expect ${word} on line ${at}.` : `Something inside the ( ) on line ${at} is not finished.`, 'Look right before it. A sign may be missing, such as && or * or a comma.');
+  }
+  if (d.code === 'expected' && /';' expected/.test(d.message) && /[;{]$/.test(text)) {
+    if ((m = /^(\w+)\s*,\s*([a-z]\w*)\s*\(/.exec(text))) return say(`Line ${at} has a comma where a dot belongs.`, `A dot joins a part to its command: ${m[1]}.${m[2]}`);
+    const split = [...text.matchAll(/([A-Za-z]\w*) +(?=(\w+))/g)].find(([, a, b]) => new RegExp(`\\b${a}${b}\\b`).test(lines.join('\n')));
+    if (split) return say(`There is a space inside ${split[1]}${split[2]} on line ${at}.`, `A name is one word: ${split[1]}${split[2]}`);
+    if ((m = /^([a-z]\w*) +([a-z]\w*)\s*\(/.exec(text)) && new RegExp(`\\b${m[1]}\\s*[.=]`).test(lines.join('\n'))) return say(`A dot is missing on line ${at}.`, `A dot joins a part to its command: ${m[1]}.${m[2]}`);
   }
   if (d.code === 'expected' && /';' expected/.test(d.message) && /[;{]$/.test(text)) return say(`Java got lost in the middle of line ${at}.`, 'Look for a space inside a name, or a sign that is missing, such as = or *.');
   return null;
@@ -98,6 +107,7 @@ export function readName(d: Diagnostic, source: string): Said | null {
   if (minus) return say(`A name has no minus. Put it after the = instead: ${minus[1]} ${name} = -`, `The new name on line ${at} has a minus in front.`);
   const run = ALL_NATIVE_CLASSES.flatMap((c) => nativeMethods(c)).map((m) => m.name).filter((n) => n.length > 5 && name.endsWith(n) && name !== n).sort((a, b) => b.length - a.length)[0];
   if (run && new RegExp(`\\b${name.slice(0, -run.length)}\\b`).test(code)) return say(`A dot is missing: ${name.slice(0, -run.length)}.${run}`);
+  if (/^[oO]$/.test(name) && !command) return say('A zero is the number 0. It looks a lot like the letter O.', `Line ${at} has the letter ${name} where a zero belongs.`);
   if (!command) {
     const pad = PAD.find((f) => f === name) ?? PAD.find((f) => same(f, name));
     if (pad && !(target ?? '').startsWith('gamepad') && pad === name) return say(`Write gamepad1. in front of it, with the dot: gamepad1.${pad}`);
@@ -106,7 +116,8 @@ export function readName(d: Diagnostic, source: string): Said | null {
     if (joined && PAD.some((f) => same(f, joined[2]!))) return say(`A dot is missing: gamepad${joined[1]}.${PAD.find((f) => same(f, joined[2]!))}`);
     if (/^(?:DEGREES|RADIANS)$/.test(name)) return say(`Write AngleUnit.${name}`);
     if (/^(?:CM|MM|INCH|METER)$/.test(name)) return say(`Write DistanceUnit.${name}`);
-    if (written || knows.length) {
+    // time() belongs to a stopwatch. With nothing in front, time is a name for a number.
+    if (written || (knows.length && (target || name !== 'time'))) {
       if (new RegExp(`${name}\\s*-\\s*\\(`).test(line)) return say(`The ( goes right after ${name}, and the minus goes inside: ${name}(-0.5)`, `Line ${at} has a minus between ${name} and its (.`);
       if (new RegExp(`${name}\\s*=[^=]`).test(line)) return say(`${name} is a command. Put the number in ( ): ${target ? `${target}.` : ''}${name}(0);`, `Line ${at} uses = with ${name}.`);
       return say(`${name} is a command, so it needs ( ) after it.`, `${name} on line ${at} has no ( ) after it.`);
@@ -114,7 +125,7 @@ export function readName(d: Diagnostic, source: string): Said | null {
     if (/hardwareMap\s*\.\s*(?:\w+\s*\.\s*)?get\s*\(/.test(line)) return say(`The robot's name for a part goes in quotation marks: "${name}"`, `${name} on line ${at} has no quotation marks.`);
     const first = new RegExp(`^\\s*${name}\\s*=\\s*([^=;][^;]*)`).exec(line)?.[1], made = new RegExp(`\\b(int|double|long|float|boolean|String|[A-Z]\\w*)\\s+${name}\\s*[=;:,]`);
     const line0 = lines.findIndex((l) => made.test(l));
-    if (first && line0 < 0) return say(`A new name needs its type in front the first time: ${/\.\d|\/|getDistance|getYaw/.test(first) ? 'double' : 'int'} ${name} = ${first.trim()};`, `${name} on line ${at} is a new name with no type.`);
+    if (first && line0 < 0) return say(`A new name needs its type in front the first time: ${/\.\d|getDistance|getYaw/.test(first) || [...first.matchAll(/[A-Za-z_]\w*/g)].some(([w]) => new RegExp(`\\bdouble\\s+${w}\\b`).test(code)) ? 'double' : 'int'} ${name} = ${first.trim()};`, `${name} on line ${at} is a new name with no type.`);
     if (line0 >= 0 && line0 + 1 < at) return say(`${name} only lives inside the { } where line ${line0 + 1} made it. Move this line in there, or make ${name} further up, before that {.`);
     if (line0 >= at) return say(`${name} is made on line ${line0 + 1}, which is too late. Move that line above line ${at}.`);
     if (/\.\s*add(?:Data|Line)\s*\(/.test(line) && !target) return say(`Words for the screen go inside quotation marks: "${name}"`, `${name} on line ${at} has no quotation marks.`);

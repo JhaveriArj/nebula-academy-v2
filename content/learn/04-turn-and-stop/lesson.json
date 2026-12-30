@@ -85,6 +85,15 @@
     "attempt": "Under \"Turn left\", take the minus off one power and put it on the other."
    },
    {
+    "id": "crooked",
+    "when": {
+     "crooked": true
+    },
+    "say": "For a while, the left wheels had power {crookedLeft} and the right wheels had {crookedRight}.",
+    "why": "The side that does more drives around the other.",
+    "attempt": "To go straight, give both sides the same power. To turn, put a minus on one side."
+   },
+   {
     "id": "right",
     "when": {
      "firstTurn": "right"
@@ -151,6 +160,15 @@
     "say": "It turned at the wall, before it drove anywhere.",
     "why": "The robot does the groups in the order you see them, and the turn is first.",
     "attempt": "Move the group with sleep(4600) to the top, with its note."
+   },
+   {
+    "id": "crooked",
+    "when": {
+     "crooked": true
+    },
+    "say": "For a while, the left wheels had power {crookedLeft} and the right wheels had {crookedRight}.",
+    "why": "The side that does more drives around the other.",
+    "attempt": "To go straight, give both sides the same power. To turn, put a minus on one side."
    },
    {
     "id": "right",

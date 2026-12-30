@@ -7,7 +7,7 @@ import { parse } from '../runtime/java/parser';
    Lessons use these to see whether an idea was used, and to explain a run. Only the robot decides whether a job is done. */
 
 /** What was noticed while the program ran. */
-export interface Ran { lines: ReadonlySet<number>; /** How often the question of the if or loop on a line was yes, and no. */ answers: ReadonlyMap<number, { yes: number; no: number }>; waits: readonly number[] }
+export interface Ran { lines: ReadonlySet<number>; /** How often the question of the if or loop on a line was yes, and no. */ answers: ReadonlyMap<number, { yes: number; no: number }>; waits: readonly number[]; /** The lines whose answer was no because the time was up, in order. */ late: readonly number[] }
 
 type Node = A.Stmt | A.Expr;
 const isNode = (v: unknown): v is Node => typeof v === 'object' && v !== null && 't' in v;
@@ -98,7 +98,7 @@ export function changedSteps(now: string, before: string): number {
 export const sameProgram = (a: string, b: string): boolean => steps(a).join('\n') === steps(b).join('\n');
 
 const NOTHING = {
-  parses: false, usesIf: false, usesElse: false, usesLoop: false, emptyIf: 0, emptyLoop: 0, loopSkipped: 0, stuckName: '', waitNamed: false, waitSums: 0, waitMethod: '',
+  parses: false, usesIf: false, usesElse: false, usesLoop: false, emptyIf: 0, emptyLoop: 0, endlessLoop: 0, loopSkipped: 0, notStarted: 0, stuckName: '', waitNamed: false, waitSums: 0, waitMethod: '',
   loopNamed: false, loopSums: 0, newRan: '', newWaiting: '', newPart: '', mostInputs: 0, askedPower: 0, sleeps: false, screenCalls: '', reads: '', connects: '', unusedNames: '', changedNames: '',
 };
 
@@ -131,6 +131,12 @@ export function ideas(source: string, starter: string, ran: Ran): typeof NOTHING
     const inside = [...below(loop)];
     return !inside.some((n) => (n.t === 'assign' && names.includes(nameOf(n.target) ?? '')) || ((n.t === 'postfix' || n.t === 'prefix') && names.includes(nameOf(n.operand) ?? '')) || (n.t === 'call' && p.methods.some((m) => m.decl.name === n.name)));
   });
+  /* A loop that used up all the time while there was more to do below it. The later loop is asked one time after that,
+     and its answer is no, so without this it would get the blame. */
+  const last = ran.late.map((line) => loops.find((l) => l.line === line)).find(Boolean), endless = last && ran.answers.get(last.line)!.yes > 0 ? last : undefined, home = endless && p.methods.map((m) => [...below(m.decl.body)]).find((b) => b.includes(endless));
+  const ownNodes = new Set(endless ? below(endless) : []);
+  const runs = (n: Node) => (n.t === 'while' || n.t === 'doWhile' || n.t === 'for') || (n.t === 'call' && n.name === 'setPower' && !(n.args[0]?.t === 'literal' && Number(n.args[0].value) === 0));
+  const moreToDo = !!home && home.slice(home.indexOf(endless!)).some((n) => !ownNodes.has(n) && runs(n));
   const first = (q: Program | null, name: string) => { const e = q?.sets.get(name)?.[0]; return e?.t === 'literal' ? String(e.value) : e?.t === 'unary' && e.operand.t === 'literal' ? `${e.op}${e.operand.value}` : null; };
   const used = new Set(all.filter((n): n is A.NameExpr | A.FieldAccess => n.t === 'name' || n.t === 'field').map((n) => n.name));
 
@@ -142,8 +148,12 @@ export function ideas(source: string, starter: string, ran: Ran): typeof NOTHING
     /** The line of an if or a loop that a ; ended before it did anything. */
     emptyIf: all.find((n) => n.t === 'if' && n.then.t === 'empty')?.line ?? 0,
     emptyLoop: loops.find((l) => l.body.t === 'empty' && did(l))?.line ?? 0,
+    /** A loop that never ended, so the robot never got to the work below it. */
+    endlessLoop: moreToDo ? endless!.line : 0,
     /** A loop whose question was no the first time, so nothing in it ran. */
     loopSkipped: loops.find((l) => l.t !== 'doWhile' && did(l) && ran.answers.get(l.line)?.yes === 0)?.line ?? 0,
+    /** The line of a loop that asked opModeIsActive() in a program with no waitForStart(). */
+    notStarted: all.some((n) => n.t === 'call' && n.name === 'waitForStart') ? 0 : loops.find((l) => l.t !== 'doWhile' && did(l) && ran.answers.get(l.line)?.yes === 0 && [...below(l.cond!)].some((n) => n.t === 'call' && n.name === 'opModeIsActive'))?.line ?? 0,
     /** A name that a loop kept asking about while nothing gave it a new number. */
     stuckName: stuck ? [...below(stuck.loop.cond)].flatMap((n) => (n.t === 'name' && p.numbers.has(n.name) ? [n.name] : []))[0]! : '',
     waitNamed: waiting.some((w) => w.names.size > 0),

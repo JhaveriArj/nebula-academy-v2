@@ -330,7 +330,9 @@ progress file.
 `screens/duel.ts` is the big choice at the top of Play: Computer, Same computer, Online friend. A best of three is
 counted there. `screens/online.ts` and `src/net/` load only when Online friend is pressed. The stage takes a
 `plan.net` with a few hooks, and shows either its own game or a mirror of one that another browser runs. See
-[ONLINE.md](ONLINE.md). `server/` is a separate package with its own `node_modules`, so the site does not carry it.
+[ONLINE.md](ONLINE.md). In a 1v1 the stage calls
+`game.guard(true)`: a robot whose program says aim help is on keeps a ball that cannot go in. The screen has one
+`Lane` of messages and controls for each half (`ui/arena/hud.ts`). `server/` is a separate package with its own `node_modules`, so the site does not carry it.
 
 ## Keeping 3D fast
 

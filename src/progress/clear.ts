@@ -1,3 +1,4 @@
+import { COUNT_KEY, offOnly } from '../count/count';
 import { clearArena } from './arenaStore';
 import { forgetProgress } from './store';
 
@@ -12,13 +13,16 @@ export function dropOldKeys(): void {
   try { for (const key of ['nebula-class-v1', 'nebula-mentor-classes-v1']) localStorage.removeItem(key); } catch { /* A browser that blocks storage has none to clear. */ }
 }
 
-/** Removes all the site saved in this browser. True when nothing of ours is left. */
+/** Removes all the site saved in this browser. True when it worked. One thing stays, and only for somebody who chose it:
+    "Don't count my lessons". Losing that would start the counting again without a word. */
 export async function clearEverything(): Promise<boolean> {
+  const off = offOnly();
   forgetProgress();
   clearArena();
   let clean = true;
   try {
     for (const key of Object.keys(localStorage)) if (OURS.test(key)) localStorage.removeItem(key);
+    if (off) localStorage.setItem(COUNT_KEY, off);
   } catch { clean = false; }
   try {
     // The booth page's copy of the site (public/sw.js), and the helper that keeps it.

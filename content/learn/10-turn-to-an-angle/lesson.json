@@ -116,6 +116,38 @@
     "attempt": "Take out that ; and put a { there."
    },
    {
+    "id": "if",
+    "when": {
+     "usesLoop": false,
+     "usesIf": true
+    },
+    "say": "It turned {turnedDeg} degrees. The target is 90.",
+    "why": "An if asks one time. After that, nothing is watching.",
+    "attempt": "Write while where you wrote if."
+   },
+   {
+    "id": "never-reads",
+    "when": {
+     "stuckName": {
+      "has": "."
+     }
+    },
+    "say": "It went on until the time ran out. {stuckName} never changed.",
+    "why": "Nothing inside the loop gave {stuckName} a new number.",
+    "attempt": "Inside the { }, set yaw to imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES)."
+   },
+   {
+    "id": "endless",
+    "when": {
+     "endlessLoop": {
+      "gt": 0
+     }
+    },
+    "say": "The loop on line {endlessLoop} never ended.",
+    "why": "Its answer was yes until the time ran out, so the robot never got to the lines below it.",
+    "attempt": "Take out that loop. One loop is enough: keep turning while yaw is less than 90."
+   },
+   {
     "id": "flipped",
     "when": {
      "loopSkipped": {
@@ -125,6 +157,15 @@
     "say": "The loop on line {loopSkipped} never ran.",
     "why": "The answer to its question was no the first time.",
     "attempt": "Keep turning while yaw is less than 90. That is the < sign."
+   },
+   {
+    "id": "crooked",
+    "when": {
+     "crooked": true
+    },
+    "say": "For a while, the left wheels had power {crookedLeft} and the right wheels had {crookedRight}.",
+    "why": "The side that does more drives around the other.",
+    "attempt": "To go straight, give both sides the same power. To turn, put a minus on one side."
    },
    {
     "id": "right",
@@ -229,6 +270,15 @@
     "attempt": "Take out that ; and put a { there."
    },
    {
+    "id": "crooked",
+    "when": {
+     "crooked": true
+    },
+    "say": "For a while, the left wheels had power {crookedLeft} and the right wheels had {crookedRight}.",
+    "why": "The side that does more drives around the other.",
+    "attempt": "To go straight, give both sides the same power. To turn, put a minus on one side."
+   },
+   {
     "id": "right",
     "when": {
      "firstTurn": "right"
@@ -267,6 +317,17 @@
     "say": "It turned {turnedDeg} degrees with {trialName}.",
     "why": "An if asks one time. After that, nothing is watching.",
     "attempt": "Write while where you wrote if."
+   },
+   {
+    "id": "endless",
+    "when": {
+     "endlessLoop": {
+      "gt": 0
+     }
+    },
+    "say": "The loop on line {endlessLoop} never ended.",
+    "why": "Its answer was yes until the time ran out, so the robot never got to the lines below it.",
+    "attempt": "Take out that loop. One loop is enough: keep turning while yaw is less than 90."
    },
    {
     "id": "flipped",

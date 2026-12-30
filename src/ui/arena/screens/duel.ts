@@ -3,26 +3,27 @@ import season from '../../../../content/season/biobuzz.json';
 import { SERVER } from '../../../net/address';
 import { arenaSaved, saveArena } from '../../../progress/arenaStore';
 import type { Battle } from '../../../sim/arena/battle';
-import { STOCK, type Make } from '../../../sim/arena/builds';
 import type { Level } from '../../../sim/arena/rival';
 import type { Points } from '../../../sim/arena/score';
 import type { Alliance } from '../../../sim/biobuzz';
 import { el } from '../../dom';
 import { battleIntro, battleTable, isFun } from '../battleCard';
 import type { Ctx } from '../ctx';
-import { button, choice, select, top } from '../parts';
-import { choices, matchPlan, picked, programs, robotNow, setRobot } from '../setup';
+import { button, choice, select, selected, top } from '../parts';
+import { choices, FAST, fastNow, matchPlan, picked, programs } from '../setup';
 import type { Plan } from '../stage';
-import { play, robotPick } from './play';
+import { fastPick, play, robotPick } from './play';
 import { matchResults } from './results';
 
 /* 1v1: one robot on each side. Against the computer, against somebody at this computer, or against a friend online. */
 
 export type Kind = 'match' | 'arcade';
 export type Best = 1 | 3;
+export { FAST };
 type Who = 'computer' | 'same';
-export const FAST: readonly Make[] = ['quick', 'steady', 'turret'];
-let kind: Kind = 'match', best: Best = 1;
+/** What was picked last time, or a match against the computer. */
+const last = () => arenaSaved().duel ?? { who: 'computer' as const, kind: 'match' as const, best: 1 as const };
+const begin = (c: Ctx): void => { const { who, kind, best } = last(); round(c, who, { kind, best, red: 0, blue: 0, n: 1 }); };
 
 /** The big choice at the top of Play. */
 export function duelBand(c: Ctx): HTMLElement {
@@ -31,7 +32,8 @@ export function duelBand(c: Ctx): HTMLElement {
     el('div', { class: 'duel-ways' },
       way('Computer', 'Pick how good it is', () => duel(c, 'computer')), way('Same computer', 'Two people, one screen', () => duel(c, 'same')),
       // Not shown until there is a server to talk to.
-      SERVER ? way('Online friend', 'Send them a code', () => online(c)) : null));
+      SERVER ? way('Online friend', 'Send them a code', () => online(c)) : null),
+    arenaSaved().duel ? el('button', { type: 'button', class: 'duel-again', onclick: () => begin(c) }, el('strong', { text: 'Start the last one again' }), el('span', { text: `${last().who === 'same' ? 'Same computer' : 'Computer'}, ${last().kind === 'arcade' ? 'Arcade' : 'BIOBUZZ match'}${last().best === 3 ? ', best of three' : ''}` })) : null);
 }
 /** Only this loads the online part, and nothing connects until a button on that screen is pressed. */
 function online(c: Ctx, code: string | null = null): void { void import('./online').then((m) => m.onlineStart(c, code)).catch(() => c.ask('The online part did not load', 'Check your connection and try again. Everything else in the arena still works.', { text: 'OK', main: true })); }
@@ -51,20 +53,22 @@ export function programPick(name: 'auto' | 'drive', label: string, now: string, 
 }
 
 function duel(c: Ctx, who: Who): void {
+  const { kind } = last(), save = (change: Partial<{ kind: Kind; best: Best }>) => saveArena({ duel: { ...last(), who, ...change } });
   const again = () => duel(c, who), arcade = kind === 'arcade', two = who === 'same';
-  if (arcade) for (const second of [false, true]) if (!FAST.includes(robotNow(second).make)) setRobot(STOCK[second ? 'steady' : 'quick'], second);
-  const only = arcade ? FAST : undefined;
-  const side = (second: boolean, name: string) => el('section', { class: `setup-col is-${second ? 'blue' : 'red'}` }, el('h2', { text: name }), robotPick('Robot', second, again, only),
+  const side = (second: boolean, name: string) => el('section', { class: `setup-col is-${second ? 'blue' : 'red'}` }, el('h2', { text: name }), arcade ? fastPick('Robot', second) : robotPick('Robot', second, again),
     arcade || (second && !two) ? null : programPick('auto', 'First 30 seconds', picked('auto', second).id, (id) => saveArena(second ? { autoPick2: id } : { autoPick: id })),
     second && !two ? null : programPick('drive', 'Driving', picked('drive', second).id, (id) => saveArena(second ? { drivePick2: id } : { drivePick: id })),
     second && !two ? choice<Level>('How good it is', words.levels as { id: Level; name: string }[], () => arenaSaved().level as Level, (level) => saveArena({ level })) : null,
     second && !two && !arcade ? el('p', { class: 'pick-says', text: 'It picks its own way to play.' }) : null);
+  const start = button('Start', () => { save({}); begin(c); }, true);
   const sheet = c.sheet('wide', '1v1', top(two ? '1v1 at this computer' : '1v1 against the computer', { text: 'Back', go: () => play(c) }),
-    el('div', { class: 'pick-pair duel-rules' }, kindPick(() => kind, (k) => { kind = k; again(); }), bestPick(() => best, (b) => { best = b; })),
+    el('div', { class: 'pick-pair duel-rules' }, kindPick(() => kind, (k) => { save({ kind: k }); again(); }), bestPick(() => last().best, (b) => save({ best: b }))),
     el('div', { class: 'setup' }, side(false, two ? 'Player 1, red' : 'You, red'), side(true, two ? 'Player 2, blue' : 'The computer, blue')),
-    arcade ? battleIntro(el('div'), false) : null,
-    el('div', { class: 'sheet-foot' }, button('Start', () => round(c, who, { kind, best, red: 0, blue: 0, n: 1 }), true)));
+    arcade ? battleIntro(false) : null,
+    el('div', { class: 'sheet-foot' }, start));
   sheet.classList.add('has-foot');
+  // Everything is as it was last time, so the next press can start it.
+  start.focus({ preventScroll: true });
 }
 
 /** How a best of three stands. */
@@ -73,24 +77,30 @@ export const settled = (s: Series): boolean => s.best === 1 || Math.max(s.red, s
 export function seriesSays(s: Series, names: Record<Alliance, string>): { title: string | null; line: string | null; next: string } {
   if (s.best === 1) return { title: null, line: null, next: 'Rematch' };
   const { red, blue } = s, won = red > blue ? 'red' : 'blue', wins = names[won] === 'You' ? 'You win' : `${names[won]} wins`;
-  return settled(s) ? { title: `${wins} the best of three, ${Math.max(red, blue)} to ${Math.min(red, blue)}`, line: null, next: 'Rematch' } : { title: null, line: `Matches won: ${names.red} ${red}, ${names.blue} ${blue}. First to 2 wins.`, next: 'Next match' };
+  return settled(s) ? { title: `${wins} the best of three, ${Math.max(red, blue)} to ${Math.min(red, blue)}`, line: null, next: 'Rematch' } : { title: null, line: `${names.red}: ${red} won. ${names.blue}: ${blue} won. First to 2 wins.`, next: 'Next match' };
 }
 export const wonBy = (p: Record<Alliance, number>, names: Record<Alliance, string>): string => { const w = p.red === p.blue ? null : p.red > p.blue ? 'red' as const : 'blue' as const; return w ? (names[w] === 'You' ? 'You win' : `${names[w]} wins`) : 'A tie'; };
 
-function round(c: Ctx, who: Who, s: Series): void {
-  const two = who === 'same', back = () => duel(c, who), names = { red: two ? 'Player 1' : 'You', blue: two ? 'Player 2' : 'The computer' };
-  const plan: Plan = s.kind === 'match' ? ((p) => ({ ...p, picks: { ...p.picks, side: 'red' as const, size: 1 as const } }))(matchPlan(two ? 'against' : undefined))
-    : { mode: 'arcade', id: two ? 'battle2' : 'battle', picks: { make: robotNow().make, make2: robotNow(true).make, level: arenaSaved().level as Level }, ...programs(), auto: undefined, auto2: undefined };
+/** One match of a series, and what comes after it. `swap` puts player 1 on the blue side. */
+export function round(c: Ctx, who: Who, s: Series, swap = false): void {
+  const two = who === 'same', back = () => duel(c, who), first = two ? 'Player 1' : 'You', second = two ? 'Player 2' : 'The computer', side: Alliance = swap ? 'blue' : 'red';
+  const names = swap ? { red: second, blue: first } : { red: first, blue: second };
+  const plan: Plan = s.kind === 'match' ? ((p) => ({ ...p, picks: { ...p.picks, side, size: 1 as const } }))(matchPlan(two ? 'against' : undefined))
+    : { mode: 'arcade', id: two ? 'battle2' : 'battle', picks: { make: fastNow().make, make2: fastNow(true).make, level: arenaSaved().level as Level, side }, ...programs(fastNow(), fastNow(true)), auto: undefined, auto2: undefined };
   if (s.kind === 'match' && !two) plan.picks = { ...plan.picks, crew: undefined };
   if (s.best === 3) plan.says = `Match ${s.n} of the best of three`;
-  const again = () => round(c, who, s);
-  c.play({ plan, quit: { text: 'Leave this match', go: back }, again, over() {
-    const { arena } = c.stage.game, score = arena.score(), p = { red: score.red.total, blue: score.blue.total }, now = { ...s };
+  c.play({ plan, quit: { text: 'Leave this match', go: back }, again: () => round(c, who, s, swap), over() {
+    const { game, sound } = c.stage, { arena } = game, score = arena.score(), p = { red: score.red.total, blue: score.blue.total }, now = { ...s };
     if (p.red !== p.blue) now[p.red > p.blue ? 'red' : 'blue']++;
-    const says = seriesSays(now, names), next = () => round(c, who, settled(now) ? { ...now, red: 0, blue: 0, n: 1 } : { ...now, n: now.n + 1 });
-    if (s.kind === 'match') { matchResults(c, { plan, back, next: { text: says.next, go: next }, title: says.title ?? wonBy(p, names), ...(says.line ? { line: says.line } : {}), change: { text: 'Change robots', go: back } }); return; }
-    c.stage.sound.play(settled(now) ? 'medal' : 'end');
-    c.sheet('side', 'Arcade results', el('h1', { text: says.title ?? wonBy(p, names) }), battleTable(arena.battle!), says.line ? el('p', { text: says.line }) : null, isFun(), el('div', { class: 'row' }, button(says.next, next, true), button('Change robots', back)));
+    const says = seriesSays(now, names), after: Series = settled(now) ? { ...now, red: 0, blue: 0, n: 1 } : { ...now, n: now.n + 1 };
+    // Wins belong to the players, so they go with them to the other side.
+    const next = [selected(says.next, () => round(c, who, after, swap)), button('Swap sides', () => round(c, who, { ...after, red: after.blue, blue: after.red }, !swap)), button('Change robots', back)];
+    if (s.kind === 'match') { matchResults(c, { plan, back, next, title: says.title ?? wonBy(p, names), ...(says.line ? { line: says.line } : {}) }); return; }
+    sound.play(settled(now) ? 'medal' : 'end');
+    const big = arena.battle!.all.filter((e) => e.kind === 'stun' || e.kind === 'hit').sort((x, y) => (y.force ?? 0) - (x.force ?? 0))[0];
+    c.sheet('side', 'Arcade results', el('h1', { text: says.title ?? wonBy(p, names) }), el('div', { class: 'row' }, ...next), battleTable(arena.battle!), says.line ? el('p', { text: says.line }) : null, isFun(),
+      big ? el('div', { class: 'row' }, button('Watch the biggest hit', () => c.watch(game.past.filter((m) => m.shown.t > big.t - 1.6 && m.shown.t < big.t + 2.2), 0.25))) : null);
+    next[0]!.focus({ preventScroll: true });
   } });
 }
 

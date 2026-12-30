@@ -164,6 +164,11 @@ export function createSound(muted: boolean, loud: number): Sound {
         thud(0.95 * v, 0.55); puff(900, 300, 0.09, 0.6 * v, 0.6, 0.55); tone(318, 300, 0.4, 0.13 * v, 'triangle', 0.55); tone(187, 180, 0.5, 0.15 * v, 'triangle', 0.55);
         thud(0.3 * v, 0.78);
         swell(0.12, 1.7);
+      } else if (e.kind === 'bump' && e.into === 'robot') {
+        // Two robots of 15 kilos: a low thump, the bumpers' slap, and the frames ringing after it.
+        const f = 0.35 + (e.force ?? 0.3) * 0.75;
+        thud(0.95 * f * v); tone(62, 38, 0.26, 0.6 * f * v); puff(1300, 260, 0.1, 0.6 * f * v, 0.7); clack(0.3 * f * v, 0.02);
+        tone(318, 296, 0.22, 0.1 * f * v, 'triangle', 0.02); tone(507, 490, 0.16, 0.05 * f * v, 'triangle', 0.03); puff(2100, 900, 0.16, 0.12 * f * v, 1.4, 0.05);
       } else if (e.kind === 'bump') { const f = e.force ?? 0.3; thud(0.7 * f * v); puff(1100, 380, 0.07, 0.42 * f * v, 0.8); if (f > 0.4) { clack(0.24 * v, 0.03); tone(420, 380, 0.12, 0.07 * v, 'triangle', 0.02); } }
       else if (e.kind === 'fell') { thud(1 * v, 0.1); puff(1400, 300, 0.3, 0.5 * v, 0.6, 0.1); swell(0.07, 0.8); }
       else if (e.kind === 'hit') {
@@ -185,8 +190,8 @@ export function createSound(muted: boolean, loud: number): Sound {
       else if (name === 'row') { clack(0.12); }
       else if (name === 'power') { tone(440, 880, 0.2, 0.12, 'triangle'); }
       else if (name === 'took') [523, 784, 1047].forEach((hz, i) => tone(hz, hz * 1.01, 0.18, 0.14, 'triangle', i * 0.06));
-      else if (name === 'crash') { thud(0.7); puff(900, 180, 0.22, 0.4); }
-      else if (name === 'smash') { thud(1); puff(1600, 140, 0.45, 0.6); swell(0.14, 1.2); }
+      else if (name === 'crash') { thud(0.95); tone(58, 34, 0.3, 0.6); puff(1300, 200, 0.24, 0.5); tone(305, 288, 0.28, 0.09, 'triangle', 0.02); clack(0.3, 0.03); clack(0.18, 0.11); }
+      else if (name === 'smash') { thud(1.1); tone(52, 30, 0.42, 0.75); puff(1700, 140, 0.45, 0.65); tone(268, 250, 0.42, 0.11, 'triangle', 0.02); tone(431, 414, 0.3, 0.06, 'triangle', 0.03); for (const at of [0.06, 0.14, 0.25]) clack(0.26 - at * 0.6, at); swell(0.14, 1.2); }
       else { [392, 494, 587, 784].forEach((hz, i) => tone(hz, hz, 0.45, 0.12, 'triangle', i * 0.11)); swell(0.08, 1); }
     },
     destroy() { void ctx?.close(); ctx = null; engines = []; },

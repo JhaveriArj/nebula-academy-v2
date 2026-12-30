@@ -38,6 +38,8 @@ export interface Extras {
   aiming: readonly boolean[];
   /** Two people, each with a camera. */
   split: boolean;
+  /** One robot on each side, so each is painted in its side's colour. */
+  team: boolean;
 }
 
 export interface View {
@@ -59,6 +61,8 @@ export interface View {
   taste(t: Taste): void;
   /** The parts of the screen that nothing should cover: each person's robot with the floor round it, and the raised HIVE while they aim. */
   busy(): { x0: number; y0: number; x1: number; y1: number }[];
+  /** Which way a place on the field is from this person's robot, as they see it: 0 is up the screen, and more turns right. */
+  way(person: 0 | 1, x: number, z: number): number;
   /** Where the top of robot n is on the screen, in parts of its width and height, as this person sees it. */
   above(n: number, person?: 0 | 1): { x: number; y: number; far: number } | null;
   /** How far a place on the field is from the camera, and which side: -1 is left. */
@@ -80,21 +84,22 @@ const turnTo = (a: number, b: number, k: number) => a + wrap(b - a) * k;
 const FOCUS: Partial<Record<CameraName, [soft: number, focus: number]>> = { garage: [0.0035, 1.2] };
 
 /** Anything drawn with this fades where it stands between the camera and the robot, or in front of the HIVE being aimed at. */
-const seen = { uRobot: { value: new THREE.Vector3(0, 0, 3) }, uFade: { value: 1 }, uWide: { value: 1 }, uHive: { value: new THREE.Vector3(0, 0, 3) }, uClear: { value: 0 }, uNear: { value: 0.55 } };
+const seen = { uRobot: { value: new THREE.Vector3(0, 0, 3) }, uFade: { value: 1 }, uWide: { value: 1 }, uHive: { value: new THREE.Vector3(0, 0, 3) }, uClear: { value: 0 }, uNear: { value: 0.55 }, uRoom: { value: 1 }, uKeep: { value: 0.7 } };
 const hidden = seen.uWide;
 function seeThrough(material: THREE.Material, wide: number): void {
   material.transparent = true;
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, seen);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uRobot, uHive; uniform float uFade, uWide, uClear, uNear;')
+      .replace('#include <common>', '#include <common>\nuniform vec3 uRobot, uHive; uniform float uFade, uWide, uClear, uNear, uRoom, uKeep;')
       .replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
         { float deep = vViewPosition.z; vec2 off = -vViewPosition.xy / deep - uRobot.xy / uRobot.z;
           float hide = (1.0 - smoothstep(${(wide * 0.55).toFixed(2)} * uWide, ${wide.toFixed(2)} * uWide, length(off))) * smoothstep(0.02, 0.3, uRobot.z - 0.22 - deep);
-          hide = max(hide, 1.0 - smoothstep(uNear, uNear * 1.8, deep)) * uFade;
-          // The raised CELL itself keeps most of its paint, even where it stands in front of the robot.
+          float near = uNear${wide > 0.5 ? ' * uRoom' : ''};
+          hide = max(hide, 1.0 - smoothstep(near, near * 1.8, deep)) * uFade;
+          // The raised CELL itself keeps most of its paint, even where it stands in front of the robot. On half a screen the robot comes first.
           vec3 on = vec3(-vViewPosition.xy, deep) - uHive;
-          hide *= 1.0 - 0.7 * uClear * (1.0 - smoothstep(0.38, 0.5, length(on)));
+          hide *= 1.0 - uKeep * uClear * (1.0 - smoothstep(0.38, 0.5, length(on)));
           vec2 past = -vViewPosition.xy / deep - uHive.xy / uHive.z;
           hide = max(hide, (1.0 - smoothstep(0.34, 0.44, length(past) * uHive.z)) * smoothstep(0.0, 0.25, uHive.z - 0.5 - deep) * uClear);
           diffuseColor.a *= 1.0 - 0.86 * hide;
@@ -161,17 +166,17 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
   const built: { key: string; body: Bot }[] = [];
   let bodies: Bot[] = [], cast = '';
   /** Puts the right robots on the field. */
-  function castRobots(): void {
-    const { robots } = arena(), key = robots.map((r) => r.who + JSON.stringify(r.spec)).join();
+  function castRobots(team: boolean): void {
+    const { robots } = arena(), key = robots.map((r) => r.who + team + JSON.stringify(r.spec)).join();
     if (key === cast) return;
     cast = key;
     for (const b of built) b.body.root.visible = false;
     const used = new Set<Bot>();
     bodies = robots.map((r) => {
-      const k = r.who + JSON.stringify(r.spec);
+      const k = r.who + team + JSON.stringify(r.spec);
       let found = built.find((b) => b.key === k && !used.has(b.body));
       if (!found) {
-        const bot = makeBot(robotModel, r.who, r.spec, (m) => seeThrough(m, 0.4));
+        const bot = makeBot(robotModel, r.who, r.spec, (m) => seeThrough(m, 0.4), team);
         world.add(bot.root);
         // The dark under it, which is what makes it stand on the floor.
         const under = contactShadow(0.4, 0.42, 0.85);
@@ -290,13 +295,15 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
 
   /* ---- cameras. Each person has one. */
   type At = { x: number; z: number; heading: number; speed: number };
-  interface Rig { person: 0 | 1; name: CameraName; camera: THREE.PerspectiveCamera; fresh: boolean; turn: number; up: number; near: number; /** What is moving smoothly to where the shot wants it, and how fast it moves. */ soft: Record<'far' | 'high' | 'turn' | 'tilt' | 'fov', [at: number, speed: number]>; hive: THREE.Vector3; clear: number; block: number; eye: THREE.Vector3; look: THREE.Vector3; fov: number; robot: THREE.Vector3; /** Where the robot is, a moment late. */ robotAt: THREE.Vector3; fade: number; wide: number }
-  const rigs = ([0, 1] as const).map((person): Rig => ({ person, name: person ? 'chase' : 'driver', camera: new THREE.PerspectiveCamera(52, 1, 0.06, 700), fresh: true, turn: 0, up: 0, near: 0, soft: { far: [1.4, 0], high: [1.1, 0], turn: [0, 0], tilt: [0, 0], fov: [55, 0] }, hive: new THREE.Vector3(0, 0, 3), clear: 0, block: 0, eye: new THREE.Vector3(), look: new THREE.Vector3(), fov: 52, robot: new THREE.Vector3(0, 0, 3), robotAt: new THREE.Vector3(), fade: 1, wide: 1 })) as [Rig, Rig];
+  interface Rig { person: 0 | 1; name: CameraName; camera: THREE.PerspectiveCamera; fresh: boolean; turn: number; up: number; near: number; /** What is moving smoothly to where the shot wants it, and how fast it moves. */ soft: Record<'far' | 'high' | 'turn' | 'tilt' | 'fov', [at: number, speed: number]>; hive: THREE.Vector3; clear: number; block: number; eye: THREE.Vector3; look: THREE.Vector3; fov: number; robot: THREE.Vector3; /** Where the robot is, a moment late. */ robotAt: THREE.Vector3; fade: number; wide: number; keep: number; /** How hard it shakes now. */ kick: number }
+  const rigs = ([0, 1] as const).map((person): Rig => ({ person, name: person ? 'chase' : 'driver', camera: new THREE.PerspectiveCamera(52, 1, 0.06, 700), fresh: true, turn: 0, up: 0, near: 0, soft: { far: [1.4, 0], high: [1.1, 0], turn: [0, 0], tilt: [0, 0], fov: [55, 0] }, hive: new THREE.Vector3(0, 0, 3), clear: 0, block: 0, eye: new THREE.Vector3(), look: new THREE.Vector3(), fov: 52, robot: new THREE.Vector3(0, 0, 3), robotAt: new THREE.Vector3(), fade: 1, wide: 1, keep: 0.7, kick: 0 })) as [Rig, Rig];
   const camera = rigs[0].camera;
-  let split = false, kick = 0, spin = 0;
+  let split = false, spin = 0;
+  /** A knock that these people feel, or everybody. */
+  const knock = (hard: number, who?: readonly (number | undefined)[]) => { for (const r of rigs) if (!who || who.includes(r.person)) r.kick = Math.max(r.kick, hard); };
   /** The free camera: how far round, how high, how far away, and what it looks at. */
   const loose = { round: 0.7, high: 0.42, far: 3.4 };
-  const looks = () => rigs.slice(0, split ? 2 : 1).map((r, i) => ({ camera: r.camera, x: split ? i / 2 : 0, w: split ? 0.5 : 1, before: () => { seen.uRobot.value.copy(r.robot); seen.uFade.value = r.fade; hidden.value = r.wide; seen.uHive.value.copy(r.hive); seen.uClear.value = r.clear; seen.uNear.value = r.name === 'eye' ? 0.2 : 0.55; } }));
+  const looks = () => rigs.slice(0, split ? 2 : 1).map((r, i) => ({ camera: r.camera, x: split ? i / 2 : 0, w: split ? 0.5 : 1, before: () => { seen.uRobot.value.copy(r.robot); seen.uFade.value = r.fade; hidden.value = r.wide; seen.uHive.value.copy(r.hive); seen.uClear.value = r.clear; seen.uNear.value = r.name === 'eye' ? 0.2 : 0.55; seen.uRoom.value = split && r.name !== 'eye' ? 1.8 : 1; seen.uKeep.value = r.keep; } }));
   /** Draws the floor's mirror before the picture. What is see-through for the player is solid in there. */
   const mirror = () => { const one = split || away ? null : rigs[0].camera, was = seen.uFade.value, wasClear = seen.uClear.value; station.mirror(renderer, world, one, () => { seen.uFade.value = seen.uClear.value = 0; }, () => { seen.uFade.value = was; seen.uClear.value = wasClear; }); };
   const painter = createPainter(renderer, world, camera, onGiveUp, { strength: 0.03, radius: 0.2, above: 1.6, lines: 300, dots: 2_600_000, /* On a sharp screen a dot is too small for its steps to show. */ samples: devicePixelRatio >= 1.5 ? 2 : 4, light: true, film: true, depth: true, most: 16, shadowsLast: true, looks });
@@ -337,7 +344,7 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
     const jump = rig.fresh;
     rig.fresh = false;
     const ease = (rate: number) => (jump ? 1 : 1 - Math.exp(-dt * rate));
-    const wide = rigSize.w * (split ? 0.5 : 1) / rigSize.h, narrow = Math.max(1, 1.25 / wide), lens = { aspect: wide, ...safe };
+    const wide = rigSize.w * (split ? 0.5 : 1) / rigSize.h, narrow = Math.max(1, 1.25 / wide), lens = { aspect: wide, ...safe, ...(split ? { clear: 2.1 } : {}) };
     if (Math.abs(camera.aspect - wide) > 0.001) { camera.aspect = wide; camera.updateProjectionMatrix(); }
     camera.up.set(0, 1, 0);
     rig.fade = 1; rig.wide = 1;
@@ -419,10 +426,12 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
       camera.up.set(-side, 0, 0);
     }
     camera.position.copy(rig.eye);
-    if (kick > 0.001 && !calm && (rig.name === 'chase' || rig.name === 'eye')) {
+    // From the driver's place the robot is farther away, so the same knock is felt less.
+    const shake = calm ? 0 : rig.name === 'chase' || rig.name === 'eye' ? rig.kick : rig.name === 'driver' ? rig.kick * 0.7 : 0;
+    if (shake > 0.001) {
       const t = performance.now() / 1000;
-      camera.position.x += Math.sin(t * 61) * 0.012 * kick;
-      camera.position.y += Math.sin(t * 73 + 1) * 0.014 * kick;
+      camera.position.x += Math.sin(t * 61) * 0.015 * shake;
+      camera.position.y += Math.sin(t * 73 + 1) * 0.018 * shake;
     }
     camera.lookAt(rig.look);
     if (lift) camera.rotateX(Math.atan(lift * Math.tan((rig.fov * Math.PI) / 360)));
@@ -436,6 +445,7 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
     for (const c of cell) mid.add(p3.set(c.x, c.y, c.z));
     mid.divideScalar(cell.length).applyMatrix4(camera.matrixWorldInverse);
     rig.hive.set(mid.x, mid.y, Math.max(0.6, -mid.z));
+    rig.keep = split ? 0.32 + 0.38 * Math.max(0, Math.min(1, 1 - (rig.robot.z - rig.hive.z) / 0.6)) : 0.7;
     rig.clear = (rig.name === 'driver' || rig.name === 'chase') && mid.z < -0.6 ? rig.up : 0;
   }
   /* Drag to look round with the free camera, and pinch or scroll to go nearer. */
@@ -494,7 +504,7 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       const time = now / 1000, gap = Math.max(0.001, b.t - a.t);
-      castRobots();
+      castRobots(extras.team);
       if (split !== extras.split) { split = extras.split; for (const r of rigs) r.fresh = true; }
       const at = b.robots.map((r, i) => pose(bodies[i]!, a.robots[i] ?? r, r, k, dt, gap)), me = at[0]!;
       places = at;
@@ -571,7 +581,7 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
       for (let i = extras.gates.length; i < gates.length; i++) gates[i]!.root.visible = false;
 
       battle.show(b, at, bodies, time, calm);
-      kick *= Math.exp(-dt * 7);
+      for (const r of rigs) r.kick *= Math.exp(-dt * 7);
       for (const who of ['red', 'blue'] as const) lean[who] = lerp(a.hives[who], b.hives[who], k);
       for (const r of split ? rigs : [rigs[0]]) aimCamera(r, at, !!extras.aiming[r.person], lean, dt);
       aimed = extras.aiming;
@@ -595,11 +605,11 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
       if (e.kind !== 'hit' && e.kind !== 'stun') return;
       const big = e.kind === 'stun';
       burst(at, big ? 90 : 36, big ? 2.6 : 1.8, c);
-      kick = Math.max(kick, big ? 2.2 : 1.1);
+      knock(big ? 2.4 : 1.5);
     },
     happened(e) {
-      if (e.kind === 'tip') { const who = e.who ?? arena().robots[e.by ?? 0]?.who ?? 'red'; station.pulse(who); guests?.tip(who); kick = Math.max(kick, 0.5); }
-      else if (e.kind === 'bump') kick = Math.max(kick, (e.force ?? 0) * 0.8);
+      if (e.kind === 'tip') { const who = e.who ?? arena().robots[e.by ?? 0]?.who ?? 'red'; station.pulse(who); guests?.tip(who); knock(0.5); }
+      else if (e.kind === 'bump') knock(e.into === 'robot' ? 0.5 + (e.force ?? 0) * 1.6 : (e.force ?? 0) * 0.8, [e.by, e.other]);
     },
     camera(next, person = 0) { rigs[person].name = next; rigs[person].fresh = true; canvas.style.touchAction = isFree() ? 'none' : ''; },
     clear(top, bottom) { safe = { top, bottom }; },
@@ -616,6 +626,7 @@ export async function createView(host: HTMLElement, arena: () => Arena, onGiveUp
       });
     },
     calm(on) { calm = on || prefersReducedMotion(); station.calm(calm); guests?.calm(calm); },
+    way(person, x, z) { const p = places[person], d = rigs[person].camera.getWorldDirection(p3); if (!p) return 0; const dx = x - p.x, dz = z - p.z; return Math.atan2(-dx * d.z + dz * d.x, dx * d.x + dz * d.z); },
     above(n, person = 0) {
       const p = places[n], cam = rigs[person].camera;
       if (!p) return null;

@@ -417,3 +417,9 @@ says: int is only for making a name.
 +         int most = 1500;
 - sleep(parkTime);
 +         sleep(most + 500);
+
+## change | mistake | the type is misspelled
+says: Did you mean double?
+@solution
+- double drivePower = 0.5;
++         doble drivePower = 0.5;

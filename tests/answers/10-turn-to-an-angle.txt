@@ -353,3 +353,56 @@ says: Ask if yaw is less than 90
 @solution
 - while (opModeIsActive() && yaw < 90) {
 +         while (opModeIsActive() && yaw > -90) {
+## build | mistake | a loop that never ends before the turn
+says: The loop on line 27 never ended.
+@solution
+- while (opModeIsActive() && yaw < 90) {
++         while (opModeIsActive()) {
++             telemetry.addData("yaw", yaw);
++             telemetry.update();
++         }
++         while (opModeIsActive() && yaw < 90) {
+## build | mistake | waits for yaw to change before it turns
+says: The loop on line 27 never ended.
+@solution
+- while (opModeIsActive() && yaw < 90) {
++         while (opModeIsActive() && yaw < 90) {
++             yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
++         }
++         while (opModeIsActive() && yaw < 90) {
+## change | mistake | a loop that never ends before the turn
+says: The loop on line 27 never ended.
+@start
+- while (opModeIsActive() && yaw < 45) {
++         while (opModeIsActive()) {
++             idle();
++         }
++         while (opModeIsActive() && yaw < 90) {
+
+## change | mistake | if where the while was
+says: Write while where you wrote if
+@solution
+- while (opModeIsActive() && yaw < 90) {
++         if (opModeIsActive() && yaw < 90) {
+
+## change | mistake | deleted waitForStart
+says: Put waitForStart(); back
+@solution
+- waitForStart();
+
+## change | mistake | two = signs for the new yaw
+says: One = gives a name its number: yaw = imu
+@solution
+- yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
++             yaw == imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
+
+## change | mistake | never reads yaw again
+says: yaw never changed
+@solution
+- yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
+
+## change | mistake | small letters in resetYaw
+says: Did you mean resetYaw?
+@solution
+- imu.resetYaw();
++         imu.resetyaw();

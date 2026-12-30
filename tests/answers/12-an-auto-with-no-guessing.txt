@@ -486,3 +486,25 @@ says: has an extra }
 - while (opModeIsActive() && yaw < 88) {
 +         }
 +         while (opModeIsActive() && yaw < 88) {
+
+## change | mistake | if where the while was
+says: write while
+@solution
+- while (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 95) {
++         if (opModeIsActive() && distanceSensor.getDistance(DistanceUnit.CM) > 95) {
+
+## change | mistake | deleted waitForStart
+says: Put waitForStart(); back
+@solution
+- waitForStart();
+
+## change | mistake | two = signs for the new yaw
+says: One = gives a name its number: yaw = imu
+@solution
+- yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
++             yaw == imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
+
+## change | mistake | never reads yaw again
+says: yaw never changed
+@solution
+- yaw = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);

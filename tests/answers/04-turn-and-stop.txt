@@ -563,3 +563,8 @@ says: Did you mean leftDrive?
 @solution
 - leftDrive.setPower(0.5);
 +         eftDrive.setPower(0.5);
+
+## change | mistake | one side of the long drive is gone
+says: give both sides the same power
+@solution
+- leftDrive.setPower(0.5);

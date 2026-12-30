@@ -1,3 +1,4 @@
+import counter from '../src/count/server.json';
 import server from '../src/net/server.json';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -107,11 +108,12 @@ describe('booth mode', () => {
 describe('the security policy', () => {
   const headers = JSON.parse(readFileSync('vercel.json', 'utf8')).headers[0].headers as { key: string; value: string }[];
   const policy = headers.find((h) => h.key === 'Content-Security-Policy')!.value;
-  it('allows this site only, and the script in index.html by its hash', () => {
+  it('allows this site and its two small servers, and the script in index.html by its hash', () => {
     const inline = [...readFileSync('index.html', 'utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1]!).digest('base64')}'`);
     expect(policy).toContain(`script-src 'self' 'wasm-unsafe-eval' ${inline.join(' ')};`);
     expect(policy).toMatch(/^default-src 'self';/);
-    expect(policy).toContain(`connect-src 'self'${server.address ? ` ${server.address}` : ''};`);
-    expect(policy).not.toMatch(/https?:|\*/);
+    expect(policy).toContain(`${["connect-src 'self'", server.address, counter.address].filter(Boolean).join(' ')};`);
+    // Nothing but those two: with them taken out, no address is left.
+    expect([server.address, counter.address].filter(Boolean).reduce((p, a) => p.replace(a, ''), policy)).not.toMatch(/(https?|wss?):|\*/);
   });
 });

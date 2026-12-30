@@ -3,6 +3,13 @@ import { el } from '../dom';
 /* The small pieces that every screen of the arena is built from. */
 
 export const button = (text: string, onclick: () => void, go = false, more: Record<string, unknown> = {}): HTMLButtonElement => el('button', { type: 'button', class: go ? 'btn btn-go' : 'btn', text, onclick, ...more });
+/** The button that is already selected when a match ends. A key that was still held down from driving does not press it. */
+export function selected(text: string, go: () => void): HTMLButtonElement {
+  const since = performance.now(), b = button(text, () => { if (!old) go(); }, true);
+  let old = false;
+  b.addEventListener('keydown', (e) => { old = e.repeat || performance.now() - since < 600; if (old) e.preventDefault(); });
+  return b;
+}
 /** A row of choices where one is picked. `after` runs when it changes. */
 export function choice<T extends string>(label: string, from: readonly { id: T; name: string; says?: string }[], now: () => T, set: (id: T) => void, more: { says?: boolean; class?: string } = {}): HTMLElement {
   const says = more.says ? el('p', { class: 'pick-says' }) : null;

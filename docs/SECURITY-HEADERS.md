@@ -8,7 +8,7 @@ The site is served by Vercel from its own domain's root (`vite.config.ts` sets `
 
 | Header | Value | Why |
 |---|---|---|
-| `Content-Security-Policy` | the same policy as the meta tag, plus `frame-ancestors 'none'` | the browser itself refuses connections to any other address (when online play is on, `connect-src` also names its one server, and a test checks that both policies name the same one), and other sites cannot frame ours. The hash of the script in `index.html` is written here by hand; a test fails if it goes stale. |
+| `Content-Security-Policy` | the same policy as the meta tag, plus `frame-ancestors 'none'` | the browser itself refuses connections to any other address (`connect-src` also names the lesson counter and, when online play is on, its one server, and a test checks that both policies name the same ones), and other sites cannot frame ours. The hash of the script in `index.html` is written here by hand; a test fails if it goes stale. |
 | `X-Frame-Options` | `DENY` | the same, for older browsers |
 | `X-Content-Type-Options` | `nosniff` | no type guessing |
 | `Referrer-Policy` | `no-referrer` | as the meta tag |
@@ -17,7 +17,7 @@ The site is served by Vercel from its own domain's root (`vite.config.ts` sets `
 | `Strict-Transport-Security` | two years | HTTPS only |
 | `Cache-Control` on `/assets/*` | one hour, then use the old copy while asking again for a week | file names carry a content hash, so a year would be fine for a file that is there. Vercel sends the same header with "not found", and a browser that keeps "not found" for a year can never load that file again |
 
-Vercel Web Analytics and Speed Insights stay off (CLAUDE.md: no analytics).
+Vercel Web Analytics and Speed Insights stay off (CLAUDE.md: no analytics about people). The only counting is our own, in COUNTING.md.
 
 Its own domain also fixes a GitHub Pages problem: every project under one `github.io` name shares
 one origin, and so one localStorage. The GitHub Pages copy still deploys from `main` for anyone

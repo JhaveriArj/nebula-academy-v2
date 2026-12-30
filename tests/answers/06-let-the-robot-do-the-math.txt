@@ -336,3 +336,14 @@ says: Divided by is written /, the slash that leans to the right.
 +         int howFar = 140;
 - int time = distance * 1000 / speed;
 +         int time = howFar * 1000 / speed;
+
+## change | mistake | no type in front of time
+says: int time = distance * 1000 / speed;
+@solution
+- int time = distance * 1000 / speed;
++         time = distance * 1000 / speed;
+
+## change | mistake | one side of the drive is gone
+says: give both sides the same power
+@solution
+- leftDrive.setPower(0.5);

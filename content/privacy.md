@@ -1,14 +1,17 @@
 # Privacy
 
-*Last updated: 28 December 2026*
+*Last updated: 29 December 2026*
+
+**New: we count lessons.** The site now adds up how often each lesson is started and finished, and asks three questions after each part that you can skip. It does not say who you are. You can turn it off. It is explained below, under "Counting lessons".
 
 ## The short version
 
 - You do not need an account. We never ask for your name, email, age or school.
-- Your lessons, code and scores stay in your own browser.
-- There are no ads, no trackers and no cookies.
+- Your code, your scores and your list of finished lessons stay in your own browser.
+- We count how often each lesson is started and finished. The count has no name, no ID and no code in it, and you can turn it off.
+- There are no ads and no cookies, and nothing follows you from page to page or to other sites.
 - You cannot post anything or write to anyone on this site.
-- One part, a match with an online friend, sends your moves through a small server. Nothing is sent until you press a button there. It is explained below.
+- A match with an online friend sends your moves through a small server. Nothing is sent until you press a button there. It is explained below.
 - The companies that host the site can see basic connection details, as they do for every website.
 
 ## Who runs this site
@@ -17,9 +20,31 @@ Nebula Academy is a free, independent student project. It is not a business, and
 
 ## What we collect
 
-We do not collect personal information. There is nowhere on this site to type your name or contact details, and nothing you write in a lesson is sent to us.
+We do not collect personal information. There is nowhere on this site to type your name or contact details, and nothing you write in a lesson is sent to us. What we do get is a count of lessons, described next.
 
 Please do not type private information into the code boxes. It would stay in your browser, but other people who use the same computer could see it.
+
+## Counting lessons
+
+We want to know which lessons work and which ones people give up on. So the site adds 1 to a total when one of these happens:
+
+- you press **Run** in a lesson for the first time
+- you finish a lesson
+- you finish a lesson after pressing **Show me the answer**
+
+**What is sent** is one short line, such as "lesson 7 started" or "lesson 7 finished". That is all of it. Each one is sent once from each browser.
+
+**After each of the six parts** there are three questions, about coding you did before, whether you could do the part again, and how it felt. You answer with taps. You can leave any of them out or press **No thanks**. If you press **Send**, we get your taps and the number of the part.
+
+**What is not sent:** your name, an ID, a cookie, your code, the pages you open, or what kind of device you have. Lessons you finished before this was added are not counted.
+
+**What we keep** is a total for each day, such as "lesson 7 was finished 3 times". Nobody can tell from it who finished, or whether two lessons were finished by the same person.
+
+**Who handles it.** The line goes to a small program of ours at **Cloudflare**. Every website connection shows an IP address and some details about the browser, so Cloudflare sees those, as every website host does. Our program holds the IP address in memory for up to an hour, only to stop one place from sending the same thing over and over. It never saves it or writes it in a log. Read [Cloudflare's privacy policy](https://www.cloudflare.com/privacypolicy/).
+
+**How to turn it off.** Open **Progress and settings** at the top of the page and tick **Don't count my lessons**. If your browser has Global Privacy Control or Do Not Track turned on, nothing is counted and the questions do not show. The lessons work the same either way.
+
+Your browser remembers what it has already sent, so that nothing is counted twice. If you clear everything, it forgets that.
 
 ## What stays in your browser
 
@@ -30,6 +55,7 @@ The site saves these things in your browser so you can carry on later:
 - the code you wrote
 - settings such as text size, colors, sound and controls
 - your arena scores, best times, best runs and arena code
+- which lessons were counted, and whether you turned counting off
 
 This is called local storage. We cannot see it. Anyone who uses the same browser can. The older github.io address shares its storage with any other github.io pages by the same owner, so use the main address if you can. On a shared or school computer, clear it when you finish.
 
@@ -41,7 +67,7 @@ You can save your progress as a file, copy your code or save an arena video. The
 
 ## Playing with an online friend
 
-Every other part of this site talks to nobody. In the arena, **Online friend** lets two people who know each other play one match from two computers. Nothing connects until you press **Make a code** or **Join**.
+In the arena, **Online friend** lets two people who know each other play one match from two computers. Nothing connects until you press **Make a code** or **Join**.
 
 **What your browser sends while you play:**
 
@@ -63,7 +89,7 @@ Only send your code to someone you know. If you are under 13, ask an adult first
 
 The site is hosted by **Vercel**. An older address, on github.io, is hosted by **GitHub**. When your browser asks for a page, these companies receive technical details such as your IP address, the files you asked for, the time, and the type of browser. An IP address can show a rough location, such as a city. They use this to deliver the site and keep it safe.
 
-No page on this site loads a visitor statistics tool. We do not use these details to find out who you are, and we do not sell or share them. Read [Vercel's privacy notice](https://vercel.com/legal/privacy-policy) and [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+We do not use a visitor statistics tool from another company. The only counting is our own, described above. We do not use these details to find out who you are, and we do not sell or share them. Read [Vercel's privacy notice](https://vercel.com/legal/privacy-policy) and [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 
 ## Links to other sites
 
@@ -71,13 +97,13 @@ Some pages link to other websites, such as FIRST, GitHub and other robot simulat
 
 ## Children
 
-This site is made for beginners, and some of them may be under 13. That is why it works without accounts, names, written messages or public profiles. If we ever learn that we have received a child's personal information, we will delete it.
+This site is made for beginners, and some of them may be under 13. That is why it works without accounts, names, written messages or public profiles, and why the lesson count has nothing in it about a person. If we ever learn that we have received a child's personal information, we will delete it.
 
 ## How to delete everything
 
-Open the [Progress page](#/progress) and press **Clear everything**. You can also clear this site's data in your browser's settings. Do this on each browser and device you used. If you want to keep your work, save it to a file first.
+Open the [Progress page](#/progress) and press **Clear everything**. You can also clear this site's data in your browser's settings. Do this on each browser and device you used. If you want to keep your work, save it to a file first. If you ticked **Don't count my lessons**, that one choice is kept.
 
-We have no account or profile of you to delete.
+We have no account or profile of you to delete. The daily totals have nothing in them that says which ones were yours, so we cannot take yours out.
 
 ## If this page changes
 

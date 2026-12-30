@@ -10,6 +10,10 @@ export type Control = `${'left' | 'right'}_${Stick}` | PadButton;
 export interface Ghost { make: string; at: number[] }
 interface Saved {
   camera: string; muted: boolean; volume: number; best: Record<string, number>; keys: Partial<Record<Control, string>>; fixes: Record<string, string>; fixed: string[];
+  /** The robots for Arcade, which only has three, kept apart from the ones for a match. */
+  fast: string; fast2: string;
+  /** The last 1v1 on this computer, to start the same one again. */
+  duel: { who: 'computer' | 'same'; kind: 'match' | 'arcade'; best: 1 | 3 } | null;
   /** The player's own programs: `code` drives, `auto` runs the first 30 seconds, and `turret` drives the turret robot. */
   code: string | null; auto: string | null; turret: string | null;
   /** Player 2's programs, for each kind of launcher. */
@@ -81,7 +85,7 @@ export const PAGE_KEYS: readonly string[] = ['c', 'm', 'v', 'p', 'n', 'h', 'Esca
 
 /** Takes only known fields of the right kind, so an edited save cannot break the page. */
 export function readArena(raw: unknown): Saved {
-  const out: Saved = { camera: 'chase', muted: false, volume: 0.8, code: null, auto: null, turret: null, second: { code: null, turret: null }, calm: false, best: {}, keys: {}, fixes: {}, fixed: [], make: 'quick', make2: 'steady', level: 'easy', partner: 'own', slide: true, help: true, met: false, ghosts: {}, lessons: {}, cup: 0, cups: 0, half: false,
+  const out: Saved = { camera: 'chase', muted: false, volume: 0.8, code: null, auto: null, turret: null, second: { code: null, turret: null }, calm: false, best: {}, keys: {}, fixes: {}, fixed: [], make: 'quick', make2: 'steady', fast: 'quick', fast2: 'steady', duel: null, level: 'easy', partner: 'own', slide: true, help: true, met: false, ghosts: {}, lessons: {}, cup: 0, cups: 0, half: false,
     view: 'driver', side: 'red', place: 'corner', floor: false, size: 2, style: 'mixed', ask: false, autoPick: 'one', drivePick: 'standard', autoPick2: 'one', drivePick2: 'standard', mine: [], spec: null, spec2: null, builds: [], pad: {}, feel: { ...FIRST_FEEL }, camHigh: 1, camFar: 1, bar: 'small', line: true, picture: 'auto', event: null, trophies: 0, days: {} };
   if (typeof raw !== 'object' || raw === null) return out;
   const from = raw as Record<string, unknown>, { camera, best, keys, fixes, fixed } = from;
@@ -99,6 +103,9 @@ export function readArena(raw: unknown): Saved {
   if (Number.isInteger(from.cups) && (from.cups as number) >= 0) out.cups = from.cups as number;
   if (typeof from.volume === 'number' && from.volume >= 0 && from.volume <= 1) out.volume = from.volume;
   for (const k of ['make', 'make2'] as const) if (['quick', 'steady', 'turret', 'starter', 'dual', 'flower', 'tank', 'round'].includes(from[k] as string)) out[k] = from[k] as string;
+  for (const k of ['fast', 'fast2'] as const) if (['quick', 'steady', 'turret'].includes(from[k] as string)) out[k] = from[k] as string;
+  const d = from.duel as Saved['duel'] | undefined;
+  if (d && (d.who === 'computer' || d.who === 'same') && (d.kind === 'match' || d.kind === 'arcade')) out.duel = { who: d.who, kind: d.kind, best: d.best === 3 ? 3 : 1 };
   const word = (v: unknown, or: string) => (typeof v === 'string' && v.length > 0 && v.length < 40 ? v : or);
   for (const k of ['view', 'place', 'style', 'autoPick', 'drivePick', 'autoPick2', 'drivePick2'] as const) out[k] = word(from[k], out[k]);
   if (from.side === 'blue') out.side = 'blue';

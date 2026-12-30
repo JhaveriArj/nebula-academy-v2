@@ -83,6 +83,7 @@ body[data-route='drive'] :is(.site-header, .site-footer) { display: none; }
 .hud-calls li.is-blue::before { background: var(--alliance-blue); }
 .hud-calls span { color: var(--sky-ink-2); font-size: var(--t-1); line-height: 1.35; }
 .hud-calls strong { font-size: var(--t-2); }
+.hud-calls :is(strong, span) { grid-column: 1; }
 .hud-calls b { grid-area: 2 / 2 / 4; align-self: center; font-size: var(--t-2); }
 @keyframes hud-call { from { opacity: 0; transform: translateX(-12px); } }
 
@@ -92,14 +93,35 @@ body[data-route='drive'] :is(.site-header, .site-footer) { display: none; }
 .hud-keys { display: grid; gap: 0; padding: var(--s-3) var(--s-4); border-radius: var(--radius); background: var(--glass); }
 .hud-keys.is-off { display: none; }
 .hud-keys div { display: grid; grid-template-columns: 5.4rem max-content; align-items: baseline; }
-.is-two .hud-keys div { grid-template-columns: 3.4rem max-content; }
+/* Two people: everything about a player is on their own half, above the count of their balls. */
+.is-two .hud-corner { bottom: 60px; max-width: min(320px, 46%); }
+.is-two .hud-corner.is-right { right: calc(50% + var(--s-3)); }
+.is-two .hud-corner.is-second { left: calc(50% + var(--s-3)); }
+.is-two .hud-corner.is-second.is-right { left: auto; right: var(--s-3); }
+.is-two .hud-keys { gap: 2px; padding: var(--s-2) var(--s-3); }
+.is-two .hud-keys div { grid-template-columns: 4.5rem max-content; }
+.is-two .hud-keys dt { white-space: nowrap; }
+.is-two .hud-keys dd { color: var(--sky-ink); }
+.is-two .hud-keys .hud-keys-name { display: block; margin-bottom: 2px; padding-inline-start: var(--s-2); border-inline-start: 5px solid var(--alliance-red); }
+.is-two .hud-keys .hud-keys-name.is-blue { border-color: var(--alliance-blue); }
+/* Why Launch does nothing here, and which way to drive. */
+.hud-stop { bottom: 112px; left: 50%; display: flex; align-items: center; gap: var(--s-3); max-width: min(420px, 92%); margin: 0; padding: var(--s-2) var(--s-4); translate: -50% 0; border-radius: var(--radius); background: var(--glass); font-size: var(--t-3); font-weight: 650; line-height: 1.3; }
+.hud-stop[hidden] { display: none; }
+.hud-stop i { display: grid; flex: none; color: var(--dark-flare); }
+.is-two .hud-stop { bottom: 60px; left: 25%; width: max-content; max-width: 47%; }
+.is-two:has(.hud-stop:not(.is-second, [hidden])) .hud-corner:not(.is-second), .is-two:has(.hud-stop.is-second:not([hidden])) .hud-corner.is-second { bottom: 116px; }
+.is-two .hud-stop.is-second { left: 75%; }
 .hud-keys dt { font-weight: 750; }
 .hud-keys dd { margin: 0; color: var(--sky-ink-2); font-size: var(--t-2); }
 .is-watching .hud-keys { display: none; }
 .hud-tags { inset: 0; overflow: hidden; }
 .hud-tag { position: absolute; top: 0; left: 0; padding: 1px 8px; border-radius: 3px; background: var(--glass); font-size: var(--t-1); font-weight: 700; white-space: nowrap; will-change: transform; }
 .hud-tag.is-mine { background: var(--sky-ink); color: var(--sky); }
+.hud-tag.is-red { background: var(--alliance-red); color: var(--paper-white); }
+.hud-tag.is-blue { background: var(--alliance-blue); color: var(--paper-white); }
 .hud-tag.is-mine::after { content: ''; position: absolute; top: 100%; left: 50%; translate: -50% 0; border: 5px solid transparent; border-top-color: var(--sky-ink); }
+.hud-tag.is-mine.is-red::after { border-top-color: var(--alliance-red); }
+.hud-tag.is-mine.is-blue::after { border-top-color: var(--alliance-blue); }
 .hud-screen { width: 270px; padding: var(--s-2) var(--s-3); border-radius: var(--radius); background: var(--glass); font-size: var(--t-2); }
 .hud-screen div { display: flex; justify-content: space-between; gap: var(--s-3); }
 .hud-screen dt { color: var(--sky-ink-2); }
@@ -129,9 +151,11 @@ body[data-route='drive'] :is(.site-header, .site-footer) { display: none; }
 /* ---------------------------------------------------------------- screens */
 
 /* 1v1 */
-.play-top { display: grid; gap: var(--s-3); margin-bottom: var(--s-4); }
+.play-top { container: play-top / inline-size; display: grid; gap: var(--s-3); margin-bottom: var(--s-4); }
 .play-top .sheet-top { margin: 0; }
 .play-top .tabs { margin: 0; }
+/* The lessons have tabs too, with their own look on a narrow screen. */
+.arena .tabs { position: static; order: 0; border: 0; background: none; }
 .duel { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: var(--s-5); padding: var(--s-3) var(--s-4); border-radius: var(--radius); background: var(--flare); color: var(--on-flare); }
 .duel-name > * { margin: 0; }
 .duel-name h2 { font-size: var(--t-7); font-weight: 850; line-height: 1; }
@@ -141,6 +165,13 @@ body[data-route='drive'] :is(.site-header, .site-footer) { display: none; }
 .duel-way strong { font-size: var(--t-4); }
 .duel-way span { color: var(--sky-ink-2); font-size: var(--t-2); }
 .duel-way:hover { background: var(--sky-line); }
+.duel-again { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--s-3); min-height: 48px; padding: var(--s-2) var(--s-4); border: 1px solid var(--sky-line); border-radius: var(--radius); background: var(--sky); color: var(--sky-ink); font: inherit; text-align: start; cursor: pointer; }
+.duel-again strong { font-size: var(--t-3); }
+.duel-again span { color: var(--sky-ink-2); font-size: var(--t-2); }
+.duel-again:hover { background: var(--sky-line); }
+/* The box asks how wide its own menu is, not the window. In rem, so larger text stacks it sooner. */
+@container play-top (max-width: 50rem) { .duel { grid-template-columns: minmax(0, 1fr); gap: var(--s-2); } }
+@container play-top (max-width: 34rem) { .duel-ways { grid-auto-flow: row; } .duel-way { min-height: 60px; } }
 .duel-rules { align-items: start; margin-bottom: var(--s-5); }
 .setup-col > h2 { margin: 0; padding-inline-start: var(--s-3); border-inline-start: 5px solid var(--sky-line); font-size: var(--t-4); }
 .setup-col.is-red > h2 { border-color: var(--alliance-red); }
@@ -171,14 +202,15 @@ body[data-route='drive'] :is(.site-header, .site-footer) { display: none; }
 .sheet.is-hub { display: flex; flex-direction: column; justify-content: space-between; gap: var(--s-5); width: min(470px, 100%); }
 .sheet.is-side { width: min(580px, 100%); }
 .sheet.is-results { width: min(640px, 100%); }
-.sheet.is-wide { width: min(1080px, 100%); }
+.sheet.is-wide { width: min(1080px, 100%); scrollbar-gutter: stable; }
 .sheet.is-lab { inset: 0 0 0 auto; width: var(--lab); padding: 0; background: var(--panel); color: var(--ink); }
 .sheet > * + * { margin-top: var(--s-4); }
 .sheet.is-hub > * { margin: 0; }
 .sheet.has-foot { padding-bottom: 0; }
 .sheet-top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-4); }
 .sheet-foot { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: var(--s-2); padding: var(--s-3) 0 var(--s-4); border-top: 1px solid var(--sky-line); background: var(--sky); }
-.sheet-foot .btn-go { min-height: 54px; padding-inline: var(--s-6); font-size: var(--t-4); }
+.sheet-foot.is-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.sheet-foot .btn-go, .sheet-foot.is-pair .btn { min-height: 54px; padding-inline: var(--s-6); font-size: var(--t-4); }
 .tabs { display: flex; flex-wrap: wrap; gap: 2px; margin-inline-start: auto; }
 .arena-settings .tabs { margin: 0; }
 .tabs button { min-height: var(--tap); padding: 0 var(--s-4); border: 0; border-bottom: 3px solid transparent; background: none; color: var(--sky-ink-2); font: inherit; font-weight: 650; cursor: pointer; }
@@ -219,8 +251,8 @@ body[data-route='drive'] :is(.site-header, .site-footer) { display: none; }
 .toggle input { flex: none; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--flare); }
 .toggle span { display: grid; font-size: var(--t-2); }
 .toggle span span { color: var(--sky-ink-2); }
-.slider { display: grid; grid-template-columns: minmax(8rem, max-content) 1fr 4rem; align-items: center; gap: var(--s-3); min-height: var(--tap); font-size: var(--t-2); font-weight: 650; }
-.slider input { min-height: var(--tap); accent-color: var(--flare); }
+.slider { display: grid; grid-template-columns: minmax(0, 9.5rem) minmax(4rem, 1fr) 3.5rem; align-items: center; gap: var(--s-3); min-height: var(--tap); font-size: var(--t-2); font-weight: 650; }
+.slider input { width: 100%; min-width: 0; min-height: var(--tap); accent-color: var(--flare); }
 .slider output { font-variant-numeric: tabular-nums; text-align: end; }
 
 .setup { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-6); align-items: start; padding-bottom: var(--s-5); }
@@ -230,6 +262,7 @@ body[data-route='drive'] :is(.site-header, .site-footer) { display: none; }
 .setup-map .map { width: min(100%, 47vh, 420px); }
 .map-says { color: var(--sky-ink-2); font-size: var(--t-2); }
 .setup-more summary { display: flex; align-items: center; min-height: var(--tap); font-weight: 650; cursor: pointer; }
+.setup-more summary::before { content: '▸'; margin-inline-end: var(--s-2); }
 .setup-more[open] { display: grid; }
 .setup-more > * + * { margin-top: var(--s-4); }
 
@@ -358,7 +391,7 @@ body[data-route='drive'] :is(.site-header, .site-footer) { display: none; }
 .arena-card::backdrop { background: color-mix(in srgb, var(--sky) 55%, transparent); }
 .arena-card > * + * { margin-top: var(--s-4); }
 .arena-card > h2 { font-size: var(--t-5); }
-.arena-settings, .settings-body { display: grid; gap: var(--s-4); }
+.arena-settings, .settings-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); }
 .keys { display: grid; grid-template-columns: 1fr 1fr; gap: 2px var(--s-5); margin: var(--s-2) 0 0; }
 .keys div { display: grid; grid-template-columns: 5.4rem 1fr; gap: var(--s-2); }
 .keys dt { font-weight: 700; }
@@ -579,7 +612,6 @@ button.look-line:hover { background: var(--sky-line); }
   .bars dd { grid-template-columns: minmax(50px, 1fr) max-content; }
   .bars > div { grid-template-columns: 1fr; gap: 2px; padding-block: 3px; }
   .tabs { margin-inline-start: 0; }
-  .duel { grid-template-columns: minmax(0, 1fr); gap: var(--s-2); }
   .code-keys { grid-template-columns: repeat(6, minmax(var(--tap), 1fr)); }
 }
 @media (max-width: 860px) and (orientation: portrait) {
@@ -592,7 +624,7 @@ button.look-line:hover { background: var(--sky-line); }
   .arena-main:has(+ .is-lab) .hud-keys { display: none; }
 }
 @media (max-width: 520px) {
-  .duel-ways { grid-auto-flow: row; }
+  .sheet-foot.is-pair .btn { padding: var(--s-2); }
   .code-places span { width: 44px; height: 54px; }
   .pick-pair { grid-template-columns: 1fr; }
   .lab-top { grid-template-columns: max-content 1fr; }

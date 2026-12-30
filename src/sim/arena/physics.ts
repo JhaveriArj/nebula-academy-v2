@@ -64,6 +64,9 @@ export interface ArenaEvent {
   flower?: number;
 }
 
+/** Why a ball cannot go in from here: the side that is down, too close, or behind a turret. */
+export type Cannot = 'side' | 'near' | 'turn';
+
 export interface Ball {
   kind: PieceKind; radius: number; body: RAPIER.RigidBody;
   /** In a robot it is held. NECTAR beside the field, waiting for a person to send it in, is stock. */
@@ -104,6 +107,8 @@ export interface Robot {
   turret: number;
   /** Help: a ball stays in until it can go in the HIVE. */
   careful: boolean;
+  /** Aim help in a 1v1: a ball stays in while the robot is somewhere it cannot score from. */
+  guarded: boolean;
   /** Help is holding a ball back now. */
   holding: boolean;
   /** Ran out of balls and has not got a good load yet, so the hint is to pick up more. */
@@ -309,7 +314,7 @@ export class Physics {
     for (const s of [-1, 1]) part(R.ColliderDesc.cuboid(cheek, (tall - low) / 2, deep / 2), s * (half - cheek), (tall + low) / 2, -half + deep / 2, GROUP.ball);
     const shutter = part(R.ColliderDesc.cuboid(pickHalf, (tall - low) / 2, 0.01), 0, (tall + low) / 2, -half + 0.012, GROUP.ball);
     const robot: Robot = {
-      who, n: this.robots.length, spec, make, build, mind: mind ?? null, turret: 0, careful: false, holding: false, filling: preload === 0 || floor, launches: 0, scored: 0,
+      who, n: this.robots.length, spec, make, build, mind: mind ?? null, turret: 0, careful: false, guarded: false, holding: false, filling: preload === 0 || floor, launches: 0, scored: 0,
       atWall: Math.max(Math.abs(at.x), Math.abs(at.z)) + build.half > INNER - 0.06, body, drive: new Drivetrain(1, build.drive),
       x: at.x, z: at.z, heading: at.heading, vx: 0, vz: 0, turning: 0, held: [], wheelTurns: [0, 0, 0, 0], wait: 0, feed: 0, flywheel: 0, intake: 0, hitWall: false, press: { x: 0, z: 0, left: 0 },
       q: body.rotation(), y: up, upright: 1, fellS: 0, jam: 0, arm: 0, claw: null, shutter, trying: false, slide: true, perk: { drive: 1, feed: 1, pull: 1, throw: 1, stun: 0, shield: false } };
@@ -359,7 +364,7 @@ export class Physics {
     if ((ask.feeder ?? 0) > 0.05 && r.held.length) {
       r.feed = Math.min(1, r.feed + (ask.feeder! * dt * r.perk.feed) / r.build.feedS);
       if (r.feed < 1 || r.held[0]!.ride < 1 || r.upright < 0.7) return;
-      if (r.careful && !this.aim(r).goes) { r.holding = true; return; }
+      if ((r.careful && !this.aim(r).goes) || (r.guarded && this.cannot(r))) { r.holding = true; return; }
       r.feed = 0;
       // Two barrels need two balls that have come all the way through.
       const both = r.build.barrels === 2 && (r.held[1]?.ride ?? 0) >= 1;
@@ -745,6 +750,18 @@ export class Physics {
     // A throw a little faster goes a little farther, by about twice as much. One a little to the side misses by its share of the way.
     const far = Math.hypot(p.x - start.x, p.z - start.z);
     return { points, goes, wide: far * Math.max(2 * r.build.spread.speed, r.build.spread.turn) };
+  }
+
+  /** Why no ball can go in from this place, or null. It never says no to a throw that would go in. */
+  cannot(r: Robot): Cannot | null {
+    const hive = this.hives[r.who], out = r.z * hive.way;
+    if (this.aim(r).goes) return null;
+    if (out < 0.35) return 'side';
+    // From closer than this most throws cannot come down into the HIVE.
+    if (out < 1.1) return 'near';
+    // A launcher that turns by itself still cannot reach straight behind the robot.
+    const to = Math.atan2(-(HIVE.pivotX[r.who] - r.x), -(hive.way * 0.324 - r.z));
+    return r.build.turret && Math.abs(wrap(to - r.heading)) > TURRET.rangeRad / 2 - 0.05 ? 'turn' : null;
   }
 
   inCell(who: Alliance): number { return this.balls.filter((b) => b.at === 'free' && this.hives[who].holds(b.p, 0)).length; }

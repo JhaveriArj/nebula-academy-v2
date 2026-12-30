@@ -120,6 +120,25 @@
     "attempt": "Take out that ; and put a { there."
    },
    {
+    "id": "if",
+    "when": {
+     "usesIf": true
+    },
+    "say": "This code has an if in it, and an if asks only one time.",
+    "attempt": "To keep going until the answer changes, write while."
+   },
+   {
+    "id": "never-reads",
+    "when": {
+     "stuckName": {
+      "has": "."
+     }
+    },
+    "say": "It went on until the time ran out. {stuckName} never changed.",
+    "why": "Nothing inside the loop gave {stuckName} a new number.",
+    "attempt": "Inside the turning loop, set yaw from the IMU."
+   },
+   {
     "id": "flipped",
     "when": {
      "loopSkipped": {
@@ -129,6 +148,15 @@
     "say": "The loop on line {loopSkipped} never ran.",
     "why": "The answer to its question was no the first time.",
     "attempt": "Press Start again, and change only the 60 in the last loop. Try 15."
+   },
+   {
+    "id": "crooked",
+    "when": {
+     "crooked": true
+    },
+    "say": "For a while, the left wheels had power {crookedLeft} and the right wheels had {crookedRight}.",
+    "why": "The side that does more drives around the other.",
+    "attempt": "To go straight, give both sides the same power. To turn, put a minus on one side."
    },
    {
     "id": "too-far-up",
@@ -255,6 +283,15 @@
     "attempt": "Take out that ; and put a { there."
    },
    {
+    "id": "crooked",
+    "when": {
+     "crooked": true
+    },
+    "say": "For a while, the left wheels had power {crookedLeft} and the right wheels had {crookedRight}.",
+    "why": "The side that does more drives around the other.",
+    "attempt": "To go straight, give both sides the same power. To turn, put a minus on one side."
+   },
+   {
     "id": "right",
     "when": {
      "firstTurn": "right"
@@ -306,6 +343,14 @@
     "say": "It turned, and then went only a short way. It is {missCm} cm from the zone.",
     "why": "Nothing drove it forward after the turn, or that drive ended too soon.",
     "attempt": "Add a loop that drives until the wall is less than 15 cm away."
+   },
+   {
+    "id": "if",
+    "when": {
+     "usesIf": true
+    },
+    "say": "This code has an if in it, and an if asks only one time.",
+    "attempt": "To keep going until the answer changes, write while."
    },
    {
     "id": "on",

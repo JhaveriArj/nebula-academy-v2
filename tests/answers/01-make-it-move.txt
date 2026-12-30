@@ -374,3 +374,51 @@ says: never gets its closing }
         leftDrive.setPower(0);
         rightDrive.setPower(0);
 }
+
+## change | mistake | forgot the point in 0.5
+says: You asked for power 5.
+@solution
+- leftDrive.setPower(0.5);
++         leftDrive.setPower(5);
+
+## change | mistake | the bracket is never closed
+says: has an opening ( that never closes
+@solution
+- leftDrive.setPower(0.5);
++         leftDrive.setPower(;
+
+## change | mistake | power as a percent
+says: 50% is written 0.5
+@solution
+- leftDrive.setPower(0.5);
++         leftDrive.setPower(50%);
+
+## change | mistake | the letter O for a zero
+says: the letter O where a zero belongs
+@solution
+- leftDrive.setPower(0.5);
++         leftDrive.setPower(O.5);
+
+## change | mistake | a space inside a name
+says: There is a space inside leftDrive
+@solution
+- leftDrive.setPower(0.5);
++         left Drive.setPower(0.5);
+
+## change | mistake | a comma for the dot
+says: A dot joins a part to its command: leftDrive.setPower
+@solution
+- leftDrive.setPower(0.5);
++         leftDrive,setPower(0.5);
+
+## change | mistake | no dot at all
+says: A dot is missing
+@solution
+- leftDrive.setPower(0.5);
++         leftDrive setPower(0.5);
+
+## build | mistake | the letter O to stop
+says: the letter O where a zero belongs
+@solution
+- leftDrive.setPower(0);
++         leftDrive.setPower(O);

@@ -4,6 +4,8 @@ import { el, mount } from '../../dom';
 import { controlRows, moreRows } from '../controls';
 import { keysTable } from '../keysDialog';
 import { button, choice, select, slider, toggle } from '../parts';
+import { CONTROL_NAMES, jobsOf } from '../reads';
+import { javaFor, picked, robotNow } from '../setup';
 import { CAMERA_NAMES, type Stage } from '../stage';
 import { CAMERAS, type CameraName } from '../view';
 import type { Control } from '../../../progress/arenaStore';
@@ -34,14 +36,16 @@ export function settingsBody(stage: Stage): HTMLElement {
       toggle('Aiming line', 'Shows the path of a ball, only when it would go in.', () => arenaSaved().line, (line) => set({ line })),
       toggle('Less shaking and flashing', '', () => arenaSaved().calm, (calm) => set({ calm })));
     else if (tab === 'keys') {
-      const jobs = Object.fromEntries([...controlRows('keys', stage.hands.now, false, true), ...moreRows('keys', stage.hands.now)].flatMap(([, name, of]) => (of ?? []).slice(0, of && of.length > 1 ? 0 : 1).map((k) => [k, name]))) as Partial<Record<Control, string>>;
+      // Behind the menus nothing is being driven, so the keys are named for the driving you have picked.
+      const now = stage.plan.mode === 'show' ? jobsOf(javaFor('drive', picked('drive').id, robotNow())) : stage.hands.now;
+      const jobs = Object.fromEntries([...controlRows('keys', now, false, true), ...moreRows('keys', now)].flatMap(([, name, of]) => (of ?? []).slice(0, of && of.length > 1 ? 0 : 1).map((k) => [k, name]))) as Partial<Record<Control, string>>;
       mount(body, keysTable(jobs), el('p', { class: 'small', text: 'C changes the camera, N sends in a NECTAR, M is sound, and Escape is Pause.' }));
     } else padPage();
   }
   function padPage(): void {
     let waiting: PadButton | null = null, raf = 0, armed = false;
     const list = el('div', { class: 'arena-key-list' }), told = el('p', { role: 'status', text: 'Pick a job, then press the button you want for it on your controller.' }), f = () => arenaSaved().feel;
-    const paintList = () => { const map = arenaSaved().pad; mount(list, ...PAD_JOBS.map(([id, name]) => el('button', { type: 'button', 'aria-pressed': String(waiting === id), onclick: () => { waiting = id; armed = false; told.textContent = `Press a button for ${name}.`; paintList(); } }, el('span', {}, el('strong', { text: name })), el('kbd', { text: waiting === id ? 'Press a button' : map[id] === undefined ? 'As it came' : `Button ${map[id]! + 1}` })))); };
+    const paintList = () => { const map = arenaSaved().pad; mount(list, ...PAD_JOBS.map(([id, name]) => el('button', { type: 'button', 'aria-pressed': String(waiting === id), onclick: () => { waiting = id; armed = false; told.textContent = `Press a button for ${name}.`; paintList(); } }, el('span', {}, el('strong', { text: name })), el('kbd', { text: waiting === id ? 'Press a button' : map[id] === undefined ? CONTROL_NAMES[id] : `Button ${map[id]! + 1}` })))); };
     const look = () => {
       raf = requestAnimationFrame(look);
       if (!waiting) return;

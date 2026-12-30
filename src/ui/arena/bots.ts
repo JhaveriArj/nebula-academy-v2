@@ -32,18 +32,19 @@ const TRAY = [seat(-0.041, 0.166, 0.062), seat(0.041, 0.166, 0.062), seat(-0.041
 /** Where the arm's cross bar rests in the model, metres. */
 const REST = 0.3;
 
-export function makeBot(model: GLTF, who: Alliance, spec: Spec, fade: (m: THREE.Material) => void): Bot {
+/** `team` paints the whole robot in its side's colour, so nobody has to wonder whose it is. */
+export function makeBot(model: GLTF, who: Alliance, spec: Spec, fade: (m: THREE.Material) => void, team = false): Bot {
   const root = new THREE.Group(), own = new Map<THREE.Material, THREE.Material>();
-  const team = new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue(who === 'red' ? '--sign-red' : '--sign-blue').trim());
+  const side = new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue(who === 'red' ? '--sign-red' : '--sign-blue').trim());
   const dress = (from: THREE.Material): THREE.Material => {
     let m = own.get(from);
     if (m) return m;
     own.set(from, (m = from.clone()));
     if (m instanceof THREE.MeshStandardMaterial) {
-      if (m.name.endsWith('-paint')) m.color.copy(paintOf(spec.paint));
-      if (m.name.endsWith('-trim')) m.color.copy(paintOf(spec.trim));
-      if (m.name.endsWith('-sign')) m.color.copy(team).multiplyScalar(1 / GREY);
-      if (m.name === 'led_team') { m.emissive.copy(team); m.emissiveIntensity = 3; }
+      if (m.name.endsWith('-paint')) m.color.copy(team ? side.clone().multiplyScalar(1 / GREY) : paintOf(spec.paint));
+      if (m.name.endsWith('-trim')) m.color.copy(team ? side.clone().multiplyScalar(1 / GREY) : paintOf(spec.trim));
+      if (m.name.endsWith('-sign')) m.color.copy(side).multiplyScalar(1 / GREY);
+      if (m.name === 'led_team') { m.emissive.copy(side); m.emissiveIntensity = 3; }
     }
     fade(m);
     return m;

@@ -169,7 +169,10 @@ export function setupFor(id: RoundId, picks: Picks): Everything {
     : id === 'battle' ? [they(spec2, 0.95, 1, 'battle')]
     : id === 'versus' || id === 'battle2' ? [{ who: 'blue', spec: spec2, start: at(spec2, 'blue', 0.95) }]
     : [{ who: 'red', spec: spec2, start: at(spec2, 'red', -0.3) }, they(a, 0.95, 1), they(b, 0.3, 2)];
-  return { ...SETUPS[id], spec, rules, start: at(spec, 'red', -0.95), others, ...(isBattle(id) ? { battle: true, seed } : {}) };
+  const all = { ...SETUPS[id], spec, rules, start: at(spec, 'red', -0.95), others, ...(isBattle(id) ? { battle: true, seed } : {}) };
+  if (!isBattle(id) || picks.side !== 'blue') return all;
+  // The sides are swapped: the same places, with you on the blue side.
+  return { ...all, who: 'blue', start: at(spec, 'blue', 0.95), others: others.map((o) => ({ ...o, who: 'red', start: at(spec2, 'red', -0.95) })) };
 }
 
 /** An official match: 2 against 2, 1 against 1, or you alone. */
